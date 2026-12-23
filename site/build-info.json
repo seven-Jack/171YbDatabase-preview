@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
   "softwareVersion": "0.5.0",
-  "appCommit": "60ec545f125bfec7b408155b479c1f4f1b701f9a",
+  "appCommit": "e7e572a10cb7d673ec7898c319bf25a807069623",
   "worktreeDirty": false,
   "datasetVersion": "2026.11.18.2",
   "formulaVersion": "1.0.1",
-  "sourceTimestamp": "2026-12-23T09:47:52+08:00",
-  "sourceFingerprint": "7faaf35a63c2c52d51bbc80a459be8c32416b56cfca9781e1bafca7ceeb31665"
+  "sourceTimestamp": "2026-12-23T11:10:55+08:00",
+  "sourceFingerprint": "a6dae3d9e7a97d47949d25cef1939a533b385e021d9d8203bda450ca22f67e5b"
 }

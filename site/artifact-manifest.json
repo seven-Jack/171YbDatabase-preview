@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "softwareVersion": "0.5.0",
-  "appCommit": "60ec545f125bfec7b408155b479c1f4f1b701f9a",
+  "appCommit": "e7e572a10cb7d673ec7898c319bf25a807069623",
   "worktreeDirty": false,
   "datasetVersion": "2026.11.18.2",
   "formulaVersion": "1.0.1",
-  "sourceTimestamp": "2026-12-23T09:47:52+08:00",
-  "sourceFingerprint": "7faaf35a63c2c52d51bbc80a459be8c32416b56cfca9781e1bafca7ceeb31665",
+  "sourceTimestamp": "2026-12-23T11:10:55+08:00",
+  "sourceFingerprint": "a6dae3d9e7a97d47949d25cef1939a533b385e021d9d8203bda450ca22f67e5b",
   "files": [
     {
       "path": "assets/05.21_yb171_65s_hyperfine.csv",
@@ -41,7 +41,7 @@
     {
       "path": "build-info.json",
       "bytes": 346,
-      "sha256": "4924675e4bc0dcefba65bc870c601b935b23eed373e975e70e9f00fc5c5088b9"
+      "sha256": "eabf2417d170c09479d756d69bd1092d61a7364c4322571e11ccc4fb5376acaa"
     },
     {
       "path": "data/dataset.json",
@@ -95,8 +95,8 @@
     },
     {
       "path": "index.html",
-      "bytes": 92439,
-      "sha256": "45428feb53432465955c5b2a1206d0742159972aab5dcab32d4fc0230691d1fc"
+      "bytes": 97870,
+      "sha256": "1687a811e6af4ee0eba7d63106644d0e4eb250c3711fe7e55d7a95d51bac0cbf"
     },
     {
       "path": "src/bootstrap.js",
@@ -244,6 +244,11 @@
       "sha256": "e8553cd44aae2a07260bd62eb2dbc02ef5228358221b6db14b7c23aa809d2372"
     },
     {
+      "path": "src/styles/database-basics.css",
+      "bytes": 2226,
+      "sha256": "b3ae43a180c48ca45c4dd7cafcac362b725b3e8e9e2f523398ece97511ee0c3e"
+    },
+    {
       "path": "src/styles/decay-details.css",
       "bytes": 2497,
       "sha256": "dbad1de26c6fd8b96b4c747328bba08f36a124b6a999f8869cba40d473029835"
@@ -315,8 +320,8 @@
     },
     {
       "path": "src/styles/selection-context.css",
-      "bytes": 3675,
-      "sha256": "e060181d30fd7a4a9888c1b17df80c647abef8252e94de450928beeb06ffcc32"
+      "bytes": 3764,
+      "sha256": "015c8f355e91b2f88945b5ac5825711412804f4ad28ec7e7f78ccc6af2a7c9ca"
     },
     {
       "path": "src/styles/startup-status.css",
@@ -455,8 +460,8 @@
     },
     {
       "path": "src/ui/docs-pages.js",
-      "bytes": 18538,
-      "sha256": "bb3362272cd767acb8f70fee770add803adf7b13443baacc982a1c9074b32467"
+      "bytes": 18387,
+      "sha256": "8154a1ea9f4ba18a6e3572b5b7f547ccd1b95722a34c8459ef61770780b9cb88"
     },
     {
       "path": "src/ui/energy-diagram.js",
@@ -626,7 +631,7 @@
     {
       "path": "src/version.js",
       "bytes": 216,
-      "sha256": "c36b758518bfbd4e53db15179e5a2be1589c95a3d36a726b8ca3d35df53c2a74"
+      "sha256": "d99b95871c1fc3e06ca4fe12453fcef2e9d98068f818df2227bcdc3c57bfcb91"
     },
     {
       "path": "src/wiki/d1.js",
@@ -650,8 +655,8 @@
     },
     {
       "path": "src/wiki/wiki.css",
-      "bytes": 12541,
-      "sha256": "5127c41c078d1bb6a9ea62f339fcb5287e877bf014303b888e2f22483c893c28"
+      "bytes": 12418,
+      "sha256": "5772f8638b41f8914844b277957cc902121d3b91273ae306641b248ccfe07ce1"
     }
   ]
 }
