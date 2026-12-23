@@ -1,0 +1,107 @@
+name: Rebuild from public source
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_ref:
+        description: Public source branch to build (preview never rolls back to an older build)
+        required: true
+        default: codex/docs-sidebar-layout
+        type: choice
+        options:
+          - codex/docs-sidebar-layout
+          - main
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: preview-pages
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    env:
+      SOURCE_REPO: seven-Jack/171YbDatabase
+      SOURCE_REF: ${{ inputs.source_ref }}
+    steps:
+      - name: Check out preview repository
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22'
+      - name: Clone public source without cross-repository credentials
+        run: git clone --depth 1 --branch "$SOURCE_REF" "https://github.com/$SOURCE_REPO.git" build
+      - name: Install and verify the source build
+        working-directory: build
+        run: |
+          npm ci
+          npm run check
+      - name: Refuse rollback and stale artifacts
+        id: guard
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const baseline = JSON.parse(fs.readFileSync('site/build-info.json', 'utf8'));
+          const candidate = JSON.parse(fs.readFileSync('build/dist/build-info.json', 'utf8'));
+          const required = [
+            'src/ui/global-search.js',
+            'src/ui/nav-config.js',
+            'src/styles/atomic-navigation.css',
+          ];
+          for (const file of required) {
+            if (!fs.existsSync(`build/dist/${file}`)) {
+              console.error(`Refusing to deploy: built site is missing ${file}`);
+              process.exit(1);
+            }
+          }
+          if (!candidate.sourceTimestamp || candidate.appCommit === 'unversioned') {
+            console.error('Refusing to deploy: source build lacks Git commit metadata');
+            process.exit(1);
+          }
+          const output = value => fs.appendFileSync(process.env.GITHUB_OUTPUT, `deploy=${value}\n`);
+          if (candidate.sourceFingerprint === baseline.sourceFingerprint) {
+            console.log('No new source version: fingerprint matches the published build.');
+            output('false');
+          } else if (Date.parse(candidate.sourceTimestamp) <= Date.parse(baseline.sourceTimestamp)) {
+            console.log(`Rollback protection: source ${candidate.sourceTimestamp} is not newer than published ${baseline.sourceTimestamp}.`);
+            output('false');
+          } else {
+            console.log(`Newer source build accepted: ${candidate.appCommit} (${candidate.sourceTimestamp}).`);
+            output('true');
+          }
+          NODE
+      - name: Replace published site with verified build
+        if: steps.guard.outputs.deploy == 'true'
+        run: |
+          find site -mindepth 1 -delete
+          cp -a build/dist/. site/
+      - name: Commit published build
+        if: steps.guard.outputs.deploy == 'true'
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A site
+          if ! git diff --cached --quiet; then
+            git commit -m "Publish verified build from ${SOURCE_REPO}@${SOURCE_REF}"
+            git push
+          fi
+      - name: Configure Pages
+        if: steps.guard.outputs.deploy == 'true'
+        uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
+      - name: Upload site artifact
+        if: steps.guard.outputs.deploy == 'true'
+        uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4
+        with:
+          path: site
+      - name: Deploy to GitHub Pages
+        id: deployment
+        if: steps.guard.outputs.deploy == 'true'
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4

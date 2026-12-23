@@ -1,0 +1,44 @@
+{
+  "schemaVersion": 1,
+  "datasetVersion": "2026.11.18.2",
+  "sourceCommit": "2e2e9d5",
+  "sourceDate": "2026-11-18",
+  "migrationDate": "2026-10-26",
+  "generatedAt": "2026-11-18T07:12:34.627Z",
+  "contentHash": "f8f8bf3789d69eda79ab2e183378b7d6ad7f0543aae51f13aca0a03980147ba2",
+  "files": [
+    {
+      "path": "data/levels.json",
+      "sha256": "436e64e4b0f00ec67f7a90267ff85bc11c3600c0f360155c6f382975ec98ceaa"
+    },
+    {
+      "path": "data/transitions.json",
+      "sha256": "ce79d976728ace0d196823443d06b594074c5f7d32200bf9525c76ce862faace"
+    },
+    {
+      "path": "data/hyperfine.json",
+      "sha256": "2870fb871e3b578c09313c993d92ce1b40c85393acee309976eef96fad55889e"
+    },
+    {
+      "path": "data/sources.json",
+      "sha256": "b06a82487f282d92fc88b8816fdb31ca16f5541e6ff46eaea1b0c649890bbda4"
+    },
+    {
+      "path": "data/estimates.json",
+      "sha256": "ffb73032f906ff73fe23b7674c05008ccb1296b292d493fd46f2b42b484c21a9"
+    },
+    {
+      "path": "data/rydberg-series.json",
+      "sha256": "b4c9c84d724ba8d3a3c419217b6793690c016fd91a54295243e17708c8ac469c"
+    }
+  ],
+  "reviewStatus": "R017 zero-field S-series catalog with commit-pinned Calculation artifacts; T7 wavelength uncertainty derived from frequency; historical R2 retained",
+  "physicalValidation": "not established for all records: compilation, theory, source conflicts, missing originals and internal models are explicitly distinguished",
+  "exports": [
+    {
+      "path": "assets/05.21_yb171_65s_hyperfine.csv",
+      "sha256": "a52e9100090c78da0914b748a309e798838a4c9c9744c64553cf761a6330d0ec"
+    }
+  ],
+  "auditReport": "references/audits/source-followup-20261030.md"
+}

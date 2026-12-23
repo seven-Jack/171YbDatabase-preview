@@ -1,0 +1,252 @@
+@import url('./result-export.css');
+/* Scoped to the three research views. The original main diagram is excluded. */
+#secRabi .beam-definition-settings { margin-top: 20px; border-top: 1px solid var(--line); padding-top: 14px; }
+#secRabi .beam-definition-settings > summary { cursor: pointer; color: var(--text-1); font-size: 13px; line-height: 1.6; }
+#secRabi .beam-definition-settings > summary span { color: var(--text-2); font-size: 11px; margin-left: 6px; }
+#secRabi .beam-definition-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 14px; margin-top: 16px; }
+#secRabi .beam-definition-field { display: grid; align-content: start; gap: 7px; min-width: 0; color: var(--text-2); font-size: 12px; }
+#secRabi .beam-definition-field[hidden] { display: none; }
+#secRabi .beam-definition-field :is(input,select) { width: 100%; min-width: 0; min-height: 40px; box-sizing: border-box; border: 1px solid var(--line); border-radius: var(--ui-radius-control); padding: 9px 10px; background: var(--page); color: var(--text-0); font: inherit; font-size: 13px; }
+#secRabi .beam-definition-field [aria-invalid="true"] { border-color: var(--invalid); }
+#secRabi .beam-definition-boundary { color: var(--text-2); font-size: 11px; line-height: 1.8; margin: 13px 0 0; }
+#secRabi .beam-normalized-summary { display: block; margin-top: 16px; padding: 11px 13px; background: var(--accent-tint); border-left: 2px solid var(--accent-border); border-radius: 0 var(--ui-radius-control) var(--ui-radius-control) 0; color: var(--text-1); font-size: 12px; line-height: 1.8; overflow-wrap: anywhere; }
+#secRabi .beam-normalized-summary[data-status="invalid"] { border-left-color: var(--invalid); color: var(--invalid); }
+#secRabi .beam-summary-detail { display: block; margin-top: 3px; font-size: 11px; color: var(--text-2); }
+#secRabi .beam-definition-notice { margin: 12px 0 0; color: var(--gold); font-size: 11px; line-height: 1.7; }
+@media (max-width: 560px) {
+  #secRabi .beam-definition-grid { grid-template-columns: minmax(0,1fr); gap: 12px; }
+  #secRabi .beam-definition-settings > summary span { display: block; margin: 3px 0 0; }
+}
+:is(#secCalc, #secRabi, #secData) {
+  --workspace-surface: #151517;
+  --workspace-edge: #39393d;
+  --workspace-muted: #a5a6ab;
+  --workspace-blue: #8488ff;
+  --workspace-gold: #999cff;
+  margin-top: 76px;
+}
+:is(#secCalc, #secRabi, #secData) .section-head { margin-bottom: 24px; }
+:is(#secCalc, #secRabi, #secData) .section-index { color: #999cff; font-size: 9px; letter-spacing: .22em; margin-bottom: 10px; }
+:is(#secCalc, #secRabi, #secData) .section-title { font-size: clamp(24px,2.5vw,32px); font-weight: 500; }
+:is(#secCalc, #secRabi) .section-object-context { padding: 12px 0 0; border-top: 1px solid #343437; margin-top: 6px; }
+:is(#secCalc, #secRabi) .section-object-context [data-workflow-object] { color: #e5e5e6; }
+:is(#secCalc, #secRabi) .workspace-panel-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px; }
+:is(#secCalc, #secRabi) .workspace-eyebrow { display: block; font-size: 9px; letter-spacing: .19em; line-height: 1.5; color: var(--workspace-muted); margin-bottom: 7px; }
+:is(#secCalc, #secRabi) .workspace-panel-head h3 { margin: 0; font-size: 18px; font-weight: 500; letter-spacing: -.02em; }
+:is(#secCalc, #secRabi) .workspace-chip { flex-shrink: 0; color: #bfbfc3; font-size: 10px; line-height: 1.5; padding: 5px 9px; border: 1px solid #3e3e42; border-radius: 5px; background: #222224; }
+:is(#secCalc, #secRabi, #secData) :is(button,select,input):focus-visible { outline: 2px solid var(--workspace-blue); outline-offset: 3px; }
+
+/* Channels: aligned panel headers, grouped controls, and a single selection accent. */
+#secCalc .hf-matrix-diagram-grid { grid-template-columns: minmax(0,1fr) minmax(0,1.12fr); gap: 18px; }
+#secCalc .hf-calc-panel { padding: 24px; border-color: var(--workspace-edge); border-radius: 14px; background: var(--workspace-surface); box-shadow: inset 0 1px #b4b7ff0a; }
+#secCalc .hf-trans-toolbar { display: flex; align-items: end; flex-wrap: wrap; gap: 12px; margin: 0 0 17px; padding-bottom: 16px; border-bottom: 1px solid #343437; }
+#secCalc .hf-filter-field { display: grid; gap: 6px; font-size: 11px; color: var(--workspace-muted); flex: 1 1 96px; }
+#secCalc .hf-mf-select { width: 100%; min-height: 35px; background: #101011; color: #eaeaeb; border: 1px solid #3d3d40; font: 12px var(--font-ui); padding-inline: 9px; }
+#secCalc .polarization-label { display: none; }
+#secCalc .hf-pol-seg { display: flex; padding: 3px; border: 1px solid #3d3d40; background: #101011; height: 35px; gap: 2px; }
+#secCalc .hf-pol-seg button { min-width: 34px; min-height: 27px; padding: 4px 9px; color: #aeaeb3; background: transparent; border: 0; box-shadow: none; }
+#secCalc .hf-pol-seg button.active { color: #999cff; background: #1d1e36; box-shadow: inset 0 0 0 1px #2e3079; }
+#secCalc .hf-trans-rule { flex-basis: 100%; text-align: right; color: #999cff; font-size: 11px; margin: -4px 0 -4px; }
+#secCalc #hfTransTitle { font-size: 11px; color: #bfbfc3; padding: 0 0 13px; line-height: 1.7; }
+#secCalc .trans-lines-wrap:has(svg) { border: 1px solid #333437; background: #101011; border-radius: var(--ui-radius-control); padding: 20px 8px; flex: 1 0 auto; }
+#secCalc .hf-trans-svg { min-height: 300px; }
+#secCalc .hf-trans-svg .hf-trans-arrow { stroke: #8488ff; filter: none; }
+#secCalc .hf-trans-svg .hf-trans-arrow.selected { stroke: #e3c286; filter: none; }
+#secCalc .hf-trans-svg text[transform] { fill: #9ea1ff; }
+#secCalc .hf-trans-svg .hf-trans-arrow.selected + text { fill: #e3c286; }
+#secCalc .channel-color-key { display: flex; align-items: center; flex-wrap: wrap; gap: 9px 18px; padding-top: 16px; font-size: 10px; color: #bcbcbf; }
+#secCalc .channel-color-key span { display: inline-flex; align-items: center; gap: 7px; }
+#secCalc .channel-color-key i { width: 16px; height: 1px; background: #8488ff; }
+#secCalc .channel-color-key span:nth-child(2) i { background: #e3c286; }
+#secCalc .channel-color-key small { margin-left: auto; color: var(--workspace-muted); font-size: 10px; }
+#secCalc .matrix-caption { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; font-size: 10px; line-height: 1.8; margin: 0 0 17px; color: #aaaaae; }
+#secCalc .matrix-unit { color: #999cff; }
+#secCalc .cg-table-wrap { border: 1px solid #38383b; border-radius: var(--ui-radius-control); max-height: 510px; scrollbar-width: thin; }
+#secCalc .cg-table { border-collapse: separate; border-spacing: 0; }
+#secCalc .cg-table th { position: sticky; top: 0; z-index: 1; background: #252527; border: 0; border-bottom: 1px solid #454549; padding: 11px 7px; font-size: 11px; font-weight: 500; color: #dadadc; line-height: 1.5; }
+#secCalc .cg-table th > span { display: block; color: #9b9ba1; font-size: 10px; font-weight: 400; white-space: nowrap; }
+#secCalc .cg-table td { height: 43px; padding: 8px 7px; border: 0; border-bottom: 1px solid #343437; font-size: 11px; white-space: nowrap; color: #d7d7da; }
+#secCalc .cg-table tr:last-child td { border-bottom: 0; }
+#secCalc .cg-table tr:hover td { background: #262629; }
+#secCalc .cg-table tr[data-key] { cursor: pointer; }
+#secCalc .cg-table td:nth-child(4) { color: #999cff; }
+#secCalc .cg-table td:last-child { text-align: right; padding-right: 12px; font-variant-numeric: tabular-nums; }
+#secCalc .channel-select { color: inherit; padding: 5px 0; min-height: 28px; }
+#secCalc .cg-table tr.selected-cg td { color: #999cff; background: #28251f; box-shadow: inset 0 -1px #32346e55; }
+#secCalc .cg-table tr.selected-cg td:first-child { box-shadow: inset 2px 0 #999cff, inset 0 -1px #32346e55; }
+#secCalc .selection-rule { font-size: 11px; color: #b1b1b5; padding: 0 2px; margin: 17px 0; }
+#secCalc .technical-notes { gap: 28px; border-color: #37373a; }
+#secCalc :is(.technical-note > summary,.calc-note-header) { color: #bebec1; font-size: 11px; }
+
+/* Coupling: compact inputs beside a clear result and its evidence. */
+#secRabi .calculation-toolbar { gap: 8px 10px; margin: 0 0 16px; }
+#secRabi .calculation-toolbar > label { color: #b0b0b4; font-size: 11px; }
+#secRabi #configExport { margin-left: auto; }
+#secRabi .calculation-toolbar :is(select,button) { background: #18181a; border: 1px solid #3d3d41; color: #ceced0; min-height: 36px; font-size: 11px; }
+#secRabi .calculation-toolbar #calcSolveFor { color: #999cff; min-width: 210px; }
+/* Research records share the toolbar while their optional choices stay folded. */
+#secRabi .calculation-record-export { position: relative; min-width: 0; max-width: 100%; }
+#secRabi .calculation-record-export > summary { display: flex; align-items: center; justify-content: center; gap: 8px; list-style: none; box-sizing: border-box; min-height: 36px; padding: 6px 12px; border: 1px solid #2b2e72; border-radius: var(--ui-radius-control); background: #24231e; color: #999cff; font: 400 11px/1.5 var(--font-ui); cursor: pointer; }
+#secRabi .calculation-record-export > summary::-webkit-details-marker { display: none; }
+#secRabi .calculation-record-export > summary::after { content: '+'; color: #9c9fff; }
+#secRabi .calculation-record-export[open] > summary::after { content: '−'; }
+#secRabi .calculation-record-export > summary:hover { border-color: #4549b6; background: #1b1c31; }
+#secRabi .calculation-record-export :is(summary,button):focus-visible { outline: 2px solid #a6a9ff; outline-offset: 3px; }
+#secRabi .calculation-record-export-panel { position: absolute; z-index: 8; top: calc(100% + 8px); right: 0; display: grid; gap: 8px; box-sizing: border-box; width: min(300px,calc(100vw - 48px)); max-width: calc(100vw - 48px); padding: 14px; border: 1px solid #4e4e52; border-radius: 9px; background: #1c1c1e; box-shadow: 0 12px 30px #08080988; }
+#secRabi .calculation-record-export:not([open]) > .calculation-record-export-panel { display: none; }
+#secRabi .calculation-record-export-panel :is(p,button) { min-width: 0; max-width: 100%; }
+#secRabi .calculation-record-export-panel p { margin: 0; font-size: 11px; line-height: 1.75; overflow-wrap: anywhere; }
+#secRabi .calculation-record-export-help { color: #c4c4c8; }
+#secRabi .calculation-record-export-hint { color: #999cff; }
+#secRabi .calculation-record-export-panel button { display: block; width: 100%; min-height: 40px; padding: 8px 12px; text-align: left; border-radius: 6px; }
+#secRabi .calculation-record-export-panel button:hover:not(:disabled) { color: #999cff; border-color: #34378a; background: #262629; }
+#secRabi .calculation-record-export-panel button:disabled { opacity: .5; cursor: not-allowed; }
+@media (max-width: 680px) {
+  #secRabi .calculation-record-export { flex-basis: 100%; width: 100%; }
+  #secRabi .calculation-record-export > summary { justify-content: space-between; min-height: 40px; }
+  #secRabi .calculation-record-export-panel { position: static; width: 100%; max-width: 100%; margin-top: 8px; box-shadow: none; }
+}
+#secRabi .coupling-console { display: grid; grid-template-columns: minmax(0,.88fr) minmax(0,1.12fr); border: 1px solid #444549; border-radius: 14px; overflow: hidden; margin-bottom: 20px; background: #151517; }
+#secRabi .coupling-inputs { padding: 26px; border-right: 1px solid #3b3b3e; }
+#secRabi .workspace-help { color: #a5a5aa; font-size: 11px; margin: -4px 0 22px; }
+#secRabi .rp-calc-mini { display: grid; grid-template-columns: minmax(0,1fr); gap: 18px; padding: 0; margin: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+#secRabi .rp-calc-field { display: grid; grid-template-columns: minmax(0,1fr) 76px; gap: 7px 0; min-width: 0; }
+#secRabi .rp-calc-field label { grid-column: 1 / -1; font-size: 12px; color: #c8c8cb; }
+#secRabi .rp-calc-field label span { margin-right: 9px; color: #a4a5aa; font-size: 11px; }
+#secRabi .rp-calc-field input[type="number"] { width: 100%; min-width: 0; height: 43px; border: 1px solid #3f3f43; border-right: 0; border-radius: 6px 0 0 6px; background: #101112; color: #f0f0f1; font-size: 21px; padding: 8px 12px; }
+#secRabi .rp-calc-field .rp-calc-unit { width: 100%; height: 43px; border: 1px solid #3f3f43; border-left-color: #343437; background: #202021; color: #bfbfc2; border-radius: 0 6px 6px 0; padding: 6px 10px; }
+#secRabi .rp-calc-field input[type="number"][readonly] { color: #999cff; background: #26251f; border-color: #2d3077; }
+#secRabi .rp-calc-field:has(input[readonly]) .rp-calc-unit { color: #999cff; border-color: #2d3077; background: #1c1c2f; }
+#secRabi .rabi-result { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 10px; padding: 30px 32px; margin: 0; border: 0; border-radius: 0; background: radial-gradient(ellipse at 100% 0,#282b6b22,transparent 68%),linear-gradient(150deg,#21222455,transparent); }
+#secRabi .rabi-result > span { font-size: 12px; color: #c1c1c4; }
+#secRabi .rabi-result > strong { color: #999cff; font-size: clamp(34px,4vw,54px); line-height: 1.25; font-weight: 400; letter-spacing: -.045em; padding: 2px 0 4px; overflow-wrap: anywhere; }
+#secRabi .rabi-result > small { font-size: 11px; color: #b5b5b9; line-height: 1.8; }
+#secRabi .result-evidence { width: 100%; padding-top: 15px; margin-top: 6px; border-color: #394334; font-size: 11px; line-height: 1.8; }
+#secRabi .result-evidence p { margin: 5px 0; }
+#secRabi .result-evidence .result-validation { color: #999cff; font-size: 11px; }
+#secRabi .result-evidence summary { min-height: 26px; color: #cacbce; }
+#secRabi .result-evidence a { color: #bfbfc3; font-size: 11px; text-underline-offset: 4px; }
+#secRabi #powerConvention { font-size: 11px; color: #a5a5aa; margin: -3px 0 22px; line-height: 1.8; }
+#secRabi :is(#inputError,#configStatus):empty { display: none; }
+#secRabi .rabi-viz-grid { gap: 18px; align-items: start; }
+#secRabi .rabi-chart-card { padding: 24px; border: 1px solid #3d3d40; border-radius: 14px; background: #151517; }
+#secRabi .rabi-chart-card h3 { font-size: 18px; font-weight: 500; margin: 0 0 9px; }
+#secRabi .rabi-chart-card .chart-sub { margin: 0 0 18px; font-size: 11px; color: #b0b0b4; }
+#secRabi .rabi-chart-card .chart-scale-note { margin: -8px 0 14px; color: #9c9ca1; font-size: 10px; }
+#secRabi .heat-scale-summary { margin: 0 0 18px; color: #bcbcbf; font: 400 10px/1.7 var(--font-ui); }
+#secRabi .heat-scale-summary #heatColorQuantity { white-space: nowrap; }
+#secRabi .heat-scale-summary .chart-scale-note { margin: 0; font: inherit; color: inherit; }
+#secRabi .heat-scale-summary .chart-scale-note::before { content: ' · '; color: #95959b; }
+#secRabi .chart-toolbar { top: 24px; right: 24px; display: flex; gap: 3px; padding: 3px; border: 1px solid #414144; border-radius: 7px; background: #121214; }
+#secRabi .chart-toolbar button { margin: 0; border: 0; background: transparent; color: #afafb4; font-size: 10px; padding: 5px 10px; }
+#secRabi .chart-toolbar button.active { color: #999cff; background: #1c1d34; }
+#secRabi .chart-frame > .chart-top-legend { background: #202123; border-left: 2px solid #7f8087; padding: 8px 10px; margin-bottom: 12px; color: #cacbce; }
+#secRabi .axis-ctl { background: #1b1b1d; border-color: #3e3e41; padding: 5px; }
+#secRabi .axis-ctl :is(input[type="number"],select) { background: #121214; color: #d2d2d4; border-color: #3c3c3f; }
+#secRabi .chart-legend { border-top: 1px solid #37373a; padding-top: 15px; margin-top: 17px; gap: 10px 16px; }
+#secRabi .chart-legend .lg-winput { border-color: #45454a; background: #1f1f21; color: #e5e5e7; }
+/* Share intrinsic heading / plot / footer rows, so explanatory text and the
+   curve legend cannot shift one canvas or shorten the neighbouring card. */
+#secRabi .rabi-viz-grid[data-chart-layout="matched"] {
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  grid-template-rows: auto auto auto;
+  column-gap: var(--ui-panel-gap,20px); row-gap: 0; align-items: stretch;
+}
+#secRabi .rabi-viz-grid[data-chart-layout="matched"] > .rabi-chart-card {
+  display: grid; grid-row: span 3; grid-template-rows: subgrid; row-gap: 0;
+}
+#secRabi .rabi-chart-heading { position: relative; min-width: 0; }
+#secRabi .rabi-chart-heading:has(.chart-toolbar) > :is(h3,.workspace-eyebrow) { padding-right: 124px; }
+#secRabi .rabi-chart-heading .chart-toolbar { top: 0; right: 0; }
+#secRabi .rabi-viz-grid[data-chart-layout="matched"] .chart-frame { align-self: start; min-width: 0; }
+#secRabi .rabi-viz-grid[data-chart-layout="matched"] .rabi-canvas-wrap { aspect-ratio: 4 / 3; }
+#secRabi .rabi-viz-grid[data-chart-layout="matched"] .chart-legend { align-self: start; }
+@media(max-width:1080px) {
+  #secRabi .rabi-viz-grid[data-chart-layout="matched"] {
+    grid-template-columns: minmax(0,1fr); grid-template-rows: none;
+    grid-auto-rows: 1fr; row-gap: var(--ui-panel-gap,20px);
+  }
+  #secRabi .rabi-viz-grid[data-chart-layout="matched"] > .rabi-chart-card {
+    grid-row: auto; grid-template-rows: auto auto minmax(0,1fr);
+  }
+}
+@media(max-width:640px) {
+  #secRabi .rabi-chart-heading:has(.chart-toolbar) > :is(h3,.workspace-eyebrow) { padding-right: 0; }
+}
+#secRabi .rabi-formula-open { color: #999cff; border: 1px solid #2c2e62; border-radius: 6px; padding: 7px 12px; font-size: 11px; background: #18192866; }
+
+/* Data: tabbed reference surface with typographic, not decorative, hierarchy. */
+#secData .data-section-caption { color: #a3a4a9; font-size: 12px; line-height: 1.8; }
+#secData .tab-bar { margin-bottom: 0; display: flex; flex-wrap: wrap; gap: 4px; border: 1px solid #3d3d40; border-bottom: 0; border-radius: 12px 12px 0 0; padding: 9px 12px; background: #19191a; }
+#secData .tab-btn { display: flex; align-items: center; gap: 12px; border: 1px solid transparent; border-radius: 6px; padding: 10px 15px; color: #aaaaaf; background: transparent; font-size: 12px; }
+#secData .tab-btn .count { display: inline-block; min-width: 21px; text-align: center; border: 0; border-radius: 4px; padding: 1px 4px; font-size: 10px; color: #9d9da3; background: #29292b; }
+#secData .tab-btn.active { color: #999cff; background: #1c1d34; border-color: #2c2e73; }
+#secData .tab-btn.active .count { background: #202153; color: #999cff; }
+#secData .table-wrap { background: #151517; border: 1px solid #3c3c3f; border-radius: 0 0 12px 12px; }
+#secData .table-controls { margin: 0; padding: 13px 20px; justify-content: flex-end; border-bottom: 1px solid #37373a; }
+#secData .table-columns-toggle { color: #999cff; background: #242426; border-color: #4f4f54; font-size: 11px; padding: 6px 11px; min-height: 32px; }
+#secData .table-scroll { scrollbar-width: thin; scrollbar-color: #58585e #151517; }
+#secData .data-table { border-collapse: separate; border-spacing: 0; }
+#secData .data-table th { background: #252527; padding: 13px 18px; border: 0; border-bottom: 1px solid #444549; color: #bfbfc3; font-size: 11px; font-weight: 500; }
+#secData .table-sort-button { color: inherit; font: inherit; }
+#secData .data-table th:is([aria-sort="ascending"],[aria-sort="descending"]) { color: #999cff; }
+#secData .data-table td { padding: 19px 18px; border: 0; border-bottom: 1px solid #343437; font-size: 12px; line-height: 1.7; color: #d3d3d5; vertical-align: middle; }
+#secData .data-table tbody tr:last-child td { border-bottom: 0; }
+#secData .data-table tbody tr:hover { background: #252528; }
+#secData .data-table[data-column-mode="summary"] th[data-column="id"] { width: 62px; }
+#secData .data-table[data-column-mode="summary"] th[data-column="label"] { width: 23%; }
+#secData .data-table[data-column-mode="summary"] th[data-column="wavelength_vac_nm"] { width: 18%; }
+#secData .data-table[data-column-mode="summary"] th[data-column="d_num"] { width: 21%; }
+#secData .data-table td:first-child > .mono { color: #999cff; font-size: 11px; }
+#secData .trans-pair { color: #ededee; font-size: 14px; font-weight: 500; margin-top: 3px; letter-spacing: -.01em; }
+#secData .trans-label { color: #a7a7ac; font-size: 10px; }
+#secData .wl-cell { color: #e9e9ea; gap: 8px; font-size: 14px; font-variant-numeric: tabular-nums; }
+#secData .wl-dot { width: 5px; height: 5px; box-shadow: none; }
+#secData .wl-sub { color: #a1a1a6; font-size: 10px; margin-top: 4px; }
+#secData .table-source-details > summary { font-size: 11px; color: #c5c5c8; line-height: 1.8; max-width: 31ch; cursor: pointer; }
+#secData .table-source-details[open] { min-width: 225px; }
+#secData .table-source-details .source-grid { min-width: 0; max-width: 360px; }
+#secData .table-source-details .source-field-value { font-size: 18px; }
+#secData .table-source-details :is(.source-meta,.source-audit,.source-extra,.source-links) { font-size: 11px; }
+
+@media (max-width: 1100px) {
+  #secCalc .hf-matrix-diagram-grid { grid-template-columns: minmax(0,1fr); }
+  #secCalc .hf-trans-toolbar { align-items: center; }
+  #secCalc .hf-filter-field { flex: 0 1 145px; }
+  #secCalc .hf-trans-rule { flex-basis: auto; margin: 0 0 0 auto; }
+  #secCalc .hf-trans-svg { max-height: 400px; }
+  #secCalc .cg-table-wrap { max-height: 510px; }
+  #secRabi .coupling-inputs { padding: 23px; }
+  #secRabi .rabi-result { padding: 25px; }
+}
+@media (max-width: 780px) {
+  :is(#secCalc,#secRabi,#secData) { margin-top: 52px; }
+  #secRabi .coupling-console { grid-template-columns: minmax(0,1fr); }
+  #secRabi .coupling-inputs { border-right: 0; border-bottom: 1px solid #3b3b3e; }
+  #secRabi .rabi-result { padding: 26px 23px; }
+  #secData .tab-btn { flex: 1 1 calc(50% - 4px); justify-content: space-between; padding: 9px 10px; }
+}
+@media (max-width: 640px) {
+  #secCalc .hf-calc-panel, #secRabi .rabi-chart-card { padding: 18px 14px; }
+  :is(#secCalc,#secRabi) .workspace-panel-head h3 { font-size: 17px; }
+  #secCalc .hf-filter-field { flex: 1 1 38%; }
+  #secCalc .hf-pol-seg { margin-top: 2px; }
+  #secCalc .hf-trans-svg { width: 100%; min-width: 0; max-width: 100%; min-height: 250px; }
+  #hfTransLines line[data-channel-key] { stroke-width: var(--channel-hit-width); }
+  #secCalc .matrix-caption { font-size: 10px; }
+  #secCalc .cg-table th, #secCalc .cg-table td { padding-inline: 8px; }
+  #secCalc .channel-color-key small { width: 100%; margin: 0; }
+  #secRabi .calculation-toolbar > label { flex-basis: 100%; }
+  #secRabi .calculation-toolbar #calcSolveFor { width: 100%; min-width: 0; }
+  #secRabi #configExport { margin-left: 0; }
+  #secRabi .coupling-inputs { padding: 22px 18px; }
+  #secRabi .rabi-result { padding: 26px 18px; }
+  #secRabi .rabi-result > strong { font-size: 40px; }
+  #secRabi .chart-toolbar { top: 18px; right: 14px; }
+  #secRabi .chart-toolbar button { padding-inline: 7px; }
+  #secRabi .rabi-chart-card h3 { font-size: 16px; }
+  #secRabi .rabi-chart-card .workspace-eyebrow { font-size: 8px; }
+  #secData .tab-bar { padding: 8px; }
+  #secData .table-controls { padding: 10px 12px; }
+  #secData .data-table th, #secData .data-table td { padding-inline: 12px; }
+}
