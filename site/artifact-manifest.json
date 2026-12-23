@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "softwareVersion": "0.5.0",
-  "appCommit": "e7e572a10cb7d673ec7898c319bf25a807069623",
+  "appCommit": "cae86b21782ecfe5288df9cc4d176a6d69c03959",
   "worktreeDirty": false,
   "datasetVersion": "2026.11.18.2",
   "formulaVersion": "1.0.1",
-  "sourceTimestamp": "2026-12-23T11:10:55+08:00",
-  "sourceFingerprint": "a6dae3d9e7a97d47949d25cef1939a533b385e021d9d8203bda450ca22f67e5b",
+  "sourceTimestamp": "2026-12-23T11:23:47+08:00",
+  "sourceFingerprint": "d4ea1d6eab362cae34803f7897a94934c987147dc9af249b6ba08e062db8441f",
   "files": [
     {
       "path": "assets/05.21_yb171_65s_hyperfine.csv",
@@ -41,7 +41,7 @@
     {
       "path": "build-info.json",
       "bytes": 346,
-      "sha256": "eabf2417d170c09479d756d69bd1092d61a7364c4322571e11ccc4fb5376acaa"
+      "sha256": "16eb4a4b300733bda19f8a96a5f04cdba78f82bf3a634db8e286043883bea290"
     },
     {
       "path": "data/dataset.json",
@@ -95,8 +95,8 @@
     },
     {
       "path": "index.html",
-      "bytes": 97870,
-      "sha256": "1687a811e6af4ee0eba7d63106644d0e4eb250c3711fe7e55d7a95d51bac0cbf"
+      "bytes": 100366,
+      "sha256": "815964b18b816e9b37b087503cc697ee28806f9d8c1dd2a9bf7ba49ca4b12055"
     },
     {
       "path": "src/bootstrap.js",
@@ -155,8 +155,8 @@
     },
     {
       "path": "src/main.js",
-      "bytes": 13590,
-      "sha256": "d569abc726a2352685dfe10573c0e830156221262b1d5f45f3f83f0023ce6062"
+      "bytes": 14125,
+      "sha256": "dbad071c1ff12170999695acc85dec285db69d91429165d8f2f0b03aaa0388e8"
     },
     {
       "path": "src/physics/angular.js",
@@ -210,8 +210,8 @@
     },
     {
       "path": "src/styles/atlas-workspace.css",
-      "bytes": 6543,
-      "sha256": "44cd60c2289c09ea2b73dfdde2872d5ca9241e5c75ea9fd2df6629bae19c1949"
+      "bytes": 11207,
+      "sha256": "0180b094433c97f2fd5b2d366653fa90178fc1aaae181fa5101f8ad7f25aafe1"
     },
     {
       "path": "src/styles/atomic-navigation.css",
@@ -359,6 +359,11 @@
       "sha256": "0443e26e727d486d2a2124396b47d8d6f2dc3e1c091d45ef66278a5ab7f56cd5"
     },
     {
+      "path": "src/ui/atlas-selection.js",
+      "bytes": 6768,
+      "sha256": "40f4cae74f410450c301d8168260154ee2b2622ba7e10771b29d57363fa44ddf"
+    },
+    {
       "path": "src/ui/atlas-viewport.js",
       "bytes": 2164,
       "sha256": "fd798a9bed8db57a726037416fd5f9808a8bf1b678b78adb315ca27e3f1de096"
@@ -500,8 +505,8 @@
     },
     {
       "path": "src/ui/hyperfine-diagram.js",
-      "bytes": 41004,
-      "sha256": "a805e9a8c25d532e935fb931d8478bb80dc81b7bf32da8f20002035e5fc429a1"
+      "bytes": 42918,
+      "sha256": "272956aa32ddb63bdd7f4349437ba4f2399ddbbe54f3b88e303b91620b8d99be"
     },
     {
       "path": "src/ui/nav-config.js",
@@ -600,8 +605,8 @@
     },
     {
       "path": "src/ui/tooltips.js",
-      "bytes": 8182,
-      "sha256": "af84db7b42ffe9d02e5de8202b2bb1534afeb667ef349fdc1d3780b549a9a273"
+      "bytes": 8534,
+      "sha256": "848a1d4c6e10ecea55b1c4e7e8d55b483f76c343217e25ff72c99697fff30d48"
     },
     {
       "path": "src/ui/transition-explorer.js",
@@ -615,8 +620,8 @@
     },
     {
       "path": "src/ui/transition-navigation.js",
-      "bytes": 4588,
-      "sha256": "bd37fa69cdc004e76b9c1cfdfe06b5f41e8946d541d0c2a4996f831fc8ae464c"
+      "bytes": 4915,
+      "sha256": "a9f6c35878b23249bbc176be27ecd3b5654603f29fdb97b745b36933b8e699ea"
     },
     {
       "path": "src/ui/transition-wavelength.js",
@@ -631,7 +636,7 @@
     {
       "path": "src/version.js",
       "bytes": 216,
-      "sha256": "d99b95871c1fc3e06ca4fe12453fcef2e9d98068f818df2227bcdc3c57bfcb91"
+      "sha256": "f77438414ac9b16cdb3142c439d146522ee809877465ee4bd45d46e1df7fec34"
     },
     {
       "path": "src/wiki/d1.js",
