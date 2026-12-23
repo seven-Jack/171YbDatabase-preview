@@ -104,12 +104,14 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
       upper: document.getElementById('atlasMfFUpper'),
       pol: document.getElementById('atlasMfPolSeg'),
       rule: document.getElementById('atlasMfRule'),
-      controls: 'atlasSelectionDetails',
-      actionLabel: '选择跃迁线，在下方查看该通道数据',
+      controls: 'atlasMfCoefficientRows atlasSelectionDetails',
+      actionLabel: '选择跃迁线，同步查看角向因子和通道数据',
       compact: true,
     },
   ].filter(view => view.root);
   const elCGTableBody = document.getElementById('hfCGTableBody');
+  const atlasCGTableBody = document.getElementById('atlasMfCoefficientRows');
+  const atlasCGPair = document.getElementById('atlasMfCoefficientPair');
 
   // ---- Format helpers ----
 
@@ -133,6 +135,17 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
     return (m > 0 ? '+' : '') + m;
   }
   function polLabel(q) { return q === 0 ? 'π' : q === 1 ? 'σ⁺' : 'σ⁻'; }
+  // Reuse the main Grotrian diagram's strength palette so a transition keeps
+  // one ink in both the energy-level and the mF component view.
+  const CORE_INK = { strong: '#047857', weak: '#8a5a00', forbidden: '#b91c1c', ungraded: '#6d28d9' };
+  function transitionInk(t) {
+    if (!t) return '#475569';
+    const classification = String(t.classification || '');
+    const key = t.n !== undefined ? 'ungraded'
+      : classification.startsWith('强') ? 'strong'
+      : classification.startsWith('弱') ? 'weak' : 'forbidden';
+    return CORE_INK[key];
+  }
 
 
 
@@ -243,9 +256,9 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
       return;
     }
     const polInfo = {
-      pi: { label: 'π', color: state.transition.color, rule: 'ΔmF = 0' },
-      sigmap: { label: 'σ⁺', color: state.transition.color, rule: 'ΔmF = +1' },
-      sigmam: { label: 'σ⁻', color: state.transition.color, rule: 'ΔmF = −1' }
+      pi: { label: 'π', color: transitionInk(state.transition), rule: 'ΔmF = 0' },
+      sigmap: { label: 'σ⁺', color: transitionInk(state.transition), rule: 'ΔmF = +1' },
+      sigmam: { label: 'σ⁻', color: transitionInk(state.transition), rule: 'ΔmF = −1' }
     }[state.pol];
     // Polarization controls and rule are synchronized at the recalc boundary.
 
@@ -277,7 +290,6 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
     const W = compact ? 360 : 560;
     const subSpacing = 22;
     const labelX = compact ? 58 : 108, lineX1 = compact ? 68 : 124, lineX2 = compact ? 292 : 430, mLabelX = compact ? 298 : 437;
-    const fLineX1 = compact ? 18 : 40, fLineX2 = compact ? 50 : 88;
     const upperLevels = [{ m: 0.5, y: 50 }, { m: -0.5, y: 50 + subSpacing }];
     const lowerLevels = [{ m: 0.5, y: 180 }, { m: -0.5, y: 180 + subSpacing }];
     const H = 180 + subSpacing + 20;
@@ -288,17 +300,10 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
     svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
 
     // F-labels and F-levels for upper F'=1/2
-    const upColor = '#a78bfa';
-    const lowColor = '#7aa2ff';
+    const upColor = '#6d28d9';
+    const lowColor = '#1d4ed8';
     function drawFGroup(Fval, centerY, levels, color, fLabel) {
       const g = document.createElementNS(NS, 'g');
-      const fLine = document.createElementNS(NS, 'line');
-      fLine.setAttribute('x1', fLineX1); fLine.setAttribute('x2', fLineX2);
-      fLine.setAttribute('y1', centerY); fLine.setAttribute('y2', centerY);
-      fLine.setAttribute('stroke', color);
-      fLine.setAttribute('stroke-width', '2.5');
-      fLine.setAttribute('stroke-linecap', 'round');
-      g.appendChild(fLine);
       const fLab = document.createElementNS(NS, 'text');
       fLab.setAttribute('x', labelX);
       fLab.setAttribute('y', centerY + 4);
@@ -311,7 +316,7 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
       g.appendChild(fLab);
       levels.forEach(lv => {
         const conn = document.createElementNS(NS, 'line');
-        conn.setAttribute('x1', fLineX2); conn.setAttribute('x2', lineX1);
+        conn.setAttribute('x1', labelX + 4); conn.setAttribute('x2', lineX1);
         conn.setAttribute('y1', centerY); conn.setAttribute('y2', lv.y);
         conn.setAttribute('stroke', color);
         conn.setAttribute('stroke-width', '0.6');
@@ -442,10 +447,12 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
       text.setAttribute('font-size', '9');
       text.setAttribute('font-weight', '600');
       text.setAttribute('font-family', 'Times New Roman, SimSun, Songti SC, serif');
-      text.setAttribute('style', 'paint-order: stroke; stroke: rgba(10,14,22,0.92); stroke-width: 2px; stroke-linejoin: round;');
+      text.setAttribute('style', 'paint-order: stroke; stroke: rgba(255,255,255,0.96); stroke-width: 3px; stroke-linejoin: round;');
       text.setAttribute('transform', `translate(${x},${midY}) rotate(-90)`);
       text.setAttribute('x', 0);
       text.setAttribute('y', 3);
+      text.setAttribute('class', 'hf-trans-cg');
+      text.setAttribute('data-key', key);
       text.setAttribute('text-anchor', 'middle');
       text.textContent = textStr;
       arrowG.appendChild(text);
@@ -455,7 +462,7 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
 
     // Selection highlight / dimming
     const selKey = state.selectedChannel ? channelKey(state.selectedChannel) : null;
-    arrowG.querySelectorAll('.hf-trans-arrow').forEach(el => {
+    arrowG.querySelectorAll('.hf-trans-arrow, .hf-trans-cg').forEach(el => {
       const k = el.getAttribute('data-key');
       if (selKey) {
         el.classList.toggle('selected', k === selKey);
@@ -468,7 +475,7 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
     svg.appendChild(arrowG);
     svg.setAttribute('role','group');
     svg.setAttribute('aria-label', `${state.transition.lower} → ${state.transition.upper} ${polInfo.label} 偏振分量图，${view.actionLabel}`);
-    svg.querySelectorAll('text').forEach(text=>text.setAttribute('font-size',Math.max(13,Number(text.getAttribute('font-size'))||13)));
+    svg.querySelectorAll('text').forEach(text=>text.setAttribute('font-size',Math.max(compact ? 11.5 : 13,Number(text.getAttribute('font-size'))||11.5)));
     elTL.innerHTML = '';
     elTL.appendChild(svg);
   }
@@ -498,9 +505,9 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
 
     const q = state.pol === 'pi' ? 0 : state.pol === 'sigmap' ? 1 : -1;
     const polInfo = {
-      pi: { label: 'π', color: state.transition.color, rule: 'ΔmF = 0' },
-      sigmap: { label: 'σ⁺', color: state.transition.color, rule: 'ΔmF = +1' },
-      sigmam: { label: 'σ⁻', color: state.transition.color, rule: 'ΔmF = −1' }
+      pi: { label: 'π', color: transitionInk(state.transition), rule: 'ΔmF = 0' },
+      sigmap: { label: 'σ⁺', color: transitionInk(state.transition), rule: 'ΔmF = +1' },
+      sigmam: { label: 'σ⁻', color: transitionInk(state.transition), rule: 'ΔmF = −1' }
     }[state.pol];
 
     // Polarization controls and rule are synchronized at the recalc boundary.
@@ -539,7 +546,6 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
     const subSpacing = 20;
     const manifoldGap = 26;
     const labelX = compact ? 58 : 108, lineX1 = compact ? 68 : 124, lineX2 = compact ? 292 : 430, mLabelX = compact ? 298 : 437;
-    const fLineX1 = compact ? 18 : 40, fLineX2 = compact ? 50 : 88;
 
     function sublevels(Fval, startY) {
       const n = Math.round(2 * Fval + 1);
@@ -588,13 +594,6 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
     function drawGroup(item, fLabel, color) {
       const g = document.createElementNS(NS, 'g');
       const centerY = item.centerY;
-      const fLine = document.createElementNS(NS, 'line');
-      fLine.setAttribute('x1', fLineX1); fLine.setAttribute('x2', fLineX2);
-      fLine.setAttribute('y1', centerY); fLine.setAttribute('y2', centerY);
-      fLine.setAttribute('stroke', color);
-      fLine.setAttribute('stroke-width', '2.5');
-      fLine.setAttribute('stroke-linecap', 'round');
-      g.appendChild(fLine);
 
       const fLab = document.createElementNS(NS, 'text');
       fLab.setAttribute('x', labelX);
@@ -609,7 +608,7 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
 
       item.levels.forEach(lv => {
         const conn = document.createElementNS(NS, 'line');
-        conn.setAttribute('x1', fLineX2); conn.setAttribute('x2', lineX1);
+        conn.setAttribute('x1', labelX + 4); conn.setAttribute('x2', lineX1);
         conn.setAttribute('y1', centerY); conn.setAttribute('y2', lv.y);
         conn.setAttribute('stroke', color);
         conn.setAttribute('stroke-width', '0.6');
@@ -637,8 +636,8 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
       return g;
     }
 
-    const upColor = '#a78bfa';
-    const lowColor = '#7aa2ff';
+    const upColor = '#6d28d9';
+    const lowColor = '#1d4ed8';
     upperLayout2.items.forEach(it => svg.appendChild(drawGroup(it, `F′=${fStr(it.F)}`, upColor)));
     lowerLayout2.items.forEach(it => svg.appendChild(drawGroup(it, `F=${fStr(it.F)}`, lowColor)));
 
@@ -734,10 +733,12 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
       text.setAttribute('font-size', '9');
       text.setAttribute('font-weight', '600');
       text.setAttribute('font-family', 'Times New Roman, SimSun, Songti SC, serif');
-      text.setAttribute('style', 'paint-order: stroke; stroke: rgba(10,14,22,0.92); stroke-width: 2px; stroke-linejoin: round;');
+      text.setAttribute('style', 'paint-order: stroke; stroke: rgba(255,255,255,0.96); stroke-width: 3px; stroke-linejoin: round;');
       text.setAttribute('transform', `translate(${x},${midY}) rotate(-90)`);
       text.setAttribute('x', 0);
       text.setAttribute('y', 3);
+      text.setAttribute('class', 'hf-trans-cg');
+      text.setAttribute('data-key', key);
       text.setAttribute('text-anchor', 'middle');
       text.textContent = textStr;
       arrowG.appendChild(text);
@@ -747,7 +748,7 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
 
     // Apply selection highlight / dimming
     const selKey = state.selectedChannel ? channelKey(state.selectedChannel) : null;
-    arrowG.querySelectorAll('.hf-trans-arrow').forEach(el => {
+    arrowG.querySelectorAll('.hf-trans-arrow, .hf-trans-cg').forEach(el => {
       const k = el.getAttribute('data-key');
       if (selKey) {
         el.classList.toggle('selected', k === selKey);
@@ -760,48 +761,54 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
     svg.appendChild(arrowG);
     svg.setAttribute('role','group');
     svg.setAttribute('aria-label', `${state.transition.lower} → ${state.transition.upper} ${polInfo.label} 偏振分量图，${view.actionLabel}`);
-    svg.querySelectorAll('text').forEach(text=>text.setAttribute('font-size',Math.max(13,Number(text.getAttribute('font-size'))||13)));
+    svg.querySelectorAll('text').forEach(text=>text.setAttribute('font-size',Math.max(compact ? 11.5 : 13,Number(text.getAttribute('font-size'))||11.5)));
     elTL.innerHTML = '';
     elTL.appendChild(svg);
   }
 
-  // ---- Render CG table as a transition list with CG coefficient column ----
-  function renderCGTable() {
-    const focusedChannel = elCGTableBody.querySelector('button:focus')?.dataset.channelKey;
-    const channels = computeCGChannels();
+  // Both tables use the signed angular factor plotted next to each mF line.
+  function renderCGTable(body, channels, atlas = false) {
+    const focusedChannel = body.querySelector('button:focus')?.dataset.channelKey;
     if (!channels.length) {
-      const reason = state.transition?.id === 'T4' ? T4_E1_UNAVAILABLE : 'E1 禁戒 (J=0 ↔ J′=0 或约化矩阵元为零)';
-      elCGTableBody.innerHTML = `<tr><td colspan="5" style="padding:16px;color:var(--text-2)">${reason}</td></tr>`;
+      const reason = state.transition?.id === 'T4' ? T4_E1_UNAVAILABLE
+        : atlas ? '当前跃迁的 F → F′ 无可用角向因子。' : 'E1 禁戒 (J=0 ↔ J′=0 或约化矩阵元为零)';
+      body.innerHTML = atlas ? `<tr><td colspan="4" class="coefficient-empty">${reason}</td></tr>`
+        : `<tr><td colspan="5" style="padding:16px;color:var(--text-2)">${reason}</td></tr>`;
       return;
     }
     const selKey = state.selectedChannel ? channelKey(state.selectedChannel) : null;
     const hfMode = isHfInduced();
     const branchMode = !!state.transition.fReducedDipoles;
+    const controls = atlas ? 'atlasMfDiagram atlasSelectionDetails' : 'rabiResult';
+    const action = atlas ? '选择此分量' : '查看此通道的 Rabi 结果';
     let html = '';
     for (const ch of channels) {
       const key = channelKey(ch);
       const cls = key === selKey ? 'selected-cg' : '';
-      const angCell = formatCG(ch.angFactor);
-      const matCell = hfMode || branchMode
-        ? '<span style="font-family:var(--mono);color:var(--accent)">' + (ch.matEl >= 0 ? '+' : '−') + Math.abs(ch.matEl).toExponential(branchMode ? 6 : 2) + '</span>'
-        : '<span style="font-family:var(--mono)">' + (ch.matEl >= 0 ? '+' : '−') + Math.abs(ch.matEl).toFixed(4) + '</span>';
+      const lower = atlas ? mStr(ch.m) : `|F=${fStr(ch.F)}, m<sub>F</sub>=${mStr(ch.m)}⟩`;
+      const upper = atlas ? mStr(ch.mp) : `|F′=${fStr(ch.Fp)}, m<sub>F</sub>′=${mStr(ch.mp)}⟩`;
       html += `<tr class="${cls}" data-key="${key}">
-        <td><button type="button" class="channel-select" data-channel-key="${key}" aria-label="从 F=${fraction(ch.F)}，mF=${magnetic(ch.m)} 到 F′=${fraction(ch.Fp)}，mF′=${magnetic(ch.mp)}，${polLabel(ch.q)}" aria-pressed="${key === selKey}" aria-controls="rabiResult" title="查看此通道的 Rabi 结果">|F=${fStr(ch.F)}, m<sub>F</sub>=${mStr(ch.m)}⟩</button></td>
-        <td>|F′=${fStr(ch.Fp)}, m<sub>F</sub>′=${mStr(ch.mp)}⟩</td>
+        <td><button type="button" class="channel-select" data-channel-key="${key}" aria-label="从 F=${fraction(ch.F)}，mF=${magnetic(ch.m)} 到 F′=${fraction(ch.Fp)}，mF′=${magnetic(ch.mp)}，${polLabel(ch.q)}" aria-pressed="${key === selKey}" aria-controls="${controls}" title="${action}">${lower}</button></td>
+        <td>${upper}</td>
         <td>${polLabel(ch.q)}</td>
-        <td style="font-family:var(--mono)">${angCell}</td>
-        <td>${matCell} <span style="color:var(--text-2);font-size:12px">ea₀</span></td>
-      </tr>`;
+        <td style="font-family:var(--mono)">${formatCG(ch.angFactor)}</td>`;
+      if (!atlas) {
+        const matCell = hfMode || branchMode
+          ? '<span style="font-family:var(--mono);color:var(--accent)">' + (ch.matEl >= 0 ? '+' : '−') + Math.abs(ch.matEl).toExponential(branchMode ? 6 : 2) + '</span>'
+          : '<span style="font-family:var(--mono)">' + (ch.matEl >= 0 ? '+' : '−') + Math.abs(ch.matEl).toFixed(4) + '</span>';
+        html += `<td>${matCell} <span style="color:var(--text-2);font-size:12px">ea₀</span></td>`;
+      }
+      html += '</tr>';
     }
-    elCGTableBody.innerHTML = html;
-    Array.from(elCGTableBody.rows).forEach((row, index) => {
+    body.innerHTML = html;
+    Array.from(body.rows).forEach((row, index) => {
       const channel = channels[index];
       row.addEventListener('click', event => {
         // Let researchers select and copy cell text without activating the row.
         const selection = window.getSelection();
         if (!event.target.closest('button') && selection && !selection.isCollapsed && selection.containsNode(row, true)) return;
         state.pol = channel.q === 0 ? 'pi' : channel.q === 1 ? 'sigmap' : 'sigmam';
-        selectHFChannel(channel, 'table');
+        selectHFChannel(channel, atlas ? 'atlas-table' : 'table');
       });
       if (channelKey(channel) === focusedChannel) row.querySelector('button').focus({preventScroll:true});
     });
@@ -816,8 +823,16 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
     const { dEff } = computeDEff();
     state.dEff = dEff;
 
-    // CG table
-    renderCGTable();
+    const channels = computeCGChannels();
+    renderCGTable(elCGTableBody, channels);
+    if (atlasCGTableBody) {
+      // The tools table includes both saved Rydberg branches. The atlas table
+      // follows the selected record and F pair, even when the diagram shows both.
+      const selectedRecord = state.transition?.n === undefined ? channels : angularChannels(state);
+      const selectedPair = selectedRecord.filter(ch => ch.F === state.F_lower && ch.Fp === state.F_upper);
+      atlasCGPair.textContent = `F = ${fStr(state.F_lower)} → F′ = ${fStr(state.F_upper)}`;
+      renderCGTable(atlasCGTableBody, selectedPair, true);
+    }
     // Transition lines (π / σ⁺ / σ⁻)
     renderTransitionLines();
     store.publish();

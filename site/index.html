@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-CN" data-ui-revision="atomic-navigation-20261222.1">
+<html lang="zh-CN" data-ui-revision="atlas-sticky-selection-20261223.1">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -17,7 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <title>¹⁷¹Yb 原子物理数据库 | Ytterbium-171 Atomic Physics Database</title>
 <!-- Generated startup module preloads; source markup is unchanged. -->
-<script type="application/json" data-startup-preloads>["src/bootstrap.js","src/data/catalog.js","src/data/decay.js","src/data/evidence.js","src/data/generated-catalog.js","src/data/generated-decay.js","src/data/generated-evidence.js","src/data/generated-properties.js","src/data/properties.js","src/data/public-updates.js","src/data/rydberg-series.js","src/main.js","src/physics/angular.js","src/physics/beam-conventions.js","src/physics/constants.js","src/physics/estimates.js","src/physics/rabi.js","src/physics/units.js","src/state/config.js","src/state/store.js","src/ui/atlas-selection.js","src/ui/atlas-viewport.js","src/ui/calculation-record-controls.js","src/ui/calculation-record.js","src/ui/catalog-export.js","src/ui/channel-navigation.js","src/ui/chart-presentation.js","src/ui/chart-probes.js","src/ui/chart-ranges.js","src/ui/chart-readout.js","src/ui/compact-tooltip.js","src/ui/data-browser.js","src/ui/data-table.js","src/ui/decay-details.js","src/ui/diagram-details.js","src/ui/diagram-geometry.js","src/ui/diagram-placement.js","src/ui/diagram-references.js","src/ui/docs-navigation.js","src/ui/docs-pages.js","src/ui/energy-diagram.js","src/ui/equal-condition-comparison.js","src/ui/evidence-model.js","src/ui/evidence-panel.js","src/ui/explorer-model.js","src/ui/format.js","src/ui/global-search.js","src/ui/hyperfine-diagram.js","src/ui/nav-config.js","src/ui/number-input-wheel.js","src/ui/onboarding.js","src/ui/page-controls.js","src/ui/r017-evidence.js","src/ui/r2-provenance.js","src/ui/rabi-chart.js","src/ui/record-adoption.js","src/ui/record-links.js","src/ui/result-export-controls.js","src/ui/result-export.js","src/ui/rydberg-selection.js","src/ui/saved-record-view.js","src/ui/selection-context.js","src/ui/solved-quantity.js","src/ui/source-panel.js","src/ui/spectral-color.js","src/ui/spectrum-data.js","src/ui/tools-context.js","src/ui/tooltips.js","src/ui/transition-knowledge.js","src/ui/transition-navigation.js","src/ui/transition-wavelength.js","src/ui/workflow-navigation.js","src/version.js","src/wiki/d1.js","src/wiki/figures.js","src/wiki/gyromagnetic.js","src/wiki/lifetime.js"]</script>
+<script type="application/json" data-startup-preloads>["src/bootstrap.js","src/data/catalog.js","src/data/decay.js","src/data/evidence.js","src/data/generated-catalog.js","src/data/generated-decay.js","src/data/generated-evidence.js","src/data/generated-properties.js","src/data/properties.js","src/data/public-updates.js","src/data/rydberg-series.js","src/main.js","src/physics/angular.js","src/physics/beam-conventions.js","src/physics/constants.js","src/physics/estimates.js","src/physics/rabi.js","src/physics/units.js","src/state/config.js","src/state/store.js","src/ui/atlas-diagram-presentation.js","src/ui/atlas-selection.js","src/ui/atlas-viewport.js","src/ui/calculation-record-controls.js","src/ui/calculation-record.js","src/ui/catalog-export.js","src/ui/channel-navigation.js","src/ui/chart-presentation.js","src/ui/chart-probes.js","src/ui/chart-ranges.js","src/ui/chart-readout.js","src/ui/compact-tooltip.js","src/ui/data-browser.js","src/ui/data-table.js","src/ui/decay-details.js","src/ui/diagram-details.js","src/ui/diagram-geometry.js","src/ui/diagram-placement.js","src/ui/diagram-references.js","src/ui/docs-navigation.js","src/ui/docs-pages.js","src/ui/energy-diagram.js","src/ui/equal-condition-comparison.js","src/ui/evidence-model.js","src/ui/evidence-panel.js","src/ui/explorer-model.js","src/ui/format.js","src/ui/global-search.js","src/ui/hyperfine-diagram.js","src/ui/nav-config.js","src/ui/number-input-wheel.js","src/ui/onboarding.js","src/ui/page-controls.js","src/ui/r017-evidence.js","src/ui/r2-provenance.js","src/ui/rabi-chart.js","src/ui/record-adoption.js","src/ui/record-links.js","src/ui/result-export-controls.js","src/ui/result-export.js","src/ui/rydberg-selection.js","src/ui/saved-record-view.js","src/ui/selection-context.js","src/ui/solved-quantity.js","src/ui/source-panel.js","src/ui/spectral-color.js","src/ui/spectrum-data.js","src/ui/tools-context.js","src/ui/tooltips.js","src/ui/transition-knowledge.js","src/ui/transition-navigation.js","src/ui/transition-wavelength.js","src/ui/workflow-navigation.js","src/version.js","src/wiki/d1.js","src/wiki/figures.js","src/wiki/gyromagnetic.js","src/wiki/lifetime.js"]</script>
 <script data-startup-preload-loader>
 (() => {
   if (location.protocol !== 'http:' && location.protocol !== 'https:') return;
@@ -44,9 +44,9 @@
 <link rel="stylesheet" href="src/styles/research-reference.css?v=quantum-references-20261029.1">
 <link rel="stylesheet" href="src/styles/research-footer.css?v=quantum-footer-20261029.1">
 <link rel="stylesheet" href="src/styles/ui-consistency.css?v=quantum-consistency-20261029.1">
-  <link rel="stylesheet" href="src/styles/diagram-details.css?v=quantum-mf-charts-20261029.1">
+  <link rel="stylesheet" href="src/styles/diagram-details.css?v=atlas-sticky-selection-20261223.1">
   <link rel="stylesheet" href="src/styles/workspace-tooltips.css?v=quantum-direct-lines-20261029.1">
-  <link rel="stylesheet" href="src/styles/selection-context.css?v=database-basics-20261223.1">
+  <link rel="stylesheet" href="src/styles/selection-context.css?v=atlas-sticky-selection-20261223.1">
   <link rel="stylesheet" href="src/styles/chart-axis-controls.css?v=quantum-axis-clarity-20261029.1">
   <link rel="stylesheet" href="src/styles/evidence.css?v=clock-evidence-status-20261031.1">
   <link rel="stylesheet" href="src/styles/chart-readout.css?v=chart-readout-20261031.1">
@@ -55,13 +55,13 @@
   <link rel="stylesheet" href="src/styles/chart-presentation.css">
   <link rel="stylesheet" href="src/styles/research-desk.css?v=header-guide-20261207.1">
   <link rel="stylesheet" href="src/styles/docs-theme.css?v=docs-sidebar-20261216.1">
-  <link rel="stylesheet" href="src/styles/docs-layout.css?v=docs-sidebar-20261216.1">
-  <link rel="stylesheet" href="src/styles/apple-hig.css?v=dirac-palette-20261221.1">
-  <link rel="stylesheet" href="src/styles/atomic-navigation.css?v=atomic-navigation-20261222.1">
+  <link rel="stylesheet" href="src/styles/docs-layout.css?v=atlas-sticky-selection-20261223.1">
+  <link rel="stylesheet" href="src/styles/apple-hig.css?v=atlas-sticky-selection-20261223.1">
+  <link rel="stylesheet" href="src/styles/atomic-navigation.css?v=atlas-sticky-selection-20261223.1">
   <link rel="stylesheet" href="src/styles/database-basics.css">
   <link rel="stylesheet" href="src/wiki/wiki.css">
 </head>
-<body>
+<body id="top">
 <a href="#secLevel" class="skip-to-atlas">跳到能级图谱</a>
 <nav id="docsSidebar" class="docs-sidebar" aria-label="站点导航">
   <div class="docs-sidebar-head">
@@ -84,10 +84,10 @@
         <button type="button" class="docs-group-toggle" data-group-toggle aria-expanded="true" aria-controls="docsGroupLevels" aria-label="收起原子图谱"><span aria-hidden="true"></span></button>
       </div>
       <ul class="docs-menu-items" id="docsGroupLevels" data-group-items>
-        <li><a href="#secLevel" data-section-link>能级与跃迁</a></li>
-        <li><a href="#ryd65HyperfineData" data-section-link>超精细与 m<sub>F</sub> 分量</a></li>
-        <li><a href="#rydbergSeriesTable" data-section-link>零场 nS 里德堡光谱</a></li>
-        <li><a href="#secCalc" data-section-link>偏振与 m<sub>F</sub> 通道</a></li>
+        <li><a href="#secLevel" data-section-link>能级图</a></li>
+        <li><a href="#ryd65HyperfineData" data-section-link>超精细结构</a></li>
+        <li><a href="#rydbergSeriesTable" data-section-link>里德堡光谱</a></li>
+        <li><a href="#secCalc" data-section-link>m<sub>F</sub> 通道</a></li>
         <li><a href="#secRabi" data-section-link>Rabi 计算</a></li>
       </ul>
     </li>
@@ -110,8 +110,8 @@
         <button type="button" class="docs-group-toggle" data-group-toggle aria-expanded="false" aria-controls="docsGroupTools" aria-label="展开计算工具"><span aria-hidden="true"></span></button>
       </div>
       <ul class="docs-menu-items" id="docsGroupTools" data-group-items hidden>
-        <li><a href="#toolsContext" data-section-link>当前计算对象</a></li>
-        <li><a href="#secCalc" data-section-link>偏振与 m<sub>F</sub> 通道</a></li>
+        <li><a href="#toolsContext" data-section-link>当前对象</a></li>
+        <li><a href="#secCalc" data-section-link>m<sub>F</sub> 通道</a></li>
         <li><a href="#secRabi" data-section-link>Rabi 计算</a></li>
       </ul>
     </li>
@@ -122,8 +122,8 @@
       </div>
       <ul class="docs-menu-items" id="docsGroupWiki" data-group-items hidden>
         <li><a href="#wikiTopics" data-section-link>专题索引</a></li>
-        <li><a href="#wikiLifetime" data-section-link>原子寿命与分支比</a></li>
-        <li><a href="#wikiGyromagnetic" data-section-link>旋磁比与 Zeeman 劈裂</a></li>
+        <li><a href="#wikiLifetime" data-section-link>寿命与分支比</a></li>
+        <li><a href="#wikiGyromagnetic" data-section-link>旋磁比</a></li>
       </ul>
     </li>
     <li class="docs-menu-group" data-menu-page="reference" data-expanded="false">
@@ -133,8 +133,8 @@
       </div>
       <ul class="docs-menu-items" id="docsGroupReference" data-group-items hidden>
         <li><a href="#secReference" data-section-link>方法与约定</a></li>
-        <li><a href="#pageScope" data-section-link>适用范围与不确定度</a></li>
-        <li><a href="#secBibliography" data-section-link>来源与参考文献</a></li>
+        <li><a href="#pageScope" data-section-link>适用范围</a></li>
+        <li><a href="#secBibliography" data-section-link>参考文献</a></li>
       </ul>
     </li>
     <li class="docs-menu-group docs-menu-about" data-menu-page="about" data-expanded="false">
@@ -157,56 +157,13 @@
 <div class="docs-content-wrap" id="docsContent">
 <header class="docs-topbar" id="docsTopbar">
   <button type="button" class="docs-menu-toggle" id="docsMenuToggle" aria-controls="docsSidebar" aria-expanded="false" aria-label="打开站点导航"><span aria-hidden="true"></span></button>
-  <a class="docs-topbar-brand" href="#secLevel"><sup>171</sup>Yb 原子物理数据库</a>
+  <a class="docs-topbar-brand" href="#secLevel" aria-label="¹⁷¹Yb 原子物理数据库"><sup>171</sup>Yb</a>
 </header>
 <div class="container">
   <div class="docs-breadcrumbs" role="navigation" aria-label="页面位置">
-    <ol><li><a href="#secLevel">首页</a></li><li><a id="docsBreadcrumbPage" href="#secLevel" hidden>原子图谱</a></li><li id="docsBreadcrumbCurrent" aria-current="page">原子图谱</li></ol>
+    <ol><li><a href="#secLevel">首页</a></li><li hidden><a id="docsBreadcrumbPage" href="#secLevel" hidden>原子图谱</a></li><li id="docsBreadcrumbCurrent" aria-current="page">原子图谱</li></ol>
     <a class="docs-source-link" href="https://github.com/seven-Jack/171YbDatabase" target="_blank" rel="noopener noreferrer">在 GitHub 查看源码</a>
   </div>
-
-  <header class="page-header" id="top">
-    <div class="hero-art" aria-hidden="true"><img src="assets/quantum-field.svg" alt="" width="800" height="480"></div>
-    <div class="header-left">
-      <p class="site-attribution">太一量生 · 研发-理论部</p>
-      <h1 class="title"><span class="hero-isotope"><sup>171</sup>Yb</span><span class="hero-title-text">原子物理数据库</span></h1>
-      <p class="subtitle">查询能级、跃迁、零场 nS 光谱与原子物性，按实际通道计算单光子耦合；方法与证据边界一并可查。</p>
-      <details class="site-updates" id="siteUpdates" hidden>
-        <summary aria-controls="siteUpdateHistory"><span class="site-updates-latest"></span><span class="site-updates-chevron" aria-hidden="true">⌄</span></summary>
-        <div class="site-updates-history" id="siteUpdateHistory" role="region" aria-label="网页更新记录" tabindex="0">
-          <ol id="recentUpdateList" aria-label="最近 10 条更新"></ol>
-          <p class="site-updates-older">更早的更新</p>
-          <ol id="olderUpdateList" start="11" aria-label="更早的更新"></ol>
-        </div>
-      </details>
-      <div class="hero-actions">
-        <a href="#secLevel">打开能级图</a>
-        <a href="#secData" data-database-tab="core" data-open-search>检索数据库</a>
-        <button id="guideOpen" type="button" aria-controls="guideCard">新手向导</button>
-      </div>
-    </div>
-    <div class="header-right">
-      <div class="meta-card"><span class="label">电离能</span><span class="value" id="metaIonEnergy">6.2541 eV</span></div>
-      <div class="meta-card"><span class="label">核自旋</span><span class="value" id="metaNuclearSpin">I = 1/2</span></div>
-      <div class="meta-card"><span class="label">核心跃迁</span><span class="value" id="metaCoreCount">8 条</span></div>
-    </div>
-  </header>
-
-
-  <aside id="selectionContext" class="selection-context" aria-label="当前计算对象" hidden>
-    <button type="button" class="selection-context-trigger" data-selection-trigger aria-expanded="false" aria-controls="selectionContextPanel">
-      <span class="selection-context-caption">当前选择</span>
-      <span class="selection-context-transition" data-selection-transition></span>
-      <span class="selection-context-channel" data-selection-channel></span>
-      <span class="selection-context-mode" data-selection-mode></span>
-      <span class="selection-context-chevron" aria-hidden="true">⌄</span>
-    </button>
-    <div id="selectionContextPanel" class="selection-context-panel" data-selection-panel role="region" aria-label="当前计算状态详情" hidden>
-      <div data-selection-details></div>
-      <div class="selection-context-actions"><a href="#secLevel">更换跃迁 ↗</a><a href="#secCalc" class="selection-context-channel-action">调整 mF 通道 ↗</a></div>
-    </div>
-    <span class="selection-context-announcement" data-selection-announcement role="status" aria-live="polite" aria-atomic="true"></span>
-  </aside>
 
   <p id="filePreviewNotice" class="file-preview-notice" hidden>当前为文件直开模式，交互图谱需要通过本地预览打开。<a href="http://localhost:8766/index.html?preview=load-fixed-20261030#secLevel">打开完整图谱 →</a></p>
   <script>if (location.protocol === 'file:') document.getElementById('filePreviewNotice').hidden = false;</script>
@@ -223,33 +180,36 @@
   <section class="section" id="secLevel" tabindex="-1">
     <div class="section-head">
       <div class="section-heading">
-        <h2 class="section-title">能级与跃迁</h2>
-        <p class="diagram-click-guide">点选跃迁线，右侧同步显示 m<sub>F</sub> 分量图、现有数据与性质。</p>
+        <h1 class="section-title">能级与跃迁</h1>
+        <p class="diagram-click-guide">点选跃迁线，同步查看 m<sub>F</sub> 分量图、系数、现有数据与性质。</p>
       </div>
     </div>
-    <div id="guideInvite" hidden>
-      <div class="guide-intro">
-        <span class="guide-wavelength">556 <small>nm</small></span>
-        <p class="guide-invite-copy"><strong>从能级图到 Rabi 频率</strong><span>第一次使用？跟着示例做三步。</span></p>
+    <aside id="selectionContext" class="selection-context" aria-label="当前计算对象" hidden>
+      <button type="button" class="selection-context-trigger" data-selection-trigger aria-expanded="false" aria-controls="selectionContextPanel">
+        <span class="selection-context-caption">当前选择</span>
+        <span class="selection-context-transition" data-selection-transition></span>
+        <span class="selection-context-channel" data-selection-channel></span>
+        <span class="selection-context-mode" data-selection-mode></span>
+        <span class="selection-context-chevron" aria-hidden="true">⌄</span>
+      </button>
+      <div id="selectionContextPanel" class="selection-context-panel" data-selection-panel role="region" aria-label="当前计算状态详情" hidden>
+        <div data-selection-details></div>
+        <div class="selection-context-actions"><a href="#secLevel">更换跃迁 ↗</a><a href="#secCalc" class="selection-context-channel-action">调整 mF 通道 ↗</a></div>
       </div>
-      <div class="guide-invite-actions">
-        <button type="button" data-guide-start aria-controls="guideCard">开始示例</button>
-        <button type="button" data-guide-skip>跳过</button>
-      </div>
-    </div>
+      <span class="selection-context-announcement" data-selection-announcement role="status" aria-live="polite" aria-atomic="true"></span>
+    </aside>
     <form id="rydbergSelection" class="rydberg-selection" aria-label="里德堡跃迁选择">
       <strong>里德堡分支 · ³P₀ → nS</strong>
       <div class="rydberg-quantum-numbers">
-        <label>主量子数 n <input id="rydbergN" type="number" min="29" max="100" step="1" value="65" aria-describedby="rydbergEntryHint rydbergInputMessage" required></label>
-        <label>有效主量子数 ν <input id="rydbergNu" type="number" inputmode="decimal" step="any" list="rydbergNuChoices" aria-describedby="rydbergEntryHint rydbergInputMessage" required></label>
+        <label>主量子数 n <input id="rydbergN" type="number" min="29" max="100" step="1" value="65" aria-describedby="rydbergInputMessage" required></label>
+        <label>有效主量子数 ν <input id="rydbergNu" type="number" inputmode="decimal" step="any" list="rydbergNuChoices" aria-describedby="rydbergInputMessage" required></label>
         <datalist id="rydbergNuChoices"></datalist>
       </div>
       <label>末态 F′ <select id="rydbergFp"><option value="0.5">1/2</option><option value="1.5" selected>3/2</option></select></label>
-      <span class="rydberg-conditions">¹⁷¹Yb · B = E = 0</span>
-      <span class="rydberg-conditions" id="rydbergEntryHint">输入 n 或 ν，匹配后自动跳到偏振分量图。</span>
       <span id="rydbergInputMessage" role="status"></span>
     </form>
     <div class="atlas-merged-layout">
+    <div class="atlas-merged-grid">
     <div class="atlas-merged-main">
     <div class="original-diagram-main">
     <div class="original-diagram-wrap" data-diagram-version="published-original">
@@ -258,93 +218,32 @@
           <summary>筛选<span id="atlasFilterState"></span></summary>
           <div class="original-filter-bar">
             <div class="original-filter-group">
-              <span class="original-filter-label">类别</span>
-              <button class="original-f-btn active" data-fcat="all">全部</button>
-              <button class="original-f-btn" data-fcat="core">核心跃迁</button>
-              <button class="original-f-btn" data-fcat="rydberg">里德堡激发</button>
-            </div>
-            <div class="original-filter-group">
-              <span class="original-filter-label">图线分类</span>
-              <button class="original-f-btn active" data-fstrength="all">全部</button>
-              <button class="original-f-btn" data-fstrength="strong">强</button>
-              <button class="original-f-btn" data-fstrength="weak">弱</button>
-              <button class="original-f-btn" data-fstrength="forbidden">禁戒</button>
-              <button class="original-f-btn" data-fstrength="ungraded">未分级</button>
+              <span class="original-filter-label">凸显分类</span>
+              <button type="button" class="original-f-btn active" data-fstrength="all" aria-pressed="true">全部</button>
+              <button type="button" class="original-f-btn" data-fstrength="strong" aria-pressed="false">强</button>
+              <button type="button" class="original-f-btn" data-fstrength="weak" aria-pressed="false">弱</button>
+              <button type="button" class="original-f-btn" data-fstrength="forbidden" aria-pressed="false">禁戒</button>
+              <button type="button" class="original-f-btn" data-fstrength="ungraded" aria-pressed="false">里德堡</button>
             </div>
           </div>
         </details>
         <button type="button" id="atlasZoom" aria-pressed="false" aria-controls="atlasViewport">放大图谱</button>
       </div>
+      <p id="atlasSpectrumNote">线色为波长近似色，灰线为 UV / IR 示意。</p>
       <p id="atlasPanHint" hidden>拖动查看全图，轻点波长或跃迁线选择。</p>
       <div id="atlasViewport" role="region" aria-label="能级图谱">
-        <svg class="original-diagram-svg" id="levelDiagram" viewBox="0 0 1000 760" preserveAspectRatio="xMidYMid meet"></svg>
-      </div>
-      <div class="original-legend">
-        <div class="original-legend-col">
-          <div class="original-legend-title">目录分类</div>
-          <div class="original-legend-item">
-            <span class="original-legend-line solid" style="border-color:#047857; border-top-width:3px"></span>
-            <span>强 E1</span>
-          </div>
-          <div class="original-legend-item">
-            <span class="original-legend-line solid" style="border-color:#8a5a00"></span>
-            <span>弱 intercombination</span>
-          </div>
-          <div class="original-legend-item">
-            <span class="original-legend-line dashed" style="border-color:#b91c1c"></span>
-            <span>禁戒 (钟跃迁 / M2)</span>
-          </div>
-        </div>
-        <div class="original-legend-col">
-          <div class="original-legend-title">多极性</div>
-          <div class="original-legend-item">
-            <span class="original-legend-line solid" style="border-color:#1d4ed8"></span>
-            <span>E1 电偶极</span>
-          </div>
-          <div class="original-legend-item">
-            <span class="original-legend-line dashed" style="border-color:#9a3412"></span>
-            <span>M2 磁四极</span>
-          </div>
-          <div class="original-legend-item">
-            <span class="original-legend-line solid" style="border-color:#6d28d9"></span>
-            <span>nS 激发 E1</span>
-          </div>
-        </div>
-        <div class="original-legend-col">
-          <div class="original-legend-title">态类型</div>
-          <div class="original-legend-item">
-            <span class="original-legend-dot" style="background:#1f2937"></span>
-            <span>低能单重态</span>
-          </div>
-          <div class="original-legend-item">
-            <span class="original-legend-dot" style="background:#1d4ed8"></span>
-            <span>低能三重态</span>
-          </div>
-        </div>
-        <div class="original-legend-col">
-          <div class="original-legend-title">宇称</div>
-          <div class="original-legend-item">
-            <span class="original-legend-dot" style="background:transparent; border:2px solid #64748b; width:10px; height:10px"></span>
-            <span>偶宇称 (even)</span>
-          </div>
-          <div class="original-legend-item">
-            <span class="original-legend-dot" style="background:#64748b"></span>
-            <span>奇宇称 (odd)</span>
-          </div>
-        </div>
+        <svg class="original-diagram-svg" id="levelDiagram" viewBox="-8 0 820 760" preserveAspectRatio="xMidYMid meet" aria-describedby="atlasSpectrumNote"></svg>
       </div>
     </div>
     </div>
     </div>
-    <aside class="atlas-merged-rail" aria-label="所选跃迁的分量图与数据">
-      <section class="hf-calc-panel atlas-mf-panel" id="atlasMfPanel" aria-labelledby="atlasMfTitle">
+    <section class="hf-calc-panel atlas-mf-panel" id="atlasMfPanel" aria-labelledby="atlasMfTitle">
+      <div>
         <div class="workspace-panel-head">
-          <h3 id="atlasMfTitle" tabindex="-1">所选跃迁 · m<sub>F</sub> 分量</h3>
+          <h3 id="atlasMfTitle" tabindex="-1"><span>所选跃迁 · m<sub>F</sub> 分量</span></h3>
         </div>
         <p class="atlas-mf-context" id="atlasMfContext" aria-live="polite">选择一条跃迁，查看其允许的超精细通道。</p>
         <div class="hf-trans-toolbar">
-          <label class="hf-filter-field" for="atlasMfFLower"><span>下能级 F</span><select class="hf-mf-select" id="atlasMfFLower" aria-label="下能级 F 过滤"><option value="all">全部</option></select></label>
-          <label class="hf-filter-field" for="atlasMfFUpper"><span>上能级 F′</span><select class="hf-mf-select" id="atlasMfFUpper" aria-label="上能级 F′ 过滤"><option value="all">全部</option></select></label>
           <span class="hf-trans-hint polarization-label">偏振</span>
           <div class="hf-pol-seg hf-trans-pol" id="atlasMfPolSeg" role="group" aria-label="偏振选择">
             <button data-pol="pi" class="active">π</button>
@@ -353,11 +252,26 @@
           </div>
           <span class="hf-trans-rule" id="atlasMfRule">Δm<sub>F</sub> = 0</span>
         </div>
+      </div>
+      <div>
         <div class="trans-lines-wrap" id="atlasMfDiagram">
           <div class="trans-empty">选择跃迁后自动显示超精细跃迁图</div>
         </div>
-        <div class="channel-color-key"><span><i></i>可选通道</span><span><i></i>当前通道</span><small>点击连线，在下方同步查看该通道</small></div>
-      </section>
+        <div class="channel-color-key"><span><i></i>可选通道</span><span><i></i>当前通道</span><small>点选连线或系数表中的分量</small></div>
+      </div>
+    </section>
+    <section class="hf-calc-panel atlas-mf-coefficients" id="atlasMfCoefficients" aria-labelledby="atlasMfCoefficientTitle">
+      <div>
+        <div class="workspace-panel-head"><h3 id="atlasMfCoefficientTitle"><span>m<sub>F</sub> 分量系数</span></h3></div>
+        <p class="atlas-mf-context" id="atlasMfCoefficientPair"></p>
+      </div>
+      <table class="cg-table atlas-cg-table" aria-labelledby="atlasMfCoefficientTitle" aria-describedby="atlasMfCoefficientPair">
+        <thead>
+          <tr><th scope="col">初态 m<sub>F</sub></th><th scope="col">末态 m<sub>F</sub>′</th><th scope="col">偏振</th><th scope="col">角向因子<span>M<sub>fi</sub> / d<sub>reduced</sub></span></th></tr>
+        </thead>
+        <tbody id="atlasMfCoefficientRows"></tbody>
+      </table>
+    </section>
       <section class="hf-calc-panel atlas-selection-panel" id="atlasSelectionPanel" aria-labelledby="atlasSelectionTitle">
         <div class="workspace-panel-head">
           <h3 id="atlasSelectionTitle" tabindex="-1">所选跃迁 · 数据与性质</h3>
@@ -366,8 +280,9 @@
         <div id="atlasSelectionDetails">
           <p class="atlas-selection-empty">选择一条跃迁，查看其现有数据、能级性质与出处。</p>
         </div>
-      </section>
-    </aside>
+    </section>
+    <nav class="atlas-merged-sources" id="atlasSourceIndex" aria-label="当前跃迁的来源索引" hidden></nav>
+    </div>
     </div>
     <section class="rydberg-details" aria-labelledby="rydbergDetailsTitle">
       <div class="rydberg-details-heading">
@@ -411,14 +326,13 @@
       <p><strong>适用范围：</strong>A<sub>hfs</sub><sup>eff</sup>=(2/3)ΔE/h（以频率定义，单位 MHz） 是混合态间隔定义的有效 A，非纯 J 模型的裸常数，仅适用于上述零场两支，不提供其他 n 值标度或有限磁场预测。已完成内部数值及态归属检查；尚未建立该间隔的独立实验验证或总模型不确定度。末位数字表示保存精度，不是实验精度。</p>
       <p>来源：05.21_yb171_65s_hyperfine.ipynb / R005 保存结果；三个零场根及间隔见 R008。<a href="assets/05.21_yb171_65s_hyperfine.csv" download>下载原始数值 CSV</a>。</p>
     </details>
+    <nav class="docs-related" aria-label="相关页面">
+      <span>相关：</span>
+      <a href="#databaseTransitions">数据库跃迁</a>
+      <a href="#wikiLifetime">Wiki：原子寿命与分支比</a>
+      <a href="#secReference">方法与约定</a>
+    </nav>
   </section>
-
-  <nav class="docs-related" aria-label="相关页面">
-    <span>相关：</span>
-    <a href="#databaseTransitions">数据库跃迁</a>
-    <a href="#wikiLifetime">Wiki：原子寿命与分支比</a>
-    <a href="#secReference">方法与约定</a>
-  </nav>
   </div><!-- levels -->
 
   <div class="docs-page" data-page="tools" hidden>
@@ -1287,6 +1201,7 @@
 
   <section class="section docs-article" id="aboutGuide" aria-labelledby="aboutGuideTitle">
     <h2 class="section-title" id="aboutGuideTitle">使用指南</h2>
+    <button id="guideOpen" type="button" aria-controls="guideCard" aria-expanded="false">新手向导</button>
     <ol class="docs-guide-list">
       <li><strong>定位对象：</strong>在<a href="#secLevel">原子图谱</a>选择跃迁，或从<a href="#secData">数据库检索</a>按 ID、波长与态名查找。</li>
       <li><strong>核对证据：</strong>在<a href="#pageProperties">原子数据库</a>展开记录，查看单位、条件、审查状态、来源定位与未覆盖量。</li>
@@ -1307,10 +1222,12 @@
   </section>
 
   <section class="section docs-article" id="updateDiary" aria-labelledby="updateDiaryTitle">
+    <span id="siteUpdates" aria-hidden="true"></span>
+    <span id="siteUpdateHistory" aria-hidden="true"></span>
     <h2 class="section-title" id="updateDiaryTitle">版本与更新</h2>
-    <p class="docs-lead">构建版本与公开更新记录，最新在前。完整变更见 <a href="https://github.com/seven-Jack/171YbDatabase/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">CHANGELOG</a>。</p>
+    <p class="docs-lead">构建版本与更新日记，最新在前。完整变更见 <a href="https://github.com/seven-Jack/171YbDatabase/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">CHANGELOG</a>。</p>
     <dl class="docs-facts" id="aboutVersionRows"></dl>
-    <h3 class="docs-subheading">公开更新</h3>
+    <h3 class="docs-subheading">更新日记</h3>
     <ol class="docs-update-list" id="developmentUpdateList"></ol>
   </section>
   </div><!-- about -->

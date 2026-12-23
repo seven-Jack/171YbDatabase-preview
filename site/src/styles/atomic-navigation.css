@@ -247,7 +247,7 @@
 
 /* ---- Atlas: light Apple-style canvas ----
    The Grotrian diagram keeps the same geometry, physical colour roles and
-   line-style distinctions, but is drawn as dark ink on a white plotting
+   line-style distinctions, with wavelength ink on a white plotting
    surface nested in a very light grey card. The palette is fixed so a system
    dark preference cannot turn the scientific canvas black. */
 .original-diagram-wrap {
@@ -260,9 +260,6 @@
   --atlas-frame: #f6f8fa;
   --atlas-blue: #1d4ed8;
   --atlas-violet: #6d28d9;
-  --atlas-green: #047857;
-  --atlas-amber: #8a5a00;
-  --atlas-red: #b91c1c;
   color: var(--atlas-ink);
   font-family: var(--font-ui);
   background: var(--atlas-frame);
@@ -298,37 +295,56 @@
 #levelDiagram .core-level-group[data-level-type="rydberg"] .core-level-label { fill: var(--atlas-violet); }
 #levelDiagram .core-level-config { fill: var(--atlas-ink-soft); }
 
-/* Transitions keep their hue semantics; darker tones carry 3:1 non-text and
-   4.5:1 label contrast on white. Dashes and stroke widths still separate
-   forbidden and multipole classes without relying on colour alone. */
-#levelDiagram .transition-line :is(.trans-main-line, .trans-arrow) { stroke: var(--atlas-ink-soft); }
-#levelDiagram .transition-line text { fill: var(--atlas-ink-soft); }
-#levelDiagram .transition-line[data-strength="strong"] :is(.trans-main-line, .trans-arrow) { stroke: var(--atlas-green); }
-#levelDiagram .transition-line[data-strength="strong"] text { fill: var(--atlas-green); }
-#levelDiagram .transition-line[data-strength="weak"] :is(.trans-main-line, .trans-arrow) { stroke: var(--atlas-amber); }
-#levelDiagram .transition-line[data-strength="weak"] text { fill: var(--atlas-amber); }
-#levelDiagram .transition-line[data-strength="forbidden"] :is(.trans-main-line, .trans-arrow) { stroke: var(--atlas-red); }
-#levelDiagram .transition-line[data-strength="forbidden"] text { fill: var(--atlas-red); }
-#levelDiagram .transition-line[data-strength="ungraded"] :is(.trans-main-line, .trans-arrow) { stroke: var(--atlas-violet); }
-#levelDiagram .transition-line[data-strength="ungraded"] text { fill: var(--atlas-violet); }
+/* Presentation-only type and stroke scale. The audited renderer still owns
+   every coordinate and datum; these rules raise the on-screen legibility of
+   the published drawing without editing its protected source. */
+#levelDiagram .diagram-column-title { font-size: 17px; }
+#levelDiagram .diagram-column-parity { font-size: 11px; }
+#levelDiagram .diagram-axis-label { font-size: 11.5px; }
+#levelDiagram .diagram-axis > .diagram-axis-label:last-of-type { transform: translateY(-22px); }
+#levelDiagram .core-level-label { font-size: 19px; }
+#levelDiagram .core-level-group[data-term="³P₀"] .core-level-label,
+#levelDiagram .core-level-group[data-term="³P₁"] .core-level-label,
+#levelDiagram .core-level-group[data-term="³P₂"] .core-level-label,
+#levelDiagram #rydbergDiagramSelection .core-level-label { font-size: 16px; }
+#levelDiagram .core-level-config { font-size: 11.5px; }
+#levelDiagram .core-level-stroke { stroke-width: 4.4px; }
+#levelDiagram .core-level-glow { stroke-width: 9px; }
+#levelDiagram .wavelength-label { font-size: 16px; }
+/* Stagger the tightly spaced triplet labels clear of the neighbouring bars. */
+#levelDiagram .core-level-group[data-term="³P₂"] .core-level-label,
+#levelDiagram .core-level-group[data-term="³P₁"] .core-level-label { transform: translateY(-8px); }
+#levelDiagram .core-level-group[data-term="³P₀"] .core-level-label { transform: translateY(14px); }
+
+/* Wavelength sets the ink. Dashes and widths keep the category and selection readable. */
+#levelDiagram .transition-line :is(.trans-main-line, .trans-arrow) { stroke: var(--atlas-wavelength-ink, var(--atlas-ink-soft)); }
+#levelDiagram .wavelength-label { fill: var(--atlas-wavelength-ink, var(--atlas-ink-soft)); }
+#levelDiagram .transition-line[data-strength="strong"] .trans-main-line { stroke-width: 3.4px; }
+#levelDiagram .transition-line[data-strength="weak"] .trans-main-line { stroke-width: 2.9px; }
+#levelDiagram .transition-line[data-strength="forbidden"] .trans-main-line { stroke-width: 1.8px; }
+#levelDiagram .transition-line[data-strength="ungraded"] .trans-main-line { stroke-width: 2.9px; }
+#levelDiagram .trans-arrow { stroke-width: 1.9px; }
 #levelDiagram .transition-line:not(.selected-trans) .trans-main-line { opacity: .88; }
 #levelDiagram .transition-line:hover .trans-main-line { opacity: 1; }
 #levelDiagram .transition-line.selected-trans .trans-main-line {
   opacity: 1;
-  filter: drop-shadow(0 0 2px rgba(29, 78, 216, .45));
+  stroke-width: 4.6;
+  filter: drop-shadow(0 1px 2px rgba(31, 41, 55, .32));
 }
+/* Keep the selected transition visibly thicker than a 3.4px base line, and
+   let hover still add weight on top of that state. */
+#levelDiagram .transition-line.selected-trans:hover .trans-main-line { stroke-width: 5.4; }
 #levelDiagram .wavelength-label { paint-order: stroke; stroke: rgba(255, 255, 255, .96); stroke-width: 4px; stroke-linejoin: round; }
 #levelDiagram .core-level-group:hover,
 #levelDiagram .core-level-group.selected { filter: drop-shadow(0 0 3px rgba(29, 78, 216, .35)); }
-#levelDiagram .core-level-group.selected .core-level-stroke { stroke-width: 4px; }
+#levelDiagram .core-level-group.selected .core-level-stroke { stroke-width: 5.6px; }
 #levelDiagram :is(.core-level-group, .transition-line)[role="button"]:focus-visible,
 #levelDiagram .core-level-group:focus-visible {
   outline: none;
   filter: drop-shadow(0 0 0 2px #ffffff) drop-shadow(0 0 4px #1d4ed8);
 }
-#secLevel :is(.original-legend-title, .original-filter-label) { color: var(--atlas-ink-soft); }
-.original-legend { border-color: var(--atlas-rule); }
-.original-legend-item { color: var(--atlas-ink); }
+#secLevel .original-filter-label { color: var(--atlas-ink-soft); }
+#atlasSpectrumNote { margin: 0 0 8px; color: var(--atlas-ink-soft); font-size: 12px; }
 .original-f-btn {
   border-color: #cbd5e1;
   background: #ffffff;
@@ -355,3 +371,41 @@
   #levelDiagram .core-level-stroke,
   #levelDiagram .transition-line :is(.trans-main-line, .trans-arrow) { forced-color-adjust: none; }
 }
+
+/* ---- Compact text TOC: no nested cards, short indented links ---- */
+#docsMenu .docs-menu-group,
+#docsMenu .docs-menu-row { border-radius: 4px; }
+#docsMenu .docs-menu-row > a {
+  min-height: 32px; padding: 6px 4px 6px 10px;
+  border-radius: 4px 0 0 4px; font-size: 13.5px;
+}
+#docsMenu .docs-group-toggle {
+  flex-basis: 28px; width: 28px; border-radius: 0 4px 4px 0;
+}
+#docsMenu .docs-group-toggle span { width: 6px; height: 6px; }
+#docsMenu .docs-menu-group.current { background: transparent; }
+#docsMenu .docs-menu-group.current .docs-menu-row > a,
+#docsMenu .docs-menu-group.current .docs-menu-row > a:hover,
+#docsMenu .docs-menu-row > a[aria-current="page"] {
+  box-shadow: none; border-radius: 4px 0 0 4px;
+}
+#docsMenu .docs-menu-group.current .docs-group-toggle {
+  background: transparent; color: var(--manual-sidebar-text);
+  box-shadow: none;
+}
+#docsMenu .docs-menu-group.current .docs-group-toggle:hover {
+  background: var(--manual-sidebar-hover); color: var(--manual-paper);
+}
+#docsMenu .docs-menu-items { gap: 0; margin: 2px 0 6px; }
+#docsMenu .docs-menu-items a {
+  min-height: 28px; padding: 4px 10px 4px 20px;
+  border-radius: 4px; font-size: 12.5px; line-height: 18px;
+}
+#docsMenu .docs-menu-group.current .docs-menu-items a { color: var(--manual-sidebar-text); }
+#docsMenu .docs-menu-group.current .docs-menu-items a:hover {
+  background: var(--manual-sidebar-hover); color: var(--manual-paper);
+}
+#docsMenu .docs-menu-group.current .docs-menu-items a[aria-current="location"] {
+  color: var(--apple-label);
+}
+#docsMenu .docs-menu-about { margin-top: 8px; padding-top: 8px; }
