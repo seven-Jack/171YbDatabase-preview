@@ -11,6 +11,8 @@ on:
         options:
           - codex/docs-sidebar-layout
           - main
+  repository_dispatch:
+    types: [preview-refresh]
 
 permissions:
   contents: write
@@ -29,10 +31,16 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     env:
       SOURCE_REPO: seven-Jack/171YbDatabase
-      SOURCE_REF: ${{ inputs.source_ref }}
+      SOURCE_REF: ${{ inputs.source_ref || github.event.client_payload.source_ref || 'codex/docs-sidebar-layout' }}
     steps:
       - name: Check out preview repository
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - name: Validate source ref
+        run: |
+          case "$SOURCE_REF" in
+            codex/docs-sidebar-layout|main) ;;
+            *) echo "Unsupported source ref: $SOURCE_REF"; exit 1 ;;
+          esac
       - name: Set up Node.js
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
@@ -67,8 +75,8 @@ jobs:
             console.log(`Rollback protection: the source build lacks ${missing.join(', ')}; the published preview is newer.`);
             summary('No deployment: the public source does not yet contain the accepted preview version.');
             output('false');
-          } else if (candidate.sourceFingerprint === baseline.sourceFingerprint) {
-            console.log('No new source version: fingerprint matches the published build.');
+          } else if (candidate.appCommit === baseline.appCommit && candidate.sourceFingerprint === baseline.sourceFingerprint) {
+            console.log('No new source version: this exact build is already published.');
             summary('No deployment: the public source matches the published build.');
             output('false');
           } else if (Date.parse(candidate.sourceTimestamp) <= Date.parse(baseline.sourceTimestamp)) {
