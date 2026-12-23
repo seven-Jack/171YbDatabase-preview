@@ -56,25 +56,28 @@ jobs:
             'src/ui/nav-config.js',
             'src/styles/atomic-navigation.css',
           ];
-          for (const file of required) {
-            if (!fs.existsSync(`build/dist/${file}`)) {
-              console.error(`Refusing to deploy: built site is missing ${file}`);
-              process.exit(1);
-            }
-          }
           if (!candidate.sourceTimestamp || candidate.appCommit === 'unversioned') {
             console.error('Refusing to deploy: source build lacks Git commit metadata');
             process.exit(1);
           }
           const output = value => fs.appendFileSync(process.env.GITHUB_OUTPUT, `deploy=${value}\n`);
-          if (candidate.sourceFingerprint === baseline.sourceFingerprint) {
+          const summary = line => fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${line}\n`);
+          const missing = required.filter(file => !fs.existsSync(`build/dist/${file}`));
+          if (missing.length) {
+            console.log(`Rollback protection: the source build lacks ${missing.join(', ')}; the published preview is newer.`);
+            summary('No deployment: the public source does not yet contain the accepted preview version.');
+            output('false');
+          } else if (candidate.sourceFingerprint === baseline.sourceFingerprint) {
             console.log('No new source version: fingerprint matches the published build.');
+            summary('No deployment: the public source matches the published build.');
             output('false');
           } else if (Date.parse(candidate.sourceTimestamp) <= Date.parse(baseline.sourceTimestamp)) {
             console.log(`Rollback protection: source ${candidate.sourceTimestamp} is not newer than published ${baseline.sourceTimestamp}.`);
+            summary('No deployment: the public source is not newer than the published build.');
             output('false');
           } else {
             console.log(`Newer source build accepted: ${candidate.appCommit} (${candidate.sourceTimestamp}).`);
+            summary(`Deploying source build ${candidate.appCommit}.`);
             output('true');
           }
           NODE
