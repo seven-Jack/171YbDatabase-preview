@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
   "softwareVersion": "0.5.0",
-  "appCommit": "99ca08dabb82e4b656968d42bb239ca633a370be",
-  "worktreeDirty": true,
+  "appCommit": "bcbc1aa2fe025d219ad089d5461763da4f6d0f99",
+  "worktreeDirty": false,
   "datasetVersion": "2026.11.18.2",
   "formulaVersion": "1.0.1",
-  "sourceTimestamp": "2026-12-22T13:42:18+08:00",
+  "sourceTimestamp": "2026-12-23T09:26:04+08:00",
   "sourceFingerprint": "7faaf35a63c2c52d51bbc80a459be8c32416b56cfca9781e1bafca7ceeb31665",
   "files": [
     {
@@ -40,8 +40,8 @@
     },
     {
       "path": "build-info.json",
-      "bytes": 345,
-      "sha256": "de474a49ac3e5c8897f172fa866bcb8bfa71b38a9a87474065993c01639767d5"
+      "bytes": 346,
+      "sha256": "9f0f8cdb2bf437af07876d5ebc83e11161a65e642bb24dcfd536bf66750666f9"
     },
     {
       "path": "data/dataset.json",
@@ -625,8 +625,8 @@
     },
     {
       "path": "src/version.js",
-      "bytes": 215,
-      "sha256": "3ff608591a892573f1b4bc3f1d33df0b33390af4fe53d8e1adb6354e24486e81"
+      "bytes": 216,
+      "sha256": "e7d636e172fc12ccd086d2fbbe27890095c06f093c7237b01fe8e0a21c5b31be"
     },
     {
       "path": "src/wiki/d1.js",
