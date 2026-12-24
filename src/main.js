@@ -23,6 +23,7 @@ import { initSourcePanel, createDipoleFieldView, createFieldView } from './ui/so
 import { initAtlasSelection } from './ui/atlas-selection.js';
 import { initAtlasLegendLevels } from './ui/atlas-legend-levels.js';
 import { initAtlasHyperfine } from './ui/atlas-hyperfine.js';
+import { initAtlasRydbergConvergence } from './ui/atlas-rydberg-convergence.js';
 import { initPageControls } from './ui/page-controls.js';
 import { initWorkflowNavigation } from './ui/workflow-navigation.js';
 import { initDiagramNavigation } from './ui/transition-navigation.js';
@@ -98,6 +99,7 @@ export function start() {
   const selectionId=initRydbergSelection({transitions:catalog.RYDBERG_SERIES_TRANSITIONS,calculator,
     draw:drawRydbergSelection,onDraw:()=>diagramNavigation?.refresh(),
     setFpChooser(chooser){ chooseRydbergFp=chooser; }});
+  initAtlasRydbergConvergence({calculator});
   diagramNavigation=initDiagramNavigation({svg:levelDiagram,transitions:atlasTransitions,calculator,selectionId,
     destination:document.getElementById('atlasMfPanel'),navigate:false,
     groupLabel:'¹⁷¹Yb 能级与跃迁图，选择跃迁线，同步查看 mF 分量图、系数、数据与性质。',
