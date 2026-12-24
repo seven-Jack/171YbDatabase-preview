@@ -8,22 +8,31 @@ import {renderEvidencePanelHTML} from './evidence-panel.js';
 import {formatZeroFieldOffset,getTransitionWavelength,wavelengthLabel} from './transition-wavelength.js';
 import {EVIDENCE} from '../data/evidence.js';
 
-const EVIDENCE_LABELS = Object.freeze({
+export const EVIDENCE_LABELS = Object.freeze({
   'literature-reported':'文献记录','internal-calibration':'内部校准','internal-calculation':'本工作计算',
   'scaling-estimate':'标度估算','derived':'由其他量推导','legacy-unclassified':'旧记录，证据类型待核查'
 });
-const REVIEW_LABELS = Object.freeze({
+export const REVIEW_LABELS = Object.freeze({
   'legacy-not-rechecked':'原文尚未重核','definition-needs-review':'定义待核查',
   'original-source-located':'已定位原文','conflict-unresolved':'存在未解决冲突'
 });
-const FIELD_LABELS = Object.freeze({
+export const CONTEXTUAL_EVIDENCE_LABELS = Object.freeze({
+  theory:'理论采用值',compilationDerived:'文献推导值',compilation:'文献汇编值',
+  legacyScalingDerived:'由标度估算推导'
+});
+export const INTERNAL_REVIEW_LABEL = '已定位计算工件';
+export const TOTAL_UNCERTAINTY_UNSET = '总不确定度未建立';
+export const UNCERTAINTY_UNESTABLISHED = '不确定度未建立';
+export const MISSING_VALUE_LABEL = '缺失';
+export const MISSING_FALLBACK = '缺失：原因待补充';
+export const FIELD_LABELS = Object.freeze({
   d_num:'约化矩阵元 d',wavelength_vac_nm:'真空波长 λ',wavelength_air_nm:'空气波长',
   d_J_from_F32:'电子态 D_J（零场 F′ = 3/2 折算）',
   lifetime_ns:'寿命 τ',frequency_THz:'跃迁频率 ν',energy_eV:'能量差 ΔE',energy_cm:'能量差 / 波数',
   Gamma_per_s_num:'衰减率 Γ',oscillator_strength_f_num:'振子强度 f',
   linewidth_frequency_coefficient_Hz:'线宽频率系数'
 });
-const CONVENTION_LABELS = Object.freeze({
+export const CONVENTION_LABELS = Object.freeze({
   'J-reduced':'J 级约化量','F-reduced':'F 级约化量','F-reduced-effective':'有效 F 级约化量','no-E1-data':'缺少适用 E1 数据',
   'ordinary-frequency-FWHM=Gamma/(2*pi); source-table-extra-2pi-conflict':'普通频率 FWHM = Γ/2π；原表多写 2π，冲突保留',
   'hyperfine-center-of-gravity; ordinary frequency nu=omega/(2*pi)':'超精细重心 · ν=ω/2π',
@@ -34,7 +43,7 @@ const CONVENTION_LABELS = Object.freeze({
   'equivalent-frequency-width-of-statistically-averaged-rate=Gamma/(2*pi); not-F-resolved':'统计平均率的等效宽度',
   'coefficient-of-legacy-2pi-expression; reconcile source before physical relabeling':'原记录 2π 表达式的频率系数；定义待核查'
 });
-const MISSING_LABELS = Object.freeze({
+export const MISSING_LABELS = Object.freeze({
   'no-applicable-E1-matrix-element':'缺少适用的 E1 矩阵元',
   'not-provided-in-cited-source':'引用原文未提供该数值',
   'not-recomputed-for-updated-vacuum-frequency':'新真空频率对应的空气波长尚未重算',
@@ -43,7 +52,14 @@ const MISSING_LABELS = Object.freeze({
 export const escapeHTML = value => String(value ?? '').replace(/[&<>"']/g,character=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[character]));
 export const evidenceLabel = value => EVIDENCE_LABELS[value] || '证据类型待核查';
 export const reviewLabel = (value,internal=false) => value==='original-source-located'&&internal
-  ? '已定位计算工件' : REVIEW_LABELS[value] || '核查状态未记录';
+  ? INTERNAL_REVIEW_LABEL : REVIEW_LABELS[value] || '核查状态未记录';
+export function evidenceKindLabel(quantity) {
+  const sourceEvidence=quantity?.conditions?.sourceEvidenceType||'';
+  return quantity?.evidenceKind==='derived'&&quantity.modelId==='legacy-rydberg-scaling-v1'?CONTEXTUAL_EVIDENCE_LABELS.legacyScalingDerived:
+    quantity?.evidenceKind==='literature-reported'&&sourceEvidence.includes('theory')?CONTEXTUAL_EVIDENCE_LABELS.theory:
+    quantity?.evidenceKind==='literature-reported'&&sourceEvidence.startsWith('compilation-derived')?CONTEXTUAL_EVIDENCE_LABELS.compilationDerived:
+    quantity?.evidenceKind==='literature-reported'&&sourceEvidence.startsWith('compilation')?CONTEXTUAL_EVIDENCE_LABELS.compilation:evidenceLabel(quantity?.evidenceKind);
+}
 export const conventionLabel = value => CONVENTION_LABELS[value] || value || '约定待核查';
 const fLabel = value => Number.isFinite(value) ? ({0.5:'1/2',1.5:'3/2',2.5:'5/2',3.5:'7/2'}[value] || String(value)) : '未选择';
 const mLabel = value => Number.isFinite(value) ? (value>0?'+':'')+fLabel(value<0?-value:value).replace(/^/,value<0?'−':'') : '未选择';
@@ -65,12 +81,9 @@ export function createFieldView(transitionId,field) {
   const branch=quantity.convention==='F-reduced'&&Number.isFinite(quantity.conditions?.Fp)
     ? `F′ = ${fLabel(quantity.conditions.Fp)}` : null;
   const sourceEvidence=quantity.conditions?.sourceEvidenceType||'';
-  const kind=quantity.evidenceKind==='derived'&&quantity.modelId==='legacy-rydberg-scaling-v1'?'由标度估算推导':
-    quantity.evidenceKind==='literature-reported'&&sourceEvidence.includes('theory')?'理论采用值':
-    quantity.evidenceKind==='literature-reported'&&sourceEvidence.startsWith('compilation-derived')?'文献推导值':
-    quantity.evidenceKind==='literature-reported'&&sourceEvidence.startsWith('compilation')?'文献汇编值':evidenceLabel(quantity.evidenceKind);
+  const kind=evidenceKindLabel(quantity);
   let valueText;
-  if (quantity.value===null) valueText=MISSING_LABELS[quantity.missingReason] || '缺失：原因待补充';
+  if (quantity.value===null) valueText=MISSING_LABELS[quantity.missingReason] || MISSING_FALLBACK;
   else if (field==='linewidth_frequency_coefficient_Hz') valueText=formatFrequency(quantity.value);
   else if (field==='lifetime_ns') valueText=formatLifetime(quantity.value);
   else if (branch) valueText=`${signedScientific(quantity.value)} ea₀`;
@@ -80,10 +93,10 @@ export function createFieldView(transitionId,field) {
   const label=branch?`D_F（${branch}）`:wavelength?wavelengthLabel(wavelength):FIELD_LABELS[field]||field;
   return {
     key:field,label,valueText,branch,sourceId:quantity.sourceId,
-    savedValue:quantity.value===null?'缺失':`${quantity.value} ${quantity.unit}`,
+    savedValue:quantity.value===null?MISSING_VALUE_LABEL:`${quantity.value} ${quantity.unit}`,
     kind,review:reviewLabel(quantity.reviewStatus,quantity.evidenceKind==='internal-calculation'||source?.identityStatus==='internal-not-literature'),
     convention:quantity.convention?conventionLabel(quantity.convention):null,
-    uncertainty:quantity.uncertainty==null?'总不确定度未建立':`${quantity.uncertainty} ${quantity.unit}`,
+    uncertainty:quantity.uncertainty==null?TOTAL_UNCERTAINTY_UNSET:`${quantity.uncertainty} ${quantity.unit}`,
     uncertaintyNote:wavelength?.uncertaintyNote ?? quantity.uncertaintyNote ?? null,
     sourceConflict:wavelength?.sourceConflict ?? null,
     conditions:quantity.conditions===null?'原记录未提供完整条件':Object.entries(quantity.conditions).map(([key,value])=>`${key}=${value===null?'未提供':typeof value==='object'?JSON.stringify(value):value}`).join('；'),

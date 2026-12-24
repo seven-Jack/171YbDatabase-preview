@@ -22,6 +22,7 @@ import { initDataBrowser } from './ui/data-browser.js';
 import { initSourcePanel, createDipoleFieldView, createFieldView } from './ui/source-panel.js';
 import { initAtlasSelection } from './ui/atlas-selection.js';
 import { initAtlasLegendLevels } from './ui/atlas-legend-levels.js';
+import { initAtlasEvidenceLegend } from './ui/atlas-evidence-legend.js';
 import { initAtlasHyperfine } from './ui/atlas-hyperfine.js';
 import { initAtlasRydbergConvergence } from './ui/atlas-rydberg-convergence.js';
 import { initPageControls } from './ui/page-controls.js';
@@ -78,6 +79,7 @@ export function start() {
   initSourcePanel(calculator,CORE_TRANSITIONS);
   initAtlasSelection({calculator});
   initAtlasLegendLevels();
+  initAtlasEvidenceLegend();
   initAtlasHyperfine({ calculator });
   initPageControls(catalog.HYPERFINE_DATA);
   initTransitionKnowledge({transitions:CORE_TRANSITIONS,calculator});
