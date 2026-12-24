@@ -258,10 +258,15 @@
     row-gap: 0;
   }
   /* Lift the coefficient table one header row so its first F→F′ group lines up
-     with the mF diagram frame; the sticky header sits beside the toolbar. */
+     with the mF diagram frame; the whole table flows with the page. */
   .atlas-merged-layout .atlas-cg-scroll {
     position: relative;
     top: -48px;
+  }
+  /* The table is no longer a scroll container, so keep its header in flow
+     instead of letting it stick to the viewport across the page. */
+  .atlas-merged-layout .atlas-cg-scroll .atlas-cg-table thead th {
+    position: static;
   }
 }
 .atlas-mf-panel .workspace-panel-head,
@@ -381,21 +386,6 @@
 }
 #secLevel .atlas-cg-table tbody tr.selected-cg td:first-child {
   box-shadow: inset 2px 0 var(--accent), inset 0 -1px var(--line);
-}
-@container (min-width: 850px) {
-  .atlas-cg-scroll {
-    max-height: 480px;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    scrollbar-width: thin;
-    scrollbar-color: var(--text-3) transparent;
-  }
-  .atlas-cg-scroll .atlas-cg-table thead th {
-    position: sticky;
-    top: 0;
-    z-index: 1;
-    box-shadow: inset 0 -1px var(--line);
-  }
 }
 .atlas-selection-live {
   position: absolute;

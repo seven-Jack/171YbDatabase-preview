@@ -250,7 +250,7 @@ test('hovering an energy level shows no card or native title but focus and click
   await expect(otherLevel).toBeFocused();
 });
 
-test('both merged diagrams expand with the page instead of scrolling inside', async ({ page }) => {
+test('both merged diagrams and the coefficient table expand with the page instead of scrolling inside', async ({ page }) => {
   await pick(page, 'T2');
   const layout = await page.evaluate(() => {
     const metric = selector => {
@@ -297,6 +297,7 @@ test('both merged diagrams expand with the page instead of scrolling inside', as
       selectionMetric: metric('#atlasSelectionPanel'),
       viewport: metric('#atlasViewport'),
       mfWrap: metric('#atlasMfDiagram'),
+      coeffScroll: metric('.atlas-cg-scroll'),
       mainBox: box('.atlas-merged-main'),
       selectionBox: box('#atlasSelectionPanel'),
       mainSvg: box('#levelDiagram'),
@@ -324,7 +325,7 @@ test('both merged diagrams expand with the page instead of scrolling inside', as
     const cols = getComputedStyle(document.querySelector('.atlas-merged-grid')).gridTemplateColumns;
     return cols.trim().split(/\s+/).length >= 2;
   });
-  for (const region of [layout.mainMetric, layout.mfPanelMetric, layout.selectionMetric, layout.viewport, layout.mfWrap]) {
+  for (const region of [layout.mainMetric, layout.mfPanelMetric, layout.selectionMetric, layout.viewport, layout.mfWrap, layout.coeffScroll]) {
     expect(region.overflowX).toBe('visible');
     expect(region.overflowY).toBe('visible');
     expect(region.scrollWidth).toBeLessThanOrEqual(region.clientWidth + 1);
@@ -727,11 +728,13 @@ test('wide desktop aligns the main diagram with data and the mF diagram with its
   expect(Math.abs(details.y - main.y)).toBeLessThanOrEqual(1);
   expect(Math.abs(coeff.x - details.x)).toBeLessThanOrEqual(1);
   expect(Math.abs(coeff.y - mf.y)).toBeLessThanOrEqual(1);
-  // The table is lifted by its header row: the header clears the panel title
-  // and the first F→F′ group starts level with the mF diagram frame.
+  // The table is lifted by its header row so the header clears the panel title
+  // and the first F→F′ group starts level with the mF diagram frame; the header
+  // stays in flow with the table instead of sticking to the viewport.
   expect(header.y).toBeGreaterThanOrEqual(title.y + title.height);
   expect(header.y + header.height).toBeLessThanOrEqual(firstGroup.y + 1);
-  expect(Math.abs(firstGroup.y - plot.y)).toBeLessThanOrEqual(2);
+  expect(Math.abs(firstGroup.y - plot.y)).toBeLessThanOrEqual(1);
+  await expect(page.locator('.atlas-cg-table thead th').first()).toHaveCSS('position', 'static');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
   expect(await page.evaluate(() => {
     const svg = document.querySelector('#atlasMfDiagram svg').getBoundingClientRect();
@@ -773,8 +776,8 @@ test('every viewport keeps main above mF and stacks data below when narrow', asy
   })).toBe(true);
 });
 
-test('long multi-branch tables scroll inside the coefficient panel and keep the selected row visible', async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== 'desktop-1440', 'Checks the wide desktop scroll container.');
+test('long multi-branch tables expand with the page and keep the selected row reachable', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop-1440', 'Checks the wide desktop coefficient layout.');
   await pick(page, 'T7');
   const scroller = page.locator('.atlas-cg-scroll');
   const rows = page.locator('#atlasMfCoefficientRows');
@@ -785,36 +788,156 @@ test('long multi-branch tables scroll inside the coefficient panel and keep the 
   await expect(groups.nth(1)).toContainText('F = 3/2 → F′ = 3/2');
   await expect(groups.nth(2)).toContainText('F = 5/2 → F′ = 3/2');
   await expect(groups.nth(2)).toContainText('12 条');
-  const metrics = await scroller.evaluate(el => ({
-    overflowY: getComputedStyle(el).overflowY,
-    scrollHeight: el.scrollHeight,
-    clientHeight: el.clientHeight,
-  }));
-  expect(metrics.overflowY).toBe('auto');
-  expect(metrics.scrollHeight).toBeGreaterThan(metrics.clientHeight + 1);
+  const metrics = await scroller.evaluate(el => {
+    const style = getComputedStyle(el);
+    const box = el.getBoundingClientRect();
+    const table = el.querySelector('table').getBoundingClientRect();
+    const head = el.querySelector('thead th');
+    const rowsInside = [...el.querySelectorAll('tr')].every(row => {
+      const rect = row.getBoundingClientRect();
+      return rect.height > 0 && rect.top >= box.top - 1 && rect.bottom <= box.bottom + 1;
+    });
+    return {
+      overflowY: style.overflowY,
+      maxHeight: style.maxHeight,
+      scrollHeight: el.scrollHeight,
+      clientHeight: el.clientHeight,
+      tableHeight: table.height,
+      boxHeight: box.height,
+      tableBottomInside: table.bottom <= box.bottom + 1,
+      rowsInside,
+      headPosition: getComputedStyle(head).position,
+    };
+  });
+  expect(metrics.overflowY).toBe('visible');
+  expect(metrics.maxHeight).toBe('none');
+  expect(metrics.scrollHeight).toBeLessThanOrEqual(metrics.clientHeight + 1);
+  expect(metrics.tableHeight).toBeGreaterThan(1000);
+  expect(metrics.boxHeight).toBeGreaterThanOrEqual(metrics.tableHeight - 1);
+  expect(metrics.tableBottomInside).toBe(true);
+  expect(metrics.rowsInside).toBe(true);
+  expect(metrics.headPosition).toBe('static');
+
+  // The whole table moves with the page: even when its header reaches the top
+  // of the viewport it scrolls away instead of sticking there.
+  const scroll = await page.evaluate(async () => {
+    window.scrollTo({top: 0, behavior: 'instant'});
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    const sc = document.querySelector('.atlas-cg-scroll');
+    const table = sc.querySelector('table');
+    const head = sc.querySelector('thead th');
+    const firstGroup = sc.querySelector('tr.atlas-cg-group');
+    const plot = document.querySelector('#atlasMfDiagram');
+    const alignment = firstGroup.getBoundingClientRect().top - plot.getBoundingClientRect().top;
+    const headerTop = window.scrollY + head.getBoundingClientRect().top;
+    window.scrollTo({top: Math.max(0, headerTop - 60), behavior: 'instant'});
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    const before = {
+      scrollY: window.scrollY,
+      head: head.getBoundingClientRect().top,
+      table: table.getBoundingClientRect().top,
+      group: firstGroup.getBoundingClientRect().top,
+    };
+    window.scrollBy({top: 300, behavior: 'instant'});
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    const after = {
+      scrollY: window.scrollY,
+      head: head.getBoundingClientRect().top,
+      table: table.getBoundingClientRect().top,
+      group: firstGroup.getBoundingClientRect().top,
+    };
+    return {alignment, before, after};
+  });
+  expect(Math.abs(scroll.alignment)).toBeLessThanOrEqual(1);
+  expect(scroll.after.scrollY - scroll.before.scrollY).toBe(300);
+  expect(scroll.after.head).toBeLessThan(0);
+  expect(Math.abs((scroll.after.head - scroll.before.head) + 300)).toBeLessThanOrEqual(1);
+  expect(Math.abs((scroll.after.table - scroll.before.table) + 300)).toBeLessThanOrEqual(1);
+  expect(Math.abs((scroll.after.group - scroll.before.group) + 300)).toBeLessThanOrEqual(1);
+
   await page.locator('#atlasMfPolSeg [data-pol="pi"]').click();
-  // Choose a π channel from the last group on the diagram; its table row starts below the fold.
+  // Choose a π channel from the last group on the diagram; its row is far below the fold.
   const key = '2.5|1.5|1.5|1.5|0';
   await page.locator(`#atlasMfDiagram [data-channel-key="${key}"]`).press('Enter');
   await expect(rows.locator(`[data-channel-key="${key}"]`)).toHaveAttribute('aria-pressed', 'true');
+  await rows.locator(`tr[data-key="${key}"]`).evaluate(row => row.scrollIntoView({block: 'center', behavior: 'instant'}));
   const visible = await page.evaluate(rowKey => {
     const boxEl = document.querySelector('.atlas-cg-scroll');
-    const head = boxEl.querySelector('thead');
     const row = boxEl.querySelector(`tr[data-key="${rowKey}"]`);
     const box = boxEl.getBoundingClientRect();
     const rect = row.getBoundingClientRect();
-    const headHeight = head ? head.getBoundingClientRect().height : 0;
     return {
       scrollTop: boxEl.scrollTop,
       top: rect.top,
       bottom: rect.bottom,
-      visibleTop: box.top + headHeight,
-      visibleBottom: box.bottom,
+      visibleTop: Math.max(0, box.top),
+      visibleBottom: Math.min(innerHeight, box.bottom),
+      pageScrollY: window.scrollY,
     };
   }, key);
-  expect(visible.scrollTop).toBeGreaterThan(0);
+  expect(visible.scrollTop).toBe(0);
+  expect(visible.pageScrollY).toBeGreaterThan(0);
   expect(visible.top).toBeGreaterThanOrEqual(visible.visibleTop - 1);
   expect(visible.bottom).toBeLessThanOrEqual(visible.visibleBottom + 1);
+});
+
+test('mF coefficient tables follow the page without inner scrolling for T2, Rydberg and T7', async ({ page }) => {
+  const checkTable = async () => {
+    const report = await page.locator('.atlas-cg-scroll').evaluate(async el => {
+      window.scrollTo({top: 0, behavior: 'instant'});
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      const style = getComputedStyle(el);
+      const box = el.getBoundingClientRect();
+      const table = el.querySelector('table').getBoundingClientRect();
+      const rows = [...el.querySelectorAll('tr')];
+      const rowsInside = rows.every(row => {
+        const rect = row.getBoundingClientRect();
+        return rect.height > 0 && rect.top >= box.top - 1 && rect.bottom <= box.bottom + 1;
+      });
+      window.scrollBy({top: 240, behavior: 'instant'});
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      const moved = el.querySelector('table').getBoundingClientRect().top - table.top;
+      const scrolled = window.scrollY;
+      window.scrollTo({top: 0, behavior: 'instant'});
+      return {
+        dataRows: rows.filter(row => row.matches('tbody tr[data-key]')).length,
+        overflowY: style.overflowY,
+        maxHeight: style.maxHeight,
+        scrollHeight: el.scrollHeight,
+        clientHeight: el.clientHeight,
+        boxHeight: box.height,
+        tableHeight: table.height,
+        fullHeight: table.bottom <= box.bottom + 1 && Math.abs(box.height - table.height) <= 1,
+        rowsInside,
+        moved,
+        scrolled,
+        pageWithinWidth: document.documentElement.scrollWidth <= innerWidth + 1,
+      };
+    });
+    expect(report.overflowY).not.toBe('auto');
+    expect(report.overflowY).not.toBe('scroll');
+    expect(report.maxHeight).toBe('none');
+    expect(report.scrollHeight).toBeLessThanOrEqual(report.clientHeight + 1);
+    expect(report.fullHeight).toBe(true);
+    expect(report.rowsInside).toBe(true);
+    expect(report.scrolled).toBe(240);
+    expect(Math.abs(report.moved + 240)).toBeLessThanOrEqual(1);
+    expect(report.pageWithinWidth).toBe(true);
+    return report;
+  };
+
+  await pick(page, 'T2');
+  expect((await checkTable()).dataRows).toBe(10);
+
+  await pick(page, 'NS-65-F32');
+  expect((await checkTable()).dataRows).toBe(10);
+  await page.locator('#atlasMfFpSeg [data-fp="0.5"]').click();
+  await expect(page.locator('#atlasMfFpSeg [data-fp="0.5"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#atlasMfCoefficientRows tr[data-key]')).toHaveCount(10);
+  expect((await checkTable()).dataRows).toBe(10);
+
+  await pick(page, 'T7');
+  expect((await checkTable()).dataRows).toBe(28);
 });
 
 test('360px and 320px stack both diagrams, coefficients and data without clipping or inner scrolling', async ({ page }, testInfo) => {
