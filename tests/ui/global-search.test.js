@@ -53,6 +53,24 @@ test('normalized searches find transition ids, Rydberg states and topics', () =>
   assert.equal(t1.tab, 'core');
 });
 
+test('atlas hyperfine records are searchable and route to their table rows', () => {
+  const result = searchIndex(index, '超精细');
+  const database = groups(result).database;
+  assert.ok(database);
+  assert.ok(database.items.some(item =>
+    item.page === 'levels' && item.href === '#atlas-hyperfine-yb171-6s6p-3p1'));
+  const p1 = searchIndex(index, '超精细 ³P₁').groups
+    .find(group => group.id === 'database').items
+    .find(item => item.href === '#atlas-hyperfine-yb171-6s6p-3p1');
+  assert.equal(p1.page, 'levels');
+  assert.match(p1.meta, /A = \+3957\.85 MHz/);
+  const s65 = searchIndex(index, '超精细 65³S₁').groups
+    .find(group => group.id === 'database').items
+    .find(item => item.href === '#atlas-hyperfine-yb171-6s65s-3s1-triplet-connected');
+  assert.ok(s65);
+  assert.match(s65.meta, /有效 A_eff/);
+});
+
 test('empty and unmatched queries return no fabricated fallback records', () => {
   assert.deepEqual(searchIndex(index, ''), {query:'', total:0, groups:[]});
   assert.deepEqual(searchIndex(index, '   '), {query:'', total:0, groups:[]});

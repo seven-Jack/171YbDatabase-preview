@@ -22,6 +22,7 @@ import { initDataBrowser } from './ui/data-browser.js';
 import { initSourcePanel, createDipoleFieldView, createFieldView } from './ui/source-panel.js';
 import { initAtlasSelection } from './ui/atlas-selection.js';
 import { initAtlasLegendLevels } from './ui/atlas-legend-levels.js';
+import { initAtlasHyperfine } from './ui/atlas-hyperfine.js';
 import { initPageControls } from './ui/page-controls.js';
 import { initWorkflowNavigation } from './ui/workflow-navigation.js';
 import { initDiagramNavigation } from './ui/transition-navigation.js';
@@ -76,6 +77,7 @@ export function start() {
   initSourcePanel(calculator,CORE_TRANSITIONS);
   initAtlasSelection({calculator});
   initAtlasLegendLevels();
+  initAtlasHyperfine({ calculator });
   initPageControls(catalog.HYPERFINE_DATA);
   initTransitionKnowledge({transitions:CORE_TRANSITIONS,calculator});
   initWorkflowNavigation(calculator);

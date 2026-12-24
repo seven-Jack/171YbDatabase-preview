@@ -42,7 +42,7 @@ test('each sidebar group lists only its own unique section links', () => {
   const tools = NAV_GROUPS.find(group => group.id === 'tools');
   assert.deepEqual(levels.items.map(item => [item.label, item.href]), [
     ['能级图', '#secLevel'],
-    ['超精细结构', '#ryd65HyperfineData'],
+    ['超精细结构', '#atlasHyperfineSection'],
     ['里德堡光谱', '#rydbergSeriesTable'],
   ]);
   assert.deepEqual(tools.items.map(item => [item.label, item.href]), [
@@ -57,5 +57,7 @@ test('each sidebar group lists only its own unique section links', () => {
   }
   const levelsHtml = html.match(/data-menu-page="levels"[\s\S]*?<\/ul>\s*<\/li>/)?.[0] ?? '';
   assert.match(levelsHtml, /href="#secLevel"/);
+  assert.match(levelsHtml, /href="#atlasHyperfineSection"/);
   assert.doesNotMatch(levelsHtml, /href="#secCalc"|href="#secRabi"/);
+  assert.match(html, /id="ryd65HyperfineData"/, 'the legacy 65S hyperfine anchor remains available');
 });

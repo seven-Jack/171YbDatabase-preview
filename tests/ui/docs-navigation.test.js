@@ -36,7 +36,7 @@ test('every sidebar page has one target in the shipped page and a unique order',
 test('existing anchors resolve to the page that now holds them', () => {
   const doc = documentFor(html);
   for (const [hash, page] of [
-    ['#secLevel', 'levels'], ['#ryd65HyperfineData', 'levels'], ['#rydbergSeriesTable', 'levels'], ['#rydbergSelection', 'levels'],
+    ['#secLevel', 'levels'], ['#atlasHyperfineSection', 'levels'], ['#ryd65HyperfineData', 'levels'], ['#rydbergSeriesTable', 'levels'], ['#rydbergSelection', 'levels'],
     ['#pageProperties', 'properties'], ['#pageDatabaseBasics', 'properties'], ['#databaseTransitions', 'properties'],
     ['#pageLifetime', 'properties'], ['#pagePolarizability', 'properties'], ['#pageInteraction', 'properties'],
     ['#pageRydbergPhysics', 'properties'], ['#databaseScope', 'properties'], ['#secData', 'properties'], ['#pageIndex', 'properties'],

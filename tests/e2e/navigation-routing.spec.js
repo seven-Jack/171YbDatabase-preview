@@ -58,22 +58,26 @@ test('every atlas and tools sidebar item routes, opens details, and owns the uni
 });
 
 test('direct URLs for collapsed details open them and keep the first rows clear of sticky bars', async ({page}) => {
-  for (const {hash, rowSelector} of [
-    {hash: '#ryd65HyperfineData', rowSelector: '#ryd65HyperfineRows tr'},
-    {hash: '#rydbergSeriesTable', rowSelector: '#rydbergAllRows tr'},
+  for (const {hash, rowSelector, breadcrumb, collapsible} of [
+    {hash: '#atlasHyperfineSection', rowSelector: '.atlas-hf-table tbody tr', breadcrumb: '超精细结构'},
+    {hash: '#ryd65HyperfineData', rowSelector: '#ryd65HyperfineRows tr', breadcrumb: '能级图', collapsible: true},
+    {hash: '#rydbergSeriesTable', rowSelector: '#rydbergAllRows tr', breadcrumb: '里德堡光谱', collapsible: true},
   ]) {
     await page.goto(`./${hash}`);
     await ready(page);
-    const details = page.locator(hash);
-    await expect(details).toHaveAttribute('open', '');
-    await expect(details.locator('summary')).toBeInViewport();
     const target = page.locator(hash);
+    if (collapsible) {
+      await expect(target).toHaveAttribute('open', '');
+      await expect(target.locator('summary')).toBeInViewport();
+    } else {
+      await expect(target).toBeVisible();
+    }
     expect(await detailsOpen(target)).toBe(true);
     const clearance = await targetClearance(page, hash);
     expect(clearance.top).toBeGreaterThanOrEqual(clearance.barBottom - 1);
     const rowTop = await page.locator(rowSelector).first().evaluate(element => element.getBoundingClientRect().top);
     expect(rowTop).toBeGreaterThanOrEqual(clearance.barBottom - 1);
-    await expect(page.locator('#docsBreadcrumbCurrent')).toHaveText(hash === '#ryd65HyperfineData' ? '超精细结构' : '里德堡光谱');
+    await expect(page.locator('#docsBreadcrumbCurrent')).toHaveText(breadcrumb);
   }
 });
 

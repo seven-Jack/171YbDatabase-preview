@@ -18,7 +18,7 @@ export const NAV_GROUPS = Object.freeze([
     id:'levels', title:'原子图谱', href:'#pageLevels',
     items:Object.freeze([
       Object.freeze({label:'能级图', href:'#secLevel'}),
-      Object.freeze({label:'超精细结构', href:'#ryd65HyperfineData'}),
+      Object.freeze({label:'超精细结构', href:'#atlasHyperfineSection'}),
       Object.freeze({label:'里德堡光谱', href:'#rydbergSeriesTable'}),
     ]),
   }),

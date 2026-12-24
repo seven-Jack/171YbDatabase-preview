@@ -5,6 +5,7 @@ import { CATALOG, CORE_LEVELS, CORE_TRANSITIONS, QUANTUM_DEFECTS, REFERENCES, RY
 import { DECAY } from '../data/decay.js';
 import { PROPERTIES } from '../data/properties.js';
 import { rydbergLevelRows } from '../data/rydberg-series.js';
+import { buildAtlasHyperfineRows } from './atlas-hyperfine.js';
 
 const GROUP_DEFINITIONS = Object.freeze([
   Object.freeze({id:'database', label:'数据库记录', limit:8}),
@@ -59,6 +60,12 @@ export function buildSearchIndex() {
       `δ₀ = ${defect.delta0} · ${defect.range} · ${defect.reviewStatus}`,
       '#secData', {keywords:`量子缺陷 ${defect.series} ${defect.term} ${defect.source}`, tab:'defects', rowId:`defect-${index}`});
   });
+  for (const row of buildAtlasHyperfineRows()) {
+    entries.push(entry('database', 'levels', `超精细结构 · ${row.term}`,
+      `${row.effective ? '有效 A_eff' : 'A'} = ${row.AText} MHz · ${row.levelsText} · ${row.evidenceText}`,
+      `#atlas-hyperfine-${row.levelId}`,
+      {keywords:`超精细 hyperfine 结构 A 常数 F 能级 劈裂 位移 ${row.term} ${row.config} ${row.sourceId || ''} ${row.evidenceKind || ''}`}));
+  }
   for (const record of DECAY.records) {
     const level = levelById.get(record.levelId);
     if (!level) continue;
