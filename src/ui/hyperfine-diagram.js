@@ -8,7 +8,7 @@ import { DEFAULT_BEAM_DEFINITION } from '../physics/beam-conventions.js';
 
 const fraction = value => ({0.5:'1/2', 1.5:'3/2', 2.5:'5/2'}[value] ?? String(value));
 const magnetic = value => `${value < 0 ? '−' : value > 0 ? '+' : ''}${fraction(Math.abs(value))}`;
-const T4_E1_UNAVAILABLE = 'M2 激发不适用当前单光子 E1 模型。尚未收录按 F 分辨的超精细诱导 E1 矩阵元。';
+export const T4_E1_UNAVAILABLE = 'M2 激发不适用当前单光子 E1 模型。尚未收录按 F 分辨的超精细诱导 E1 矩阵元。';
 
 // The displayed result is a channel calculation; references identify its
 // retained input matrix element rather than asserting a measured Rabi result.
