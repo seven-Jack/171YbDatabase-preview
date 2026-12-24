@@ -5,13 +5,12 @@ const display = transition => [
   transition.wavelength_vac_nm.toFixed(6), transition.d_num.toExponential(6)
 ];
 
-export function initRydbergSelection({ transitions, calculator, draw, onDraw, enterPolarizationDiagram }) {
+export function initRydbergSelection({ transitions, calculator, draw, onDraw, setFpChooser }) {
   const form = document.getElementById('rydbergSelection');
   const nInput = document.getElementById('rydbergN');
   const nuInput = document.getElementById('rydbergNu');
   const nuChoices = document.getElementById('rydbergNuChoices');
   const inputMessage = document.getElementById('rydbergInputMessage');
-  const fInput = document.getElementById('rydbergFp');
   const activeBranch = document.getElementById('rydbergActiveBranch');
   const title = document.getElementById('rydbergDetailsTitle');
   const pairRows = document.getElementById('rydbergPairRows');
@@ -25,8 +24,6 @@ export function initRydbergSelection({ transitions, calculator, draw, onDraw, en
   const byF = Map.groupBy(transitions, transition => transition.Fp);
   const lookup = (n, Fp) => byN.get(n)?.find(row => row.Fp === Fp);
   let active;
-  let jumpTimer;
-  const cancelJump = () => clearTimeout(jumpTimer);
 
   function row(transition, pair = false) {
     const f = rydbergFLabel(transition.Fp);
@@ -55,7 +52,6 @@ export function initRydbergSelection({ transitions, calculator, draw, onDraw, en
     }
     nInput.value = transition.n;
     nuInput.value = transition.nu;
-    fInput.value = transition.Fp;
     inputMessage.textContent = '';
     nuInput.removeAttribute('aria-invalid');
     nInput.removeAttribute('aria-invalid');
@@ -78,7 +74,7 @@ export function initRydbergSelection({ transitions, calculator, draw, onDraw, en
     }
     // Draw the common nS level at the 2:4 weighted center of the two branches.
     const centroid = pair.reduce((sum, branch) => sum + (2 * branch.Fp + 1) * branch.upperEnergy_eV, 0) / 6;
-    draw({ ...transition, upper: `6s${transition.n}s · F′=1/2, 3/2`, upperEnergy_eV: centroid });
+    draw({ ...transition, upper: `6s${transition.n}s ³S₁`, upperEnergy_eV: centroid });
     onDraw?.();
   }
 
@@ -90,7 +86,7 @@ export function initRydbergSelection({ transitions, calculator, draw, onDraw, en
   }
 
   function readControl(input, committed) {
-    const fp = Number(fInput.value);
+    const fp = active.Fp;
     const branch = input === nuInput
       ? byF.get(fp).find(row => row.nu === nuInput.valueAsNumber)
       : lookup(nInput.valueAsNumber, fp);
@@ -106,33 +102,32 @@ export function initRydbergSelection({ transitions, calculator, draw, onDraw, en
     else input.removeAttribute('aria-invalid');
   }
   function commitInput(input) {
-    cancelJump();
-    if (readControl(input, true)) enterPolarizationDiagram();
+    // Enter and form submit validate in place; the reader stays on the Rydberg branch.
+    readControl(input, true);
   }
   for (const input of [nInput, nuInput]) {
-    input.addEventListener('input', event => {
-      cancelJump();
-      if (event.isComposing || !readControl(input, false)) return;
-      // Allow another digit or a correction before moving keyboard focus.
-      jumpTimer = setTimeout(() => {
-        if (document.activeElement === input) enterPolarizationDiagram();
-      }, 500);
+    input.addEventListener('focus', () => {
+      input.value = '';
+      input.removeAttribute('aria-invalid');
+      inputMessage.textContent = '';
     });
-    input.addEventListener('blur', cancelJump);
-    input.addEventListener('change', () => readControl(input, true));
+    input.addEventListener('input', event => {
+      if (event.isComposing) return;
+      readControl(input, false);
+    });
+    input.addEventListener('blur', () => {
+      // Empty or unrecorded drafts fall back to the active branch without moving.
+      if (!readControl(input, false)) syncControls(active);
+    });
     input.addEventListener('keydown', event => {
       if (event.isComposing) return;
-      if (event.key === 'Escape') {
-        cancelJump();
-        syncControls(active);
-      }
+      if (event.key === 'Escape') syncControls(active);
       if (event.key === 'Enter') {
         event.preventDefault();
         commitInput(input);
       }
     });
   }
-  fInput.addEventListener('change', () => choose(lookup(active.n, Number(fInput.value))));
   form.addEventListener('submit', event => {
     event.preventDefault();
     commitInput(document.activeElement === nuInput ? nuInput : nInput);
@@ -146,14 +141,16 @@ export function initRydbergSelection({ transitions, calculator, draw, onDraw, en
     if (fullTable.open && !allRows.hasChildNodes()) renderTable();
   });
 
-  show(lookup(nInput.valueAsNumber, Number(fInput.value)));
+  show(lookup(nInput.valueAsNumber, 1.5));
+  setFpChooser?.(Fp => {
+    if (active) choose(lookup(active.n, Fp));
+  });
   const selectionId = state => state.transition?.id === 'R2'
     ? lookup(65, state.F_upper)?.id : state.transition?.id;
   let calculationTransition = calculator.getState().transition;
   calculator.onChange(state => {
     const calculationChanged = state.transition !== calculationTransition;
     calculationTransition = state.transition;
-    if (calculationChanged) cancelJump();
     legacyContext.hidden = calculationTransition?.id !== 'R2';
     const selected = byId.get(selectionId(state));
     if (!legacyContext.hidden && selected) {

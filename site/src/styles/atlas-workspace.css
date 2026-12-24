@@ -257,6 +257,12 @@
     align-items: start;
     row-gap: 0;
   }
+  /* Lift the coefficient table one header row so its first F→F′ group lines up
+     with the mF diagram frame; the sticky header sits beside the toolbar. */
+  .atlas-merged-layout .atlas-cg-scroll {
+    position: relative;
+    top: -48px;
+  }
 }
 .atlas-mf-panel .workspace-panel-head,
 .atlas-mf-coefficients .workspace-panel-head,
@@ -266,16 +272,16 @@
   justify-content: space-between;
   gap: 10px;
 }
-.atlas-mf-context {
-  margin: -6px 0 10px;
-  color: var(--text-2);
-  font: 400 12px/1.65 var(--font-ui);
-  overflow-wrap: anywhere;
-}
 .atlas-mf-panel .hf-trans-toolbar {
   gap: 6px;
   margin-bottom: 10px;
 }
+.atlas-mf-panel .hf-fp-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.atlas-mf-panel .hf-fp-field[hidden] { display: none; }
 .atlas-mf-panel .hf-trans-rule {
   margin-left: 0;
 }
@@ -324,6 +330,72 @@
   color: var(--text-2);
   font-family: var(--font-ui);
   text-align: start;
+}
+.atlas-mf-coefficients .atlas-mf-count {
+  color: var(--text-3);
+  font: 400 11px/1.5 var(--font-ui);
+  text-align: end;
+}
+.atlas-cg-scroll {
+  min-width: 0;
+}
+.atlas-cg-scroll:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+#secLevel .atlas-cg-table .atlas-cg-group th {
+  padding: 7px 6px 5px;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  background: var(--surface-muted);
+  color: var(--text-2);
+  font: 600 11px/1.5 var(--font-ui);
+  text-align: start;
+}
+#secLevel .atlas-cg-table .atlas-cg-group:first-child th {
+  border-top: 0;
+}
+.atlas-cg-table .atlas-cg-group-inner {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.atlas-cg-table .atlas-cg-group-pair {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.atlas-cg-table .atlas-cg-group-meta {
+  color: var(--text-3);
+  font: 400 10.5px/1.5 var(--font-ui);
+  text-align: end;
+}
+#secLevel .atlas-cg-table .atlas-cg-group.is-current th {
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 6%, var(--surface-muted));
+}
+.atlas-cg-table .atlas-cg-group.is-current .atlas-cg-group-meta {
+  color: var(--accent);
+}
+#secLevel .atlas-cg-table tbody tr.selected-cg td:first-child {
+  box-shadow: inset 2px 0 var(--accent), inset 0 -1px var(--line);
+}
+@container (min-width: 850px) {
+  .atlas-cg-scroll {
+    max-height: 480px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--text-3) transparent;
+  }
+  .atlas-cg-scroll .atlas-cg-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    box-shadow: inset 0 -1px var(--line);
+  }
 }
 .atlas-selection-live {
   position: absolute;
@@ -546,6 +618,34 @@
   stroke-width: 3.4;
   filter: drop-shadow(0 0 2px rgba(29, 78, 216, .45));
 }
+/* Upper F′ manifolds double as branch switches: the whole row including its
+   label is a button, with hover/focus/selected states distinct from read-only
+   groups on fixed-F′ transitions. */
+.atlas-mf-panel .hf-mf-group { cursor: default; outline: none; }
+.atlas-mf-panel .hf-mf-group.is-static .hf-mf-f-label { fill: var(--atlas-ink-soft); }
+.atlas-mf-panel .hf-mf-group[role="button"] { cursor: pointer; }
+.atlas-mf-panel .hf-mf-group[role="button"] .hf-mf-f-label { fill: var(--atlas-ink); }
+.atlas-mf-panel .hf-mf-group[role="button"] .hf-mf-hit {
+  fill: transparent;
+  stroke: transparent;
+  stroke-width: 1.5;
+  transition: fill .15s, stroke .15s;
+}
+.atlas-mf-panel .hf-mf-group[role="button"]:not(.is-selected):hover .hf-mf-hit {
+  fill: rgba(29, 78, 216, .05);
+  stroke: rgba(29, 78, 216, .3);
+}
+.atlas-mf-panel .hf-mf-group[role="button"]:focus-visible .hf-mf-hit {
+  stroke: var(--atlas-blue);
+  stroke-width: 2;
+}
+.atlas-mf-panel .hf-mf-group[role="button"].is-selected .hf-mf-hit {
+  fill: rgba(29, 78, 216, .08);
+  stroke: rgba(29, 78, 216, .55);
+}
+.atlas-mf-panel .hf-mf-group[role="button"].is-selected .hf-mf-f-label { fill: var(--atlas-blue); }
+.atlas-mf-panel .hf-mf-group[role="button"].is-selected .hf-mf-level-line { stroke-width: 2.2; opacity: 1; }
+.atlas-mf-panel .hf-mf-group[role="button"].is-selected .hf-mf-connector { opacity: .55; }
 .atlas-mf-panel .hf-trans-arrow.dimmed { opacity: .28; }
 .atlas-mf-panel .hf-trans-cg.selected { fill: var(--atlas-blue); }
 .atlas-mf-panel .hf-trans-cg.dimmed { opacity: .28; }

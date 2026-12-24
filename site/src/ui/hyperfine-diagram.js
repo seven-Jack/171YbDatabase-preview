@@ -41,7 +41,33 @@ export function syncPolarizationView(buttons, rule, pol) {
   if (rule) rule.innerHTML = ruleMap[pol];
 }
 
-export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC_DATA,HYPERFINE_DATA,RYDBERG_QC_TRANSITIONS=[],RYDBERG_SERIES_TRANSITIONS=[]}, {showCompactTooltip,scheduleTooltipHide}, {onChannelSelected}={}) {
+const POLARIZATION_ORDER = new Map([[0, 0], [1, 1], [-1, 2]]);
+
+/**
+ * Group one selected transition's full set of hyperfine channels by F → F′.
+ * Every branch and polarization stays in the result; rows inside a group are
+ * ordered π, σ⁺, σ⁻ and then by mF. Returns new arrays without mutating the
+ * channel list supplied by the angular module.
+ */
+export function buildAtlasCoefficientGroups(channels) {
+  const groups = new Map();
+  for (const channel of channels) {
+    const key = `${channel.F}|${channel.Fp}`;
+    let group = groups.get(key);
+    if (!group) groups.set(key, group = { F: channel.F, Fp: channel.Fp, rows: [] });
+    group.rows.push(channel);
+  }
+  return [...groups.values()]
+    .sort((a, b) => a.F - b.F || a.Fp - b.Fp)
+    .map(group => ({
+      ...group,
+      rows: group.rows.slice().sort((a, b) =>
+        (POLARIZATION_ORDER.get(a.q) ?? 3) - (POLARIZATION_ORDER.get(b.q) ?? 3)
+        || a.m - b.m || a.mp - b.mp),
+    }));
+}
+
+export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC_DATA,HYPERFINE_DATA,RYDBERG_QC_TRANSITIONS=[],RYDBERG_SERIES_TRANSITIONS=[]}, {showCompactTooltip,scheduleTooltipHide}, {onChannelSelected, chooseFp}={}) {
   // ---- State ----
   const store = createCalculatorStore({
     transition: null, // { id, lower, upper, ... }
@@ -70,6 +96,11 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
   const state=store.editor;
 
   function computeHfChannels(allPol) { return angularHfChannels(state, allPol); }
+  function selectedRydbergPair() {
+    if (state.transition?.n !== undefined) return getRydbergPair(state.transition.n);
+    if (state.transition?.id === 'R2') return getRydbergPair(65);
+    return [];
+  }
   function computeCGChannels() {
     const pair = getRydbergPair(state.transition?.n);
     return pair.length
@@ -103,6 +134,8 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
       lower: document.getElementById('atlasMfFLower'),
       upper: document.getElementById('atlasMfFUpper'),
       pol: document.getElementById('atlasMfPolSeg'),
+      fpGroup: document.getElementById('atlasMfFpGroup'),
+      fp: document.getElementById('atlasMfFpSeg'),
       rule: document.getElementById('atlasMfRule'),
       controls: 'atlasMfCoefficientRows atlasSelectionDetails',
       actionLabel: '选择跃迁线，同步查看角向因子和通道数据',
@@ -111,7 +144,7 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
   ].filter(view => view.root);
   const elCGTableBody = document.getElementById('hfCGTableBody');
   const atlasCGTableBody = document.getElementById('atlasMfCoefficientRows');
-  const atlasCGPair = document.getElementById('atlasMfCoefficientPair');
+  let lastRevealedChannelKey = null;
 
   // ---- Format helpers ----
 
@@ -173,6 +206,23 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
     }
   }
 
+  function syncFpControl() {
+    const pair = selectedRydbergPair();
+    for (const view of diagramViews) {
+      if (!view.fpGroup || !view.fp) continue;
+      const show = pair.length > 1;
+      view.fpGroup.hidden = !show;
+      const buttons = [...view.fp.querySelectorAll('button[data-fp]')];
+      for (const button of buttons) {
+        const Fp = Number(button.dataset.fp);
+        const selected = show && Fp === state.F_upper;
+        button.classList.toggle('active', selected);
+        button.setAttribute('aria-pressed', String(selected));
+        button.disabled = !show || !pair.some(branch => branch.Fp === Fp);
+      }
+    }
+  }
+
   // ---- Compute all allowed hyperfine channels across all F, F' and polarizations ----
   function isHfInduced() {
     return !!(state.transition && state.transition.hf_induced);
@@ -201,6 +251,8 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
     state.selectedChannel = { F: ln.F, m: ln.m, Fp: ln.Fp, mp: ln.mp, q: q, cgVal: ln.cgVal, matEl: ln.matEl };
     state.F_lower = ln.F;
     state.F_upper = ln.Fp;
+    // An explicit selection always brings its row into view in the full table.
+    lastRevealedChannelKey = null;
     recalc();
     notifyChanged();
     onChannelSelected?.(origin);
@@ -591,11 +643,44 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
     svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
     svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
 
-    function drawGroup(item, fLabel, color) {
+    const branchPair = selectedRydbergPair();
+    const fpSelectable = view.key === 'atlas' && branchPair.length > 1 && typeof chooseFp === 'function';
+
+    function drawGroup(item, fLabel, color, { interactive = false, selected = false } = {}) {
       const g = document.createElementNS(NS, 'g');
+      g.setAttribute('class', `hf-mf-group ${interactive ? 'is-selectable' : 'is-static'}${selected ? ' is-selected' : ''}`);
       const centerY = item.centerY;
 
+      const levelYs = item.levels.map(lv => lv.y);
+      if (interactive) {
+        const hit = document.createElementNS(NS, 'rect');
+        hit.setAttribute('class', 'hf-mf-hit');
+        hit.setAttribute('x', '6');
+        hit.setAttribute('y', String(Math.min(...levelYs) - 10));
+        hit.setAttribute('width', String(W - 12));
+        hit.setAttribute('height', String(Math.max(...levelYs) - Math.min(...levelYs) + 20));
+        hit.setAttribute('rx', '6');
+        hit.setAttribute('fill', 'transparent');
+        hit.setAttribute('pointer-events', 'all');
+        g.appendChild(hit);
+        g.setAttribute('role', 'button');
+        g.setAttribute('tabindex', '0');
+        g.setAttribute('aria-label', `末态 ${fLabel}`);
+        g.setAttribute('aria-pressed', String(selected));
+        g.setAttribute('aria-controls', view.controls);
+        const activate = () => {
+          if (state.F_upper !== item.F) chooseFp(item.F);
+        };
+        g.addEventListener('click', activate);
+        g.addEventListener('keydown', event => {
+          if (event.key !== 'Enter' && event.key !== ' ') return;
+          event.preventDefault();
+          if (!event.repeat) activate();
+        });
+      }
+
       const fLab = document.createElementNS(NS, 'text');
+      fLab.setAttribute('class', 'hf-mf-f-label');
       fLab.setAttribute('x', labelX);
       fLab.setAttribute('y', centerY + 4);
       fLab.setAttribute('text-anchor', 'end');
@@ -608,6 +693,7 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
 
       item.levels.forEach(lv => {
         const conn = document.createElementNS(NS, 'line');
+        conn.setAttribute('class', 'hf-mf-connector');
         conn.setAttribute('x1', labelX + 4); conn.setAttribute('x2', lineX1);
         conn.setAttribute('y1', centerY); conn.setAttribute('y2', lv.y);
         conn.setAttribute('stroke', color);
@@ -616,6 +702,7 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
         g.appendChild(conn);
 
         const line = document.createElementNS(NS, 'line');
+        line.setAttribute('class', 'hf-mf-level-line');
         line.setAttribute('x1', lineX1); line.setAttribute('x2', lineX2);
         line.setAttribute('y1', lv.y); line.setAttribute('y2', lv.y);
         line.setAttribute('stroke', color);
@@ -625,6 +712,7 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
         g.appendChild(line);
 
         const mLab = document.createElementNS(NS, 'text');
+        mLab.setAttribute('class', 'hf-mf-mlabel');
         mLab.setAttribute('x', mLabelX);
         mLab.setAttribute('y', lv.y + 3);
         mLab.setAttribute('fill', 'var(--text-1)');
@@ -638,7 +726,10 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
 
     const upColor = '#6d28d9';
     const lowColor = '#1d4ed8';
-    upperLayout2.items.forEach(it => svg.appendChild(drawGroup(it, `F′=${fStr(it.F)}`, upColor)));
+    upperLayout2.items.forEach(it => svg.appendChild(drawGroup(it, `F′=${fStr(it.F)}`, upColor, {
+      interactive: fpSelectable,
+      selected: fpSelectable && it.F === state.F_upper,
+    })));
     lowerLayout2.items.forEach(it => svg.appendChild(drawGroup(it, `F=${fStr(it.F)}`, lowColor)));
 
     const upY = {}, lowY = {};
@@ -767,13 +858,18 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
   }
 
   // Both tables use the signed angular factor plotted next to each mF line.
+  // The atlas table is complete: it groups every F → F′ branch and every
+  // π / σ⁺ / σ⁻ channel of the selected transition instead of filtering to the
+  // active polarization or a single F pair.
   function renderCGTable(body, channels, atlas = false) {
     const focusedChannel = body.querySelector('button:focus')?.dataset.channelKey;
+    const countEl = atlas ? document.getElementById('atlasMfCoefficientCount') : null;
     if (!channels.length) {
       const reason = state.transition?.id === 'T4' ? T4_E1_UNAVAILABLE
         : atlas ? '当前跃迁的 F → F′ 无可用角向因子。' : 'E1 禁戒 (J=0 ↔ J′=0 或约化矩阵元为零)';
       body.innerHTML = atlas ? `<tr><td colspan="4" class="coefficient-empty">${reason}</td></tr>`
         : `<tr><td colspan="5" style="padding:16px;color:var(--text-2)">${reason}</td></tr>`;
+      if (countEl) countEl.textContent = '';
       return;
     }
     const selKey = state.selectedChannel ? channelKey(state.selectedChannel) : null;
@@ -781,16 +877,16 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
     const branchMode = !!state.transition.fReducedDipoles;
     const controls = atlas ? 'atlasMfDiagram atlasSelectionDetails' : 'rabiResult';
     const action = atlas ? '选择此分量' : '查看此通道的 Rabi 结果';
-    let html = '';
-    for (const ch of channels) {
+    const rowHtml = ch => {
       const key = channelKey(ch);
       const cls = key === selKey ? 'selected-cg' : '';
       const lower = atlas ? mStr(ch.m) : `|F=${fStr(ch.F)}, m<sub>F</sub>=${mStr(ch.m)}⟩`;
       const upper = atlas ? mStr(ch.mp) : `|F′=${fStr(ch.Fp)}, m<sub>F</sub>′=${mStr(ch.mp)}⟩`;
-      html += `<tr class="${cls}" data-key="${key}">
+      const polClass = atlas ? ` class="${ch.q === 0 ? 'pi' : 'sigma'}"` : '';
+      let html = `<tr class="${cls}" data-key="${key}">
         <td><button type="button" class="channel-select" data-channel-key="${key}" aria-label="从 F=${fraction(ch.F)}，mF=${magnetic(ch.m)} 到 F′=${fraction(ch.Fp)}，mF′=${magnetic(ch.mp)}，${polLabel(ch.q)}" aria-pressed="${key === selKey}" aria-controls="${controls}" title="${action}">${lower}</button></td>
         <td>${upper}</td>
-        <td>${polLabel(ch.q)}</td>
+        <td${polClass}>${polLabel(ch.q)}</td>
         <td style="font-family:var(--mono)">${formatCG(ch.angFactor)}</td>`;
       if (!atlas) {
         const matCell = hfMode || branchMode
@@ -799,10 +895,32 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
         html += `<td>${matCell} <span style="color:var(--text-2);font-size:12px">ea₀</span></td>`;
       }
       html += '</tr>';
+      return html;
+    };
+    let html = '';
+    if (atlas) {
+      for (const group of buildAtlasCoefficientGroups(channels)) {
+        const current = group.F === state.F_lower && group.Fp === state.F_upper;
+        const polarizations = [...new Set(group.rows.map(ch => polLabel(ch.q)))].join(' / ');
+        html += `<tr class="atlas-cg-group${current ? ' is-current' : ''}" data-group-key="${group.F}|${group.Fp}">
+          <th scope="rowgroup" colspan="4">
+            <span class="atlas-cg-group-inner">
+              <span class="atlas-cg-group-pair">F = ${fStr(group.F)} → F′ = ${fStr(group.Fp)}</span>
+              <span class="atlas-cg-group-meta">${group.rows.length} 条 · ${polarizations}${current ? ' · 当前 F→F′' : ''}</span>
+            </span>
+          </th>
+        </tr>`;
+        for (const ch of group.rows) html += rowHtml(ch);
+      }
+      if (countEl) countEl.textContent = `全部偏振 · ${channels.length} 条允许通道`;
+    } else {
+      for (const ch of channels) html += rowHtml(ch);
     }
     body.innerHTML = html;
-    Array.from(body.rows).forEach((row, index) => {
-      const channel = channels[index];
+    const channelsByKey = new Map(channels.map(ch => [channelKey(ch), ch]));
+    Array.from(body.querySelectorAll('tr[data-key]')).forEach(row => {
+      const channel = channelsByKey.get(row.dataset.key);
+      if (!channel) return;
       row.addEventListener('click', event => {
         // Let researchers select and copy cell text without activating the row.
         const selection = window.getSelection();
@@ -810,8 +928,26 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
         state.pol = channel.q === 0 ? 'pi' : channel.q === 1 ? 'sigmap' : 'sigmam';
         selectHFChannel(channel, atlas ? 'atlas-table' : 'table');
       });
-      if (channelKey(channel) === focusedChannel) row.querySelector('button').focus({preventScroll:true});
+      if (row.dataset.key === focusedChannel) row.querySelector('button')?.focus({preventScroll:true});
     });
+  }
+
+  function revealSelectedAtlasRow() {
+    const key = state.selectedChannel ? channelKey(state.selectedChannel) : null;
+    if (!key) { lastRevealedChannelKey = null; return; }
+    if (key === lastRevealedChannelKey) return;
+    lastRevealedChannelKey = key;
+    if (!atlasCGTableBody) return;
+    const row = [...atlasCGTableBody.querySelectorAll('tr[data-key]')].find(item => item.dataset.key === key);
+    const scroller = atlasCGTableBody.closest('.atlas-cg-scroll');
+    if (!row || !scroller || scroller.scrollHeight <= scroller.clientHeight + 1) return;
+    const head = atlasCGTableBody.closest('table')?.querySelector('thead');
+    const headHeight = head ? head.getBoundingClientRect().height : 0;
+    const box = scroller.getBoundingClientRect();
+    const rect = row.getBoundingClientRect();
+    const visibleTop = box.top + headHeight;
+    if (rect.top < visibleTop) scroller.scrollTop += rect.top - visibleTop - 2;
+    else if (rect.bottom > box.bottom) scroller.scrollTop += rect.bottom - box.bottom + 2;
   }
   // ---- Compute effective dipole for selected F, F', polarization ----
 
@@ -819,6 +955,7 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
   // ---- Full recalc & render ----
   function recalc() {
     syncPolarizationButtons();
+    syncFpControl();
     // Matrix elements (effective dipole; drives Rabi-P viz via state.dEff)
     const { dEff } = computeDEff();
     state.dEff = dEff;
@@ -826,12 +963,11 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
     const channels = computeCGChannels();
     renderCGTable(elCGTableBody, channels);
     if (atlasCGTableBody) {
-      // The tools table includes both saved Rydberg branches. The atlas table
-      // follows the selected record and F pair, even when the diagram shows both.
-      const selectedRecord = state.transition?.n === undefined ? channels : angularChannels(state);
-      const selectedPair = selectedRecord.filter(ch => ch.F === state.F_lower && ch.Fp === state.F_upper);
-      atlasCGPair.textContent = `F = ${fStr(state.F_lower)} → F′ = ${fStr(state.F_upper)}`;
-      renderCGTable(atlasCGTableBody, selectedPair, true);
+      // Complete table for the selected transition: every F → F′ branch (both
+      // saved Rydberg F′ branches included) and every π / σ⁺ / σ⁻ channel,
+      // matching the full CG matrix in #secCalc row for row.
+      renderCGTable(atlasCGTableBody, channels, true);
+      revealSelectedAtlasRow();
     }
     // Transition lines (π / σ⁺ / σ⁻)
     renderTransitionLines();
@@ -902,6 +1038,12 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
     view.pol?.addEventListener('click', e => {
       const btn = e.target.closest('button');
       if (btn) setPolarization(btn.dataset.pol);
+    });
+    view.fp?.addEventListener('click', e => {
+      const btn = e.target.closest('button[data-fp]');
+      if (!btn || btn.disabled || typeof chooseFp !== 'function') return;
+      const Fp = Number(btn.dataset.fp);
+      if (state.F_upper !== Fp) chooseFp(Fp);
     });
   }
 

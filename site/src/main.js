@@ -59,6 +59,7 @@ export function start() {
   const result=document.getElementById('rabiResult');
   const enterRabiResult=createChannelNavigation({destination:result});
   let onboarding;
+  let chooseRydbergFp;
   const calculator=initHyperfineCalculator(data,tooltips,{onChannelSelected(origin){
     tooltips.hideTooltip();
     if (onboarding?.handleChannelSelection(origin === 'atlas-table' ? 'table' : origin)) return;
@@ -66,9 +67,10 @@ export function start() {
     // calculation workspace still enters the Rabi result as before.
     if (origin === 'atlas-diagram' || origin === 'atlas-table') return;
     enterRabiResult();
-  }});
+  }, chooseFp(Fp){ chooseRydbergFp?.(Fp); }});
   const charts=initRabiCharts(calculator,tooltips);
   preventNumberInputWheelChanges(document.getElementById('secRabi'));
+  preventNumberInputWheelChanges(document.getElementById('rydbergSelection'));
   const tables=initDataTables(data,tooltips);
   initSourcePanel(calculator,CORE_TRANSITIONS);
   initAtlasSelection({calculator});
@@ -87,12 +89,11 @@ export function start() {
     tooltips.hideTooltip();
   });
   levelDiagram.setAttribute('tabindex','-1');
-  const polarizationDiagram=document.getElementById('polarizationDiagram');
   const enterChannels=createChannelNavigation({destination:document.getElementById('secCalc'),hideTooltip:tooltips.hideTooltip});
   let diagramNavigation;
   const selectionId=initRydbergSelection({transitions:catalog.RYDBERG_SERIES_TRANSITIONS,calculator,
     draw:drawRydbergSelection,onDraw:()=>diagramNavigation?.refresh(),
-    enterPolarizationDiagram:createChannelNavigation({destination:polarizationDiagram,hideTooltip:tooltips.hideTooltip})});
+    setFpChooser(chooser){ chooseRydbergFp=chooser; }});
   diagramNavigation=initDiagramNavigation({svg:levelDiagram,transitions:atlasTransitions,calculator,selectionId,
     destination:document.getElementById('atlasMfPanel'),navigate:false,
     groupLabel:'¹⁷¹Yb 能级与跃迁图，选择跃迁线，同步查看 mF 分量图、系数、数据与性质。',

@@ -46,17 +46,17 @@
 <link rel="stylesheet" href="src/styles/ui-consistency.css?v=quantum-consistency-20261029.1">
   <link rel="stylesheet" href="src/styles/diagram-details.css?v=atlas-sticky-selection-20261223.1">
   <link rel="stylesheet" href="src/styles/workspace-tooltips.css?v=quantum-direct-lines-20261029.1">
-  <link rel="stylesheet" href="src/styles/selection-context.css?v=atlas-sticky-selection-20261223.1">
+  <link rel="stylesheet" href="src/styles/selection-context.css?v=selection-contrast-20261224.1">
   <link rel="stylesheet" href="src/styles/chart-axis-controls.css?v=quantum-axis-clarity-20261029.1">
   <link rel="stylesheet" href="src/styles/evidence.css?v=clock-evidence-status-20261031.1">
   <link rel="stylesheet" href="src/styles/chart-readout.css?v=chart-readout-20261031.1">
-  <link rel="stylesheet" href="src/styles/atlas-workspace.css?v=atlas-layout-20261118.1">
+  <link rel="stylesheet" href="src/styles/atlas-workspace.css?v=selection-contrast-20261224.1">
   <link rel="stylesheet" href="src/styles/onboarding.css?v=guided-atlas-20261207.1">
   <link rel="stylesheet" href="src/styles/chart-presentation.css">
   <link rel="stylesheet" href="src/styles/research-desk.css?v=header-guide-20261207.1">
   <link rel="stylesheet" href="src/styles/docs-theme.css?v=docs-sidebar-20261216.1">
   <link rel="stylesheet" href="src/styles/docs-layout.css?v=atlas-sticky-selection-20261223.1">
-  <link rel="stylesheet" href="src/styles/apple-hig.css?v=atlas-sticky-selection-20261223.1">
+  <link rel="stylesheet" href="src/styles/apple-hig.css?v=selection-contrast-20261224.1">
   <link rel="stylesheet" href="src/styles/atomic-navigation.css?v=atlas-sticky-selection-20261223.1">
   <link rel="stylesheet" href="src/styles/database-basics.css">
   <link rel="stylesheet" href="src/wiki/wiki.css">
@@ -87,8 +87,6 @@
         <li><a href="#secLevel" data-section-link>能级图</a></li>
         <li><a href="#ryd65HyperfineData" data-section-link>超精细结构</a></li>
         <li><a href="#rydbergSeriesTable" data-section-link>里德堡光谱</a></li>
-        <li><a href="#secCalc" data-section-link>m<sub>F</sub> 通道</a></li>
-        <li><a href="#secRabi" data-section-link>Rabi 计算</a></li>
       </ul>
     </li>
     <li class="docs-menu-group" data-menu-page="properties" data-expanded="false">
@@ -110,7 +108,7 @@
         <button type="button" class="docs-group-toggle" data-group-toggle aria-expanded="false" aria-controls="docsGroupTools" aria-label="展开计算工具"><span aria-hidden="true"></span></button>
       </div>
       <ul class="docs-menu-items" id="docsGroupTools" data-group-items hidden>
-        <li><a href="#toolsContext" data-section-link>当前对象</a></li>
+        <li><a href="#toolsContextSection" data-section-link>当前对象</a></li>
         <li><a href="#secCalc" data-section-link>m<sub>F</sub> 通道</a></li>
         <li><a href="#secRabi" data-section-link>Rabi 计算</a></li>
       </ul>
@@ -150,9 +148,9 @@
       </ul>
     </li>
   </ul>
-  <p class="docs-sidebar-foot">© 太一量生 · 研发-理论部</p>
   </div>
 </nav>
+<p class="docs-sidebar-foot" id="docsSidebarFoot">© 太一量生 · 研发-理论部</p>
 <div class="docs-overlay" id="docsOverlay" hidden></div>
 <div class="docs-content-wrap" id="docsContent">
 <header class="docs-topbar" id="docsTopbar">
@@ -205,7 +203,6 @@
         <label>有效主量子数 ν <input id="rydbergNu" type="number" inputmode="decimal" step="any" list="rydbergNuChoices" aria-describedby="rydbergInputMessage" required></label>
         <datalist id="rydbergNuChoices"></datalist>
       </div>
-      <label>末态 F′ <select id="rydbergFp"><option value="0.5">1/2</option><option value="1.5" selected>3/2</option></select></label>
       <span id="rydbergInputMessage" role="status"></span>
     </form>
     <div class="atlas-merged-layout">
@@ -218,7 +215,7 @@
           <summary>筛选<span id="atlasFilterState"></span></summary>
           <div class="original-filter-bar">
             <div class="original-filter-group">
-              <span class="original-filter-label">凸显分类</span>
+              <span class="original-filter-label">跃迁分类</span>
               <button type="button" class="original-f-btn active" data-fstrength="all" aria-pressed="true">全部</button>
               <button type="button" class="original-f-btn" data-fstrength="strong" aria-pressed="false">强</button>
               <button type="button" class="original-f-btn" data-fstrength="weak" aria-pressed="false">弱</button>
@@ -229,10 +226,9 @@
         </details>
         <button type="button" id="atlasZoom" aria-pressed="false" aria-controls="atlasViewport">放大图谱</button>
       </div>
-      <p id="atlasSpectrumNote">线色为波长近似色，灰线为 UV / IR 示意。</p>
       <p id="atlasPanHint" hidden>拖动查看全图，轻点波长或跃迁线选择。</p>
       <div id="atlasViewport" role="region" aria-label="能级图谱">
-        <svg class="original-diagram-svg" id="levelDiagram" viewBox="-8 0 820 760" preserveAspectRatio="xMidYMid meet" aria-describedby="atlasSpectrumNote"></svg>
+        <svg class="original-diagram-svg" id="levelDiagram" viewBox="-8 0 820 760" preserveAspectRatio="xMidYMid meet"></svg>
       </div>
     </div>
     </div>
@@ -242,13 +238,19 @@
         <div class="workspace-panel-head">
           <h3 id="atlasMfTitle" tabindex="-1"><span>所选跃迁 · m<sub>F</sub> 分量</span></h3>
         </div>
-        <p class="atlas-mf-context" id="atlasMfContext" aria-live="polite">选择一条跃迁，查看其允许的超精细通道。</p>
         <div class="hf-trans-toolbar">
           <span class="hf-trans-hint polarization-label">偏振</span>
           <div class="hf-pol-seg hf-trans-pol" id="atlasMfPolSeg" role="group" aria-label="偏振选择">
             <button data-pol="pi" class="active">π</button>
             <button data-pol="sigmap">σ⁺</button>
             <button data-pol="sigmam">σ⁻</button>
+          </div>
+          <div class="hf-fp-field" id="atlasMfFpGroup" hidden>
+            <span class="hf-trans-hint" id="atlasMfFpLabel">末态 F′</span>
+            <div class="hf-pol-seg hf-trans-fp" id="atlasMfFpSeg" role="group" aria-label="末态 F′选择">
+              <button type="button" data-fp="0.5" aria-pressed="false">1/2</button>
+              <button type="button" data-fp="1.5" aria-pressed="false">3/2</button>
+            </div>
           </div>
           <span class="hf-trans-rule" id="atlasMfRule">Δm<sub>F</sub> = 0</span>
         </div>
@@ -262,15 +264,19 @@
     </section>
     <section class="hf-calc-panel atlas-mf-coefficients" id="atlasMfCoefficients" aria-labelledby="atlasMfCoefficientTitle">
       <div>
-        <div class="workspace-panel-head"><h3 id="atlasMfCoefficientTitle"><span>m<sub>F</sub> 分量系数</span></h3></div>
-        <p class="atlas-mf-context" id="atlasMfCoefficientPair"></p>
+        <div class="workspace-panel-head">
+          <h3 id="atlasMfCoefficientTitle"><span>m<sub>F</sub> 分量系数</span></h3>
+          <span class="atlas-mf-count" id="atlasMfCoefficientCount"></span>
+        </div>
       </div>
-      <table class="cg-table atlas-cg-table" aria-labelledby="atlasMfCoefficientTitle" aria-describedby="atlasMfCoefficientPair">
-        <thead>
-          <tr><th scope="col">初态 m<sub>F</sub></th><th scope="col">末态 m<sub>F</sub>′</th><th scope="col">偏振</th><th scope="col">角向因子<span>M<sub>fi</sub> / d<sub>reduced</sub></span></th></tr>
-        </thead>
-        <tbody id="atlasMfCoefficientRows"></tbody>
-      </table>
+      <div class="atlas-cg-scroll" role="region" aria-label="所选跃迁全部偏振的 mF 分量系数表" tabindex="0">
+        <table class="cg-table atlas-cg-table" aria-labelledby="atlasMfCoefficientTitle">
+          <thead>
+            <tr><th scope="col">初态 m<sub>F</sub></th><th scope="col">末态 m<sub>F</sub>′</th><th scope="col">偏振</th><th scope="col">角向因子<span>M<sub>fi</sub> / d<sub>reduced</sub></span></th></tr>
+          </thead>
+          <tbody id="atlasMfCoefficientRows"></tbody>
+        </table>
+      </div>
     </section>
       <section class="hf-calc-panel atlas-selection-panel" id="atlasSelectionPanel" aria-labelledby="atlasSelectionTitle">
         <div class="workspace-panel-head">
