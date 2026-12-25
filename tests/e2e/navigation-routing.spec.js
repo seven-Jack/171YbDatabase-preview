@@ -59,9 +59,9 @@ test('every atlas and tools sidebar item routes, opens details, and owns the uni
 
 test('direct URLs for collapsed details open them and keep the first rows clear of sticky bars', async ({page}) => {
   for (const {hash, rowSelector, breadcrumb, collapsible} of [
-    {hash: '#atlasHyperfineSection', rowSelector: '.atlas-hf-table tbody tr', breadcrumb: '超精细结构'},
-    {hash: '#ryd65HyperfineData', rowSelector: '#ryd65HyperfineRows tr', breadcrumb: '能级图', collapsible: true},
-    {hash: '#rydbergSeriesTable', rowSelector: '#rydbergAllRows tr', breadcrumb: '里德堡光谱', collapsible: true},
+    {hash: '#atlasHyperfineSection', rowSelector: '.atlas-hf-table tbody tr', breadcrumb: '2. 超精细结构'},
+    {hash: '#ryd65HyperfineData', rowSelector: '#ryd65HyperfineRows tr', breadcrumb: '1. 选跃迁', collapsible: true},
+    {hash: '#rydbergSeriesTable', rowSelector: '#rydbergAllRows tr', breadcrumb: '里德堡 nS 光谱全表', collapsible: true},
   ]) {
     await page.goto(`./${hash}`);
     await ready(page);
@@ -81,12 +81,12 @@ test('direct URLs for collapsed details open them and keep the first rows clear 
   }
 });
 
-test('browser history restores the detail route and highlight, and legacy #toolsContext resolves to 当前对象', async ({page}) => {
+test('browser history restores the detail route and highlight, and the tools context keeps its deep link', async ({page}) => {
   await page.goto('./#secLevel');
   await ready(page);
   await sidebarLink(page, '[data-menu-page="levels"] a[href="#rydbergSeriesTable"]').click();
   await expect(page.locator('#rydbergSeriesTable')).toHaveAttribute('open', '');
-  await expect(page.locator('#docsBreadcrumbCurrent')).toHaveText('里德堡光谱');
+  await expect(page.locator('#docsBreadcrumbCurrent')).toHaveText('里德堡 nS 光谱全表');
 
   await sidebarLink(page, '[data-page-link="about"]').click();
   await expect(page.locator('.docs-page[data-page="about"]')).toBeVisible();
@@ -95,7 +95,7 @@ test('browser history restores the detail route and highlight, and legacy #tools
   expect(new URL(page.url()).hash).toBe('#rydbergSeriesTable');
   await expect(page.locator('#rydbergSeriesTable')).toHaveAttribute('open', '');
   await expect(page.locator('#docsSidebar [data-menu-page="levels"] a[href="#rydbergSeriesTable"]')).toHaveAttribute('aria-current', 'location');
-  await expect(page.locator('#docsBreadcrumbCurrent')).toHaveText('里德堡光谱');
+  await expect(page.locator('#docsBreadcrumbCurrent')).toHaveText('里德堡 nS 光谱全表');
   await page.goForward();
   await expect(page.locator('.docs-page[data-page="about"]')).toBeVisible();
 
@@ -103,7 +103,26 @@ test('browser history restores the detail route and highlight, and legacy #tools
   await ready(page);
   await expect(page.locator('.docs-page[data-page="tools"]')).toBeVisible();
   await expect(page.locator('#toolsContext')).toBeInViewport();
-  await expect(page.locator('#docsSidebar [data-menu-page="tools"] a[href="#toolsContextSection"]')).toHaveAttribute('aria-current', 'location');
-  await expect(page.locator('#docsSidebar a[data-section-link][aria-current]')).toHaveCount(1);
-  await expect(page.locator('#docsBreadcrumbCurrent')).toHaveText('当前对象');
+  await expect(page.locator('#docsSidebar [data-page-link="tools"]')).toHaveAttribute('aria-current', 'page');
+  await expect(page.locator('#docsSidebar a[data-section-link][aria-current]')).toHaveCount(0);
+  await expect(page.locator('#docsBreadcrumbCurrent')).toHaveText('计算工具');
+});
+
+test('scrolling updates the sidebar highlight and the two-part breadcrumb', async ({page}) => {
+  await page.goto('./#secLevel');
+  await ready(page);
+  const breadcrumbs = page.getByRole('navigation', {name: '页面位置'}).locator('li:visible');
+  await expect(breadcrumbs).toHaveText(['原子图谱', '1. 选跃迁']);
+
+  const distance = await page.locator('#atlasHyperfineSection').evaluate(target => {
+    const padding = Number.parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+    const margin = Number.parseFloat(getComputedStyle(target).scrollMarginTop) || 0;
+    return target.getBoundingClientRect().top - padding - margin + 10;
+  });
+  await page.mouse.move(page.viewportSize().width - 4, 100);
+  await page.mouse.wheel(0, distance);
+  const current = page.locator('#docsSidebar a[data-section-link][aria-current="location"]');
+  await expect(current).toHaveAttribute('href', '#atlasHyperfineSection');
+  await expect(breadcrumbs).toHaveText(['原子图谱', '2. 超精细结构']);
+  expect(new URL(page.url()).hash).toBe('#secLevel');
 });

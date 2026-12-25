@@ -110,7 +110,6 @@ button, input, select, textarea, summary, a { -webkit-tap-highlight-color: trans
   letter-spacing: -.025em;
 }
 .docs-brand:hover { color: var(--manual-paper); background: transparent; }
-.docs-version { margin: 0 0 16px; color: var(--manual-paper); font-size: 12px; font-variant-numeric: tabular-nums; }
 .docs-search { position: relative; }
 .docs-search::before {
   content: '';

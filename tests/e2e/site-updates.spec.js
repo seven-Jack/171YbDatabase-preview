@@ -45,7 +45,9 @@ test('legacy log anchors, footer entry and back/forward all land on the About di
   await goIndexPage(page);
   await page.locator('#data-tab-rydberg').click();
   await expect(page.locator('[data-public-update="r017-all-transitions"]')).toContainText(LATEST);
-  await page.locator('.footer-bottom a[href="#updateDiary"]').click();
+  const versionLink = page.locator('.footer-bottom a[href="#updateDiary"]');
+  await expect(versionLink).toHaveText(/版本与更新 · v\d+\.\d+\.\d+ · 数据 \S+/);
+  await versionLink.click();
   await expect(page.locator('.docs-page[data-page="about"]')).toBeVisible();
   await expect(page.locator('#updateDiary')).toBeInViewport();
   await expect(page.locator('#developmentUpdateList > li')).toHaveCount(16);

@@ -2,48 +2,37 @@
 // Internal page ids keep their historical names so existing record fragments,
 // saved links and the calculator state continue to resolve unchanged.
 
-export const DOCS_PAGES = Object.freeze([
-  Object.freeze({id:'levels', title:'原子图谱', href:'#pageLevels'}),
-  Object.freeze({id:'properties', title:'原子数据库', href:'#pageProperties'}),
-  Object.freeze({id:'tools', title:'计算工具', href:'#pageTools'}),
-  Object.freeze({id:'wiki', title:'原子物理 Wiki', href:'#pageWiki'}),
-  Object.freeze({id:'reference', title:'方法与文献', href:'#pageReference'}),
-  Object.freeze({id:'about', title:'关于项目', href:'#pageAbout'}),
-]);
-
 // Exactly two navigation levels are rendered by the sidebar. Third-level
 // structure stays inside the page as article-local tables of contents.
 export const NAV_GROUPS = Object.freeze([
   Object.freeze({
     id:'levels', title:'原子图谱', href:'#pageLevels',
     items:Object.freeze([
-      Object.freeze({label:'能级图', href:'#secLevel'}),
-      Object.freeze({label:'超精细结构', href:'#atlasHyperfineSection'}),
-      Object.freeze({label:'里德堡光谱', href:'#rydbergSeriesTable'}),
-    ]),
-  }),
-  Object.freeze({
-    id:'properties', title:'原子数据库', href:'#pageProperties',
-    items:Object.freeze([
-      Object.freeze({label:'基础数据', href:'#pageDatabaseBasics'}),
-      Object.freeze({label:'跃迁数据', href:'#databaseTransitions'}),
-      Object.freeze({label:'原子物性', href:'#pageLifetime'}),
-      Object.freeze({label:'里德堡物理', href:'#pageRydbergPhysics'}),
-      Object.freeze({label:'检索比较', href:'#secData'}),
+      Object.freeze({label:'1. 选跃迁', href:'#secLevel'}),
+      Object.freeze({label:'2. 超精细结构', href:'#atlasHyperfineSection'}),
+      Object.freeze({label:'里德堡 nS 光谱全表', href:'#rydbergSeriesTable'}),
     ]),
   }),
   Object.freeze({
     id:'tools', title:'计算工具', href:'#pageTools',
     items:Object.freeze([
-      Object.freeze({label:'当前对象', href:'#toolsContextSection'}),
-      Object.freeze({label:'mF 通道', href:'#secCalc'}),
-      Object.freeze({label:'Rabi 计算', href:'#secRabi'}),
+      Object.freeze({label:'3. mF 通道', href:'#secCalc'}),
+      Object.freeze({label:'4. Rabi 计算', href:'#secRabi'}),
+    ]),
+  }),
+  Object.freeze({
+    id:'properties', title:'数据查询', href:'#pageProperties',
+    items:Object.freeze([
+      Object.freeze({label:'基础数据', href:'#pageDatabaseBasics'}),
+      Object.freeze({label:'跃迁数据', href:'#databaseTransitions'}),
+      Object.freeze({label:'里德堡模型与参数', href:'#pageRydbergPhysics'}),
+      Object.freeze({label:'筛选与比较', href:'#secData'}),
     ]),
   }),
   Object.freeze({
     id:'wiki', title:'原子物理 Wiki', href:'#pageWiki',
     items:Object.freeze([
-      Object.freeze({label:'专题索引', href:'#wikiTopics'}),
+      Object.freeze({label:'Wiki 专题目录', href:'#wikiTopics'}),
       Object.freeze({label:'寿命与分支比', href:'#wikiLifetime'}),
       Object.freeze({label:'旋磁比', href:'#wikiGyromagnetic'}),
     ]),
@@ -51,8 +40,8 @@ export const NAV_GROUPS = Object.freeze([
   Object.freeze({
     id:'reference', title:'方法与文献', href:'#pageReference',
     items:Object.freeze([
-      Object.freeze({label:'方法与约定', href:'#secReference'}),
-      Object.freeze({label:'适用范围', href:'#pageScope'}),
+      Object.freeze({label:'态命名与选择定则', href:'#secReference'}),
+      Object.freeze({label:'使用条件与不确定度', href:'#pageScope'}),
       Object.freeze({label:'参考文献', href:'#secBibliography'}),
     ]),
   }),
@@ -61,10 +50,11 @@ export const NAV_GROUPS = Object.freeze([
     items:Object.freeze([
       Object.freeze({label:'项目简介', href:'#aboutIntro'}),
       Object.freeze({label:'使用指南', href:'#aboutGuide'}),
-      Object.freeze({label:'数据覆盖', href:'#aboutCoverage'}),
+      Object.freeze({label:'已发布数据概览', href:'#aboutCoverage'}),
       Object.freeze({label:'版本与更新', href:'#updateDiary'}),
     ]),
   }),
 ]);
 
+export const DOCS_PAGES = Object.freeze(NAV_GROUPS.map(({id, title, href}) => Object.freeze({id, title, href})));
 export const PAGE_IDS = Object.freeze(DOCS_PAGES.map(page => page.id));

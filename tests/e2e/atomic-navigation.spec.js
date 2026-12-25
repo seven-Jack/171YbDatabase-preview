@@ -25,18 +25,20 @@ test('the sidebar exposes six two-level groups, collapses independently and keep
   const menuToggle = page.locator('#docsMenuToggle');
   if (await menuToggle.isVisible()) await menuToggle.click();
   const navigation = page.locator('#docsSidebar');
-  await expect(navigation.locator('[data-page-link]')).toHaveText(['原子图谱', '原子数据库', '计算工具', '原子物理 Wiki', '方法与文献', '关于项目']);
+  await expect(navigation.locator('[data-page-link]')).toHaveText(['原子图谱', '计算工具', '数据查询', '原子物理 Wiki', '方法与文献', '关于项目']);
   const levels = navigation.locator('[data-menu-page="levels"]');
   const tools = navigation.locator('[data-menu-page="tools"]');
   await expect(levels).toHaveAttribute('data-expanded', 'true');
   await expect(levels.locator('[data-group-toggle]')).toHaveAttribute('aria-expanded', 'true');
   await expect(levels.locator('[data-group-items]')).toBeVisible();
-  await expect(tools).toHaveAttribute('data-expanded', 'false');
-  await expect(tools.locator('[data-group-items]')).toBeHidden();
+  await expect(navigation.locator('[data-group-toggle][aria-expanded="true"]')).toHaveCount(NAV_GROUPS.length);
+  await expect(tools.locator('[data-group-items]')).toBeVisible();
 
   await levels.locator('[data-group-toggle]').click();
   await expect(levels).toHaveAttribute('data-expanded', 'false');
   await expect(levels.locator('[data-group-items]')).toBeHidden();
+  await expect(tools.locator('[data-group-items]')).toBeVisible();
+  await tools.locator('[data-group-toggle]').click();
   await expect(tools.locator('[data-group-items]')).toBeHidden();
   await tools.locator('[data-group-toggle]').click();
   await expect(tools.locator('[data-group-items]')).toBeVisible();
@@ -47,14 +49,17 @@ test('the sidebar exposes six two-level groups, collapses independently and keep
   await expect(page.locator('.docs-page:visible')).toHaveCount(1);
   await expect(navigation.locator('[data-menu-page="properties"] [data-group-toggle]')).toHaveAttribute('aria-expanded', 'true');
   await expect(navigation.locator('[data-page-link="properties"]')).toHaveAttribute('aria-current', 'page');
-  await expect(page.locator('#docsBreadcrumbCurrent')).toHaveText('原子数据库');
-  await expect(page.locator('#docsPager a[rel="next"]')).toContainText('计算工具');
+  await expect(page.locator('#docsBreadcrumbCurrent')).toHaveText('数据查询');
+  await expect(page.locator('#docsPager a[rel="prev"]')).toContainText('计算工具');
 });
 
 test('every TOC entry opens its declared page and target', async ({page}) => {
   await page.goto('./');
   await ready(page);
   for (const group of NAV_GROUPS) {
+    await sidebarLink(page, `[data-page-link="${group.id}"]`).click();
+    await expect(page.locator(group.href)).toBeInViewport();
+    expect(new URL(page.url()).hash).toBe(group.href);
     for (const item of group.items) {
       const destination = item.page ?? group.id;
       await sidebarLink(page, `[data-menu-page="${group.id}"] a[href="${item.href}"]`).click();
@@ -63,6 +68,9 @@ test('every TOC entry opens its declared page and target', async ({page}) => {
       expect(new URL(page.url()).hash).toBe(item.href);
     }
   }
+  await sidebarLink(page, '[data-page-home]').click();
+  await expect(page.locator('#secLevel')).toBeInViewport();
+  expect(new URL(page.url()).hash).toBe('#secLevel');
   await expect(page.locator('.docs-page:visible')).toHaveCount(1);
 });
 
@@ -119,7 +127,7 @@ test('old deep links, page links and browser history resolve to the owning page'
   await page.goto('./#secRabi');
   await expect(page.locator('[data-page="tools"]')).toBeVisible();
   await expect(page.locator('#secRabi')).toBeVisible();
-  await expect(page.locator('#docsBreadcrumbCurrent')).toHaveText('Rabi 计算');
+  await expect(page.locator('#docsBreadcrumbCurrent')).toHaveText('4. Rabi 计算');
   await page.goBack();
   await expect(page.locator('[data-page="properties"]')).toBeVisible();
   await page.goForward();

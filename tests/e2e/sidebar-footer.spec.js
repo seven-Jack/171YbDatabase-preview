@@ -80,6 +80,8 @@ test('the sidebar copyright is a single fixed, accessible body-level badge that 
 });
 
 test('the sidebar scrolls clear of the badge and its last menu item stays clickable', async ({page}) => {
+  const viewport = page.viewportSize();
+  await page.setViewportSize({...viewport, height: Math.min(viewport.height, 760)});
   await page.goto('./#secLevel');
   await ready(page);
   const toggle = page.locator('#docsMenuToggle');

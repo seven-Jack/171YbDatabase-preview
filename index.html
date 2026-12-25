@@ -51,7 +51,6 @@
 <nav id="docsSidebar" class="docs-sidebar" aria-label="站点导航">
   <div class="docs-sidebar-head">
     <a class="docs-brand" href="#secLevel" data-page-home><sup>171</sup>Yb 原子物理数据库</a>
-    <p class="docs-version" id="docsVersion"></p>
     <form class="docs-search" id="docsSearchForm" role="search" aria-label="全站检索">
       <label class="sr-only" for="docsSearch">全站检索</label>
       <input type="search" id="docsSearch" role="combobox" aria-label="全站检索：数据库记录、Wiki 专题、计算工具与方法文献" aria-autocomplete="list" aria-expanded="false" aria-controls="docsSearchResults" aria-haspopup="listbox" placeholder="检索数据库、Wiki、工具…" autocomplete="off" spellcheck="false">
@@ -69,66 +68,64 @@
         <button type="button" class="docs-group-toggle" data-group-toggle aria-expanded="true" aria-controls="docsGroupLevels" aria-label="收起原子图谱"><span aria-hidden="true"></span></button>
       </div>
       <ul class="docs-menu-items" id="docsGroupLevels" data-group-items>
-        <li><a href="#secLevel" data-section-link>能级图</a></li>
-        <li><a href="#atlasHyperfineSection" data-section-link>超精细结构</a></li>
-        <li><a href="#rydbergSeriesTable" data-section-link>里德堡光谱</a></li>
+        <li><a href="#secLevel" data-section-link>1. 选跃迁</a></li>
+        <li><a href="#atlasHyperfineSection" data-section-link>2. 超精细结构</a></li>
+        <li><a href="#rydbergSeriesTable" data-section-link>里德堡 nS 光谱全表</a></li>
       </ul>
     </li>
-    <li class="docs-menu-group" data-menu-page="properties" data-expanded="false">
-      <div class="docs-menu-row">
-        <a href="#pageProperties" data-page-link="properties">原子数据库</a>
-        <button type="button" class="docs-group-toggle" data-group-toggle aria-expanded="false" aria-controls="docsGroupProperties" aria-label="展开原子数据库"><span aria-hidden="true"></span></button>
-      </div>
-      <ul class="docs-menu-items" id="docsGroupProperties" data-group-items hidden>
-        <li><a href="#pageDatabaseBasics" data-section-link>基础数据</a></li>
-        <li><a href="#databaseTransitions" data-section-link>跃迁数据</a></li>
-        <li><a href="#pageLifetime" data-section-link>原子物性</a></li>
-        <li><a href="#pageRydbergPhysics" data-section-link>里德堡物理</a></li>
-        <li><a href="#secData" data-section-link data-open-search>检索比较</a></li>
-      </ul>
-    </li>
-    <li class="docs-menu-group" data-menu-page="tools" data-expanded="false">
+    <li class="docs-menu-group" data-menu-page="tools" data-expanded="true">
       <div class="docs-menu-row">
         <a href="#pageTools" data-page-link="tools">计算工具</a>
-        <button type="button" class="docs-group-toggle" data-group-toggle aria-expanded="false" aria-controls="docsGroupTools" aria-label="展开计算工具"><span aria-hidden="true"></span></button>
+        <button type="button" class="docs-group-toggle" data-group-toggle aria-expanded="true" aria-controls="docsGroupTools" aria-label="收起计算工具"><span aria-hidden="true"></span></button>
       </div>
-      <ul class="docs-menu-items" id="docsGroupTools" data-group-items hidden>
-        <li><a href="#toolsContextSection" data-section-link>当前对象</a></li>
-        <li><a href="#secCalc" data-section-link>m<sub>F</sub> 通道</a></li>
-        <li><a href="#secRabi" data-section-link>Rabi 计算</a></li>
+      <ul class="docs-menu-items" id="docsGroupTools" data-group-items>
+        <li><a href="#secCalc" data-section-link>3. m<sub>F</sub> 通道</a></li>
+        <li><a href="#secRabi" data-section-link>4. Rabi 计算</a></li>
       </ul>
     </li>
-    <li class="docs-menu-group" data-menu-page="wiki" data-expanded="false">
+    <li class="docs-menu-group" data-menu-page="properties" data-expanded="true">
+      <div class="docs-menu-row">
+        <a href="#pageProperties" data-page-link="properties">数据查询</a>
+        <button type="button" class="docs-group-toggle" data-group-toggle aria-expanded="true" aria-controls="docsGroupProperties" aria-label="收起数据查询"><span aria-hidden="true"></span></button>
+      </div>
+      <ul class="docs-menu-items" id="docsGroupProperties" data-group-items>
+        <li><a href="#pageDatabaseBasics" data-section-link>基础数据</a></li>
+        <li><a href="#databaseTransitions" data-section-link>跃迁数据</a></li>
+        <li><a href="#pageRydbergPhysics" data-section-link>里德堡模型与参数</a></li>
+        <li><a href="#secData" data-section-link data-open-search title="在跃迁表中打开筛选">筛选与比较</a></li>
+      </ul>
+    </li>
+    <li class="docs-menu-group" data-menu-page="wiki" data-expanded="true">
       <div class="docs-menu-row">
         <a href="#pageWiki" data-page-link="wiki">原子物理 Wiki</a>
-        <button type="button" class="docs-group-toggle" data-group-toggle aria-expanded="false" aria-controls="docsGroupWiki" aria-label="展开原子物理 Wiki"><span aria-hidden="true"></span></button>
+        <button type="button" class="docs-group-toggle" data-group-toggle aria-expanded="true" aria-controls="docsGroupWiki" aria-label="收起原子物理 Wiki"><span aria-hidden="true"></span></button>
       </div>
-      <ul class="docs-menu-items" id="docsGroupWiki" data-group-items hidden>
-        <li><a href="#wikiTopics" data-section-link>专题索引</a></li>
+      <ul class="docs-menu-items" id="docsGroupWiki" data-group-items>
+        <li><a href="#wikiTopics" data-section-link>Wiki 专题目录</a></li>
         <li><a href="#wikiLifetime" data-section-link>寿命与分支比</a></li>
         <li><a href="#wikiGyromagnetic" data-section-link>旋磁比</a></li>
       </ul>
     </li>
-    <li class="docs-menu-group" data-menu-page="reference" data-expanded="false">
+    <li class="docs-menu-group" data-menu-page="reference" data-expanded="true">
       <div class="docs-menu-row">
         <a href="#pageReference" data-page-link="reference">方法与文献</a>
-        <button type="button" class="docs-group-toggle" data-group-toggle aria-expanded="false" aria-controls="docsGroupReference" aria-label="展开方法与文献"><span aria-hidden="true"></span></button>
+        <button type="button" class="docs-group-toggle" data-group-toggle aria-expanded="true" aria-controls="docsGroupReference" aria-label="收起方法与文献"><span aria-hidden="true"></span></button>
       </div>
-      <ul class="docs-menu-items" id="docsGroupReference" data-group-items hidden>
-        <li><a href="#secReference" data-section-link>方法与约定</a></li>
-        <li><a href="#pageScope" data-section-link>适用范围</a></li>
+      <ul class="docs-menu-items" id="docsGroupReference" data-group-items>
+        <li><a href="#secReference" data-section-link>态命名与选择定则</a></li>
+        <li><a href="#pageScope" data-section-link>使用条件与不确定度</a></li>
         <li><a href="#secBibliography" data-section-link>参考文献</a></li>
       </ul>
     </li>
-    <li class="docs-menu-group docs-menu-about" data-menu-page="about" data-expanded="false">
+    <li class="docs-menu-group docs-menu-about" data-menu-page="about" data-expanded="true">
       <div class="docs-menu-row">
         <a href="#pageAbout" data-page-link="about">关于项目</a>
-        <button type="button" class="docs-group-toggle" data-group-toggle aria-expanded="false" aria-controls="docsGroupAbout" aria-label="展开关于项目"><span aria-hidden="true"></span></button>
+        <button type="button" class="docs-group-toggle" data-group-toggle aria-expanded="true" aria-controls="docsGroupAbout" aria-label="收起关于项目"><span aria-hidden="true"></span></button>
       </div>
-      <ul class="docs-menu-items" id="docsGroupAbout" data-group-items hidden>
+      <ul class="docs-menu-items" id="docsGroupAbout" data-group-items>
         <li><a href="#aboutIntro" data-section-link>项目简介</a></li>
         <li><a href="#aboutGuide" data-section-link>使用指南</a></li>
-        <li><a href="#aboutCoverage" data-section-link>数据覆盖</a></li>
+        <li><a href="#aboutCoverage" data-section-link>已发布数据概览</a></li>
         <li><a href="#updateDiary" data-section-link>版本与更新</a></li>
       </ul>
     </li>
@@ -144,7 +141,7 @@
 </header>
 <div class="container">
   <div class="docs-breadcrumbs" role="navigation" aria-label="页面位置">
-    <ol><li><a href="#secLevel">首页</a></li><li hidden><a id="docsBreadcrumbPage" href="#secLevel" hidden>原子图谱</a></li><li id="docsBreadcrumbCurrent" aria-current="page">原子图谱</li></ol>
+    <ol><li hidden><a id="docsBreadcrumbPage" href="#pageLevels">原子图谱</a></li><li id="docsBreadcrumbCurrent" aria-current="page">原子图谱</li></ol>
     <a class="docs-source-link" href="https://github.com/seven-Jack/171YbDatabase" target="_blank" rel="noopener noreferrer">在 GitHub 查看源码</a>
   </div>
 
@@ -336,6 +333,7 @@
     <nav class="docs-related" aria-label="相关页面">
       <span>相关：</span>
       <a href="#databaseTransitions">数据库跃迁</a>
+      <a href="#pageRydbergPhysics">里德堡模型与参数</a>
       <a href="#wikiLifetime">Wiki：原子寿命与分支比</a>
       <a href="#secReference">方法与约定</a>
     </nav>
@@ -348,6 +346,7 @@
     <p class="docs-lead">复用同一计算器实例：从原子图谱选定跃迁后，在偏振通道、CG 矩阵与 Rabi 图之间切换时，m<sub>F</sub> 通道和光场参数保持不变。</p>
     <nav class="docs-related" aria-label="相关页面">
       <span>相关：</span>
+      <a href="#toolsContextSection">当前计算对象与来源</a>
       <a href="#secLevel">原子图谱</a>
       <a href="#secData">数据库检索</a>
       <a href="#secReference">方法与约定</a>
@@ -684,13 +683,16 @@
 
   <div class="docs-page" data-page="properties" hidden>
   <header class="docs-article docs-page-heading" id="pageProperties">
-    <h1 class="section-title">原子数据库</h1>
+    <h1 class="section-title">数据查询</h1>
     <p class="docs-lead">按基础数据、跃迁、原子物性和里德堡物理组织可追溯记录。每条记录保留单位、适用条件、证据状态与来源定位；尚未核查的量保持为空，不用估算值补位。</p>
     <nav class="docs-quick-tags" aria-label="数据库直达入口">
       <a href="#secData" data-database-tab="core">核心跃迁 <span data-db-count="core-transitions">8</span></a>
-      <a href="#secData" data-database-tab="rydberg">里德堡跃迁 <span data-db-count="rydberg-transitions">144</span></a>
+      <a href="#secData" data-database-tab="rydberg">里德堡跃迁记录 <span data-db-count="rydberg-transitions">144</span></a>
       <a href="#secData" data-database-tab="states">里德堡态参数 <span data-db-count="rydberg-states">144</span></a>
       <a href="#secData" data-database-tab="defects">量子缺陷 <span data-db-count="quantum-defects">6</span></a>
+      <a href="#pageLifetime">寿命与衰变记录</a>
+      <a href="#pagePolarizability">极化率与魔幻工作点</a>
+      <a href="#pageInteraction">里德堡相互作用（C₆）</a>
     </nav>
     <nav class="docs-related" aria-label="相关页面">
       <span>相关：</span>
@@ -787,7 +789,7 @@
         <a href="#secData" data-database-tab="core">打开核心跃迁表 →</a>
       </article>
       <article class="docs-directory-card">
-        <h3>里德堡跃迁</h3>
+        <h3>里德堡跃迁记录</h3>
         <p><strong data-db-count="rydberg-transitions">144</strong> 条 R017 零场分支，n = 29–100，含 F′ = 1/2 与 3/2 两支。</p>
         <a href="#secData" data-database-tab="rydberg">打开里德堡跃迁表 →</a>
       </article>
@@ -845,12 +847,12 @@
   </section>
 
   <section class="section docs-article" id="pageRydbergPhysics" aria-labelledby="rydbergPhysicsTitle">
-    <h2 class="section-title" id="rydbergPhysicsTitle">里德堡物理</h2>
+    <h2 class="section-title" id="rydbergPhysicsTitle">里德堡模型与参数</h2>
     <p class="docs-lead">R017 零场 S 系列的覆盖范围、分支与建模边界。这里只陈述已保存的模型结果和已标注的审查状态。</p>
     <dl class="docs-facts" id="rydbergPhysicsFacts"></dl>
     <div class="docs-directory-grid docs-directory-grid-compact">
       <article class="docs-directory-card">
-        <h3>里德堡跃迁</h3>
+        <h3>里德堡跃迁记录</h3>
         <p>逐条查看 n、F′、波长、频率与约化矩阵元。</p>
         <a href="#secData" data-database-tab="rydberg">打开跃迁表 →</a>
       </article>
@@ -865,6 +867,10 @@
         <a href="#secData" data-database-tab="defects">打开量子缺陷表 →</a>
       </article>
     </div>
+    <nav class="docs-related" aria-label="相关里德堡数据">
+      <a href="#rydbergSeriesTable">里德堡 nS 光谱全表</a>
+      <a href="#pageInteraction">里德堡相互作用（C₆）</a>
+    </nav>
   </section>
 
   <section class="section docs-article" id="databaseScope" aria-labelledby="databaseScopeTitle">
@@ -873,7 +879,7 @@
   </section>
 
   <div class="docs-database-index" id="pageIndex">
-      <section class="section" id="secData"><div class="section-head"><h2 class="section-title">检索比较</h2>
+      <section class="section" id="secData"><div class="section-head"><h2 class="section-title">筛选与比较</h2>
       <div class="section-sub data-section-caption">按数据类别浏览，点击表头排序。主要字段优先展示，完整参数与来源可展开查看；同条件比较不改变当前工作点。</div>
     </div>
 
@@ -1087,7 +1093,7 @@
     <p class="docs-lead">说明计算约定、数据覆盖范围、不确定度与证据边界，并给出可追溯的来源和参考文献。</p>
     <nav class="docs-related" aria-label="相关页面">
       <span>相关：</span>
-      <a href="#pageProperties">原子数据库</a>
+      <a href="#pageProperties">数据查询</a>
       <a href="#databaseScope">数据适用范围</a>
       <a href="#updateDiary">版本与更新</a>
     </nav>
@@ -1175,7 +1181,7 @@
   </section>
 
   <section class="section docs-article" id="pageScope" aria-labelledby="pageScopeTitle">
-    <h2 class="section-title" id="pageScopeTitle">适用范围与不确定度</h2>
+    <h2 class="section-title" id="pageScopeTitle">使用条件与不确定度</h2>
     <ul class="docs-scope-list">
       <li><strong>能级与核心跃迁：</strong>低态数据来自已定位的文献与汇编记录；每条量保留自己的来源编号、适用条件和审查状态。</li>
       <li><strong>零场里德堡系列：</strong>R017 模型只适用于 B = 0、E = 0；有限磁场或电场需要另取态与矩阵元，不能由本表外推。</li>
@@ -1184,7 +1190,7 @@
       <li><strong>不确定度：</strong>原文给出时逐量展示，未给出时明确标注“未给出”；不以估计值补位，也不把保存位数当作实验精度。</li>
       <li><strong>尚未覆盖：</strong>逐态里德堡寿命、逐态 MQDT C₆、阻塞半径与阻塞误差仍无已核查记录。</li>
     </ul>
-    <p class="docs-note">逐条来源、单位与边界见 <a href="#databaseScope">数据库中的“数据来源、适用范围与不确定度”</a>；版本信息见 <a href="#updateDiary">关于项目 · 版本与更新</a>。</p>
+    <p class="docs-note">逐条来源、单位与边界见 <a href="#databaseScope">数据库中的“数据来源、适用范围与不确定度”</a>；收录数量和版本见 <a href="#aboutCoverage">已发布数据概览</a>与<a href="#updateDiary">版本与更新</a>。</p>
   </section>
   </div><!-- reference -->
 
@@ -1211,7 +1217,7 @@
     <button id="guideOpen" type="button" aria-controls="guideCard" aria-expanded="false">新手向导</button>
     <ol class="docs-guide-list">
       <li><strong>定位对象：</strong>在<a href="#secLevel">原子图谱</a>选择跃迁，或从<a href="#secData">数据库检索</a>按 ID、波长与态名查找。</li>
-      <li><strong>核对证据：</strong>在<a href="#pageProperties">原子数据库</a>展开记录，查看单位、条件、审查状态、来源定位与未覆盖量。</li>
+      <li><strong>核对证据：</strong>在<a href="#pageProperties">数据查询</a>展开记录，查看单位、条件、审查状态、来源定位与未覆盖量。</li>
       <li><strong>进入计算：</strong>在<a href="#secCalc">偏振与 mF 通道</a>检查选择定则和 CG 矩阵，再到<a href="#secRabi">Rabi 计算</a>求解频率或查看功率图。</li>
       <li><strong>理解物理：</strong>在<a href="#wikiTopics">原子物理 Wiki</a>阅读专题推导；文章内目录只属于该文章，不占用侧栏第三级。</li>
       <li><strong>复核与引用：</strong>回到<a href="#secBibliography">来源与参考文献</a>核对原文；在数据表中复制引用或导出带版本信息的记录。</li>
@@ -1219,13 +1225,13 @@
   </section>
 
   <section class="section docs-article" id="aboutCoverage" aria-labelledby="aboutCoverageTitle">
-    <h2 class="section-title" id="aboutCoverageTitle">数据覆盖</h2>
+    <h2 class="section-title" id="aboutCoverageTitle">已发布数据概览</h2>
     <p class="docs-lead">下表只统计当前发布数据中实际存在的内容；没有记录的物理量不出现在覆盖表中。</p>
     <div class="docs-table-wrap"><table class="docs-table" id="aboutCoverageTable">
       <thead><tr><th scope="col">部分</th><th scope="col">已发布内容</th></tr></thead>
       <tbody id="aboutCoverageRows"></tbody>
     </table></div>
-    <p class="docs-note">当前未覆盖：逐态里德堡寿命、MQDT 逐态 C₆、阻塞半径与阻塞误差。历史标度模型仅保留在隔离的对照说明中。</p>
+    <p class="docs-note">当前未覆盖：逐态里德堡寿命、MQDT 逐态 C₆、阻塞半径与阻塞误差。历史标度模型仅保留在隔离的对照说明中。查阅<a href="#pageScope">使用条件与不确定度</a>。</p>
   </section>
 
   <section class="section docs-article" id="updateDiary" aria-labelledby="updateDiaryTitle">
@@ -1268,7 +1274,7 @@
       <p class="review-preview-note"><strong>核查边界</strong>：578 nm 的绝对实验标定仍未闭合；图表读数为当前模型计算。代码、数据与公式版本分别记录于上方。</p>
     </section>
 
-    <div class="footer-bottom"><span>© 太一量生 · 研发-理论部</span><a href="#updateDiary">查看更新记录 <span aria-hidden="true">↗</span></a><a href="#docsSidebar">返回站点导航 <span aria-hidden="true">↑</span></a></div>
+    <div class="footer-bottom"><span>© 太一量生 · 研发-理论部</span><a href="#updateDiary" id="docsVersion">版本与更新</a><a href="#docsSidebar">返回站点导航 <span aria-hidden="true">↑</span></a></div>
   </footer>
 
 </div>

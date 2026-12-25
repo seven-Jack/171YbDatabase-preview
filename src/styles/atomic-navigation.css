@@ -243,6 +243,7 @@
 
 /* Hidden breadcrumb steps must not leave an empty separator behind. */
 .docs-breadcrumbs li[hidden] { display: none; }
+.docs-breadcrumbs li[hidden] + li::before { content: none; }
 
 /* ---- Atlas: light Apple-style canvas ----
    The Grotrian diagram keeps the same geometry, physical colour roles and
@@ -405,5 +406,18 @@
 }
 #docsMenu .docs-menu-group.current .docs-menu-items a[aria-current="location"] {
   color: var(--apple-label);
+}
+#docsMenu .docs-menu-items a[data-open-search] { padding-inline-end: 30px; }
+#docsMenu a[data-open-search]::before,
+#docsMenu a[data-open-search]::after {
+  content: ''; position: absolute; top: 50%; pointer-events: none;
+}
+#docsMenu a[data-open-search]::before {
+  right: 13px; width: 8px; height: 8px; border: 1px solid currentColor;
+  border-radius: 50%; transform: translateY(-65%);
+}
+#docsMenu a[data-open-search]::after {
+  right: 10px; width: 5px; border-top: 1px solid currentColor;
+  transform: translateY(3px) rotate(45deg);
 }
 #docsMenu .docs-menu-about { margin-top: 8px; padding-top: 8px; }

@@ -110,7 +110,7 @@ export function buildSearchIndex() {
   const method = (title, meta, href, keywords) => entries.push(entry('reference', 'reference', title, meta, href, {keywords}));
   method('方法与约定', '态名称、选择定则、超精细常数和里德堡建模约定。', '#secReference',
     '方法 约定 选择定则 超精细常数 E1 M1 M2 E2');
-  method('适用范围与不确定度', '数据覆盖范围、证据等级和使用边界。', '#pageScope',
+  method('使用条件与不确定度', '各类数据的适用条件、证据和不确定度。', '#pageScope',
     '适用范围 不确定度 证据 边界 数据来源');
   method('来源与参考文献', `${REFERENCES.length} 项参考文献与数据来源。`, '#secBibliography',
     '来源 参考文献 文献 引用 bibliography reference');
@@ -124,7 +124,7 @@ export function buildSearchIndex() {
   const about = (title, meta, href, keywords) => entries.push(entry('about', 'about', title, meta, href, {keywords}));
   about('项目简介', '数据库的目标、内容边界与团队信息。', '#aboutIntro', '关于 项目 简介 数据库 边界');
   about('使用指南', '从原子图谱到数据检索、计算工具与 Wiki 的推荐路径。', '#aboutGuide', '使用 指南 导航 入门 路径');
-  about('数据覆盖', '能级、跃迁、里德堡、物性、工具与 Wiki 的实际覆盖。', '#aboutCoverage', '数据 覆盖 范围 统计 数量');
+  about('已发布数据概览', '能级、跃迁、里德堡、物性、工具与 Wiki 的实际覆盖。', '#aboutCoverage', '数据覆盖 范围 统计 数量');
   about('版本与更新', '软件、数据、公式版本与公开更新记录。', '#updateDiary', '版本 更新 记录 changelog 软件 数据');
 
   return Object.freeze(entries);

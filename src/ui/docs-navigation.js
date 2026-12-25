@@ -138,7 +138,6 @@ export function initDocsNavigation({documentRef = document, view = window, mobil
     if (!meta) return;
     if (matched) {
       if (pageCrumb) {
-        pageCrumb.hidden = false;
         if (pageCrumb.parentElement) pageCrumb.parentElement.hidden = false;
         pageCrumb.textContent = meta.title;
         pageCrumb.href = meta.href;
@@ -146,10 +145,7 @@ export function initDocsNavigation({documentRef = document, view = window, mobil
       crumb.textContent = matched.textContent.replace(/\s+/g, ' ').trim();
       crumb.setAttribute('aria-current', 'location');
     } else {
-      if (pageCrumb) {
-        pageCrumb.hidden = true;
-        if (pageCrumb.parentElement) pageCrumb.parentElement.hidden = true;
-      }
+      if (pageCrumb?.parentElement) pageCrumb.parentElement.hidden = true;
       crumb.textContent = meta.title;
       crumb.setAttribute('aria-current', 'page');
     }
@@ -289,7 +285,11 @@ export function initDocsNavigation({documentRef = document, view = window, mobil
 
   // Explicit navigation pins the requested item (including a page link with no
   // section highlight); the next user scroll releases it to the live section spy.
-  const releasePin = () => { pinned = false; pinnedLink = null; };
+  const releasePin = event => {
+    if (event.target.closest?.('#docsSidebar, #docsMenuToggle, #docsOverlay')) return;
+    pinned = false;
+    pinnedLink = null;
+  };
   view.addEventListener('wheel', releasePin, {passive: true});
   view.addEventListener('touchstart', releasePin, {passive: true});
   documentRef.addEventListener('scroll', scheduleScrollSpy, {passive: true});
@@ -297,9 +297,7 @@ export function initDocsNavigation({documentRef = document, view = window, mobil
   view.addEventListener('resize', scheduleScrollSpy);
   view.addEventListener('docs-page-change', scheduleScrollSpy);
   documentRef.addEventListener('toggle', scheduleScrollSpy, true);
-  documentRef.addEventListener('pointerdown', event => {
-    if (!event.target.closest?.('#docsSidebar a[data-section-link]')) releasePin();
-  }, true);
+  documentRef.addEventListener('pointerdown', releasePin, true);
   const resizeObserver = typeof view.ResizeObserver === 'undefined' ? null : new view.ResizeObserver(scheduleScrollSpy);
   for (const link of sectionLinks) {
     const target = targetForLink(link);
@@ -326,7 +324,7 @@ export function initDocsNavigation({documentRef = document, view = window, mobil
   toggle.addEventListener('click', () => setDrawer(root.dataset.docsDrawer !== 'open'));
   overlay.addEventListener('click', closeDrawer);
   documentRef.addEventListener('keydown', event => {
-    if (SCROLL_KEYS.has(event.key) && !event.target.closest?.('input, textarea, select, [contenteditable]')) releasePin();
+    if (SCROLL_KEYS.has(event.key) && !event.target.closest?.('input, textarea, select, [contenteditable]')) releasePin(event);
     if (event.key === 'Escape' && root.dataset.docsDrawer === 'open' && !event.defaultPrevented) {
       closeDrawer();
       toggle.focus({preventScroll: true});
@@ -348,6 +346,7 @@ export function initDocsNavigation({documentRef = document, view = window, mobil
       view.removeEventListener('scroll', scheduleScrollSpy);
       view.removeEventListener('resize', scheduleScrollSpy);
       view.removeEventListener('docs-page-change', scheduleScrollSpy);
+      documentRef.removeEventListener('pointerdown', releasePin, true);
       documentRef.removeEventListener('toggle', scheduleScrollSpy, true);
       resizeObserver?.disconnect();
       if (spyFrame !== null) cancelFrame(spyFrame);

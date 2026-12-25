@@ -129,26 +129,26 @@ test('shared-level relations still synchronize the object, channels and selected
 test('one sidebar highlights the current page and the current section on it',async ({page})=>{
   const navigation=page.locator('#docsSidebar');
   const pages=navigation.locator('[data-page-link]');
-  await expect(pages).toHaveText(['原子图谱','原子数据库','计算工具','原子物理 Wiki','方法与文献','关于项目']);
+  await expect(pages).toHaveText(['原子图谱','计算工具','数据查询','原子物理 Wiki','方法与文献','关于项目']);
   await expect(navigation.locator('[data-page-link="levels"]')).toHaveAttribute('aria-current','page');
   await expect(navigation.locator('[data-page-link][aria-current]')).toHaveCount(1);
   const levelSections=navigation.locator('[data-menu-page="levels"] a[data-section-link]');
-  await expect(levelSections).toHaveText(['能级图','超精细结构','里德堡光谱']);
+  await expect(levelSections).toHaveText(['1. 选跃迁','2. 超精细结构','里德堡 nS 光谱全表']);
   await expect(navigation.locator('[data-menu-page="levels"] a[href="#secCalc"], [data-menu-page="levels"] a[href="#secRabi"]')).toHaveCount(0);
   await expect(levelSections.nth(0)).toHaveAttribute('aria-current','location');
   await choose(page,'T2');
   const toolSections=navigation.locator('[data-menu-page="tools"] a[data-section-link]');
   await expect(page.locator('[data-page-link="tools"]')).toHaveAttribute('aria-current','page');
-  await expect(toolSections.nth(1)).toHaveAttribute('aria-current','location');
+  await expect(toolSections.first()).toHaveAttribute('aria-current','location');
   await expect(navigation.locator('a[data-section-link][aria-current]')).toHaveCount(1);
   await sidebarLink(page,'[data-menu-page="tools"] a[href="#secRabi"]').click();
-  await expect(toolSections.nth(2)).toHaveAttribute('aria-current','location');
+  await expect(toolSections.last()).toHaveAttribute('aria-current','location');
   await expect(navigation.locator('a[data-section-link][aria-current]')).toHaveCount(1);
 });
 
 test('each sidebar page shows alone with breadcrumbs, pager and working back navigation',async ({page})=>{
   const titles={
-    properties:['原子数据库','原子数据库'],
+    properties:['数据查询','数据查询'],
     tools:['计算工具','计算工具'],
     wiki:['原子物理 Wiki','原子物理 Wiki'],
     reference:['方法与文献','方法与文献'],

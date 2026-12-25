@@ -24,8 +24,8 @@ function documentFor(markup) {
 }
 
 test('every sidebar page has one target in the shipped page and a unique order', () => {
-  assert.deepEqual(DOCS_PAGES.map(page => page.id), ['levels', 'properties', 'tools', 'wiki', 'reference', 'about']);
-  assert.deepEqual(DOCS_PAGES.map(page => page.title), ['原子图谱', '原子数据库', '计算工具', '原子物理 Wiki', '方法与文献', '关于项目']);
+  assert.deepEqual(DOCS_PAGES.map(page => page.id), ['levels', 'tools', 'properties', 'wiki', 'reference', 'about']);
+  assert.deepEqual(DOCS_PAGES.map(page => page.title), ['原子图谱', '计算工具', '数据查询', '原子物理 Wiki', '方法与文献', '关于项目']);
   for (const page of DOCS_PAGES) {
     assert.match(html, new RegExp(`data-page-link="${page.id}"`), page.id);
     assert.match(html, new RegExp(`data-page="${page.id}"`), page.id);
@@ -58,8 +58,8 @@ test('empty, top and record fragments open the atlas; unknown fragments resolve 
 
 test('the pager follows the two-level sidebar order', () => {
   assert.deepEqual(neighbours('levels'), {previous: null, next: DOCS_PAGES[1]});
-  assert.deepEqual(neighbours('properties'), {previous: DOCS_PAGES[0], next: DOCS_PAGES[2]});
-  assert.deepEqual(neighbours('tools'), {previous: DOCS_PAGES[1], next: DOCS_PAGES[3]});
+  assert.deepEqual(neighbours('tools'), {previous: DOCS_PAGES[0], next: DOCS_PAGES[2]});
+  assert.deepEqual(neighbours('properties'), {previous: DOCS_PAGES[1], next: DOCS_PAGES[3]});
   assert.deepEqual(neighbours('wiki'), {previous: DOCS_PAGES[2], next: DOCS_PAGES[4]});
   assert.deepEqual(neighbours('about'), {previous: DOCS_PAGES[4], next: null});
 });
