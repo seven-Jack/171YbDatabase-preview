@@ -689,8 +689,6 @@
 .atlas-mf-panel .hf-mf-group[role="button"].is-selected .hf-mf-shift-label { fill: var(--atlas-blue); font-weight: 600; }
 .atlas-mf-panel .hf-mf-flevel-line { pointer-events: none; }
 .atlas-mf-panel .hf-mf-shift-label { fill: var(--atlas-ink-soft); font-variant-numeric: tabular-nums; }
-.atlas-mf-panel .hf-mf-centroid-line { pointer-events: none; }
-.atlas-mf-panel .hf-mf-centroid-label { pointer-events: none; font-weight: 600; }
 .atlas-mf-panel .hf-mf-side-head { letter-spacing: .01em; }
 .atlas-mf-panel .hf-mf-side-missing { fill: var(--atlas-amber); }
 .atlas-mf-panel .hf-trans-arrow.dimmed { opacity: .28; }

@@ -226,6 +226,7 @@ test('one selected transition keeps the merged mF figure, hyperfine table, diagr
   await expect(noteHost).toHaveCount(0);
   await expect(graph.locator('.hf-mf-side-head')).toHaveText(['末态 · 70S · F′=3/2', '初态 · ³P₀']);
   await expect(graph.locator('.hf-mf-side-missing')).toHaveText(['该能级无超精细记录']);
+  await expect(graph.locator('.hf-mf-side-unit')).toHaveText(['F 位移 / MHz（相对超精细重心）']);
   await expect(graph.locator('.hf-mf-group[data-missing="true"]')).toHaveCount(2);
   await expect(graph.locator('.hf-mf-group[data-missing="true"][data-shift]')).toHaveCount(0);
   await expect(graph.locator('.hf-mf-group[data-missing="true"] .hf-mf-flevel-line')).toHaveCount(2);

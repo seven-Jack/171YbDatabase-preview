@@ -165,8 +165,7 @@ test('hyperfine summary table mirrors hyperfine.json and keeps the 65S zero-fiel
   await expect(svg.locator('.hf-mf-side-head')).toHaveText(['末态 · ³P₁', '初态 · ¹S₀']);
   await expect(svg.locator('.hf-mf-side-a')).toHaveText(['A = +3957.85 MHz · ± 0.05', 'A = 0 MHz · 不确定度未给出']);
   await expect(svg.locator('.hf-mf-shift-label')).toHaveText(['+1978.925', '−3957.85', '0']);
-  await expect(svg.locator('.hf-mf-centroid-line')).toHaveCount(2);
-  await expect(svg.locator('.hf-mf-centroid-label')).toHaveText(['重心 0']);
+  await expect(svg.locator('.hf-mf-side-unit')).toHaveText(Array(2).fill('F 位移 / MHz（相对超精细重心）'));
   await expect(svg).toHaveAttribute('aria-label', /初态 ¹S₀：A = 0 MHz.*末态 ³P₁：A = \+3957\.85 MHz，± 0\.05，F = 1\/2：−3957\.85 MHz；F = 3\/2：\+1978\.925 MHz/);
   const cgLabels = await svg.locator('.hf-trans-cg').allTextContents();
   expect(cgLabels.length).toBeGreaterThan(0);
@@ -183,7 +182,7 @@ test('hyperfine summary table mirrors hyperfine.json and keeps the 65S zero-fiel
   expect(errors).toEqual([]);
 });
 
-test('merged mF diagram carries A constants, F shifts and centroid lines for T1, T2, T3, T5, T7 and Rydberg states', async ({ page }) => {
+test('merged mF diagram carries A constants and F shifts for T1, T2, T3, T5, T7 and Rydberg states', async ({ page }) => {
   const errors = [];
   await open(page, errors);
   const section = page.locator('#atlasHyperfineSection');
@@ -207,7 +206,6 @@ test('merged mF diagram carries A constants, F shifts and centroid lines for T1,
   expect(t2Shifts[0].y).toBeLessThan(t2Shifts[1].y); // A > 0: F′ = 3/2 is above F′ = 1/2
   await expect(svg.locator('.hf-mf-group[data-hyperfine="record"]')).toHaveCount(3);
   await expect(svg.locator('.hf-mf-group[data-shift]')).toHaveCount(3);
-  await expect(svg.locator('.hf-mf-centroid-label')).toHaveText(['重心 0']);
   await expect(table.locator('tr.is-lower')).toHaveCount(1);
   await expect(table.locator('tr.is-lower')).toHaveAttribute('data-term', '¹S₀');
   await expect(table.locator('tr.is-upper')).toHaveCount(1);
@@ -263,7 +261,6 @@ test('merged mF diagram carries A constants, F shifts and centroid lines for T1,
   expect(t7Shifts.map(item => item.text)).toEqual(['+3419.205', '−6838.41', '+2680.9', '−4021.35']);
   expect(t7Shifts[0].y).toBeLessThan(t7Shifts[1].y); // ³S₁ A > 0
   expect(t7Shifts[2].y).toBeLessThan(t7Shifts[3].y); // ³P₂ A > 0
-  await expect(svg.locator('.hf-mf-centroid-line')).toHaveCount(2);
   await expect(table.locator('tr.is-lower')).toHaveAttribute('data-term', '³P₂');
   await expect(table.locator('tr.is-upper')).toHaveAttribute('data-term', '³S₁');
 
@@ -328,12 +325,17 @@ test('every F/F′ manifold draws its level line left of the mF sublevels and ma
       const svgEl = document.querySelector('#atlasMfDiagram svg');
       if (!svgEl) return null;
       const frame = svgEl.getBoundingClientRect();
+      const scale = svgEl.getScreenCTM().a;
       const box = el => { const b = el.getBoundingClientRect(); return { left: b.left, right: b.right, top: b.top, bottom: b.bottom }; };
       const groups = [...svgEl.querySelectorAll('.hf-mf-group')].map(g => {
-        const fLines = [...g.querySelectorAll('.hf-mf-flevel-line')].map(l => ({
-          x1: +l.getAttribute('x1'), x2: +l.getAttribute('x2'), y: +l.getAttribute('y1'),
-          left: box(l).left, right: box(l).right, strokeWidth: parseFloat(getComputedStyle(l).strokeWidth),
-        }));
+        const fLines = [...g.querySelectorAll('.hf-mf-flevel-line')].map(l => {
+          const strokeWidth = parseFloat(getComputedStyle(l).strokeWidth);
+          const frame = box(l);
+          return {
+            x1: +l.getAttribute('x1'), x2: +l.getAttribute('x2'), y: +l.getAttribute('y1'),
+            left: frame.left - scale * strokeWidth / 2, right: frame.right + scale * strokeWidth / 2, strokeWidth,
+          };
+        });
         const levelLines = [...g.querySelectorAll('.hf-mf-level-line')].map(l => ({
           x1: +l.getAttribute('x1'), x2: +l.getAttribute('x2'), y: +l.getAttribute('y1'),
           left: box(l).left, right: box(l).right, strokeWidth: parseFloat(getComputedStyle(l).strokeWidth),
@@ -366,6 +368,35 @@ test('every F/F′ manifold draws its level line left of the mF sublevels and ma
     });
   }
 
+  async function expectGeometry() {
+    const report = await geometry();
+    expect(report).not.toBeNull();
+    expect(report.noteNodes).toBe(0);
+    expect(report.textOverflow).toEqual([]);
+    await expect(diagram.locator('.hf-mf-centroid-line, .hf-mf-centroid-label')).toHaveCount(0);
+    expect(report.groups.length).toBeGreaterThan(0);
+    for (const group of report.groups) {
+      expect(group.fLines).toHaveLength(1);
+      const [fLine] = group.fLines;
+      expect(fLine.x2 - fLine.x1).toBeGreaterThanOrEqual(45);
+      expect(group.levelLines.length).toBeGreaterThan(0);
+      for (const line of group.levelLines) {
+        expect(fLine.x2).toBeLessThan(line.x1);
+        expect(fLine.right).toBeLessThanOrEqual(line.left);
+      }
+      expect(fLine.strokeWidth).toBeGreaterThan(group.levelLines[0].strokeWidth);
+      const ys = group.levelLines.map(line => line.y);
+      expect(Math.abs(fLine.y - (Math.min(...ys) + Math.max(...ys)) / 2)).toBeLessThan(0.01);
+      expect(group.fLabel).not.toBeNull();
+      expect(group.fLabel.right).toBeLessThanOrEqual(fLine.left);
+      if (group.shiftLabel) {
+        expect(group.shiftLabel.right).toBeLessThanOrEqual(fLine.left);
+        expect(group.fLabel.bottom).toBeLessThanOrEqual(group.shiftLabel.top + 0.5);
+      }
+    }
+    return report;
+  }
+
   const expectedSide = term => {
     if (term === null) return { missing: true, shifts: [] };
     if (term === '65³S₁') {
@@ -386,9 +417,10 @@ test('every F/F′ manifold draws its level line left of the mF sublevels and ma
 
   // T3 keeps its hyperfine-induced diagram with F lines; T4 stays an empty state.
   await pick(page, 'T3');
-  const t3 = await geometry();
+  const t3 = await expectGeometry();
   expect(t3.groups).toHaveLength(2);
-  expect(t3.groups.every(g => g.fLines.length === 1 && g.shiftText === '0')).toBe(true);
+  expect(t3.groups.map(g => g.shiftText)).toEqual(['0', '0']);
+  await expect(diagram.locator('.hf-mf-side-unit')).toHaveText(Array(2).fill('F 位移 / MHz（相对超精细重心）'));
   await pick(page, 'T4');
   await expect(diagram.locator('svg')).toHaveCount(0);
   await expect(diagram.locator('.atlas-mf-hf-note, .atlas-mf-hf-note-host')).toHaveCount(0);
@@ -407,30 +439,7 @@ test('every F/F′ manifold draws its level line left of the mF sublevels and ma
     } else {
       await pick(page, id);
     }
-    const report = await geometry();
-    expect(report).not.toBeNull();
-    expect(report.noteNodes).toBe(0);
-    expect(report.textOverflow).toEqual([]);
-    expect(report.groups.length).toBeGreaterThan(0);
-    for (const group of report.groups) {
-      expect(group.fLines).toHaveLength(1);
-      const [fLine] = group.fLines;
-      expect(group.levelLines.length).toBeGreaterThan(0);
-      for (const line of group.levelLines) {
-        // F/F′ line is strictly left of every mF sublevel line, in SVG units and on screen.
-        expect(fLine.x2).toBeLessThan(line.x1);
-        expect(fLine.right).toBeLessThanOrEqual(line.left + 0.5);
-      }
-      expect(fLine.strokeWidth).toBeGreaterThan(group.levelLines[0].strokeWidth);
-      const ys = group.levelLines.map(line => line.y);
-      expect(Math.abs(fLine.y - (Math.min(...ys) + Math.max(...ys)) / 2)).toBeLessThan(0.01);
-      expect(group.fLabel).not.toBeNull();
-      expect(group.fLabel.right).toBeLessThanOrEqual(fLine.left + 0.5);
-      if (group.shiftLabel) {
-        expect(group.shiftLabel.right).toBeLessThanOrEqual(fLine.left + 0.5);
-        expect(group.fLabel.bottom).toBeLessThanOrEqual(group.shiftLabel.top + 0.5);
-      }
-    }
+    const report = await expectGeometry();
     const upper = expectedSide(terms.upper);
     const lower = expectedSide(terms.lower);
     const upperHead = id === 'NS-65-F32' ? '6s65s ³S₁' : (terms.upper ?? '70S');
@@ -457,7 +466,7 @@ test('every F/F′ manifold draws its level line left of the mF sublevels and ma
   expect(selectedGroup).toBeTruthy();
   expect(unselectedUpper).toBeTruthy();
   expect(selectedGroup.fLines[0].strokeWidth).toBeGreaterThan(unselectedUpper.fLines[0].strokeWidth);
-  expect(selectedGroup.fLabel.right).toBeLessThanOrEqual(selectedGroup.fLines[0].left + 0.5);
+  expect(selectedGroup.fLabel.right).toBeLessThanOrEqual(selectedGroup.fLines[0].left);
   expect(errors).toEqual([]);
 });
 

@@ -20,11 +20,10 @@ const finiteNumber = value => typeof value === 'number' && Number.isFinite(value
  * When every drawn F has a finite hyperfine shift, manifold centres are laid
  * out linearly with the shift (MHz): y = zeroY − k·shift, so the vertical order
  * follows energy for both A > 0 and A < 0 and relative spacings are
- * proportional. The scale k is chosen per side as the smallest value that keeps
- * manifold bodies, labels and the centroid line from overlapping; each side is
- * scaled independently, so vertical distances never imply level-to-level
- * absolute energy differences. Without a hyperfine record the manifolds fall
- * back to a schematic spacing with no shifts and no centroid line.
+ * proportional. The scale k preserves the spacing between manifolds and
+ * around the zero-shift position. Each side is scaled independently, so vertical
+ * distances never imply level-to-level absolute energy differences. Without a
+ * hyperfine record the manifolds use schematic spacing.
  */
 export function layoutHyperfineManifolds(Fs, levels = [], options = {}) {
   const subSpacing = options.subSpacing ?? 20;
@@ -82,8 +81,6 @@ export function layoutHyperfineManifolds(Fs, levels = [], options = {}) {
       items: ordered,
       contentH: topExtent + bottomExtent,
       zeroOffset: topExtent,
-      zeroLine: true,
-      zeroLabelVisible: !ordered.some(item => Math.abs(item.shift) < 1e-9),
       scale: k,
     };
   }
@@ -103,8 +100,6 @@ export function layoutHyperfineManifolds(Fs, levels = [], options = {}) {
     items: ordered,
     contentH,
     zeroOffset: null,
-    zeroLine: false,
-    zeroLabelVisible: false,
     scale: 0,
   };
 }
@@ -270,6 +265,30 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
   }
   function polLabel(q) { return q === 0 ? 'π' : q === 1 ? 'σ⁺' : 'σ⁻'; }
   const NS_SVG = 'http://www.w3.org/2000/svg';
+  const ATLAS_F_LINE_X1 = 66;
+  const ATLAS_F_LINE_X2 = 114;
+  const ATLAS_F_LABEL_X = ATLAS_F_LINE_X1 - 4;
+
+  function appendOverlayShiftLabel(group, centerY, item) {
+    const label = document.createElementNS(NS_SVG, 'text');
+    label.setAttribute('class', 'hf-mf-shift-label');
+    label.setAttribute('x', ATLAS_F_LABEL_X);
+    label.setAttribute('y', centerY + 12);
+    label.setAttribute('text-anchor', 'end');
+    label.setAttribute('fill', 'var(--text-1)');
+    label.setAttribute('font-size', '10');
+    label.setAttribute('font-family', "'JetBrains Mono', monospace");
+    const shiftText = item.shiftText ?? String(item.shift);
+    const maxWidth = ATLAS_F_LABEL_X - 8;
+    // Allow up to 7 units per glyph across monospace fallback fonts. Fit long
+    // shifts in the left column while keeping their recorded precision visible.
+    if (shiftText.length * 7 > maxWidth) {
+      label.setAttribute('textLength', maxWidth);
+      label.setAttribute('lengthAdjust', 'spacingAndGlyphs');
+    }
+    label.textContent = shiftText;
+    group.appendChild(label);
+  }
 
   function appendOverlayHeaders(svgEl, overlay, { NS = NS_SVG, W = 360, upper = false } = {}) {
     if (!overlay) return;
@@ -300,7 +319,7 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
       unit.setAttribute('font-size', '10');
       unit.setAttribute('font-family', 'Noto Serif SC, serif');
       unit.setAttribute('style', headerHalo);
-      unit.textContent = 'F 位移 / MHz（虚线 = 重心 0）';
+      unit.textContent = 'F 位移 / MHz（相对超精细重心）';
       svgEl.appendChild(unit);
 
       const line2 = document.createElementNS(NS, 'text');
@@ -348,47 +367,16 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
   }
 
   function liftOverlayText(svgEl) {
-    // Draw state headers and the centroid label above transition arrows so
-    // their white halo keeps them legible where arrows cross the header band.
+    // Draw state headers above transition arrows so their white halo keeps
+    // them legible where arrows cross the header band.
     const top = document.createElementNS(NS_SVG, 'g');
     top.setAttribute('class', 'hf-mf-overlay-text');
     top.setAttribute('pointer-events', 'none');
-    svgEl.querySelectorAll('.hf-mf-side-head, .hf-mf-side-unit, .hf-mf-side-a, .hf-mf-side-missing, .hf-mf-centroid-label')
+    svgEl.querySelectorAll('.hf-mf-side-head, .hf-mf-side-unit, .hf-mf-side-a, .hf-mf-side-missing')
       .forEach(el => top.appendChild(el));
     if (top.childNodes.length) svgEl.appendChild(top);
   }
 
-  function appendOverlayCentroid(svgEl, overlay, { NS = NS_SVG, lineX1 = 98, lineX2 = 294 } = {}) {
-    if (!overlay || !overlay.plan.zeroLine || overlay.zeroY === null) return;
-    const y = Number(overlay.zeroY.toFixed(2));
-    const line = document.createElementNS(NS, 'line');
-    line.setAttribute('class', 'hf-mf-centroid-line');
-    line.setAttribute('x1', String(lineX1 - 4));
-    line.setAttribute('x2', String(lineX2 + 4));
-    line.setAttribute('y1', String(y));
-    line.setAttribute('y2', String(y));
-    line.setAttribute('stroke', 'var(--text-2)');
-    line.setAttribute('stroke-width', '1');
-    line.setAttribute('stroke-dasharray', '4 3');
-    line.setAttribute('data-centroid-mhz', '0');
-    const title = document.createElementNS(NS, 'title');
-    title.textContent = '相对超精细重心 0 MHz（零场 B = 0）';
-    line.appendChild(title);
-    svgEl.appendChild(line);
-    if (overlay.plan.zeroLabelVisible) {
-      const label = document.createElementNS(NS, 'text');
-      label.setAttribute('class', 'hf-mf-centroid-label');
-      label.setAttribute('x', String((lineX1 + lineX2) / 2));
-      label.setAttribute('y', String(Number((y - 4).toFixed(2))));
-      label.setAttribute('text-anchor', 'middle');
-      label.setAttribute('fill', 'var(--text-2)');
-      label.setAttribute('font-size', '10');
-      label.setAttribute('font-family', 'Noto Serif SC, serif');
-      label.setAttribute('style', 'paint-order: stroke; stroke: rgba(255,255,255,0.94); stroke-width: 3px; stroke-linejoin: round;');
-      label.textContent = '重心 0';
-      svgEl.appendChild(label);
-    }
-  }
   // Reuse the main Grotrian diagram's strength palette so a transition keeps
   // one ink in both the energy-level and the mF component view.
   const CORE_INK = { strong: '#047857', weak: '#8a5a00', forbidden: '#b91c1c', ungraded: '#6d28d9' };
@@ -564,11 +552,7 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
     const hfModel = hfOverlay ? buildAtlasHyperfineDiagramModel(state.transition) : null;
     const W = compact ? 360 : 560;
     const subSpacing = 22;
-    // Atlas overlay reserves a left column for the F level line (fLineX1→fLineX2)
-    // and its label/shift text; the tools workspace keeps its original layout.
-    const labelX = compact ? (hfOverlay ? 92 : 58) : 108;
-    const fLineX1 = 96;
-    const fLineX2 = 114;
+    const labelX = hfOverlay ? ATLAS_F_LABEL_X : (compact ? 58 : 108);
     const lineX1 = compact ? (hfOverlay ? 120 : 68) : 124;
     const lineX2 = compact ? (hfOverlay ? 294 : 292) : 430;
     const mLabelX = compact ? (hfOverlay ? 300 : 298) : 437;
@@ -614,7 +598,7 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
           }
           return { ...it, centerY, levels };
         });
-        return { blockTop, contentTop, plan, side, zeroY, items };
+        return { blockTop, side, items };
       };
       upperOverlay = placePlan(upperPlan, upperBlockTop, upperSide);
       lowerOverlay = placePlan(lowerPlan, lowerBlockTop, lowerSide);
@@ -664,22 +648,11 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
       fLab.setAttribute('font-size', '11');
       fLab.textContent = fLabel;
       g.appendChild(fLab);
-      if (showShift) {
-        const shiftLab = document.createElementNS(NS, 'text');
-        shiftLab.setAttribute('class', 'hf-mf-shift-label');
-        shiftLab.setAttribute('x', labelX);
-        shiftLab.setAttribute('y', centerY + 12);
-        shiftLab.setAttribute('text-anchor', 'end');
-        shiftLab.setAttribute('fill', 'var(--text-1)');
-        shiftLab.setAttribute('font-size', '10');
-        shiftLab.setAttribute('font-family', "'JetBrains Mono', monospace");
-        shiftLab.textContent = item.shiftText ?? String(item.shift);
-        g.appendChild(shiftLab);
-      }
+      if (showShift) appendOverlayShiftLabel(g, centerY, item);
       if (overlay) {
         const fLine = document.createElementNS(NS, 'line');
         fLine.setAttribute('class', 'hf-mf-flevel-line');
-        fLine.setAttribute('x1', fLineX1); fLine.setAttribute('x2', fLineX2);
+        fLine.setAttribute('x1', ATLAS_F_LINE_X1); fLine.setAttribute('x2', ATLAS_F_LINE_X2);
         fLine.setAttribute('y1', centerY); fLine.setAttribute('y2', centerY);
         fLine.setAttribute('stroke', color);
         fLine.setAttribute('stroke-width', '2.4');
@@ -690,7 +663,7 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
       levels.forEach(lv => {
         const conn = document.createElementNS(NS, 'line');
         conn.setAttribute('class', 'hf-mf-connector');
-        conn.setAttribute('x1', overlay ? fLineX2 : labelX + 4); conn.setAttribute('x2', lineX1);
+        conn.setAttribute('x1', overlay ? ATLAS_F_LINE_X2 : labelX + 4); conn.setAttribute('x2', lineX1);
         conn.setAttribute('y1', centerY); conn.setAttribute('y2', lv.y);
         conn.setAttribute('stroke', color);
         conn.setAttribute('stroke-width', '0.6');
@@ -720,8 +693,6 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
     if (hfOverlay) {
       appendOverlayHeaders(svg, upperOverlay, { NS, W, upper: true });
       appendOverlayHeaders(svg, lowerOverlay, { NS, W, upper: false });
-      appendOverlayCentroid(svg, upperOverlay, { NS, lineX1, lineX2 });
-      appendOverlayCentroid(svg, lowerOverlay, { NS, lineX1, lineX2 });
     }
     const upCenterY = (upperLevels[0].y + upperLevels[1].y) / 2;
     const lowCenterY = (lowerLevels[0].y + lowerLevels[1].y) / 2;
@@ -947,11 +918,7 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
     const W = compact ? 360 : 560;
     const subSpacing = 20;
     const manifoldGap = 26;
-    // Atlas overlay reserves a left column for the F level line (fLineX1→fLineX2)
-    // and its label/shift text; the tools workspace keeps its original layout.
-    const labelX = compact ? (hfOverlay ? 92 : 58) : 108;
-    const fLineX1 = 96;
-    const fLineX2 = 114;
+    const labelX = hfOverlay ? ATLAS_F_LABEL_X : (compact ? 58 : 108);
     const lineX1 = compact ? (hfOverlay ? 120 : 68) : 124;
     const lineX2 = compact ? (hfOverlay ? 294 : 292) : 430;
     const mLabelX = compact ? (hfOverlay ? 300 : 298) : 437;
@@ -1020,7 +987,7 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
           const startY = centerY - (it.n - 1) * subSpacing / 2;
           return { ...it, centerY, levels: sublevels(it.F, startY) };
         });
-        return { blockTop, contentTop, plan, side, zeroY, items };
+        return { blockTop, side, items };
       };
       upperOverlay = placePlan(upperPlan, upperBlockTop, upperSide);
       lowerOverlay = placePlan(lowerPlan, lowerBlockTop, lowerSide);
@@ -1119,24 +1086,13 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
       fLab.textContent = fLabel;
       g.appendChild(fLab);
 
-      if (showShift) {
-        const shiftLab = document.createElementNS(NS, 'text');
-        shiftLab.setAttribute('class', 'hf-mf-shift-label');
-        shiftLab.setAttribute('x', labelX);
-        shiftLab.setAttribute('y', String(centerY + 12));
-        shiftLab.setAttribute('text-anchor', 'end');
-        shiftLab.setAttribute('fill', 'var(--text-1)');
-        shiftLab.setAttribute('font-size', '10');
-        shiftLab.setAttribute('font-family', "'JetBrains Mono', monospace");
-        shiftLab.textContent = item.shiftText ?? String(item.shift);
-        g.appendChild(shiftLab);
-      }
+      if (showShift) appendOverlayShiftLabel(g, centerY, item);
 
       if (overlay) {
         // The F/F′ manifold is itself a level line left of its mF sublevels.
         const fLine = document.createElementNS(NS, 'line');
         fLine.setAttribute('class', 'hf-mf-flevel-line');
-        fLine.setAttribute('x1', fLineX1); fLine.setAttribute('x2', fLineX2);
+        fLine.setAttribute('x1', ATLAS_F_LINE_X1); fLine.setAttribute('x2', ATLAS_F_LINE_X2);
         fLine.setAttribute('y1', centerY); fLine.setAttribute('y2', centerY);
         fLine.setAttribute('stroke', color);
         fLine.setAttribute('stroke-width', '2.4');
@@ -1148,7 +1104,7 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
       item.levels.forEach(lv => {
         const conn = document.createElementNS(NS, 'line');
         conn.setAttribute('class', 'hf-mf-connector');
-        conn.setAttribute('x1', overlay ? fLineX2 : labelX + 4); conn.setAttribute('x2', lineX1);
+        conn.setAttribute('x1', overlay ? ATLAS_F_LINE_X2 : labelX + 4); conn.setAttribute('x2', lineX1);
         conn.setAttribute('y1', centerY); conn.setAttribute('y2', lv.y);
         conn.setAttribute('stroke', color);
         conn.setAttribute('stroke-width', '0.6');
@@ -1183,8 +1139,6 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
     if (hfOverlay) {
       appendOverlayHeaders(svg, upperOverlay, { NS, W, upper: true });
       appendOverlayHeaders(svg, lowerOverlay, { NS, W, upper: false });
-      appendOverlayCentroid(svg, upperOverlay, { NS, lineX1, lineX2 });
-      appendOverlayCentroid(svg, lowerOverlay, { NS, lineX1, lineX2 });
     }
     upperLayout2.items.forEach(it => svg.appendChild(drawGroup(it, `F′=${fStr(it.F)}`, upColor, {
       interactive: fpSelectable,

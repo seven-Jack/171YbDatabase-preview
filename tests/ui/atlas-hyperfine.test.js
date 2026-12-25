@@ -317,15 +317,13 @@ test('layoutHyperfineManifolds orders F levels by energy and scales shifts propo
     { F: 0.5, shift: -3957.85, shiftText: '−3957.85' },
   ], { subSpacing: 20, manifoldGap: 18 });
   assert.equal(upperT2.mode, 'proportional');
-  assert.equal(upperT2.zeroLine, true);
-  assert.equal(upperT2.zeroLabelVisible, true);
   assert.deepEqual(upperT2.items.map(item => item.F), [1.5, 0.5]);
   assert.deepEqual(upperT2.items.map(item => item.shiftText), ['+1978.925', '−3957.85']);
   assert.ok(upperT2.items[0].relY < 0, 'positive shift sits above centroid');
   assert.ok(upperT2.items[1].relY > 0, 'negative shift sits below centroid');
   assert.ok(Math.abs(upperT2.items[1].relY / (-upperT2.items[0].relY) - 3957.85 / 1978.925) < 1e-12);
-  assert.ok(upperT2.zeroOffset >= upperT2.items[0].halfH + 6, 'centroid line clears the manifold');
-  assert.ok(upperT2.contentH >= 2 * 16, 'centroid line and labels fit inside content height');
+  assert.ok(upperT2.zeroOffset >= upperT2.items[0].halfH + 6, 'centroid position remains inside the plot');
+  assert.ok(upperT2.contentH >= 2 * 16, 'labels fit inside content height');
   assert.ok(upperT2.zeroOffset - upperT2.items[0].halfH >= 0);
   assert.ok(upperT2.contentH - (upperT2.zeroOffset + upperT2.items[1].relY) >= 16);
 
@@ -355,19 +353,15 @@ test('layoutHyperfineManifolds orders F levels by energy and scales shifts propo
   assert.deepEqual(upperT7.items.map(item => item.F), [1.5, 0.5]);
   assert.ok(Math.abs(upperT7.items[1].relY / (-upperT7.items[0].relY) - 6838.41 / 3419.205) < 1e-12);
 
-  // Single zero-shift manifold: proportional placement at 0, zero label hidden.
+  // A single zero-shift manifold sits at the centroid position.
   const lowerT2 = layoutHyperfineManifolds([0.5], [{ F: 0.5, shift: 0, shiftText: '0' }], { subSpacing: 20 });
   assert.equal(lowerT2.mode, 'proportional');
-  assert.equal(lowerT2.zeroLine, true);
-  assert.equal(lowerT2.zeroLabelVisible, false);
   assert.ok(Math.abs(lowerT2.items[0].relY) < 1e-12);
   assert.equal(lowerT2.zeroOffset, 16);
 
-  // Missing record: schematic spacing only, no shifts, no centroid line.
+  // A missing record uses schematic spacing.
   const missing = layoutHyperfineManifolds([0.5, 1.5], [], { subSpacing: 20, manifoldGap: 18 });
   assert.equal(missing.mode, 'fallback');
-  assert.equal(missing.zeroLine, false);
-  assert.equal(missing.zeroLabelVisible, false);
   assert.equal(missing.zeroOffset, null);
   assert.deepEqual(missing.items.map(item => item.F), [0.5, 1.5]);
   assert.ok(missing.items.every(item => item.shift === null && item.hasShiftLabel === false));
