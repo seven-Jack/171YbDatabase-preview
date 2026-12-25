@@ -267,7 +267,7 @@ function diagramSideModel(side) {
       sourceMarksHTML: '',
       missingText: ATLAS_HF_MISSING_TEXT,
       missingDetailText,
-      ariaLabel: `${side.roleLabel} ${side.label}：${ATLAS_HF_MISSING_TEXT}`,
+      ariaLabel: `${side.roleLabel} ${side.label}：${ATLAS_HF_MISSING_TEXT}，不推算 A 常数与 F 位移`,
     };
   }
   const row = side.row;
@@ -314,47 +314,6 @@ export function buildAtlasHyperfineDiagramModel(transition, rows = buildAtlasHyp
     lower: diagramSideModel(selection.lower),
     upper: diagramSideModel(selection.upper),
   };
-}
-
-function renderDiagramSideNoteHTML(side) {
-  if (!side) return '';
-  if (side.missing) {
-    return `<li class="atlas-mf-hf-note-side is-${side.role}" data-role="${side.role}" data-missing="true" data-label="${escapeHTML(side.label)}">
-      <strong>${escapeHTML(side.roleLabel)} · ${escapeHTML(side.termText)}</strong>
-      <span class="atlas-mf-hf-missing">${escapeHTML(side.missingText)}</span>
-      <span class="atlas-mf-hf-missing-detail">${escapeHTML(side.missingDetailText)}</span>
-    </li>`;
-  }
-  const aPrefix = side.effective ? '有效 A<sub>eff</sub>' : 'A';
-  const meta = side.config && side.config !== '缺失'
-    ? `<span class="atlas-mf-hf-meta">${escapeHTML(side.config)}${side.J !== null ? ` · J = ${escapeHTML(String(side.J))}` : ''}</span>`
-    : '';
-  return `<li class="atlas-mf-hf-note-side is-${side.role}" data-role="${side.role}" data-missing="false" data-term="${escapeHTML(side.term)}" data-level-id="${escapeHTML(side.levelId || '')}">
-      <strong>${escapeHTML(side.roleLabel)} · ${escapeHTML(side.termText)}</strong>
-      <span class="atlas-mf-hf-a">${aPrefix} = ${escapeHTML(side.AText)} MHz · ${escapeHTML(side.AUncertaintyText)}</span>
-      ${meta}
-      ${side.sourceMarksHTML}
-      <span class="atlas-mf-hf-evidence">证据：${escapeHTML(side.evidenceText)} · ${escapeHTML(side.reviewText)}</span>
-    </li>`;
-}
-
-/** Adjacent explanation below the merged mF diagram (evidence, A_eff pointer, scale notes). */
-export function renderAtlasHyperfineDiagramNoteHTML(model) {
-  if (!model) {
-    return `<p class="atlas-mf-hf-note-empty">当前未选择跃迁；选择跃迁后，初态与末态的 F 超精细位移（相对超精细重心，MHz，零场 B = 0）会标在 mF 分量图内。</p>`;
-  }
-  const sides = [model.lower, model.upper].filter(Boolean);
-  const effectiveNote = sides.some(side => side.effective)
-    ? `<p class="atlas-mf-hf-effective-note">有效 A<sub>eff</sub> = (2/3)ΔE/h 仅适用于 65S 零场两支，非纯 J 模型裸常数；独立实验验证与总模型不确定度尚未建立。详见 <a href="#ryd65HyperfineData">65S 零场超精细数据</a>。</p>`
-    : '';
-  const branchNote = model.upper && !model.upper.missing && model.upper.selectedFpIndex >= 0
-    ? `<p class="atlas-mf-hf-branch-note">当前所选分支：F′ = ${escapeHTML(model.upper.selectedFpText)}（图中加粗标记）。</p>`
-    : '';
-  return `<div class="atlas-mf-hf-note" data-transition-id="${escapeHTML(model.transitionId)}" data-lower-missing="${model.lower?.missing ? 'true' : 'false'}" data-upper-missing="${model.upper?.missing ? 'true' : 'false'}">
-      <p class="atlas-mf-hf-note-head"><strong>${escapeHTML(model.transitionId)} · ${escapeHTML(model.transitionLabel)}</strong> · F 位移相对超精细重心（MHz，零场 B = 0）；虚线为重心 0（0 MHz）。A 常数、F 位移与证据状态均来自 data/hyperfine.json。初态与末态各自独立按比例缩放，F 流形内 mF 子能级为示意间距；纵向不代表能级间绝对能量差。</p>
-      <ul class="atlas-mf-hf-note-list">${sides.map(renderDiagramSideNoteHTML).join('')}</ul>
-      ${effectiveNote}${branchNote}
-    </div>`;
 }
 
 function renderShiftItems(row) {

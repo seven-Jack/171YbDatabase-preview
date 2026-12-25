@@ -161,7 +161,7 @@ test('one selected transition keeps the merged mF figure, hyperfine table, diagr
 
   const diagram = page.locator('#atlasMfDiagram');
   const graph = diagram.locator('svg');
-  const note = diagram.locator('.atlas-mf-hf-note');
+  const noteHost = diagram.locator('.atlas-mf-hf-note, .atlas-mf-hf-note-host');
   const hfTable = page.locator('#atlasHyperfineSection .atlas-hf-table');
   const rows = page.locator('#atlasMfCoefficientRows');
   const details = page.locator('#atlasSelectionDetails');
@@ -169,7 +169,7 @@ test('one selected transition keeps the merged mF figure, hyperfine table, diagr
   await expect(page.locator('#atlasHyperfineSplit, .atlas-hf-split, .atlas-hf-level-card')).toHaveCount(0);
 
   await pick(page, 'T2');
-  await expect(note).toContainText('T2 · ¹S₀ → ³P₁');
+  await expect(noteHost).toHaveCount(0);
   await expect(graph.locator('.hf-mf-side-head')).toHaveText(['末态 · ³P₁', '初态 · ¹S₀']);
   await expect(graph.locator('.hf-mf-side-a')).toHaveText(['A = +3957.85 MHz · ± 0.05', 'A = 0 MHz · 不确定度未给出']);
   await expect(graph.locator('.hf-mf-shift-label')).toHaveText(['+1978.925', '−3957.85', '0']);
@@ -182,7 +182,7 @@ test('one selected transition keeps the merged mF figure, hyperfine table, diagr
   await expect(details).toContainText('T2');
 
   await pick(page, 'T7');
-  await expect(note).toContainText('T7 · ³P₂ → ³S₁');
+  await expect(noteHost).toHaveCount(0);
   await expect(graph.locator('.hf-mf-side-head')).toHaveText(['末态 · ³S₁', '初态 · ³P₂']);
   await expect(graph.locator('.hf-mf-side-a')).toHaveText(['A = +6838.41 MHz · ± 0.26', 'A = +2680.9 MHz · ± 2']);
   await expect(graph.locator('.hf-mf-shift-label')).toHaveText(['+3419.205', '−6838.41', '+2680.9', '−4021.35']);
@@ -195,7 +195,7 @@ test('one selected transition keeps the merged mF figure, hyperfine table, diagr
   await expect(details).toContainText('T7');
 
   await pick(page, 'NS-65-F32');
-  await expect(note).toContainText('NS-65-F32 · ³P₀ → 65S · F′=3/2');
+  await expect(noteHost).toHaveCount(0);
   await expect(graph.locator('.hf-mf-side-head')).toHaveText(['末态 · 6s65s ³S₁', '初态 · ³P₀']);
   await expect(graph.locator('.hf-mf-side-a')).toHaveText([
     '有效 A_eff = +7675.164379 MHz · 不确定度未给出',
@@ -203,9 +203,8 @@ test('one selected transition keeps the merged mF figure, hyperfine table, diagr
   ]);
   await expect(graph.locator('.hf-mf-group.is-selected')).toHaveCount(1);
   await expect(graph.locator('.hf-mf-group.is-selected')).toHaveAttribute('data-f', '1.5');
+  await expect(graph.locator('.hf-mf-group.is-selected')).toHaveAttribute('aria-pressed', 'true');
   await expect(graph.locator('.hf-mf-group.is-selected .hf-mf-shift-label')).toHaveText('+3837.582189');
-  await expect(note).toContainText('当前所选分支：F′ = 3/2');
-  await expect(note.locator('a[href="#ryd65HyperfineData"]')).toHaveCount(1);
   await expect(hfTable.locator('tr.is-upper')).toHaveAttribute('data-term', '65³S₁');
   await expect(graph).toHaveAttribute('aria-label', /³P₀ → 65S · F′=3\/2/);
   await expect(rows.locator('tr[data-key]')).toHaveCount(10);
@@ -214,7 +213,7 @@ test('one selected transition keeps the merged mF figure, hyperfine table, diagr
 
   // Confirm the shared selection also drives the fourth panel through the n input.
   await page.locator('#rydbergN').fill('50');
-  await expect(note).toContainText('NS-50-F32 · ³P₀ → 50S · F′=3/2');
+  await expect(noteHost).toHaveCount(0);
   await expect(graph.locator('.hf-mf-side-head')).toHaveText(['末态 · 50³S₁', '初态 · ³P₀']);
   await expect(graph.locator('.hf-mf-side-a')).toContainText(['A = +5.734 MHz · 不确定度未给出']);
   await expect(graph.locator('.hf-mf-shift-label')).toHaveText(['+2.867', '−5.734', '0']);
@@ -224,21 +223,21 @@ test('one selected transition keeps the merged mF figure, hyperfine table, diagr
   await expect(details).toContainText('NS-50-F32');
 
   await page.locator('#rydbergN').fill('70');
-  await expect(note).toContainText('NS-70-F32 · ³P₀ → 70S · F′=3/2');
+  await expect(noteHost).toHaveCount(0);
   await expect(graph.locator('.hf-mf-side-head')).toHaveText(['末态 · 70S · F′=3/2', '初态 · ³P₀']);
   await expect(graph.locator('.hf-mf-side-missing')).toHaveText(['该能级无超精细记录']);
   await expect(graph.locator('.hf-mf-group[data-missing="true"]')).toHaveCount(2);
   await expect(graph.locator('.hf-mf-group[data-missing="true"][data-shift]')).toHaveCount(0);
+  await expect(graph.locator('.hf-mf-group[data-missing="true"] .hf-mf-flevel-line')).toHaveCount(2);
+  await expect(graph.locator('.hf-mf-group[data-missing="true"] .hf-mf-shift-label')).toHaveCount(0);
   await expect(graph.locator('.hf-mf-shift-label')).toHaveText(['0']);
-  const upperMissing = note.locator('.atlas-mf-hf-note-side[data-role="upper"]');
-  await expect(upperMissing).toHaveAttribute('data-missing', 'true');
-  await expect(upperMissing).toContainText('该能级无超精细记录');
-  await expect(upperMissing).toContainText('data/hyperfine.json 未收录此能级（能级 ID：yb171-6s70s-f32）');
-  await expect(upperMissing).not.toContainText('A =');
-  await expect(upperMissing).not.toContainText('MHz');
+  const upperMissing = graph.locator('.hf-mf-group[data-missing="true"]').first();
+  await expect(upperMissing.locator('title')).toContainText('该能级无超精细记录');
+  await expect(upperMissing.locator('title')).toContainText('不推算 F 位移');
+  await expect(upperMissing.locator('title')).not.toContainText('MHz');
   await expect(hfTable.locator('tr.is-upper')).toHaveCount(0);
   await expect(graph).toHaveAttribute('aria-label', /³P₀ → 70S · F′=3\/2/);
-  await expect(graph).toHaveAttribute('aria-label', /末态 70S · F′=3\/2：该能级无超精细记录/);
+  await expect(graph).toHaveAttribute('aria-label', /末态 70S · F′=3\/2：该能级无超精细记录，不推算 A 常数与 F 位移/);
   await expect(currentGroup).toContainText('F′ = 3/2');
   await expect(details).toContainText('NS-70-F32');
   expect(errors).toEqual([]);
@@ -283,7 +282,8 @@ test('wide merged module keeps the coefficient table page-scrolled and level wit
   await pick(page, 'NS-65-F32');
   await measure('NS-65-F32');
   await page.locator('#rydbergN').fill('50');
-  await expect(page.locator('#atlasMfDiagram .atlas-mf-hf-note')).toContainText('NS-50-F32');
+  await expect(page.locator('#atlasMfDiagram svg .hf-mf-side-head')).toHaveText(['末态 · 50³S₁', '初态 · ³P₀']);
+  await expect(page.locator('#atlasSelectionDetails')).toContainText('NS-50-F32');
   await measure('NS-50-F32');
   await expect(results.map(item => item.label)).toEqual(['T2', 'T7', 'NS-65-F32', 'NS-50-F32']);
   testInfo.annotations.push({ type: 'wide-alignment', description: JSON.stringify(results) });

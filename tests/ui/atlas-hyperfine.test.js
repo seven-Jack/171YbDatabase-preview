@@ -12,7 +12,6 @@ import {
   buildAtlasHyperfineDiagramModel,
   buildAtlasHyperfineRows,
   initAtlasHyperfine,
-  renderAtlasHyperfineDiagramNoteHTML,
   renderAtlasHyperfineSectionHTML,
   renderAtlasHyperfineTableHTML,
   resolveAtlasHyperfineSelection,
@@ -265,31 +264,19 @@ test('saved 65S zero-field model uses effective A_eff, configuration term and se
   assert.match(ns65.upper.sourceMarksHTML, /href="#diagram-source-this-work-hyperfine-65s"/);
   assert.match(ns65.upper.ariaLabel, /末态 6s65s ³S₁：有效 A_eff = \+7675\.164379 MHz，不确定度未给出，F = 1\/2：−7675\.164379 MHz；F = 3\/2：\+3837\.582189 MHz/);
 
-  const note = renderAtlasHyperfineDiagramNoteHTML(ns65);
-  assert.match(note, /data-transition-id="NS-65-F32"/);
-  assert.match(note, /data-lower-missing="false" data-upper-missing="false"/);
-  assert.match(note, /6s65s ³S₁/);
-  assert.match(note, /有效 A<sub>eff<\/sub> = \+7675\.164379 MHz · 不确定度未给出/);
-  assert.match(note, /href="#ryd65HyperfineData"/);
-  assert.match(note, /独立实验验证与总模型不确定度尚未建立/);
-  assert.match(note, /当前所选分支：F′ = 3\/2/);
-
   const f12 = buildAtlasHyperfineDiagramModel(presentation('NS-65-F12'), rows);
   assert.equal(f12.upper.selectedFp, 0.5);
   assert.equal(f12.upper.selectedFpText, '1/2');
   assert.equal(f12.upper.selectedFpIndex, 0);
-  const note12 = renderAtlasHyperfineDiagramNoteHTML(f12);
-  assert.match(note12, /当前所选分支：F′ = 1\/2/);
-  assert.match(note12, /有效 A<sub>eff<\/sub>/);
-  assert.match(note12, /href="#ryd65HyperfineData"/);
+  assert.equal(f12.upper.effective, true);
+  assert.equal(f12.upper.aMainText, '有效 A_eff = +7675.164379 MHz');
+  assert.deepEqual(f12.upper.levels.map(level => level.shiftText), ['−7675.164379', '+3837.582189']);
 
-  // Non-effective transitions carry no A_eff note or branch note.
-  const t2Note = renderAtlasHyperfineDiagramNoteHTML(buildAtlasHyperfineDiagramModel(presentation('T2'), rows));
-  assert.doesNotMatch(t2Note, /有效 A<sub>eff<\/sub> = \(2\/3\)/);
-  assert.doesNotMatch(t2Note, /当前所选分支/);
-  assert.match(t2Note, /T2 · ¹S₀ → ³P₁/);
-  assert.match(t2Note, /F 位移相对超精细重心（MHz，零场 B = 0）/);
-  assert.match(t2Note, /各自独立按比例缩放/);
+  // Non-effective transitions stay on plain A constants.
+  const t2 = buildAtlasHyperfineDiagramModel(presentation('T2'), rows);
+  assert.equal(t2.upper.effective, false);
+  assert.equal(t2.upper.aLabel, 'A');
+  assert.equal(t2.upper.selectedFpIndex, -1);
 });
 
 test('levels without hyperfine records render an explicit missing model without fabricated shifts', () => {
@@ -313,20 +300,13 @@ test('levels without hyperfine records render an explicit missing model without 
   assert.equal(model.upper.missingText, ATLAS_HF_MISSING_TEXT);
   assert.match(model.upper.missingDetailText, /data\/hyperfine\.json 未收录此能级（能级 ID：yb171-6s70s-f32）/);
   assert.match(model.upper.ariaLabel, /末态 70S · F′=3\/2：该能级无超精细记录/);
+  assert.match(model.upper.ariaLabel, /不推算 A 常数与 F 位移/);
   assert.doesNotMatch(model.upper.ariaLabel, /A =|MHz|±/);
+  assert.ok(model.upper.missingDetailText.includes('yb171-6s70s-f32'));
+  assert.equal(model.lower.missing, false);
+  assert.equal(model.lower.aMainText, 'A = 0 MHz');
+  assert.equal(model.lower.AUncertaintyText, '不确定度未给出');
 
-  const html = renderAtlasHyperfineDiagramNoteHTML(model);
-  assert.ok(html.includes(ATLAS_HF_MISSING_TEXT));
-  assert.match(html, /data-upper-missing="true"/);
-  assert.match(html, /data-role="upper" data-missing="true"/);
-  assert.match(html, /data\/hyperfine\.json 未收录此能级（能级 ID：yb171-6s70s-f32）/);
-  const upperLi = html.match(/<li class="atlas-mf-hf-note-side is-upper"[^]*?<\/li>/)[0];
-  assert.ok(upperLi.includes(ATLAS_HF_MISSING_TEXT));
-  assert.doesNotMatch(upperLi, /A =|MHz|±|有效 A/);
-  const lowerLi = html.match(/<li class="atlas-mf-hf-note-side is-lower"[^]*?<\/li>/)[0];
-  assert.match(lowerLi, /A = 0 MHz · 不确定度未给出/);
-
-  assert.equal(renderAtlasHyperfineDiagramNoteHTML(null), '<p class="atlas-mf-hf-note-empty">当前未选择跃迁；选择跃迁后，初态与末态的 F 超精细位移（相对超精细重心，MHz，零场 B = 0）会标在 mF 分量图内。</p>');
   assert.equal(buildAtlasHyperfineDiagramModel(null, rows), null);
   assert.equal(resolveAtlasHyperfineSelection(null, rows), null);
 });
@@ -435,25 +415,28 @@ test('section renders the summary table, evidence and 65S pointer without a dupl
 test('Rydberg branch model marks the chosen F′ and explains effective A_eff', () => {
   const selection = resolveAtlasHyperfineSelection(presentation('NS-65-F32'), rows);
   const model = buildAtlasHyperfineDiagramModel(presentation('NS-65-F32'), rows);
-  const html = renderAtlasHyperfineDiagramNoteHTML(model);
   assert.equal(model.transitionId, 'NS-65-F32');
   assert.equal(model.transitionLabel, '³P₀ → 65S · F′=3/2');
   assert.equal(model.upper.term, selection.upper.row.term);
   assert.equal(model.upper.termText, '6s65s ³S₁');
   assert.equal(model.upper.selectedFp, 1.5);
+  assert.equal(model.upper.selectedFpText, '3/2');
   assert.equal(model.upper.selectedFpIndex, 1);
-  assert.match(html, /当前所选分支：F′ = 3\/2/);
-  assert.match(html, /有效 A<sub>eff<\/sub> = \+7675\.164379 MHz/);
-  assert.match(html, /href="#ryd65HyperfineData"/);
+  assert.equal(model.upper.aLabel, '有效 A_eff');
+  assert.equal(model.upper.aMainText, '有效 A_eff = +7675.164379 MHz');
+  assert.match(model.upper.ariaLabel, /末态 6s65s ³S₁：有效 A_eff = \+7675\.164379 MHz，不确定度未给出/);
+  assert.match(model.upper.ariaLabel, /F = 3\/2：\+3837\.582189 MHz/);
 
   const f12 = buildAtlasHyperfineDiagramModel(presentation('NS-65-F12'), rows);
   assert.equal(f12.upper.selectedFp, 0.5);
+  assert.equal(f12.upper.selectedFpText, '1/2');
   assert.equal(f12.upper.selectedFpIndex, 0);
-  assert.match(renderAtlasHyperfineDiagramNoteHTML(f12), /当前所选分支：F′ = 1\/2/);
+  assert.equal(f12.upper.aMainText, '有效 A_eff = +7675.164379 MHz');
 
   const missing = buildAtlasHyperfineDiagramModel(presentation('NS-70-F32'), rows);
   assert.equal(missing.upper.missing, true);
-  assert.match(renderAtlasHyperfineDiagramNoteHTML(missing), /该能级无超精细记录/);
+  assert.equal(missing.upper.missingText, '该能级无超精细记录');
+  assert.match(missing.upper.ariaLabel, /该能级无超精细记录，不推算 A 常数与 F 位移/);
 });
 
 test('initAtlasHyperfine renders once and updates row highlight and missing flags on selection changes', () => {

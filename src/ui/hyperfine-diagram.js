@@ -8,7 +8,6 @@ import { DEFAULT_BEAM_DEFINITION } from '../physics/beam-conventions.js';
 import {
   ATLAS_HF_MISSING_TEXT,
   buildAtlasHyperfineDiagramModel,
-  renderAtlasHyperfineDiagramNoteHTML,
 } from './atlas-hyperfine.js';
 
 const fraction = value => ({0.5:'1/2', 1.5:'3/2', 2.5:'5/2'}[value] ?? String(value));
@@ -565,8 +564,12 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
     const hfModel = hfOverlay ? buildAtlasHyperfineDiagramModel(state.transition) : null;
     const W = compact ? 360 : 560;
     const subSpacing = 22;
-    const labelX = compact ? (hfOverlay ? 90 : 58) : 108;
-    const lineX1 = compact ? (hfOverlay ? 98 : 68) : 124;
+    // Atlas overlay reserves a left column for the F level line (fLineX1→fLineX2)
+    // and its label/shift text; the tools workspace keeps its original layout.
+    const labelX = compact ? (hfOverlay ? 92 : 58) : 108;
+    const fLineX1 = 96;
+    const fLineX2 = 114;
+    const lineX1 = compact ? (hfOverlay ? 120 : 68) : 124;
     const lineX2 = compact ? (hfOverlay ? 294 : 292) : 430;
     const mLabelX = compact ? (hfOverlay ? 300 : 298) : 437;
     let upperLevels;
@@ -634,6 +637,13 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
     function drawFGroup(Fval, centerY, levels, color, fLabel, { side = null, overlay = false, item = null } = {}) {
       const g = document.createElementNS(NS, 'g');
       const showShift = overlay && !!side && !side.missing && finiteNumber(item?.shift);
+      g.setAttribute('class', 'hf-mf-group is-static');
+      g.setAttribute('data-f', String(Fval));
+      if (overlay && side) {
+        g.setAttribute('data-hyperfine', side.missing ? 'missing' : 'record');
+        if (showShift) g.setAttribute('data-shift', String(item.shift));
+        if (side.missing) g.setAttribute('data-missing', 'true');
+      }
       const titleEl = document.createElementNS(NS, 'title');
       titleEl.textContent = overlay && side
         ? (side.missing
@@ -644,6 +654,7 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
         : fLabel;
       g.appendChild(titleEl);
       const fLab = document.createElementNS(NS, 'text');
+      fLab.setAttribute('class', 'hf-mf-f-label');
       fLab.setAttribute('x', labelX);
       fLab.setAttribute('y', centerY + (showShift ? -3 : 4));
       fLab.setAttribute('text-anchor', 'end');
@@ -665,15 +676,28 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
         shiftLab.textContent = item.shiftText ?? String(item.shift);
         g.appendChild(shiftLab);
       }
+      if (overlay) {
+        const fLine = document.createElementNS(NS, 'line');
+        fLine.setAttribute('class', 'hf-mf-flevel-line');
+        fLine.setAttribute('x1', fLineX1); fLine.setAttribute('x2', fLineX2);
+        fLine.setAttribute('y1', centerY); fLine.setAttribute('y2', centerY);
+        fLine.setAttribute('stroke', color);
+        fLine.setAttribute('stroke-width', '2.4');
+        fLine.setAttribute('stroke-linecap', 'round');
+        fLine.setAttribute('opacity', '0.95');
+        g.appendChild(fLine);
+      }
       levels.forEach(lv => {
         const conn = document.createElementNS(NS, 'line');
-        conn.setAttribute('x1', labelX + 4); conn.setAttribute('x2', lineX1);
+        conn.setAttribute('class', 'hf-mf-connector');
+        conn.setAttribute('x1', overlay ? fLineX2 : labelX + 4); conn.setAttribute('x2', lineX1);
         conn.setAttribute('y1', centerY); conn.setAttribute('y2', lv.y);
         conn.setAttribute('stroke', color);
         conn.setAttribute('stroke-width', '0.6');
         conn.setAttribute('opacity', '0.3');
         g.appendChild(conn);
         const line = document.createElementNS(NS, 'line');
+        line.setAttribute('class', 'hf-mf-level-line');
         line.setAttribute('x1', lineX1); line.setAttribute('x2', lineX2);
         line.setAttribute('y1', lv.y); line.setAttribute('y2', lv.y);
         line.setAttribute('stroke', color);
@@ -682,6 +706,7 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
         line.setAttribute('opacity', '0.75');
         g.appendChild(line);
         const mLab = document.createElementNS(NS, 'text');
+        mLab.setAttribute('class', 'hf-mf-mlabel');
         mLab.setAttribute('x', mLabelX);
         mLab.setAttribute('y', lv.y + 3);
         mLab.setAttribute('fill', 'var(--text-1)');
@@ -743,8 +768,8 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
     lines.sort((a, b) => a.m - b.m);
 
     // Lane x positions
-    const laneStart = compact ? (hfOverlay ? 108 : 78) : 150;
-    const laneEnd = compact ? (hfOverlay ? 284 : 282) : 410;
+    const laneStart = compact ? (hfOverlay ? 126 : 78) : 150;
+    const laneEnd = compact ? (hfOverlay ? 288 : 282) : 410;
     const laneStep = lines.length > 1 ? (laneEnd - laneStart) / (lines.length + 1) : 0;
     lines.forEach((ln, i) => { ln._x = lines.length > 1 ? laneStart + (i + 1) * laneStep : (laneStart + laneEnd) / 2; });
 
@@ -851,12 +876,6 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
     svg.querySelectorAll('text').forEach(text=>text.setAttribute('font-size',Math.max(compact ? 11.5 : 13,Number(text.getAttribute('font-size'))||11.5)));
     elTL.innerHTML = '';
     elTL.appendChild(svg);
-    if (hfOverlay) {
-      const note = document.createElement('div');
-      note.className = 'atlas-mf-hf-note-host';
-      note.innerHTML = renderAtlasHyperfineDiagramNoteHTML(hfModel);
-      elTL.appendChild(note);
-    }
   }
 
   function renderTransitionLines() {
@@ -928,8 +947,12 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
     const W = compact ? 360 : 560;
     const subSpacing = 20;
     const manifoldGap = 26;
-    const labelX = compact ? (hfOverlay ? 90 : 58) : 108;
-    const lineX1 = compact ? (hfOverlay ? 98 : 68) : 124;
+    // Atlas overlay reserves a left column for the F level line (fLineX1→fLineX2)
+    // and its label/shift text; the tools workspace keeps its original layout.
+    const labelX = compact ? (hfOverlay ? 92 : 58) : 108;
+    const fLineX1 = 96;
+    const fLineX2 = 114;
+    const lineX1 = compact ? (hfOverlay ? 120 : 68) : 124;
     const lineX2 = compact ? (hfOverlay ? 294 : 292) : 430;
     const mLabelX = compact ? (hfOverlay ? 300 : 298) : 437;
 
@@ -1109,10 +1132,23 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
         g.appendChild(shiftLab);
       }
 
+      if (overlay) {
+        // The F/F′ manifold is itself a level line left of its mF sublevels.
+        const fLine = document.createElementNS(NS, 'line');
+        fLine.setAttribute('class', 'hf-mf-flevel-line');
+        fLine.setAttribute('x1', fLineX1); fLine.setAttribute('x2', fLineX2);
+        fLine.setAttribute('y1', centerY); fLine.setAttribute('y2', centerY);
+        fLine.setAttribute('stroke', color);
+        fLine.setAttribute('stroke-width', '2.4');
+        fLine.setAttribute('stroke-linecap', 'round');
+        fLine.setAttribute('opacity', '0.95');
+        g.appendChild(fLine);
+      }
+
       item.levels.forEach(lv => {
         const conn = document.createElementNS(NS, 'line');
         conn.setAttribute('class', 'hf-mf-connector');
-        conn.setAttribute('x1', labelX + 4); conn.setAttribute('x2', lineX1);
+        conn.setAttribute('x1', overlay ? fLineX2 : labelX + 4); conn.setAttribute('x2', lineX1);
         conn.setAttribute('y1', centerY); conn.setAttribute('y2', lv.y);
         conn.setAttribute('stroke', color);
         conn.setAttribute('stroke-width', '0.6');
@@ -1183,8 +1219,8 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
     lines.sort((a, b) => a.F - b.F || a.m - b.m || a.Fp - b.Fp || a.mp - b.mp);
 
     // Assign each transition a unique x position — vertical lines, no crossing
-    const laneStart = compact ? (hfOverlay ? 108 : 78) : 140;
-    const laneEnd = compact ? (hfOverlay ? 284 : 282) : 420;
+    const laneStart = compact ? (hfOverlay ? 126 : 78) : 140;
+    const laneEnd = compact ? (hfOverlay ? 288 : 282) : 420;
     const laneStep = lines.length > 1 ? (laneEnd - laneStart) / (lines.length + 1) : 0;
     lines.forEach((ln, i) => { ln._x = lines.length > 1 ? laneStart + (i + 1) * laneStep : (laneStart + laneEnd) / 2; });
 
@@ -1292,12 +1328,6 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
     svg.querySelectorAll('text').forEach(text=>text.setAttribute('font-size',Math.max(compact ? 11.5 : 13,Number(text.getAttribute('font-size'))||11.5)));
     elTL.innerHTML = '';
     elTL.appendChild(svg);
-    if (hfOverlay) {
-      const note = document.createElement('div');
-      note.className = 'atlas-mf-hf-note-host';
-      note.innerHTML = renderAtlasHyperfineDiagramNoteHTML(hfModel);
-      elTL.appendChild(note);
-    }
   }
 
   // Both tables use the signed angular factor plotted next to each mF line.
