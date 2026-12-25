@@ -213,109 +213,148 @@ function roleMap(selection) {
   return map;
 }
 
-function renderSplittingSvg(row, side) {
-  const width = 340;
-  const height = 176;
-  const top = 30;
-  const bottom = 20;
-  const plotLeft = 82;
-  const plotRight = 172;
-  const shiftX = 180;
-  const fLabelX = 10;
-  const shifts = row.levels.map(level => level.shift).filter(finiteNumber);
-  const min = shifts.length ? Math.min(...shifts) : 0;
-  const max = shifts.length ? Math.max(...shifts) : 0;
-  const span = max - min;
-  const hasSpread = span > 1e-9;
-  const yFor = shift => (hasSpread
-    ? top + ((max - shift) / span) * (height - top - bottom)
-    : height / 2);
-  const round = value => Number(value.toFixed(2));
-  const zeroVisible = hasSpread && min <= 0 && max >= 0;
-  const zeroMarkup = zeroVisible
-    ? `<line class="atlas-hf-zero-line" x1="${plotLeft - 6}" y1="${round(yFor(0))}" x2="${width - 10}" y2="${round(yFor(0))}"><title>相对重心 0 MHz</title></line>`
-    : '';
-  const levelMarkup = row.levels.map(level => {
-    const y = yFor(level.shift);
-    const selected = side.selectedFp !== null && level.F !== null
-      && Math.abs(level.F - side.selectedFp) < 1e-9;
-    return `<g class="atlas-hf-fp${selected ? ' is-selected-fp' : ''}" data-f="${escapeHTML(String(level.F ?? ''))}" data-shift="${escapeHTML(String(level.shift ?? ''))}"${selected ? ' data-selected-fp="true"' : ''}>
-      <text class="atlas-hf-f-label" x="${fLabelX}" y="${round(y + 4)}">F = ${escapeHTML(level.FText)}</text>
-      <line class="atlas-hf-level-line" x1="${plotLeft}" y1="${round(y)}" x2="${plotRight}" y2="${round(y)}"></line>
-      <text class="atlas-hf-shift-label" x="${shiftX}" y="${round(y + 4)}">${escapeHTML(level.shiftText)} MHz</text>
-      ${selected ? `<text class="atlas-hf-fp-badge" x="${plotRight}" y="${round(y - 7)}" text-anchor="end">当前分支 F′</text>` : ''}
-    </g>`;
-  }).join('');
-  const aLabel = row.effective ? '有效 A_eff' : 'A';
-  const aria = `${row.term} F 能级劈裂：${aLabel} = ${row.AText} MHz，${row.levelsText}`;
-  return `<svg class="atlas-hf-svg" viewBox="0 0 ${width} ${height}" role="img" aria-label="${escapeHTML(aria)}" focusable="false">
-    <title>${escapeHTML(row.term)} F 能级劈裂（相对位移 / MHz）</title>
-    ${zeroMarkup}${levelMarkup}
-  </svg>`;
+function diagramTermText(row) {
+  if (!row) return '';
+  if (!row.effective) return row.term;
+  // Saved 65S zero-field record: show the configuration with the term symbol
+  // (6s65s ³S₁) instead of the level-table shorthand 65³S₁.
+  const symbol = row.term.replace(/^\d+/, '');
+  return row.config && row.config !== '缺失' ? `${row.config} ${symbol}` : row.term;
 }
 
-function renderMissingCard(side) {
-  return `<article class="atlas-hf-level-card atlas-hf-level-card--${side.role}" data-role="${side.role}" data-missing="true" data-level-label="${escapeHTML(side.label)}">
-    <header class="atlas-hf-level-head">
-      <span class="atlas-hf-role">${escapeHTML(side.roleLabel)} · ${escapeHTML(side.roleDetail)}</span>
-      <strong class="atlas-hf-term">${escapeHTML(side.label)}</strong>
-      ${side.config ? `<span class="atlas-hf-meta">${escapeHTML(side.config)}${side.J !== null ? ` · J = ${escapeHTML(String(side.J))}` : ''}</span>` : ''}
-    </header>
-    <div class="atlas-hf-missing-box">
-      <p class="atlas-hf-missing">${escapeHTML(ATLAS_HF_MISSING_TEXT)}</p>
-      <p class="atlas-hf-missing-note">data/hyperfine.json 未收录此能级${side.levelId ? `（能级 ID：${escapeHTML(side.levelId)}）` : ''}；不显示、也不推算 F 位移。</p>
-    </div>
-  </article>`;
+function selectedFpIndex(row, selectedFp) {
+  if (!row || !finiteNumber(selectedFp)) return -1;
+  return row.levels.findIndex(level => level.F !== null && Math.abs(level.F - selectedFp) < 1e-9);
 }
 
-function renderLevelCard(side) {
-  if (side.missing) return renderMissingCard(side);
-  const row = side.row;
-  const metaParts = [];
-  if (row.config && row.config !== '缺失') metaParts.push(row.config);
-  if (row.JText !== '缺失') metaParts.push(`J = ${row.JText}`);
-  if (side.levelLabel) metaParts.push(`当前跃迁：${side.levelLabel}`);
-  const aPrefix = row.effective ? '有效 A<sub>eff</sub>' : 'A';
-  const effectiveNote = row.effective
-    ? `<p class="atlas-hf-effective-note">有效 A<sub>eff</sub> = (2/3)ΔE/h 仅适用于 65S 零场两支，非纯 J 模型裸常数；独立实验验证与总模型不确定度尚未建立。详见 <a href="#ryd65HyperfineData">65S 零场超精细数据</a>。</p>`
-    : '';
-  const selectedFpNote = side.selectedFp !== null && row.levels.some(level => level.F !== null && Math.abs(level.F - side.selectedFp) < 1e-9)
-    ? `<p class="atlas-hf-branch-note">当前所选分支：F′ = ${escapeHTML(fText(side.selectedFp))}（图中加粗标记）。</p>`
-    : '';
-  return `<article class="atlas-hf-level-card atlas-hf-level-card--${side.role}" data-role="${side.role}" data-missing="false" data-term="${escapeHTML(row.term)}">
-    <header class="atlas-hf-level-head">
-      <span class="atlas-hf-role">${escapeHTML(side.roleLabel)} · ${escapeHTML(side.roleDetail)}</span>
-      <strong class="atlas-hf-term">${escapeHTML(row.term)}</strong>
-      ${metaParts.length ? `<span class="atlas-hf-meta">${escapeHTML(metaParts.join(' · '))}</span>` : ''}
-    </header>
-    <p class="atlas-hf-constants">
-      <span class="atlas-hf-a">${aPrefix} = ${escapeHTML(row.AText)} MHz</span>
-      <span class="atlas-hf-unc">${escapeHTML(row.AUncertaintyText)}</span>
-      ${row.sourceMarksHTML}
-    </p>
-    ${effectiveNote}
-    ${selectedFpNote}
-    ${renderSplittingSvg(row, side)}
-  </article>`;
-}
-
-/** Render the selected-transition F splitting figure (lower + upper cards). */
-export function renderAtlasHyperfineSplitHTML({ selection = null } = {}) {
-  if (!selection) {
-    return `<div class="atlas-hf-split-head">
-      <h3 class="atlas-hf-split-title" id="atlasHyperfineSplitTitle">所选跃迁的 F 能级劈裂</h3>
-    </div>
-    <p class="atlas-hf-empty">当前未选择跃迁；选择能级图中的跃迁（T1–T7、R1–R7 或里德堡分支）后显示其初态与末态的 F 位移。</p>`;
+function diagramSideModel(side) {
+  if (!side) return null;
+  const base = {
+    role: side.role,
+    roleLabel: side.roleLabel,
+    roleDetail: side.roleDetail,
+    levelId: side.levelId || null,
+    label: side.label,
+    levelLabel: side.levelLabel || null,
+    config: side.config || null,
+    J: side.J ?? null,
+    selectedFp: side.selectedFp,
+    selectedFpText: side.selectedFp !== null ? fText(side.selectedFp) : null,
+    missing: !!side.missing,
+  };
+  if (side.missing || !side.row) {
+    const missingDetailText = `data/hyperfine.json 未收录此能级${side.levelId ? `（能级 ID：${side.levelId}）` : ''}；不显示、也不推算 A 常数与 F 位移，mF 通道仍按所选 F 正常绘制。`;
+    return {
+      ...base,
+      missing: true,
+      term: null,
+      termText: side.label,
+      effective: false,
+      aLabel: null,
+      A: null,
+      AText: null,
+      aMainText: null,
+      AUncertaintyText: null,
+      uncertainty: null,
+      levels: [],
+      levelsText: '',
+      selectedFpIndex: -1,
+      evidenceKind: null,
+      evidenceText: null,
+      reviewStatus: null,
+      reviewText: null,
+      sourceIds: [],
+      sourceMarksHTML: '',
+      missingText: ATLAS_HF_MISSING_TEXT,
+      missingDetailText,
+      ariaLabel: `${side.roleLabel} ${side.label}：${ATLAS_HF_MISSING_TEXT}`,
+    };
   }
-  return `<div class="atlas-hf-split-head">
-    <h3 class="atlas-hf-split-title" id="atlasHyperfineSplitTitle">所选跃迁的 F 能级劈裂</h3>
-    <p class="atlas-hf-split-transition">${escapeHTML(selection.transitionId)} · ${escapeHTML(selection.transitionLabel)}</p>
-  </div>
-  <div class="atlas-hf-split-grid">
-    ${renderLevelCard(selection.lower)}
-    ${renderLevelCard(selection.upper)}
-  </div>
-  <p class="atlas-hf-split-note">初态与末态分别用蓝 / 紫区分；纵轴为各能级内相对超精细重心的 F 位移（MHz，零场 B = 0）。两个能级各自按相对比例绘制，纵向不代表能级间绝对能量差；虚线为相对重心 0。</p>`;
+  const row = side.row;
+  const aLabel = row.effective ? '有效 A_eff' : 'A';
+  const termText = diagramTermText(row);
+  return {
+    ...base,
+    missing: false,
+    term: row.term,
+    termText,
+    effective: row.effective,
+    aLabel,
+    A: row.A,
+    AText: row.AText,
+    aMainText: `${aLabel} = ${row.AText} MHz`,
+    AUncertaintyText: row.AUncertaintyText,
+    uncertainty: row.uncertainty,
+    levels: row.levels.map(level => ({ ...level })),
+    levelsText: row.levelsText,
+    selectedFpIndex: selectedFpIndex(row, side.selectedFp),
+    evidenceKind: row.evidenceKind,
+    evidenceText: row.evidenceText,
+    reviewStatus: row.reviewStatus,
+    reviewText: row.reviewText,
+    sourceIds: row.sourceIds,
+    sourceMarksHTML: row.sourceMarksHTML,
+    missingText: null,
+    missingDetailText: null,
+    ariaLabel: `${side.roleLabel} ${termText}：${aLabel} = ${row.AText} MHz，${row.AUncertaintyText}，${row.levelsText}；${row.evidenceText}，${row.reviewText}`,
+  };
+}
+
+/**
+ * Data interface for the merged mF diagram: resolve the selected transition's
+ * lower/upper hyperfine records into plain side models whose A constants, F
+ * shifts, labels and evidence text all come from data/hyperfine.json.
+ */
+export function buildAtlasHyperfineDiagramModel(transition, rows = buildAtlasHyperfineRows()) {
+  const selection = resolveAtlasHyperfineSelection(transition, rows);
+  if (!selection) return null;
+  return {
+    transitionId: selection.transitionId,
+    transitionLabel: selection.transitionLabel,
+    lower: diagramSideModel(selection.lower),
+    upper: diagramSideModel(selection.upper),
+  };
+}
+
+function renderDiagramSideNoteHTML(side) {
+  if (!side) return '';
+  if (side.missing) {
+    return `<li class="atlas-mf-hf-note-side is-${side.role}" data-role="${side.role}" data-missing="true" data-label="${escapeHTML(side.label)}">
+      <strong>${escapeHTML(side.roleLabel)} · ${escapeHTML(side.termText)}</strong>
+      <span class="atlas-mf-hf-missing">${escapeHTML(side.missingText)}</span>
+      <span class="atlas-mf-hf-missing-detail">${escapeHTML(side.missingDetailText)}</span>
+    </li>`;
+  }
+  const aPrefix = side.effective ? '有效 A<sub>eff</sub>' : 'A';
+  const meta = side.config && side.config !== '缺失'
+    ? `<span class="atlas-mf-hf-meta">${escapeHTML(side.config)}${side.J !== null ? ` · J = ${escapeHTML(String(side.J))}` : ''}</span>`
+    : '';
+  return `<li class="atlas-mf-hf-note-side is-${side.role}" data-role="${side.role}" data-missing="false" data-term="${escapeHTML(side.term)}" data-level-id="${escapeHTML(side.levelId || '')}">
+      <strong>${escapeHTML(side.roleLabel)} · ${escapeHTML(side.termText)}</strong>
+      <span class="atlas-mf-hf-a">${aPrefix} = ${escapeHTML(side.AText)} MHz · ${escapeHTML(side.AUncertaintyText)}</span>
+      ${meta}
+      ${side.sourceMarksHTML}
+      <span class="atlas-mf-hf-evidence">证据：${escapeHTML(side.evidenceText)} · ${escapeHTML(side.reviewText)}</span>
+    </li>`;
+}
+
+/** Adjacent explanation below the merged mF diagram (evidence, A_eff pointer, scale notes). */
+export function renderAtlasHyperfineDiagramNoteHTML(model) {
+  if (!model) {
+    return `<p class="atlas-mf-hf-note-empty">当前未选择跃迁；选择跃迁后，初态与末态的 F 超精细位移（相对超精细重心，MHz，零场 B = 0）会标在 mF 分量图内。</p>`;
+  }
+  const sides = [model.lower, model.upper].filter(Boolean);
+  const effectiveNote = sides.some(side => side.effective)
+    ? `<p class="atlas-mf-hf-effective-note">有效 A<sub>eff</sub> = (2/3)ΔE/h 仅适用于 65S 零场两支，非纯 J 模型裸常数；独立实验验证与总模型不确定度尚未建立。详见 <a href="#ryd65HyperfineData">65S 零场超精细数据</a>。</p>`
+    : '';
+  const branchNote = model.upper && !model.upper.missing && model.upper.selectedFpIndex >= 0
+    ? `<p class="atlas-mf-hf-branch-note">当前所选分支：F′ = ${escapeHTML(model.upper.selectedFpText)}（图中加粗标记）。</p>`
+    : '';
+  return `<div class="atlas-mf-hf-note" data-transition-id="${escapeHTML(model.transitionId)}" data-lower-missing="${model.lower?.missing ? 'true' : 'false'}" data-upper-missing="${model.upper?.missing ? 'true' : 'false'}">
+      <p class="atlas-mf-hf-note-head"><strong>${escapeHTML(model.transitionId)} · ${escapeHTML(model.transitionLabel)}</strong> · F 位移相对超精细重心（MHz，零场 B = 0）；虚线为重心 0（0 MHz）。A 常数、F 位移与证据状态均来自 data/hyperfine.json。初态与末态各自独立按比例缩放，F 流形内 mF 子能级为示意间距；纵向不代表能级间绝对能量差。</p>
+      <ul class="atlas-mf-hf-note-list">${sides.map(renderDiagramSideNoteHTML).join('')}</ul>
+      ${effectiveNote}${branchNote}
+    </div>`;
 }
 
 function renderShiftItems(row) {
@@ -380,9 +419,8 @@ export function renderAtlasHyperfineSectionHTML({
   const stateCount = rows.length - effectiveCount;
   return `<div class="atlas-hf-head">
       <h2 id="atlasHyperfineTitle" class="atlas-hf-title">${escapeHTML(ATLAS_HYPERFINE_TITLE)}</h2>
-      <p class="atlas-hf-intro">「超精细结构与 m<sub>F</sub> 分量」模块：汇总 hyperfine.json 的 ${stateCount} 个态与 ${effectiveCount} 条保存的 65S 零场数据（共 ${rows.length} 条）；F 能级劈裂图与参数总表同上方 m<sub>F</sub> 分量图、系数表随同一所选跃迁更新。</p>
+      <p class="atlas-hf-intro">「超精细结构与 m<sub>F</sub> 分量」模块：汇总 hyperfine.json 的 ${stateCount} 个态与 ${effectiveCount} 条保存的 65S 零场数据（共 ${rows.length} 条）；F 能级劈裂已并入上方 m<sub>F</sub> 分量图（图中标注初/末态项符号、A 常数与各 F 相对重心的位移），参数总表同 m<sub>F</sub> 分量图、系数表随同一所选跃迁更新。</p>
     </div>
-    <div class="atlas-hf-split" id="atlasHyperfineSplit">${renderAtlasHyperfineSplitHTML({ selection })}</div>
     ${renderAtlasHyperfineTableHTML({ rows, selection })}`;
 }
 
@@ -402,7 +440,6 @@ export function initAtlasHyperfine({
   if (!host) return false;
   const rows = buildAtlasHyperfineRows();
   host.innerHTML = renderAtlasHyperfineSectionHTML({ rows });
-  const splitHost = host.querySelector('#atlasHyperfineSplit');
   let lastKey = null;
 
   const apply = state => {
@@ -413,7 +450,6 @@ export function initAtlasHyperfine({
       : 'none';
     if (key === lastKey) return;
     lastKey = key;
-    if (splitHost) splitHost.innerHTML = renderAtlasHyperfineSplitHTML({ selection });
     applyHighlight(host, selection);
     host.dataset.transitionId = selection?.transitionId || '';
     host.dataset.lowerState = selection?.lower.row?.term || '';

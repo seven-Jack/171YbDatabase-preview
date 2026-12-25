@@ -5,8 +5,110 @@ import { rabiToDisplay as displayRabi } from '../physics/units.js';
 import { createCalculatorStore } from '../state/store.js';
 import { getDipoleQuantity, getRydbergPair } from '../data/catalog.js';
 import { DEFAULT_BEAM_DEFINITION } from '../physics/beam-conventions.js';
+import {
+  ATLAS_HF_MISSING_TEXT,
+  buildAtlasHyperfineDiagramModel,
+  renderAtlasHyperfineDiagramNoteHTML,
+} from './atlas-hyperfine.js';
 
 const fraction = value => ({0.5:'1/2', 1.5:'3/2', 2.5:'5/2'}[value] ?? String(value));
+
+const finiteNumber = value => typeof value === 'number' && Number.isFinite(value);
+
+/**
+ * Place F manifolds on one side of the merged diagram.
+ *
+ * When every drawn F has a finite hyperfine shift, manifold centres are laid
+ * out linearly with the shift (MHz): y = zeroY − k·shift, so the vertical order
+ * follows energy for both A > 0 and A < 0 and relative spacings are
+ * proportional. The scale k is chosen per side as the smallest value that keeps
+ * manifold bodies, labels and the centroid line from overlapping; each side is
+ * scaled independently, so vertical distances never imply level-to-level
+ * absolute energy differences. Without a hyperfine record the manifolds fall
+ * back to a schematic spacing with no shifts and no centroid line.
+ */
+export function layoutHyperfineManifolds(Fs, levels = [], options = {}) {
+  const subSpacing = options.subSpacing ?? 20;
+  const manifoldGap = options.manifoldGap ?? 18;
+  const zeroGap = options.zeroGap ?? 6;
+  const labelPad = options.labelPad ?? 16;
+  const byF = new Map((levels || []).filter(level => finiteNumber(level?.F)).map(level => [level.F, level]));
+  const items = (Fs || []).map(F => {
+    const n = Math.round(2 * F + 1);
+    const halfH = (n - 1) * subSpacing / 2;
+    const level = byF.get(F);
+    return {
+      F,
+      n,
+      halfH,
+      shift: finiteNumber(level?.shift) ? level.shift : null,
+      shiftText: level?.shiftText ?? null,
+    };
+  });
+  const allKnown = items.length >= 1 && items.every(item => item.shift !== null);
+  const shiftSpread = allKnown
+    ? Math.max(...items.map(item => item.shift)) - Math.min(...items.map(item => item.shift))
+    : 0;
+  const proportional = allKnown && (items.length === 1 || shiftSpread > 1e-9);
+  if (proportional) {
+    let k = 0;
+    for (const item of items) {
+      if (Math.abs(item.shift) > 1e-12) {
+        k = Math.max(k, (item.halfH + zeroGap) / Math.abs(item.shift));
+      }
+    }
+    for (let i = 0; i < items.length; i++) {
+      for (let j = i + 1; j < items.length; j++) {
+        const a = items[i];
+        const b = items[j];
+        const diff = Math.abs(a.shift - b.shift);
+        if (diff > 1e-12) {
+          k = Math.max(k, (a.halfH + b.halfH + manifoldGap) / diff);
+        }
+      }
+    }
+    const ordered = items
+      .slice()
+      .sort((a, b) => b.shift - a.shift || a.F - b.F)
+      .map(item => ({ ...item, relY: -k * item.shift, hasShiftLabel: true }));
+    let topExtent = 6;
+    let bottomExtent = 6;
+    for (const item of ordered) {
+      const extent = Math.max(item.halfH, labelPad);
+      topExtent = Math.max(topExtent, -item.relY + extent);
+      bottomExtent = Math.max(bottomExtent, item.relY + extent);
+    }
+    return {
+      mode: 'proportional',
+      items: ordered,
+      contentH: topExtent + bottomExtent,
+      zeroOffset: topExtent,
+      zeroLine: true,
+      zeroLabelVisible: !ordered.some(item => Math.abs(item.shift) < 1e-9),
+      scale: k,
+    };
+  }
+  let cursor = 0;
+  const ordered = items.map(item => {
+    const h = (item.n - 1) * subSpacing;
+    const centerRel = cursor + h / 2;
+    cursor += h + manifoldGap;
+    return { ...item, centerRel, hasShiftLabel: false };
+  });
+  const rawH = ordered.length ? cursor - manifoldGap : 0;
+  const contentH = Math.max(rawH, 28);
+  const pad = (contentH - rawH) / 2;
+  for (const item of ordered) item.centerRel += pad;
+  return {
+    mode: 'fallback',
+    items: ordered,
+    contentH,
+    zeroOffset: null,
+    zeroLine: false,
+    zeroLabelVisible: false,
+    scale: 0,
+  };
+}
 const magnetic = value => `${value < 0 ? '−' : value > 0 ? '+' : ''}${fraction(Math.abs(value))}`;
 export const T4_E1_UNAVAILABLE = 'M2 激发不适用当前单光子 E1 模型。尚未收录按 F 分辨的超精细诱导 E1 矩阵元。';
 
@@ -168,6 +270,126 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
     return (m > 0 ? '+' : '') + m;
   }
   function polLabel(q) { return q === 0 ? 'π' : q === 1 ? 'σ⁺' : 'σ⁻'; }
+  const NS_SVG = 'http://www.w3.org/2000/svg';
+
+  function appendOverlayHeaders(svgEl, overlay, { NS = NS_SVG, W = 360, upper = false } = {}) {
+    if (!overlay) return;
+    const side = overlay.side;
+    const headerTop = overlay.blockTop;
+    const roleLabel = side?.roleLabel || (upper ? '末态' : '初态');
+    const termLabel = side?.termText || side?.label || '';
+    const headerHalo = 'paint-order: stroke; stroke: rgba(255,255,255,0.96); stroke-width: 3.5px; stroke-linejoin: round; pointer-events: none;';
+    const line1 = document.createElementNS(NS, 'text');
+    line1.setAttribute('class', 'hf-mf-side-head');
+    line1.setAttribute('x', '10');
+    line1.setAttribute('y', headerTop + 12);
+    line1.setAttribute('fill', 'var(--text-0)');
+    line1.setAttribute('font-size', '11');
+    line1.setAttribute('font-weight', '600');
+    line1.setAttribute('font-family', 'Noto Serif SC, serif');
+    line1.setAttribute('style', headerHalo);
+    line1.textContent = `${roleLabel} · ${termLabel}`;
+    svgEl.appendChild(line1);
+
+    if (side && !side.missing) {
+      const unit = document.createElementNS(NS, 'text');
+      unit.setAttribute('class', 'hf-mf-side-unit');
+      unit.setAttribute('x', String(W - 10));
+      unit.setAttribute('y', headerTop + 12);
+      unit.setAttribute('text-anchor', 'end');
+      unit.setAttribute('fill', 'var(--text-2)');
+      unit.setAttribute('font-size', '10');
+      unit.setAttribute('font-family', 'Noto Serif SC, serif');
+      unit.setAttribute('style', headerHalo);
+      unit.textContent = 'F 位移 / MHz（虚线 = 重心 0）';
+      svgEl.appendChild(unit);
+
+      const line2 = document.createElementNS(NS, 'text');
+      line2.setAttribute('class', 'hf-mf-side-a');
+      line2.setAttribute('x', '10');
+      line2.setAttribute('y', headerTop + 27);
+      line2.setAttribute('fill', 'var(--text-1)');
+      line2.setAttribute('font-size', '11');
+      line2.setAttribute('font-family', "'JetBrains Mono', monospace");
+      line2.setAttribute('style', headerHalo);
+      line2.textContent = `${side.aMainText} · ${side.AUncertaintyText}`;
+      svgEl.appendChild(line2);
+    } else {
+      const missing = document.createElementNS(NS, 'text');
+      missing.setAttribute('class', 'hf-mf-side-missing');
+      missing.setAttribute('x', '10');
+      missing.setAttribute('y', headerTop + 27);
+      missing.setAttribute('fill', 'var(--text-0)');
+      missing.setAttribute('font-size', '11');
+      missing.setAttribute('font-weight', '600');
+      missing.setAttribute('font-family', 'Noto Serif SC, serif');
+      missing.setAttribute('style', headerHalo);
+      missing.textContent = side?.missingText || ATLAS_HF_MISSING_TEXT;
+      svgEl.appendChild(missing);
+    }
+  }
+
+  function avoidOverlayHeaderBands(labelY, y1, y2, gapHalf, overlays = []) {
+    // Keep rotated CG labels out of the state header bands so header text and
+    // arrow labels never sit on top of one another where arrows cross them.
+    const low = Math.min(y1, y2);
+    const high = Math.max(y1, y2);
+    let chosen = labelY;
+    for (const overlay of overlays) {
+      if (!overlay) continue;
+      const bandTop = overlay.blockTop - 1;
+      const bandBottom = overlay.blockTop + 35;
+      if (chosen + gapHalf < bandTop || chosen - gapHalf > bandBottom) continue;
+      const candidates = [bandTop - gapHalf - 3, bandBottom + gapHalf + 3]
+        .filter(y => y - gapHalf >= low + 3 && y + gapHalf <= high - 3)
+        .sort((a, b) => Math.abs(a - chosen) - Math.abs(b - chosen));
+      if (candidates.length) chosen = candidates[0];
+    }
+    return chosen;
+  }
+
+  function liftOverlayText(svgEl) {
+    // Draw state headers and the centroid label above transition arrows so
+    // their white halo keeps them legible where arrows cross the header band.
+    const top = document.createElementNS(NS_SVG, 'g');
+    top.setAttribute('class', 'hf-mf-overlay-text');
+    top.setAttribute('pointer-events', 'none');
+    svgEl.querySelectorAll('.hf-mf-side-head, .hf-mf-side-unit, .hf-mf-side-a, .hf-mf-side-missing, .hf-mf-centroid-label')
+      .forEach(el => top.appendChild(el));
+    if (top.childNodes.length) svgEl.appendChild(top);
+  }
+
+  function appendOverlayCentroid(svgEl, overlay, { NS = NS_SVG, lineX1 = 98, lineX2 = 294 } = {}) {
+    if (!overlay || !overlay.plan.zeroLine || overlay.zeroY === null) return;
+    const y = Number(overlay.zeroY.toFixed(2));
+    const line = document.createElementNS(NS, 'line');
+    line.setAttribute('class', 'hf-mf-centroid-line');
+    line.setAttribute('x1', String(lineX1 - 4));
+    line.setAttribute('x2', String(lineX2 + 4));
+    line.setAttribute('y1', String(y));
+    line.setAttribute('y2', String(y));
+    line.setAttribute('stroke', 'var(--text-2)');
+    line.setAttribute('stroke-width', '1');
+    line.setAttribute('stroke-dasharray', '4 3');
+    line.setAttribute('data-centroid-mhz', '0');
+    const title = document.createElementNS(NS, 'title');
+    title.textContent = '相对超精细重心 0 MHz（零场 B = 0）';
+    line.appendChild(title);
+    svgEl.appendChild(line);
+    if (overlay.plan.zeroLabelVisible) {
+      const label = document.createElementNS(NS, 'text');
+      label.setAttribute('class', 'hf-mf-centroid-label');
+      label.setAttribute('x', String((lineX1 + lineX2) / 2));
+      label.setAttribute('y', String(Number((y - 4).toFixed(2))));
+      label.setAttribute('text-anchor', 'middle');
+      label.setAttribute('fill', 'var(--text-2)');
+      label.setAttribute('font-size', '10');
+      label.setAttribute('font-family', 'Noto Serif SC, serif');
+      label.setAttribute('style', 'paint-order: stroke; stroke: rgba(255,255,255,0.94); stroke-width: 3px; stroke-linejoin: round;');
+      label.textContent = '重心 0';
+      svgEl.appendChild(label);
+    }
+  }
   // Reuse the main Grotrian diagram's strength palette so a transition keeps
   // one ink in both the energy-level and the mF component view.
   const CORE_INK = { strong: '#047857', weak: '#8a5a00', forbidden: '#b91c1c', ungraded: '#6d28d9' };
@@ -339,12 +561,67 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
     // ---- SVG layout for F=1/2 ↔ F'=1/2 ----
     const NS = 'http://www.w3.org/2000/svg';
     const compact = !!view.compact;
+    const hfOverlay = view.key === 'atlas';
+    const hfModel = hfOverlay ? buildAtlasHyperfineDiagramModel(state.transition) : null;
     const W = compact ? 360 : 560;
     const subSpacing = 22;
-    const labelX = compact ? 58 : 108, lineX1 = compact ? 68 : 124, lineX2 = compact ? 292 : 430, mLabelX = compact ? 298 : 437;
-    const upperLevels = [{ m: 0.5, y: 50 }, { m: -0.5, y: 50 + subSpacing }];
-    const lowerLevels = [{ m: 0.5, y: 180 }, { m: -0.5, y: 180 + subSpacing }];
-    const H = 180 + subSpacing + 20;
+    const labelX = compact ? (hfOverlay ? 90 : 58) : 108;
+    const lineX1 = compact ? (hfOverlay ? 98 : 68) : 124;
+    const lineX2 = compact ? (hfOverlay ? 294 : 292) : 430;
+    const mLabelX = compact ? (hfOverlay ? 300 : 298) : 437;
+    let upperLevels;
+    let lowerLevels;
+    let H;
+    let upperOverlay = null;
+    let lowerOverlay = null;
+    let bottomPad = 20;
+    if (hfOverlay) {
+      const SIDE_HEADER = 36;
+      const SIDE_PAD_TOP = 6;
+      const SIDE_PAD_BOTTOM = 8;
+      const SIDE_GAP = 36;
+      const TITLE_BOTTOM = 32;
+      bottomPad = 24;
+      const upperSide = hfModel?.upper || null;
+      const lowerSide = hfModel?.lower || null;
+      const upperPlan = layoutHyperfineManifolds([0.5], upperSide && !upperSide.missing ? upperSide.levels : [], {
+        subSpacing,
+        manifoldGap: 18,
+      });
+      const lowerPlan = layoutHyperfineManifolds([0.5], lowerSide && !lowerSide.missing ? lowerSide.levels : [], {
+        subSpacing,
+        manifoldGap: 18,
+      });
+      const upperBlockTop = TITLE_BOTTOM;
+      const upperBlockH = SIDE_HEADER + SIDE_PAD_TOP + upperPlan.contentH + SIDE_PAD_BOTTOM;
+      const lowerBlockTop = upperBlockTop + upperBlockH + SIDE_GAP;
+      const lowerBlockH = SIDE_HEADER + SIDE_PAD_TOP + lowerPlan.contentH + SIDE_PAD_BOTTOM;
+      H = Math.round(lowerBlockTop + lowerBlockH + bottomPad);
+      const placePlan = (plan, blockTop, side) => {
+        const contentTop = blockTop + SIDE_HEADER + SIDE_PAD_TOP;
+        const zeroY = plan.mode === 'proportional' ? contentTop + plan.zeroOffset : null;
+        const items = plan.items.map(it => {
+          const centerY = plan.mode === 'proportional'
+            ? zeroY + it.relY
+            : contentTop + it.centerRel;
+          const startY = centerY - (it.n - 1) * subSpacing / 2;
+          const levels = [];
+          for (let i = 0; i < it.n; i++) {
+            levels.push({ m: it.F - i, y: startY + i * subSpacing });
+          }
+          return { ...it, centerY, levels };
+        });
+        return { blockTop, contentTop, plan, side, zeroY, items };
+      };
+      upperOverlay = placePlan(upperPlan, upperBlockTop, upperSide);
+      lowerOverlay = placePlan(lowerPlan, lowerBlockTop, lowerSide);
+      upperLevels = upperOverlay.items[0]?.levels || [];
+      lowerLevels = lowerOverlay.items[0]?.levels || [];
+    } else {
+      upperLevels = [{ m: 0.5, y: 50 }, { m: -0.5, y: 50 + subSpacing }];
+      lowerLevels = [{ m: 0.5, y: 180 }, { m: -0.5, y: 180 + subSpacing }];
+      H = 180 + subSpacing + 20;
+    }
 
     const svg = document.createElementNS(NS, 'svg');
     svg.setAttribute('class', 'hf-trans-svg');
@@ -354,11 +631,21 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
     // F-labels and F-levels for upper F'=1/2
     const upColor = '#6d28d9';
     const lowColor = '#1d4ed8';
-    function drawFGroup(Fval, centerY, levels, color, fLabel) {
+    function drawFGroup(Fval, centerY, levels, color, fLabel, { side = null, overlay = false, item = null } = {}) {
       const g = document.createElementNS(NS, 'g');
+      const showShift = overlay && !!side && !side.missing && finiteNumber(item?.shift);
+      const titleEl = document.createElementNS(NS, 'title');
+      titleEl.textContent = overlay && side
+        ? (side.missing
+          ? `${fLabel}：${side.missingText || ATLAS_HF_MISSING_TEXT}`
+          : showShift
+            ? `${fLabel}：相对超精细重心 ${item.shiftText ?? String(item.shift)} MHz（零场 B = 0）`
+            : fLabel)
+        : fLabel;
+      g.appendChild(titleEl);
       const fLab = document.createElementNS(NS, 'text');
       fLab.setAttribute('x', labelX);
-      fLab.setAttribute('y', centerY + 4);
+      fLab.setAttribute('y', centerY + (showShift ? -3 : 4));
       fLab.setAttribute('text-anchor', 'end');
       fLab.setAttribute('fill', 'var(--text-0)');
       fLab.setAttribute('font-weight', '600');
@@ -366,6 +653,18 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
       fLab.setAttribute('font-size', '11');
       fLab.textContent = fLabel;
       g.appendChild(fLab);
+      if (showShift) {
+        const shiftLab = document.createElementNS(NS, 'text');
+        shiftLab.setAttribute('class', 'hf-mf-shift-label');
+        shiftLab.setAttribute('x', labelX);
+        shiftLab.setAttribute('y', centerY + 12);
+        shiftLab.setAttribute('text-anchor', 'end');
+        shiftLab.setAttribute('fill', 'var(--text-1)');
+        shiftLab.setAttribute('font-size', '10');
+        shiftLab.setAttribute('font-family', "'JetBrains Mono', monospace");
+        shiftLab.textContent = item.shiftText ?? String(item.shift);
+        g.appendChild(shiftLab);
+      }
       levels.forEach(lv => {
         const conn = document.createElementNS(NS, 'line');
         conn.setAttribute('x1', labelX + 4); conn.setAttribute('x2', lineX1);
@@ -393,10 +692,24 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
       });
       return g;
     }
+    if (hfOverlay) {
+      appendOverlayHeaders(svg, upperOverlay, { NS, W, upper: true });
+      appendOverlayHeaders(svg, lowerOverlay, { NS, W, upper: false });
+      appendOverlayCentroid(svg, upperOverlay, { NS, lineX1, lineX2 });
+      appendOverlayCentroid(svg, lowerOverlay, { NS, lineX1, lineX2 });
+    }
     const upCenterY = (upperLevels[0].y + upperLevels[1].y) / 2;
     const lowCenterY = (lowerLevels[0].y + lowerLevels[1].y) / 2;
-    svg.appendChild(drawFGroup(0.5, upCenterY, upperLevels, upColor, "F′=1/2"));
-    svg.appendChild(drawFGroup(0.5, lowCenterY, lowerLevels, lowColor, "F=1/2"));
+    svg.appendChild(drawFGroup(0.5, upCenterY, upperLevels, upColor, "F′=1/2", {
+      side: upperOverlay?.side || null,
+      overlay: hfOverlay,
+      item: upperOverlay?.items[0] || null,
+    }));
+    svg.appendChild(drawFGroup(0.5, lowCenterY, lowerLevels, lowColor, "F=1/2", {
+      side: lowerOverlay?.side || null,
+      overlay: hfOverlay,
+      item: lowerOverlay?.items[0] || null,
+    }));
 
     const upY = {}, lowY = {};
     upperLevels.forEach(l => upY[l.m] = l.y);
@@ -406,7 +719,7 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
     const title = document.createElementNS(NS, 'text');
     title.setAttribute('class', 'hf-diagram-title');
     title.setAttribute('x', W / 2);
-    title.setAttribute('y', 18);
+    title.setAttribute('y', hfOverlay ? 22 : 18);
     title.setAttribute('text-anchor', 'middle');
     title.setAttribute('fill', 'var(--text-0)');
     title.setAttribute('font-size', '12');
@@ -418,7 +731,7 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
     // Subtitle: E1 forbidden, hf-mixed channel note
     const sub = document.createElementNS(NS, 'text');
     sub.setAttribute('x', W / 2);
-    sub.setAttribute('y', H - 4);
+    sub.setAttribute('y', H - (hfOverlay ? 6 : 4));
     sub.setAttribute('text-anchor', 'middle');
     sub.setAttribute('fill', 'var(--text-2)');
     sub.setAttribute('font-size', '10');
@@ -430,7 +743,8 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
     lines.sort((a, b) => a.m - b.m);
 
     // Lane x positions
-    const laneStart = compact ? 78 : 150, laneEnd = compact ? 282 : 410;
+    const laneStart = compact ? (hfOverlay ? 108 : 78) : 150;
+    const laneEnd = compact ? (hfOverlay ? 284 : 282) : 410;
     const laneStep = lines.length > 1 ? (laneEnd - laneStart) / (lines.length + 1) : 0;
     lines.forEach((ln, i) => { ln._x = lines.length > 1 ? laneStart + (i + 1) * laneStep : (laneStart + laneEnd) / 2; });
 
@@ -468,10 +782,13 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
       const textStr = formatCG(ln.matEl / dRed);
       const textW = textStr.length * 5.8;
       const gapHalf = Math.min(textW / 2 + 2, lineLen / 2 - 4);
+      const labelY = hfOverlay
+        ? avoidOverlayHeaderBands(midY, y1, y2, gapHalf, [upperOverlay, lowerOverlay])
+        : midY;
 
       const seg1 = document.createElementNS(NS, 'line');
       seg1.setAttribute('x1', x); seg1.setAttribute('y1', y1);
-      seg1.setAttribute('x2', x); seg1.setAttribute('y2', midY + gapHalf);
+      seg1.setAttribute('x2', x); seg1.setAttribute('y2', labelY + gapHalf);
       seg1.setAttribute('stroke', polInfo.color);
       if(state.transition.spectrum?.dash)seg1.setAttribute('stroke-dasharray',state.transition.spectrum.dash);
       seg1.setAttribute('stroke-width', '2');
@@ -481,7 +798,7 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
       arrowG.appendChild(seg1);
 
       const seg2 = document.createElementNS(NS, 'line');
-      seg2.setAttribute('x1', x); seg2.setAttribute('y1', midY - gapHalf);
+      seg2.setAttribute('x1', x); seg2.setAttribute('y1', labelY - gapHalf);
       seg2.setAttribute('x2', x); seg2.setAttribute('y2', y2);
       seg2.setAttribute('stroke', polInfo.color);
       if(state.transition.spectrum?.dash)seg2.setAttribute('stroke-dasharray',state.transition.spectrum.dash);
@@ -500,7 +817,7 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
       text.setAttribute('font-weight', '600');
       text.setAttribute('font-family', 'Times New Roman, SimSun, Songti SC, serif');
       text.setAttribute('style', 'paint-order: stroke; stroke: rgba(255,255,255,0.96); stroke-width: 3px; stroke-linejoin: round;');
-      text.setAttribute('transform', `translate(${x},${midY}) rotate(-90)`);
+      text.setAttribute('transform', `translate(${x},${labelY}) rotate(-90)`);
       text.setAttribute('x', 0);
       text.setAttribute('y', 3);
       text.setAttribute('class', 'hf-trans-cg');
@@ -525,11 +842,21 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
     });
 
     svg.appendChild(arrowG);
+    if (hfOverlay) liftOverlayText(svg);
     svg.setAttribute('role','group');
-    svg.setAttribute('aria-label', `${state.transition.lower} → ${state.transition.upper} ${polInfo.label} 偏振分量图，${view.actionLabel}`);
+    const hfAria = hfModel
+      ? `；${hfModel.lower.ariaLabel}；${hfModel.upper.ariaLabel}；虚线为相对超精细重心 0 MHz（零场 B = 0）`
+      : '';
+    svg.setAttribute('aria-label', `${state.transition.lower} → ${state.transition.upper} ${polInfo.label} 偏振分量图，${view.actionLabel}${hfAria}`);
     svg.querySelectorAll('text').forEach(text=>text.setAttribute('font-size',Math.max(compact ? 11.5 : 13,Number(text.getAttribute('font-size'))||11.5)));
     elTL.innerHTML = '';
     elTL.appendChild(svg);
+    if (hfOverlay) {
+      const note = document.createElement('div');
+      note.className = 'atlas-mf-hf-note-host';
+      note.innerHTML = renderAtlasHyperfineDiagramNoteHTML(hfModel);
+      elTL.appendChild(note);
+    }
   }
 
   function renderTransitionLines() {
@@ -594,10 +921,17 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
     // ---- Draw SVG hyperfine transition diagram (multiple F manifolds per side) ----
     const NS = 'http://www.w3.org/2000/svg';
     const compact = !!view.compact;
+    // The F-level hyperfine overlay is part of the merged atlas figure only;
+    // the tools workspace keeps its existing compact diagram unchanged.
+    const hfOverlay = view.key === 'atlas';
+    const hfModel = hfOverlay ? buildAtlasHyperfineDiagramModel(state.transition) : null;
     const W = compact ? 360 : 560;
     const subSpacing = 20;
     const manifoldGap = 26;
-    const labelX = compact ? 58 : 108, lineX1 = compact ? 68 : 124, lineX2 = compact ? 292 : 430, mLabelX = compact ? 298 : 437;
+    const labelX = compact ? (hfOverlay ? 90 : 58) : 108;
+    const lineX1 = compact ? (hfOverlay ? 98 : 68) : 124;
+    const lineX2 = compact ? (hfOverlay ? 294 : 292) : 430;
+    const mLabelX = compact ? (hfOverlay ? 300 : 298) : 437;
 
     function sublevels(Fval, startY) {
       const n = Math.round(2 * Fval + 1);
@@ -626,17 +960,62 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
       return { items, totalH };
     }
 
-    const upperBaseBottom = 155, lowerBaseTop = 205;
-    const upperLayout = layoutSide(upperFs, 28, upperBaseBottom);
-    const lowerLayout = layoutSide(lowerFs, lowerBaseTop, 330);
-    const extraUpper = Math.max(0, upperLayout.totalH - (upperBaseBottom - 28));
-    const extraLower = Math.max(0, lowerLayout.totalH - (330 - lowerBaseTop));
-    const H = 360 + Math.max(extraUpper, extraLower);
-    const upperBottom = 28 + (upperBaseBottom - 28) + Math.max(extraUpper, extraLower) / 2;
-    const lowerTop = lowerBaseTop - Math.max(extraUpper, extraLower) / 2;
-    // Re-layout with expanded regions
-    const upperLayout2 = layoutSide(upperFs, 28, upperBottom);
-    const lowerLayout2 = layoutSide(lowerFs, lowerTop, H - 20);
+    let upperLayout2;
+    let lowerLayout2;
+    let H;
+    let upperOverlay = null;
+    let lowerOverlay = null;
+    if (hfOverlay) {
+      const SIDE_HEADER = 36;
+      const SIDE_PAD_TOP = 6;
+      const SIDE_PAD_BOTTOM = 8;
+      const SIDE_GAP = 36;
+      const TITLE_BOTTOM = 32;
+      const BOTTOM_PAD = 14;
+      const upperSide = hfModel?.upper || null;
+      const lowerSide = hfModel?.lower || null;
+      const upperPlan = layoutHyperfineManifolds(upperFs, upperSide && !upperSide.missing ? upperSide.levels : [], {
+        subSpacing,
+        manifoldGap: 18,
+      });
+      const lowerPlan = layoutHyperfineManifolds(lowerFs, lowerSide && !lowerSide.missing ? lowerSide.levels : [], {
+        subSpacing,
+        manifoldGap: 18,
+      });
+      const upperBlockTop = TITLE_BOTTOM;
+      const upperBlockH = SIDE_HEADER + SIDE_PAD_TOP + upperPlan.contentH + SIDE_PAD_BOTTOM;
+      const lowerBlockTop = upperBlockTop + upperBlockH + SIDE_GAP;
+      const lowerBlockH = SIDE_HEADER + SIDE_PAD_TOP + lowerPlan.contentH + SIDE_PAD_BOTTOM;
+      H = Math.round(lowerBlockTop + lowerBlockH + BOTTOM_PAD);
+      const placePlan = (plan, blockTop, side) => {
+        const contentTop = blockTop + SIDE_HEADER + SIDE_PAD_TOP;
+        const zeroY = plan.mode === 'proportional' ? contentTop + plan.zeroOffset : null;
+        const items = plan.items.map(it => {
+          const centerY = plan.mode === 'proportional'
+            ? zeroY + it.relY
+            : contentTop + it.centerRel;
+          const startY = centerY - (it.n - 1) * subSpacing / 2;
+          return { ...it, centerY, levels: sublevels(it.F, startY) };
+        });
+        return { blockTop, contentTop, plan, side, zeroY, items };
+      };
+      upperOverlay = placePlan(upperPlan, upperBlockTop, upperSide);
+      lowerOverlay = placePlan(lowerPlan, lowerBlockTop, lowerSide);
+      upperLayout2 = upperOverlay;
+      lowerLayout2 = lowerOverlay;
+    } else {
+      const upperBaseBottom = 155, lowerBaseTop = 205;
+      const upperLayout = layoutSide(upperFs, 28, upperBaseBottom);
+      const lowerLayout = layoutSide(lowerFs, lowerBaseTop, 330);
+      const extraUpper = Math.max(0, upperLayout.totalH - (upperBaseBottom - 28));
+      const extraLower = Math.max(0, lowerLayout.totalH - (330 - lowerBaseTop));
+      H = 360 + Math.max(extraUpper, extraLower);
+      const upperBottom = 28 + (upperBaseBottom - 28) + Math.max(extraUpper, extraLower) / 2;
+      const lowerTop = lowerBaseTop - Math.max(extraUpper, extraLower) / 2;
+      // Re-layout with expanded regions
+      upperLayout2 = layoutSide(upperFs, 28, upperBottom);
+      lowerLayout2 = layoutSide(lowerFs, lowerTop, H - 20);
+    }
 
     const svg = document.createElementNS(NS, 'svg');
     svg.setAttribute('class', 'hf-trans-svg');
@@ -646,19 +1025,45 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
     const branchPair = selectedRydbergPair();
     const fpSelectable = view.key === 'atlas' && branchPair.length > 1 && typeof chooseFp === 'function';
 
-    function drawGroup(item, fLabel, color, { interactive = false, selected = false } = {}) {
+    function drawGroup(item, fLabel, color, { interactive = false, selected = false, side = null, overlay = false } = {}) {
       const g = document.createElementNS(NS, 'g');
+      const showShift = overlay && !!side && !side.missing && finiteNumber(item.shift);
       g.setAttribute('class', `hf-mf-group ${interactive ? 'is-selectable' : 'is-static'}${selected ? ' is-selected' : ''}`);
+      g.setAttribute('data-f', String(item.F));
+      if (overlay && side) {
+        g.setAttribute('data-hyperfine', side.missing ? 'missing' : 'record');
+        if (showShift) g.setAttribute('data-shift', String(item.shift));
+        if (side.missing) g.setAttribute('data-missing', 'true');
+      } else if (showShift) {
+        g.setAttribute('data-shift', String(item.shift));
+      }
       const centerY = item.centerY;
+      const titleEl = document.createElementNS(NS, 'title');
+      if (overlay && side) {
+        titleEl.textContent = side.missing
+          ? `${fLabel}：${side.missingText || ATLAS_HF_MISSING_TEXT}（mF 子能级按示意间距绘制，不推算 F 位移）`
+          : showShift
+            ? `${fLabel}：相对超精细重心 ${item.shiftText ?? String(item.shift)} MHz（零场 B = 0）`
+            : fLabel;
+      } else {
+        titleEl.textContent = fLabel;
+      }
+      g.appendChild(titleEl);
 
       const levelYs = item.levels.map(lv => lv.y);
+      const hitTop = showShift
+        ? Math.min(Math.min(...levelYs), centerY - 16) - 2
+        : Math.min(...levelYs) - 10;
+      const hitBottom = showShift
+        ? Math.max(Math.max(...levelYs), centerY + 16) + 2
+        : Math.max(...levelYs) + 10;
       if (interactive) {
         const hit = document.createElementNS(NS, 'rect');
         hit.setAttribute('class', 'hf-mf-hit');
         hit.setAttribute('x', '6');
-        hit.setAttribute('y', String(Math.min(...levelYs) - 10));
+        hit.setAttribute('y', String(hitTop));
         hit.setAttribute('width', String(W - 12));
-        hit.setAttribute('height', String(Math.max(...levelYs) - Math.min(...levelYs) + 20));
+        hit.setAttribute('height', String(hitBottom - hitTop));
         hit.setAttribute('rx', '6');
         hit.setAttribute('fill', 'transparent');
         hit.setAttribute('pointer-events', 'all');
@@ -682,7 +1087,7 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
       const fLab = document.createElementNS(NS, 'text');
       fLab.setAttribute('class', 'hf-mf-f-label');
       fLab.setAttribute('x', labelX);
-      fLab.setAttribute('y', centerY + 4);
+      fLab.setAttribute('y', String(centerY + (showShift ? -3 : 4)));
       fLab.setAttribute('text-anchor', 'end');
       fLab.setAttribute('fill', 'var(--text-0)');
       fLab.setAttribute('font-weight', '600');
@@ -690,6 +1095,19 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
       fLab.setAttribute('font-size', '11');
       fLab.textContent = fLabel;
       g.appendChild(fLab);
+
+      if (showShift) {
+        const shiftLab = document.createElementNS(NS, 'text');
+        shiftLab.setAttribute('class', 'hf-mf-shift-label');
+        shiftLab.setAttribute('x', labelX);
+        shiftLab.setAttribute('y', String(centerY + 12));
+        shiftLab.setAttribute('text-anchor', 'end');
+        shiftLab.setAttribute('fill', 'var(--text-1)');
+        shiftLab.setAttribute('font-size', '10');
+        shiftLab.setAttribute('font-family', "'JetBrains Mono', monospace");
+        shiftLab.textContent = item.shiftText ?? String(item.shift);
+        g.appendChild(shiftLab);
+      }
 
       item.levels.forEach(lv => {
         const conn = document.createElementNS(NS, 'line');
@@ -726,11 +1144,22 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
 
     const upColor = '#6d28d9';
     const lowColor = '#1d4ed8';
+    if (hfOverlay) {
+      appendOverlayHeaders(svg, upperOverlay, { NS, W, upper: true });
+      appendOverlayHeaders(svg, lowerOverlay, { NS, W, upper: false });
+      appendOverlayCentroid(svg, upperOverlay, { NS, lineX1, lineX2 });
+      appendOverlayCentroid(svg, lowerOverlay, { NS, lineX1, lineX2 });
+    }
     upperLayout2.items.forEach(it => svg.appendChild(drawGroup(it, `F′=${fStr(it.F)}`, upColor, {
       interactive: fpSelectable,
       selected: fpSelectable && it.F === state.F_upper,
+      side: upperOverlay?.side || null,
+      overlay: hfOverlay,
     })));
-    lowerLayout2.items.forEach(it => svg.appendChild(drawGroup(it, `F=${fStr(it.F)}`, lowColor)));
+    lowerLayout2.items.forEach(it => svg.appendChild(drawGroup(it, `F=${fStr(it.F)}`, lowColor, {
+      side: lowerOverlay?.side || null,
+      overlay: hfOverlay,
+    })));
 
     const upY = {}, lowY = {};
     upperLayout2.items.forEach(it => it.levels.forEach(l => upY[`${it.F},${l.m}`] = l.y));
@@ -739,7 +1168,7 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
     const title = document.createElementNS(NS, 'text');
     title.setAttribute('class', 'hf-diagram-title');
     title.setAttribute('x', W / 2);
-    title.setAttribute('y', 22);
+    title.setAttribute('y', '22');
     title.setAttribute('text-anchor', 'middle');
     title.setAttribute('fill', 'var(--text-0)');
     title.setAttribute('font-size', '12');
@@ -754,7 +1183,8 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
     lines.sort((a, b) => a.F - b.F || a.m - b.m || a.Fp - b.Fp || a.mp - b.mp);
 
     // Assign each transition a unique x position — vertical lines, no crossing
-    const laneStart = compact ? 78 : 140, laneEnd = compact ? 282 : 420;
+    const laneStart = compact ? (hfOverlay ? 108 : 78) : 140;
+    const laneEnd = compact ? (hfOverlay ? 284 : 282) : 420;
     const laneStep = lines.length > 1 ? (laneEnd - laneStart) / (lines.length + 1) : 0;
     lines.forEach((ln, i) => { ln._x = lines.length > 1 ? laneStart + (i + 1) * laneStep : (laneStart + laneEnd) / 2; });
 
@@ -790,11 +1220,14 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
       const textStr = formatCG(ln.angFactor);
       const textW = textStr.length * 5.8;
       const gapHalf = Math.min(textW / 2 + 2, lineLen / 2 - 4);
+      const labelY = hfOverlay
+        ? avoidOverlayHeaderBands(midY, y1, y2, gapHalf, [upperOverlay, lowerOverlay])
+        : midY;
 
       // Two vertical segments with a gap for the label
       const seg1 = document.createElementNS(NS, 'line');
       seg1.setAttribute('x1', x); seg1.setAttribute('y1', y1);
-      seg1.setAttribute('x2', x); seg1.setAttribute('y2', midY + gapHalf);
+      seg1.setAttribute('x2', x); seg1.setAttribute('y2', labelY + gapHalf);
       seg1.setAttribute('stroke', polInfo.color);
       if(state.transition.spectrum?.dash)seg1.setAttribute('stroke-dasharray',state.transition.spectrum.dash);
       seg1.setAttribute('stroke-width', '2');
@@ -804,7 +1237,7 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
       arrowG.appendChild(seg1);
 
       const seg2 = document.createElementNS(NS, 'line');
-      seg2.setAttribute('x1', x); seg2.setAttribute('y1', midY - gapHalf);
+      seg2.setAttribute('x1', x); seg2.setAttribute('y1', labelY - gapHalf);
       seg2.setAttribute('x2', x); seg2.setAttribute('y2', y2);
       seg2.setAttribute('stroke', polInfo.color);
       if(state.transition.spectrum?.dash)seg2.setAttribute('stroke-dasharray',state.transition.spectrum.dash);
@@ -825,7 +1258,7 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
       text.setAttribute('font-weight', '600');
       text.setAttribute('font-family', 'Times New Roman, SimSun, Songti SC, serif');
       text.setAttribute('style', 'paint-order: stroke; stroke: rgba(255,255,255,0.96); stroke-width: 3px; stroke-linejoin: round;');
-      text.setAttribute('transform', `translate(${x},${midY}) rotate(-90)`);
+      text.setAttribute('transform', `translate(${x},${labelY}) rotate(-90)`);
       text.setAttribute('x', 0);
       text.setAttribute('y', 3);
       text.setAttribute('class', 'hf-trans-cg');
@@ -850,11 +1283,21 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
     });
 
     svg.appendChild(arrowG);
+    if (hfOverlay) liftOverlayText(svg);
     svg.setAttribute('role','group');
-    svg.setAttribute('aria-label', `${state.transition.lower} → ${state.transition.upper} ${polInfo.label} 偏振分量图，${view.actionLabel}`);
+    const hfAria = hfModel
+      ? `；${hfModel.lower.ariaLabel}；${hfModel.upper.ariaLabel}；虚线为相对超精细重心 0 MHz（零场 B = 0）`
+      : '';
+    svg.setAttribute('aria-label', `${state.transition.lower} → ${state.transition.upper} ${polInfo.label} 偏振分量图，${view.actionLabel}${hfAria}`);
     svg.querySelectorAll('text').forEach(text=>text.setAttribute('font-size',Math.max(compact ? 11.5 : 13,Number(text.getAttribute('font-size'))||11.5)));
     elTL.innerHTML = '';
     elTL.appendChild(svg);
+    if (hfOverlay) {
+      const note = document.createElement('div');
+      note.className = 'atlas-mf-hf-note-host';
+      note.innerHTML = renderAtlasHyperfineDiagramNoteHTML(hfModel);
+      elTL.appendChild(note);
+    }
   }
 
   // Both tables use the signed angular factor plotted next to each mF line.

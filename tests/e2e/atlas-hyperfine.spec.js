@@ -101,8 +101,8 @@ test('hyperfine summary table mirrors hyperfine.json and keeps the 65S zero-fiel
   const section = page.locator('#atlasHyperfineSection');
   await expect(section.getByRole('heading', { level: 2, name: '超精细结构' })).toBeVisible();
   await expect(section).toContainText('汇总 hyperfine.json 的 11 个态与 1 条保存的 65S 零场数据（共 12 条）');
-  await expect(section.locator('.atlas-hf-split')).toBeVisible();
-  await expect(section.locator('.atlas-hf-split')).toContainText('T2 · ¹S₀ → ³P₁');
+  await expect(section).toContainText('F 能级劈裂已并入上方 mF 分量图');
+  await expect(section.locator('#atlasHyperfineSplit, .atlas-hf-split, .atlas-hf-level-card')).toHaveCount(0);
 
   const table = section.locator('.atlas-hf-table');
   await expect(table.locator('thead th')).toHaveCount(7);
@@ -157,10 +157,22 @@ test('hyperfine summary table mirrors hyperfine.json and keeps the 65S zero-fiel
   expect(rendered.filter(row => row.effective === 'true')).toHaveLength(1);
   await expect(section.locator('.atlas-hf-footnote')).toContainText('有效 Aeff = (2/3)ΔE/h');
   await expect(section.locator('.atlas-hf-footnote a[href="#ryd65HyperfineData"]')).toHaveCount(1);
-  await expect(section.locator('.atlas-hf-split')).toContainText('A = +3957.85 MHz');
-  await expect(section.locator('.atlas-hf-split')).toContainText('± 0.05');
-  await expect(section.locator('.atlas-hf-split')).toContainText('−3957.85 MHz');
-  await expect(section.locator('.atlas-hf-split')).toContainText('+1978.925 MHz');
+
+  // The F-level splitting now lives inside the merged mF diagram.
+  const diagram = page.locator('#atlasMfDiagram');
+  const svg = diagram.locator('svg');
+  const note = diagram.locator('.atlas-mf-hf-note');
+  await expect(note).toContainText('T2 · ¹S₀ → ³P₁');
+  await expect(svg.locator('.hf-mf-side-head')).toHaveText(['末态 · ³P₁', '初态 · ¹S₀']);
+  await expect(svg.locator('.hf-mf-side-a')).toHaveText(['A = +3957.85 MHz · ± 0.05', 'A = 0 MHz · 不确定度未给出']);
+  await expect(svg.locator('.hf-mf-shift-label')).toHaveText(['+1978.925', '−3957.85', '0']);
+  await expect(svg.locator('.hf-mf-centroid-line')).toHaveCount(2);
+  await expect(svg.locator('.hf-mf-centroid-label')).toHaveText(['重心 0']);
+  await expect(svg).toHaveAttribute('aria-label', /初态 ¹S₀：A = 0 MHz.*末态 ³P₁：A = \+3957\.85 MHz，± 0\.05，F = 1\/2：−3957\.85 MHz；F = 3\/2：\+1978\.925 MHz/);
+  const cgLabels = await svg.locator('.hf-trans-cg').allTextContents();
+  expect(cgLabels.length).toBeGreaterThan(0);
+  expect(cgLabels.some(text => text.includes('√'))).toBe(true);
+  expect(errors).toEqual([]);
 
   // The legacy 65S table stays present and opens from the new table's pointer.
   await expect(page.locator('#ryd65HyperfineData')).toHaveCount(1);
@@ -172,78 +184,139 @@ test('hyperfine summary table mirrors hyperfine.json and keeps the 65S zero-fiel
   expect(errors).toEqual([]);
 });
 
-test('splitting figure follows T2, T7 and Rydberg selection including missing-state messaging', async ({ page }) => {
+test('merged mF diagram carries A constants, F shifts and centroid lines for T1, T2, T3, T5, T7 and Rydberg states', async ({ page }) => {
   const errors = [];
   await open(page, errors);
   const section = page.locator('#atlasHyperfineSection');
-  const split = page.locator('#atlasHyperfineSplit');
-  const lower = split.locator('.atlas-hf-level-card--lower');
-  const upper = split.locator('.atlas-hf-level-card--upper');
   const table = section.locator('.atlas-hf-table');
+  const diagram = page.locator('#atlasMfDiagram');
+  const svg = diagram.locator('svg');
+  const note = diagram.locator('.atlas-mf-hf-note');
+  const shifts = () => svg.locator('.hf-mf-shift-label').evaluateAll(nodes => nodes.map(node => ({
+    text: node.textContent,
+    y: node.getBoundingClientRect().top,
+  })));
 
-  // Default T2: ¹S₀ lower, ³P₁ upper, highlighted in the table.
-  await expect(split).toContainText('T2 · ¹S₀ → ³P₁');
-  await expect(lower).toHaveAttribute('data-role', 'lower');
-  await expect(upper).toHaveAttribute('data-role', 'upper');
-  await expect(lower).toContainText('初态 · 下能级');
-  await expect(upper).toContainText('末态 · 上能级');
-  await expect(lower).toContainText('¹S₀');
-  await expect(upper).toContainText('³P₁');
-  await expect(lower.locator('svg')).toHaveCount(1);
-  await expect(upper.locator('svg')).toHaveCount(1);
-  await expect(lower.locator('.atlas-hf-f-label')).toHaveText(['F = 1/2']);
-  await expect(lower.locator('.atlas-hf-shift-label')).toHaveText(['0 MHz']);
-  await expect(upper.locator('.atlas-hf-f-label')).toHaveText(['F = 1/2', 'F = 3/2']);
-  await expect(upper.locator('.atlas-hf-shift-label')).toHaveText(['−3957.85 MHz', '+1978.925 MHz']);
+  // Default T2: ¹S₀ lower (A = 0), ³P₁ upper (A = +3957.85 ± 0.05).
+  await expect(note).toContainText('T2 · ¹S₀ → ³P₁');
+  await expect(svg.locator('.hf-mf-side-head')).toHaveText(['末态 · ³P₁', '初态 · ¹S₀']);
+  await expect(svg.locator('.hf-mf-side-a')).toHaveText(['A = +3957.85 MHz · ± 0.05', 'A = 0 MHz · 不确定度未给出']);
+  await expect(svg.locator('.hf-mf-f-label')).toHaveText(['F′=3/2', 'F′=1/2', 'F=1/2']);
+  const t2Shifts = await shifts();
+  expect(t2Shifts.map(item => item.text)).toEqual(['+1978.925', '−3957.85', '0']);
+  expect(t2Shifts[0].y).toBeLessThan(t2Shifts[1].y); // A > 0: F′ = 3/2 is above F′ = 1/2
+  await expect(svg.locator('.hf-mf-group[data-hyperfine="record"]')).toHaveCount(3);
+  await expect(svg.locator('.hf-mf-group[data-shift]')).toHaveCount(3);
+  await expect(svg.locator('.hf-mf-centroid-label')).toHaveText(['重心 0']);
   await expect(table.locator('tr.is-lower')).toHaveCount(1);
   await expect(table.locator('tr.is-lower')).toHaveAttribute('data-term', '¹S₀');
   await expect(table.locator('tr.is-upper')).toHaveCount(1);
   await expect(table.locator('tr.is-upper')).toHaveAttribute('data-term', '³P₁');
 
-  // T7: ³P₂ lower, ³S₁ upper.
+  // T1: ¹P₁ has A = −214.06 MHz < 0, so F′ = 1/2 (low F) sits on top.
+  await pick(page, 'T1');
+  await expect(note).toContainText('T1 · ¹S₀ → ¹P₁');
+  await expect(svg.locator('.hf-mf-side-head')).toHaveText(['末态 · ¹P₁', '初态 · ¹S₀']);
+  await expect(svg.locator('.hf-mf-side-a')).toHaveText(['A = −214.06 MHz · ± 0.17', 'A = 0 MHz · 不确定度未给出']);
+  await expect(svg.locator('.hf-mf-f-label')).toHaveText(['F′=1/2', 'F′=3/2', 'F=1/2']);
+  const t1Shifts = await shifts();
+  expect(t1Shifts.map(item => item.text)).toEqual(['+214.06', '−107.03', '0']);
+  expect(t1Shifts[0].y).toBeLessThan(t1Shifts[1].y); // A < 0: F′ = 1/2 is above F′ = 3/2
+  await expect(table.locator('tr.is-upper')).toHaveAttribute('data-term', '¹P₁');
+
+  // T5: ³D₁ also has A < 0; ³P₀ lower has A = 0.
+  await pick(page, 'T5');
+  await expect(note).toContainText('T5 · ³P₀ → ³D₁');
+  await expect(svg.locator('.hf-mf-side-head')).toHaveText(['末态 · ³D₁', '初态 · ³P₀']);
+  await expect(svg.locator('.hf-mf-side-a')).toHaveText(['A = −2038.3 MHz · ± 0.11', 'A = 0 MHz · 不确定度未给出']);
+  await expect(svg.locator('.hf-mf-f-label')).toHaveText(['F′=1/2', 'F′=3/2', 'F=1/2']);
+  const t5Shifts = await shifts();
+  expect(t5Shifts.map(item => item.text)).toEqual(['+2038.3', '−1019.15', '0']);
+  expect(t5Shifts[0].y).toBeLessThan(t5Shifts[1].y); // A < 0: F′ = 1/2 is above F′ = 3/2
+  await expect(table.locator('tr.is-lower')).toHaveAttribute('data-term', '³P₀');
+  await expect(table.locator('tr.is-upper')).toHaveAttribute('data-term', '³D₁');
+
+  // T3 (hyperfine-induced, J = 0 ↔ J′ = 0) keeps its F = 1/2 ↔ F′ = 1/2 diagram and A = 0 annotations.
+  await pick(page, 'T3');
+  await expect(note).toContainText('T3 · ¹S₀ → ³P₀');
+  await expect(svg.locator('.hf-mf-side-head')).toHaveText(['末态 · ³P₀', '初态 · ¹S₀']);
+  await expect(svg.locator('.hf-mf-side-a')).toHaveText(['A = 0 MHz · 不确定度未给出', 'A = 0 MHz · 不确定度未给出']);
+  await expect(svg.locator('.hf-mf-shift-label')).toHaveText(['0', '0']);
+  await expect(svg.locator('.hf-mf-side-missing')).toHaveCount(0);
+  await expect(svg.locator('.hf-trans-cg')).toHaveCount(2);
+  await expect(table.locator('tr.is-lower')).toHaveAttribute('data-term', '¹S₀');
+  await expect(table.locator('tr.is-upper')).toHaveAttribute('data-term', '³P₀');
+
+  // T4 remains the E1-unavailable special case: no fabricated F/A annotations or SVG.
+  await pick(page, 'T4');
+  await expect(diagram).toContainText('尚未收录按 F 分辨的超精细诱导 E1 矩阵元');
+  await expect(diagram.locator('svg')).toHaveCount(0);
+  await expect(diagram.locator('.hf-mf-side-head, .atlas-mf-hf-note')).toHaveCount(0);
+
+  // T7: multi-manifold on both sides; ³P₂ A > 0 and ³S₁ A > 0 put the higher F on top.
   await pick(page, 'T7');
-  await expect(split).toContainText('T7 · ³P₂ → ³S₁');
-  await expect(lower).toHaveAttribute('data-term', '³P₂');
-  await expect(upper).toHaveAttribute('data-term', '³S₁');
-  await expect(upper.locator('.atlas-hf-f-label')).toHaveText(['F = 1/2', 'F = 3/2']);
-  await expect(upper.locator('.atlas-hf-shift-label')).toHaveText(['−6838.41 MHz', '+3419.205 MHz']);
+  await expect(note).toContainText('T7 · ³P₂ → ³S₁');
+  await expect(svg.locator('.hf-mf-side-head')).toHaveText(['末态 · ³S₁', '初态 · ³P₂']);
+  await expect(svg.locator('.hf-mf-side-a')).toHaveText(['A = +6838.41 MHz · ± 0.26', 'A = +2680.9 MHz · ± 2']);
+  await expect(svg.locator('.hf-mf-f-label')).toHaveText(['F′=3/2', 'F′=1/2', 'F=5/2', 'F=3/2']);
+  const t7Shifts = await shifts();
+  expect(t7Shifts.map(item => item.text)).toEqual(['+3419.205', '−6838.41', '+2680.9', '−4021.35']);
+  expect(t7Shifts[0].y).toBeLessThan(t7Shifts[1].y); // ³S₁ A > 0
+  expect(t7Shifts[2].y).toBeLessThan(t7Shifts[3].y); // ³P₂ A > 0
+  await expect(svg.locator('.hf-mf-centroid-line')).toHaveCount(2);
   await expect(table.locator('tr.is-lower')).toHaveAttribute('data-term', '³P₂');
   await expect(table.locator('tr.is-upper')).toHaveAttribute('data-term', '³S₁');
 
-  // Rydberg branch NS-65-F32 maps to the saved 65³S₁ record and marks F′ = 3/2.
+  // NS-65-F32: saved 65S zero-field record uses effective A_eff and marks F′ = 3/2.
   await pick(page, 'NS-65-F32');
-  await expect(split).toContainText('NS-65-F32 · ³P₀ → 65S · F′=3/2');
-  await expect(lower).toHaveAttribute('data-term', '³P₀');
-  await expect(upper).toHaveAttribute('data-term', '65³S₁');
-  await expect(upper).toContainText('当前跃迁：65S · F′=3/2');
-  await expect(upper).toContainText('有效 Aeff = +7675.164379 MHz');
-  await expect(upper.locator('.atlas-hf-fp.is-selected-fp')).toHaveCount(1);
-  await expect(upper.locator('.atlas-hf-fp.is-selected-fp')).toHaveAttribute('data-f', '1.5');
-  await expect(upper.locator('.atlas-hf-fp-badge')).toHaveText('当前分支 F′');
-  await expect(upper.locator('.atlas-hf-shift-label')).toHaveText(['−7675.164379 MHz', '+3837.582189 MHz']);
-  await expect(upper.locator('a[href="#ryd65HyperfineData"]')).toHaveCount(1);
+  await expect(note).toContainText('NS-65-F32 · ³P₀ → 65S · F′=3/2');
+  await expect(svg.locator('.hf-mf-side-head')).toHaveText(['末态 · 6s65s ³S₁', '初态 · ³P₀']);
+  await expect(svg.locator('.hf-mf-side-a')).toHaveText([
+    '有效 A_eff = +7675.164379 MHz · 不确定度未给出',
+    'A = 0 MHz · 不确定度未给出',
+  ]);
+  await expect(svg.locator('.hf-mf-f-label')).toHaveText(['F′=3/2', 'F′=1/2', 'F=1/2']);
+  const ns65Shifts = await shifts();
+  expect(ns65Shifts.map(item => item.text)).toEqual(['+3837.582189', '−7675.164379', '0']);
+  expect(ns65Shifts[0].y).toBeLessThan(ns65Shifts[1].y); // effective A_eff > 0
+  const selected = svg.locator('.hf-mf-group.is-selected');
+  await expect(selected).toHaveCount(1);
+  await expect(selected).toHaveAttribute('data-f', '1.5');
+  await expect(selected).toHaveAttribute('aria-pressed', 'true');
+  await expect(note).toContainText('当前所选分支：F′ = 3/2');
+  await expect(note.locator('a[href="#ryd65HyperfineData"]')).toHaveCount(1);
+  await expect(note).toContainText(/有效 A\s*eff = \+7675\.164379 MHz · 不确定度未给出/);
   await expect(table.locator('tr.is-upper')).toHaveAttribute('data-term', '65³S₁');
 
-  // n = 70S has no hyperfine record: explicit missing message, no SVG or fabricated shift.
+  // n = 70S has no hyperfine record: explicit missing message, no SVG A/F shifts fabricated.
   await page.locator('#rydbergN').fill('70');
-  await expect(split).toContainText('NS-70-F32 · ³P₀ → 70S · F′=3/2');
-  await expect(lower).toHaveAttribute('data-missing', 'false');
-  await expect(lower).toHaveAttribute('data-term', '³P₀');
-  await expect(upper).toHaveAttribute('data-missing', 'true');
-  await expect(upper).toContainText('该能级无超精细记录');
-  await expect(upper).toContainText('70S · F′=3/2');
-  await expect(upper).toContainText('data/hyperfine.json 未收录此能级（能级 ID：yb171-6s70s-f32）');
-  await expect(upper.locator('svg')).toHaveCount(0);
-  await expect(split).not.toContainText('±');
+  await expect(note).toContainText('NS-70-F32 · ³P₀ → 70S · F′=3/2');
+  await expect(svg.locator('.hf-mf-side-head')).toHaveText(['末态 · 70S · F′=3/2', '初态 · ³P₀']);
+  await expect(svg.locator('.hf-mf-side-missing')).toHaveText(['该能级无超精细记录']);
+  await expect(svg.locator('.hf-mf-side-a')).toHaveText(['A = 0 MHz · 不确定度未给出']);
+  await expect(svg.locator('.hf-mf-shift-label')).toHaveText(['0']);
+  await expect(svg.locator('.hf-mf-group[data-missing="true"]')).toHaveCount(2); // F′ = 3/2 and 1/2 still drawn
+  await expect(svg.locator('.hf-mf-group[data-missing="true"][data-shift]')).toHaveCount(0);
+  await expect(svg).toHaveAttribute('aria-label', /末态 70S · F′=3\/2：该能级无超精细记录/);
+  const upperMissing = note.locator('.atlas-mf-hf-note-side[data-role="upper"]');
+  await expect(upperMissing).toHaveAttribute('data-missing', 'true');
+  await expect(upperMissing).toContainText('该能级无超精细记录');
+  await expect(upperMissing).toContainText('data/hyperfine.json 未收录此能级（能级 ID：yb171-6s70s-f32）');
+  await expect(upperMissing).not.toContainText('A =');
+  await expect(upperMissing).not.toContainText('MHz');
+  await expect(upperMissing).not.toContainText('±');
   await expect(table.locator('tr.is-lower')).toHaveAttribute('data-term', '³P₀');
   await expect(table.locator('tr.is-upper')).toHaveCount(0);
 
   // n = 50S maps through its existing scaling-estimate row.
   await page.locator('#rydbergN').fill('50');
-  await expect(split).toContainText('NS-50-F32 · ³P₀ → 50S · F′=3/2');
-  await expect(upper).toHaveAttribute('data-missing', 'false');
-  await expect(upper).toHaveAttribute('data-term', '50³S₁');
-  await expect(upper).toContainText('A = +5.734 MHz');
+  await expect(note).toContainText('NS-50-F32 · ³P₀ → 50S · F′=3/2');
+  await expect(svg.locator('.hf-mf-side-head')).toHaveText(['末态 · 50³S₁', '初态 · ³P₀']);
+  await expect(svg.locator('.hf-mf-side-a')).toHaveText(['A = +5.734 MHz · 不确定度未给出', 'A = 0 MHz · 不确定度未给出']);
+  await expect(svg.locator('.hf-mf-shift-label')).toHaveText(['+2.867', '−5.734', '0']);
+  await expect(svg.locator('.hf-mf-side-missing')).toHaveCount(0);
+  await expect(note).toContainText('当前所选分支：F′ = 3/2');
+  await expect(note.locator('.atlas-mf-hf-effective-note')).toHaveCount(0);
   await expect(table.locator('tr.is-upper')).toHaveAttribute('data-term', '50³S₁');
   expect(errors).toEqual([]);
 });
@@ -293,16 +366,30 @@ test('hyperfine section and table fit each viewport without overflow and keep wi
     };
     const section = document.querySelector('#atlasHyperfineSection');
     const box = section.getBoundingClientRect();
-    const children = [...section.querySelectorAll('.atlas-hf-head, .atlas-hf-split, .atlas-hf-level-card, .atlas-hf-table-head, .atlas-hf-table-note, .atlas-hf-table-scroll, .atlas-hf-footnote')];
+    const children = [...section.querySelectorAll('.atlas-hf-head, .atlas-hf-table-head, .atlas-hf-table-note, .atlas-hf-table-scroll, .atlas-hf-footnote')];
     const escaped = children
       .map(element => ({ className: element.className, box: element.getBoundingClientRect() }))
       .filter(({ box: child }) => child.left < box.left - 1 || child.right > box.right + 1)
       .map(({ className }) => className);
     const scroll = section.querySelector('.atlas-hf-table-scroll');
     const table = section.querySelector('.atlas-hf-table');
-    const grid = section.querySelector('.atlas-hf-split-grid');
-    const labels = [...section.querySelectorAll('.atlas-hf-f-label, .atlas-hf-shift-label')];
+    const mfWrap = document.querySelector('#atlasMfDiagram');
+    const mfPanel = document.querySelector('#atlasMfPanel');
+    const mfBox = mfWrap.getBoundingClientRect();
+    const mfPanelBox = mfPanel.getBoundingClientRect();
+    const labels = [...document.querySelectorAll('#atlasMfDiagram svg .hf-mf-f-label, #atlasMfDiagram svg .hf-mf-shift-label')];
     const labelHeights = labels.map(label => label.getBoundingClientRect().height);
+    const svgTexts = [...document.querySelectorAll('#atlasMfDiagram svg text')];
+    const mfTextOutside = svgTexts
+      .filter(text => {
+        const rect = text.getBoundingClientRect();
+        return rect.left < mfBox.left - 1 || rect.right > mfBox.right + 1 || rect.top < mfBox.top - 1 || rect.bottom > mfBox.bottom + 1;
+      })
+      .map(text => text.textContent);
+    const mfNote = mfWrap.querySelector('.atlas-mf-hf-note');
+    const noteBox = mfNote?.getBoundingClientRect();
+    const noteEscaped = !noteBox || noteBox.left < mfPanelBox.left - 1 || noteBox.right > mfPanelBox.right + 1;
+    const splitRemnants = document.querySelectorAll('#atlasHyperfineSplit, .atlas-hf-split, .atlas-hf-level-card').length;
     const cg = document.querySelector('.atlas-cg-scroll');
     const plot = document.querySelector('#atlasMfDiagram')?.getBoundingClientRect();
     const firstGroup = document.querySelector('.atlas-cg-table .atlas-cg-group')?.getBoundingClientRect();
@@ -324,7 +411,9 @@ test('hyperfine section and table fit each viewport without overflow and keep wi
       sectionInsideMergedGrid: document.querySelector('.atlas-merged-grid').contains(section),
       moduleTitle: document.querySelector('#atlasHyperfineMfTitle')?.textContent.trim() ?? null,
       escaped,
-      splitColumns: getComputedStyle(grid).gridTemplateColumns.trim().split(/\s+/).length,
+      mfTextOutside,
+      noteEscaped,
+      splitRemnants,
       scroll: {
         clientWidth: scroll.clientWidth,
         scrollWidth: scroll.scrollWidth,
@@ -377,12 +466,11 @@ test('hyperfine section and table fit each viewport without overflow and keep wi
     // Only the table wrapper may scroll horizontally on narrow viewports.
     expect(report.scroll.clientWidth).toBeLessThan(901);
   }
-  expect(report.splitColumns).toBeGreaterThanOrEqual(1);
-  expect(report.labelCount).toBeGreaterThanOrEqual(3);
+  expect(report.mfTextOutside).toEqual([]);
+  expect(report.noteEscaped).toBe(false);
+  expect(report.splitRemnants).toBe(0);
+  expect(report.labelCount).toBeGreaterThanOrEqual(6);
   expect(report.labelMinHeight).toBeGreaterThanOrEqual(9);
-  if (report.innerWidth >= 1440) {
-    expect(report.splitColumns).toBe(2);
-  }
   if (report.wide) {
     expect(report.firstGroupTop).not.toBeNull();
     expect(report.plotTop).not.toBeNull();
