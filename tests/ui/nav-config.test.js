@@ -41,13 +41,13 @@ test('each sidebar group lists only its own unique section links', () => {
   const levels = NAV_GROUPS.find(group => group.id === 'levels');
   const tools = NAV_GROUPS.find(group => group.id === 'tools');
   assert.deepEqual(levels.items.map(item => [item.label, item.href]), [
-    ['1. 选跃迁', '#secLevel'],
-    ['2. 超精细结构', '#atlasHyperfineSection'],
+    ['选跃迁', '#secLevel'],
+    ['超精细结构', '#atlasHyperfineSection'],
     ['里德堡 nS 光谱全表', '#rydbergSeriesTable'],
   ]);
   assert.deepEqual(tools.items.map(item => [item.label, item.href]), [
-    ['3. mF 通道', '#secCalc'],
-    ['4. Rabi 计算', '#secRabi'],
+    ['mF 通道', '#secCalc'],
+    ['Rabi 计算', '#secRabi'],
   ]);
   const hrefs = NAV_GROUPS.flatMap(group => group.items.map(item => item.href));
   assert.equal(new Set(hrefs).size, hrefs.length, 'every sidebar section href is unique');

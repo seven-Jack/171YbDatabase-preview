@@ -8,16 +8,16 @@ export const NAV_GROUPS = Object.freeze([
   Object.freeze({
     id:'levels', title:'原子图谱', href:'#pageLevels',
     items:Object.freeze([
-      Object.freeze({label:'1. 选跃迁', href:'#secLevel'}),
-      Object.freeze({label:'2. 超精细结构', href:'#atlasHyperfineSection'}),
+      Object.freeze({label:'选跃迁', href:'#secLevel'}),
+      Object.freeze({label:'超精细结构', href:'#atlasHyperfineSection'}),
       Object.freeze({label:'里德堡 nS 光谱全表', href:'#rydbergSeriesTable'}),
     ]),
   }),
   Object.freeze({
     id:'tools', title:'计算工具', href:'#pageTools',
     items:Object.freeze([
-      Object.freeze({label:'3. mF 通道', href:'#secCalc'}),
-      Object.freeze({label:'4. Rabi 计算', href:'#secRabi'}),
+      Object.freeze({label:'mF 通道', href:'#secCalc'}),
+      Object.freeze({label:'Rabi 计算', href:'#secRabi'}),
     ]),
   }),
   Object.freeze({

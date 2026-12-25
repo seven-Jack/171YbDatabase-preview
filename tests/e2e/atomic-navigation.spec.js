@@ -127,7 +127,7 @@ test('old deep links, page links and browser history resolve to the owning page'
   await page.goto('./#secRabi');
   await expect(page.locator('[data-page="tools"]')).toBeVisible();
   await expect(page.locator('#secRabi')).toBeVisible();
-  await expect(page.locator('#docsBreadcrumbCurrent')).toHaveText('4. Rabi 计算');
+  await expect(page.locator('#docsBreadcrumbCurrent')).toHaveText('Rabi 计算');
   await page.goBack();
   await expect(page.locator('[data-page="properties"]')).toBeVisible();
   await page.goForward();

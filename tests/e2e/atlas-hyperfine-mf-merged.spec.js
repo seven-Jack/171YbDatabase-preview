@@ -122,10 +122,10 @@ test('sidebar, section and table deep links still land on the merged module', as
 
   // Sidebar entry still points at #atlasHyperfineSection and owns highlight + breadcrumb.
   const link = page.locator('#docsSidebar [data-menu-page="levels"] a[data-section-link][href="#atlasHyperfineSection"]');
-  await expect(link).toHaveText('2. 超精细结构');
+  await expect(link).toHaveText('超精细结构');
   await sidebarLink(page, '[data-menu-page="levels"] a[href="#atlasHyperfineSection"]').click();
   await expect(page.locator('#atlasHyperfineSection')).toBeInViewport();
-  await expect(page.locator('#docsBreadcrumbCurrent')).toHaveText('2. 超精细结构');
+  await expect(page.locator('#docsBreadcrumbCurrent')).toHaveText('超精细结构');
   await expect(page.locator('#docsSidebar a[data-section-link][aria-current]')).toHaveCount(1);
   expect(new URL(page.url()).hash).toBe('#atlasHyperfineSection');
   expect(await page.evaluate(() => document.querySelector('.atlas-merged-grid').contains(document.querySelector('#atlasHyperfineSection')))).toBe(true);

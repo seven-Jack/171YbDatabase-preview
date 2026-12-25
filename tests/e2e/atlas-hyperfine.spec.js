@@ -483,10 +483,10 @@ test('hyperfine source marks open real bibliography entries and the sidebar poin
   await expect(saved).toHaveAttribute('href', '#diagram-source-this-work-hyperfine-65s');
 
   const link = page.locator('#docsSidebar [data-menu-page="levels"] a[data-section-link][href="#atlasHyperfineSection"]');
-  await expect(link).toHaveText('2. 超精细结构');
+  await expect(link).toHaveText('超精细结构');
   await sidebarLink(page, '[data-menu-page="levels"] a[href="#atlasHyperfineSection"]').click();
   await expect(page.locator('#atlasHyperfineSection')).toBeInViewport();
-  await expect(page.locator('#docsBreadcrumbCurrent')).toHaveText('2. 超精细结构');
+  await expect(page.locator('#docsBreadcrumbCurrent')).toHaveText('超精细结构');
   await expect(page.locator('#docsSidebar a[data-section-link][aria-current]')).toHaveCount(1);
 
   await mark.click();
