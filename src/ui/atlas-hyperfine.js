@@ -380,7 +380,7 @@ export function renderAtlasHyperfineSectionHTML({
   const stateCount = rows.length - effectiveCount;
   return `<div class="atlas-hf-head">
       <h2 id="atlasHyperfineTitle" class="atlas-hf-title">${escapeHTML(ATLAS_HYPERFINE_TITLE)}</h2>
-      <p class="atlas-hf-intro">汇总 hyperfine.json 的 ${stateCount} 个态与 ${effectiveCount} 条保存的 65S 零场数据（共 ${rows.length} 条）；F 能级劈裂图随所选跃迁更新，下方为超精细参数总表。</p>
+      <p class="atlas-hf-intro">「超精细结构与 m<sub>F</sub> 分量」模块：汇总 hyperfine.json 的 ${stateCount} 个态与 ${effectiveCount} 条保存的 65S 零场数据（共 ${rows.length} 条）；F 能级劈裂图与参数总表同上方 m<sub>F</sub> 分量图、系数表随同一所选跃迁更新。</p>
     </div>
     <div class="atlas-hf-split" id="atlasHyperfineSplit">${renderAtlasHyperfineSplitHTML({ selection })}</div>
     ${renderAtlasHyperfineTableHTML({ rows, selection })}`;

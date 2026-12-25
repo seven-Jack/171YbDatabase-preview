@@ -177,15 +177,17 @@
 .atlas-merged-layout {
   container-type: inline-size;
 }
-/* Stacked reading order: main → mF → coefficients → details → sources. */
+/* Stacked reading order: main → details → hyperfine/mF module → sources. */
 .atlas-merged-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   grid-template-areas:
     "main"
+    "data"
+    "module"
     "mf"
     "coefficients"
-    "data"
+    "hyperfine"
     "sources";
   gap: 16px;
   align-items: start;
@@ -235,14 +237,50 @@
   padding-top: 16px;
   border-top: 1px solid var(--line);
 }
+/* Shared heading for the hyperfine + mF module that follows the transition data. */
+.atlas-merged-layout .atlas-hf-mf-module-head {
+  grid-area: module;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 16px;
+}
+.atlas-hf-mf-module-title {
+  margin: 0;
+  color: var(--text-0);
+  font: 600 18px/1.4 var(--font-ui);
+  letter-spacing: -.02em;
+}
+.atlas-hf-mf-module-intro {
+  margin: 0;
+  color: var(--text-2);
+  font-size: 12.5px;
+  line-height: 1.7;
+}
+/* The hyperfine section lives inside the shared frame after the mF panels. */
+.atlas-merged-layout .atlas-hyperfine-section {
+  grid-area: hyperfine;
+  box-sizing: border-box;
+  min-width: 0;
+  width: 100%;
+  margin: 0;
+  padding: 16px 0 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+}
 /* Wide frames share a row for each diagram and its accompanying data. */
 @container (min-width: 850px) {
   .atlas-merged-grid {
     grid-template-columns: minmax(0, 1fr) 360px;
     grid-template-areas:
       "main data"
+      "module module"
       "mf coefficients"
       "mf coefficients"
+      "hyperfine hyperfine"
       "sources sources";
     column-gap: 20px;
     row-gap: 18px;

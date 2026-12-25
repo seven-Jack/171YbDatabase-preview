@@ -224,9 +224,11 @@ test('initAtlasEvidenceLegend fills its host and index.html keeps the section ou
   assert.equal(initAtlasEvidenceLegend({ host: null }), false);
 
   const index = fs.readFileSync(new URL('../../index.html', import.meta.url), 'utf8');
+  const merged = index.indexOf('class="atlas-merged-layout"');
+  const hyperfine = index.indexOf('id="atlasHyperfineSection"');
   const legend = index.indexOf('id="atlasLegendLevels"');
   const evidence = index.indexOf('id="atlasEvidenceSection"');
-  const hyperfine = index.indexOf('id="atlasHyperfineSection"');
-  assert.ok(legend > 0 && evidence > legend && hyperfine > evidence);
+  assert.ok(merged > 0 && hyperfine > merged, 'the hyperfine section lives inside the merged atlas frame');
+  assert.ok(legend > hyperfine && evidence > legend, 'hyperfine/mF module precedes legend and evidence');
   assert.match(index, /<section class="atlas-evidence-section" id="atlasEvidenceSection" aria-labelledby="atlasEvidenceTitle">/);
 });

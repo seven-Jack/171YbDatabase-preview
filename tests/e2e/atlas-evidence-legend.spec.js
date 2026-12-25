@@ -209,6 +209,7 @@ test('evidence legend keeps three-viewport layout, wide alignment and page scrol
         overflowY: getComputedStyle(cg).overflowY,
       } : null,
       sectionInsideMergedGrid: document.querySelector('.atlas-merged-grid').contains(section),
+      hyperfineInsideMergedGrid: document.querySelector('.atlas-merged-grid').contains(document.querySelector('#atlasHyperfineSection')),
       cards: section.querySelectorAll('.atlas-evidence-card').length,
       notes: section.querySelectorAll('[data-uncertainty-notes] li').length,
       detailsOpen: document.querySelector('#atlasEvidenceLegend').open,
@@ -226,8 +227,11 @@ test('evidence legend keeps three-viewport layout, wide alignment and page scrol
   expect(report.evidence.right).toBeLessThanOrEqual(report.innerWidth + 1);
   expect(Math.abs(report.evidence.left - report.merged.left)).toBeLessThanOrEqual(1);
   expect(Math.abs(report.evidence.width - report.merged.width)).toBeLessThanOrEqual(1);
-  expect(report.evidence.top).toBeGreaterThanOrEqual(report.legend.bottom - 1);
-  expect(report.hyperfine.top).toBeGreaterThanOrEqual(report.evidence.bottom - 1);
+  expect(report.hyperfineInsideMergedGrid).toBe(true);
+  expect(report.hyperfine.top).toBeLessThan(report.legend.top);
+  expect(report.hyperfine.bottom).toBeLessThanOrEqual(report.merged.bottom + 1);
+  expect(report.legend.top).toBeGreaterThanOrEqual(report.merged.bottom + 16);
+  expect(report.evidence.top).toBeGreaterThanOrEqual(report.legend.bottom + 16);
   expect(report.escaped).toEqual([]);
   expect(report.evidenceChrome.borderTop).toBe('1px');
   expect(parseFloat(report.evidenceChrome.padding)).toBe(16);

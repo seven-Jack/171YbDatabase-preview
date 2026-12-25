@@ -342,8 +342,9 @@ test('both merged diagrams and the coefficient table expand with the page instea
     expect(Math.abs(layout.selectionBox.top - layout.mainBox.top)).toBeLessThanOrEqual(1);
     expect(layout.selectionBox.width).toBeGreaterThanOrEqual(340);
   } else {
-    // The frame stacks main → mF → data at the same column width.
-    expect(layout.selectionBox.top).toBeGreaterThanOrEqual(layout.mfPanel.bottom + 16);
+    // The frame stacks main → data → mF → coefficients at the same column width.
+    expect(layout.selectionBox.top).toBeGreaterThanOrEqual(layout.mainBox.bottom + 16);
+    expect(layout.mfPanel.top).toBeGreaterThanOrEqual(layout.selectionBox.bottom + 16);
     expect(Math.abs(layout.selectionBox.left - layout.mainBox.left)).toBeLessThanOrEqual(1);
     expect(Math.abs(layout.selectionBox.width - layout.mainBox.width)).toBeLessThanOrEqual(1);
   }
@@ -763,8 +764,9 @@ test('every viewport keeps main above mF and stacks data below when narrow', asy
     expect(Math.abs(details.y - main.y)).toBeLessThanOrEqual(1);
   } else {
     const coeff = await page.locator('#atlasMfCoefficients').boundingBox();
+    expect(details.y).toBeGreaterThanOrEqual(main.y + main.height + 16);
+    expect(mf.y).toBeGreaterThanOrEqual(details.y + details.height + 16);
     expect(coeff.y).toBeGreaterThanOrEqual(mf.y + mf.height + 16);
-    expect(details.y).toBeGreaterThanOrEqual(coeff.y + coeff.height + 16);
     expect(Math.abs(details.x - main.x)).toBeLessThanOrEqual(1);
     expect(Math.abs(details.width - main.width)).toBeLessThanOrEqual(1);
   }
@@ -977,6 +979,7 @@ test('360px and 320px stack both diagrams, coefficients and data without clippin
         coefficientLeft: coeff.left,
         coefficientWidth: coeff.width,
         detailsTop: details.top,
+        detailsBottom: details.bottom,
         mainLeft: main.left,
         mfLeft: mf.left,
         detailsLeft: details.left,
@@ -995,9 +998,9 @@ test('360px and 320px stack both diagrams, coefficients and data without clippin
       };
     });
     expect(geometry.columns.trim().split(/\s+/)).toHaveLength(1);
-    expect(geometry.mfTop).toBeGreaterThanOrEqual(geometry.mainBottom + 16);
+    expect(geometry.detailsTop).toBeGreaterThanOrEqual(geometry.mainBottom + 16);
+    expect(geometry.mfTop).toBeGreaterThanOrEqual(geometry.detailsBottom + 16);
     expect(geometry.coefficientTop).toBeGreaterThanOrEqual(geometry.mfBottom + 16);
-    expect(geometry.detailsTop).toBeGreaterThanOrEqual(geometry.coefficientBottom + 16);
     expect(Math.abs(geometry.mfLeft - geometry.mainLeft)).toBeLessThanOrEqual(1);
     expect(Math.abs(geometry.coefficientLeft - geometry.mainLeft)).toBeLessThanOrEqual(1);
     expect(Math.abs(geometry.detailsLeft - geometry.mainLeft)).toBeLessThanOrEqual(1);

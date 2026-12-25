@@ -312,9 +312,17 @@ test('hyperfine section and table fit each viewport without overflow and keep wi
       bodyScrollWidth: document.body.scrollWidth,
       section: rect('#atlasHyperfineSection'),
       merged: rect('.atlas-merged-layout'),
+      grid: rect('.atlas-merged-grid'),
+      main: rect('.atlas-merged-main'),
+      data: rect('#atlasSelectionPanel'),
+      module: rect('#atlasHyperfineMfModule'),
+      mf: rect('#atlasMfPanel'),
+      coeff: rect('#atlasMfCoefficients'),
       legend: rect('#atlasLegendLevels'),
+      evidence: rect('#atlasEvidenceSection'),
       sectionChrome: chrome('#atlasHyperfineSection'),
-      legendChrome: chrome('#atlasLegendLevels'),
+      sectionInsideMergedGrid: document.querySelector('.atlas-merged-grid').contains(section),
+      moduleTitle: document.querySelector('#atlasHyperfineMfTitle')?.textContent.trim() ?? null,
       escaped,
       splitColumns: getComputedStyle(grid).gridTemplateColumns.trim().split(/\s+/).length,
       scroll: {
@@ -346,14 +354,21 @@ test('hyperfine section and table fit each viewport without overflow and keep wi
   expect(report.bodyScrollWidth).toBeLessThanOrEqual(report.innerWidth + 1);
   expect(report.section.left).toBeGreaterThanOrEqual(0);
   expect(report.section.right).toBeLessThanOrEqual(report.innerWidth + 1);
-  expect(Math.abs(report.section.left - report.merged.left)).toBeLessThanOrEqual(1);
-  expect(Math.abs(report.section.width - report.merged.width)).toBeLessThanOrEqual(1);
-  expect(Math.abs(report.section.width - report.legend.width)).toBeLessThanOrEqual(1);
+  // The hyperfine section is the full-width lower row of the merged atlas grid.
+  expect(report.sectionInsideMergedGrid).toBe(true);
+  expect(Math.abs(report.section.left - report.grid.left)).toBeLessThanOrEqual(1);
+  expect(Math.abs(report.section.width - report.grid.width)).toBeLessThanOrEqual(1);
+  expect(report.moduleTitle).toBe('超精细结构与 mF 分量');
+  expect(report.module.top).toBeGreaterThanOrEqual(report.data.bottom + 16);
+  expect(report.mf.top).toBeGreaterThanOrEqual(report.module.bottom + 16);
+  expect(report.section.top).toBeGreaterThanOrEqual(Math.max(report.mf.bottom, report.coeff.bottom) + 16);
+  expect(report.legend.top).toBeGreaterThanOrEqual(report.merged.bottom + 16);
+  expect(report.evidence.top).toBeGreaterThanOrEqual(report.legend.bottom + 16);
   expect(report.escaped).toEqual([]);
   expect(report.sectionChrome.borderTop).toBe('1px');
   expect(parseFloat(report.sectionChrome.padding)).toBe(16);
-  expect(report.sectionChrome.radius).toBe(report.legendChrome.radius);
-  expect(report.sectionChrome.background).toBe(report.legendChrome.background);
+  expect(report.sectionChrome.radius).toBe('0px');
+  expect(report.sectionChrome.background).toBe('rgba(0, 0, 0, 0)');
   expect(report.scroll.overflowX).toBe('auto');
   expect(report.scroll.clientWidth).toBeLessThanOrEqual(Math.ceil(report.section.width));
   expect(report.tableWidth).toBeGreaterThanOrEqual(899);
@@ -380,4 +395,12 @@ test('hyperfine section and table fit each viewport without overflow and keep wi
   if (testInfo.project.name === 'desktop-1440') {
     expect(report.tableScrolls).toBe(false);
   }
+  testInfo.annotations.push({ type: 'layout', description: JSON.stringify({
+    project: testInfo.project.name,
+    wide: report.wide,
+    alignmentDeviation: report.firstGroupTop === null || report.plotTop === null ? null : Math.abs(report.firstGroupTop - report.plotTop),
+    cgOverflowY: report.cg?.overflowY ?? null,
+    cgScrollHeight: report.cg?.scrollHeight ?? null,
+    cgClientHeight: report.cg?.clientHeight ?? null,
+  }) });
 });
