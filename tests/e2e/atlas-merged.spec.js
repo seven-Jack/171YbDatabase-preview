@@ -496,7 +496,8 @@ test('atlas coefficient table lists every polarization and F→F′ branch of th
     // (the atlas table groups rows by F→F′ and polarization, so compare by channel key).
     const factorMap = list => Object.fromEntries(list);
     expect(factorMap(factors)).toEqual(factorMap(await readFactors(full)));
-    const labels = Object.fromEntries(await graph.locator('.hf-trans-cg[data-key]').evaluateAll(items =>
+    await expect(graph.locator('.hf-trans-cg')).toHaveCount(0);
+    const labels = Object.fromEntries(await page.locator('#hfTransLines .hf-trans-cg[data-key]').evaluateAll(items =>
       items.map(item => [item.dataset.key, item.textContent.trim()])));
     for (const [key, value] of factors.filter(([key]) => key in labels)) expect(labels[key]).toBe(value);
     return readRows(rows);
@@ -646,7 +647,7 @@ test('the mF module owns the Rydberg F′ selector and switches the diagram, coe
   await expect(rows.locator('tr.atlas-cg-group').nth(1)).toContainText('F = 1/2 → F′ = 3/2');
   await expect(rows.locator('tr.atlas-cg-group').nth(1)).toHaveClass(/is-current/);
   await expect(rows.locator('tr.atlas-cg-group').nth(0)).not.toHaveClass(/is-current/);
-  expect(await graph.locator('.hf-trans-cg[data-key]').count()).toBeGreaterThan(0);
+  await expect(graph.locator('line[data-channel-key]').first()).toHaveAttribute('tabindex', '0');
 
   const upper32 = graph.locator('.hf-mf-group[aria-label="末态 F′=3/2"]');
   const upper12 = graph.locator('.hf-mf-group[aria-label="末态 F′=1/2"]');

@@ -269,87 +269,8 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
   const ATLAS_F_LINE_X2 = 114;
   const ATLAS_F_LABEL_X = ATLAS_F_LINE_X1 - 4;
 
-  function appendOverlayShiftLabel(group, centerY, item) {
-    const label = document.createElementNS(NS_SVG, 'text');
-    label.setAttribute('class', 'hf-mf-shift-label');
-    label.setAttribute('x', ATLAS_F_LABEL_X);
-    label.setAttribute('y', centerY + 12);
-    label.setAttribute('text-anchor', 'end');
-    label.setAttribute('fill', 'var(--text-1)');
-    label.setAttribute('font-size', '10');
-    label.setAttribute('font-family', "'JetBrains Mono', monospace");
-    const shiftText = item.shiftText ?? String(item.shift);
-    const maxWidth = ATLAS_F_LABEL_X - 8;
-    // Allow up to 7 units per glyph across monospace fallback fonts. Fit long
-    // shifts in the left column while keeping their recorded precision visible.
-    if (shiftText.length * 7 > maxWidth) {
-      label.setAttribute('textLength', maxWidth);
-      label.setAttribute('lengthAdjust', 'spacingAndGlyphs');
-    }
-    label.textContent = shiftText;
-    group.appendChild(label);
-  }
-
-  function appendOverlayHeaders(svgEl, overlay, { NS = NS_SVG, W = 360, upper = false } = {}) {
-    if (!overlay) return;
-    const side = overlay.side;
-    const headerTop = overlay.blockTop;
-    const roleLabel = side?.roleLabel || (upper ? '末态' : '初态');
-    const termLabel = side?.termText || side?.label || '';
-    const headerHalo = 'paint-order: stroke; stroke: rgba(255,255,255,0.96); stroke-width: 3.5px; stroke-linejoin: round; pointer-events: none;';
-    const line1 = document.createElementNS(NS, 'text');
-    line1.setAttribute('class', 'hf-mf-side-head');
-    line1.setAttribute('x', '10');
-    line1.setAttribute('y', headerTop + 12);
-    line1.setAttribute('fill', 'var(--text-0)');
-    line1.setAttribute('font-size', '11');
-    line1.setAttribute('font-weight', '600');
-    line1.setAttribute('font-family', 'Noto Serif SC, serif');
-    line1.setAttribute('style', headerHalo);
-    line1.textContent = `${roleLabel} · ${termLabel}`;
-    svgEl.appendChild(line1);
-
-    if (side && !side.missing) {
-      const unit = document.createElementNS(NS, 'text');
-      unit.setAttribute('class', 'hf-mf-side-unit');
-      unit.setAttribute('x', String(W - 10));
-      unit.setAttribute('y', headerTop + 12);
-      unit.setAttribute('text-anchor', 'end');
-      unit.setAttribute('fill', 'var(--text-2)');
-      unit.setAttribute('font-size', '10');
-      unit.setAttribute('font-family', 'Noto Serif SC, serif');
-      unit.setAttribute('style', headerHalo);
-      unit.textContent = 'F 位移 / MHz（相对超精细重心）';
-      svgEl.appendChild(unit);
-
-      const line2 = document.createElementNS(NS, 'text');
-      line2.setAttribute('class', 'hf-mf-side-a');
-      line2.setAttribute('x', '10');
-      line2.setAttribute('y', headerTop + 27);
-      line2.setAttribute('fill', 'var(--text-1)');
-      line2.setAttribute('font-size', '11');
-      line2.setAttribute('font-family', "'JetBrains Mono', monospace");
-      line2.setAttribute('style', headerHalo);
-      line2.textContent = `${side.aMainText} · ${side.AUncertaintyText}`;
-      svgEl.appendChild(line2);
-    } else {
-      const missing = document.createElementNS(NS, 'text');
-      missing.setAttribute('class', 'hf-mf-side-missing');
-      missing.setAttribute('x', '10');
-      missing.setAttribute('y', headerTop + 27);
-      missing.setAttribute('fill', 'var(--text-0)');
-      missing.setAttribute('font-size', '11');
-      missing.setAttribute('font-weight', '600');
-      missing.setAttribute('font-family', 'Noto Serif SC, serif');
-      missing.setAttribute('style', headerHalo);
-      missing.textContent = side?.missingText || ATLAS_HF_MISSING_TEXT;
-      svgEl.appendChild(missing);
-    }
-  }
-
-  function avoidOverlayHeaderBands(labelY, y1, y2, gapHalf, overlays = []) {
-    // Keep rotated CG labels out of the state header bands so header text and
-    // arrow labels never sit on top of one another where arrows cross them.
+  function atlasArrowGapCenter(labelY, y1, y2, gapHalf, overlays = []) {
+    // Keep the original split-arrow endpoints after removing the atlas labels.
     const low = Math.min(y1, y2);
     const high = Math.max(y1, y2);
     let chosen = labelY;
@@ -366,15 +287,21 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
     return chosen;
   }
 
-  function liftOverlayText(svgEl) {
-    // Draw state headers above transition arrows so their white halo keeps
-    // them legible where arrows cross the header band.
-    const top = document.createElementNS(NS_SVG, 'g');
-    top.setAttribute('class', 'hf-mf-overlay-text');
-    top.setAttribute('pointer-events', 'none');
-    svgEl.querySelectorAll('.hf-mf-side-head, .hf-mf-side-unit, .hf-mf-side-a, .hf-mf-side-missing')
-      .forEach(el => top.appendChild(el));
-    if (top.childNodes.length) svgEl.appendChild(top);
+  function appendChannelFactorLabel(parent, x, labelY, textStr, color, key) {
+    const text = document.createElementNS(NS_SVG, 'text');
+    text.setAttribute('fill', color);
+    text.setAttribute('font-size', '9');
+    text.setAttribute('font-weight', '600');
+    text.setAttribute('font-family', 'Times New Roman, SimSun, Songti SC, serif');
+    text.setAttribute('style', 'paint-order: stroke; stroke: rgba(255,255,255,0.96); stroke-width: 3px; stroke-linejoin: round;');
+    text.setAttribute('transform', `translate(${x},${labelY}) rotate(-90)`);
+    text.setAttribute('x', 0);
+    text.setAttribute('y', 3);
+    text.setAttribute('class', 'hf-trans-cg');
+    text.setAttribute('data-key', key);
+    text.setAttribute('text-anchor', 'middle');
+    text.textContent = textStr;
+    parent.appendChild(text);
   }
 
   // Reuse the main Grotrian diagram's strength palette so a transition keeps
@@ -620,19 +547,19 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
     const lowColor = '#1d4ed8';
     function drawFGroup(Fval, centerY, levels, color, fLabel, { side = null, overlay = false, item = null } = {}) {
       const g = document.createElementNS(NS, 'g');
-      const showShift = overlay && !!side && !side.missing && finiteNumber(item?.shift);
+      const hasShift = overlay && !!side && !side.missing && finiteNumber(item?.shift);
       g.setAttribute('class', 'hf-mf-group is-static');
       g.setAttribute('data-f', String(Fval));
       if (overlay && side) {
         g.setAttribute('data-hyperfine', side.missing ? 'missing' : 'record');
-        if (showShift) g.setAttribute('data-shift', String(item.shift));
+        if (hasShift) g.setAttribute('data-shift', String(item.shift));
         if (side.missing) g.setAttribute('data-missing', 'true');
       }
       const titleEl = document.createElementNS(NS, 'title');
       titleEl.textContent = overlay && side
         ? (side.missing
           ? `${fLabel}：${side.missingText || ATLAS_HF_MISSING_TEXT}`
-          : showShift
+          : hasShift
             ? `${fLabel}：相对超精细重心 ${item.shiftText ?? String(item.shift)} MHz（零场 B = 0）`
             : fLabel)
         : fLabel;
@@ -640,7 +567,7 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
       const fLab = document.createElementNS(NS, 'text');
       fLab.setAttribute('class', 'hf-mf-f-label');
       fLab.setAttribute('x', labelX);
-      fLab.setAttribute('y', centerY + (showShift ? -3 : 4));
+      fLab.setAttribute('y', centerY + (hasShift ? -3 : 4));
       fLab.setAttribute('text-anchor', 'end');
       fLab.setAttribute('fill', 'var(--text-0)');
       fLab.setAttribute('font-weight', '600');
@@ -648,7 +575,6 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
       fLab.setAttribute('font-size', '11');
       fLab.textContent = fLabel;
       g.appendChild(fLab);
-      if (showShift) appendOverlayShiftLabel(g, centerY, item);
       if (overlay) {
         const fLine = document.createElementNS(NS, 'line');
         fLine.setAttribute('class', 'hf-mf-flevel-line');
@@ -690,10 +616,6 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
       });
       return g;
     }
-    if (hfOverlay) {
-      appendOverlayHeaders(svg, upperOverlay, { NS, W, upper: true });
-      appendOverlayHeaders(svg, lowerOverlay, { NS, W, upper: false });
-    }
     const upCenterY = (upperLevels[0].y + upperLevels[1].y) / 2;
     const lowCenterY = (lowerLevels[0].y + lowerLevels[1].y) / 2;
     svg.appendChild(drawFGroup(0.5, upCenterY, upperLevels, upColor, "F′=1/2", {
@@ -711,29 +633,30 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
     upperLevels.forEach(l => upY[l.m] = l.y);
     lowerLevels.forEach(l => lowY[l.m] = l.y);
 
-    // Title
-    const title = document.createElementNS(NS, 'text');
-    title.setAttribute('class', 'hf-diagram-title');
-    title.setAttribute('x', W / 2);
-    title.setAttribute('y', hfOverlay ? 22 : 18);
-    title.setAttribute('text-anchor', 'middle');
-    title.setAttribute('fill', 'var(--text-0)');
-    title.setAttribute('font-size', '12');
-    title.setAttribute('font-weight', '600');
-    title.setAttribute('font-family', 'Noto Serif SC, serif');
-    title.textContent = `${polInfo.label} 偏振 · ${lines.length} 条超精细诱导允许跃迁`;
-    svg.appendChild(title);
+    if (!hfOverlay) {
+        const title = document.createElementNS(NS, 'text');
+      title.setAttribute('class', 'hf-diagram-title');
+      title.setAttribute('x', W / 2);
+      title.setAttribute('y', '18');
+      title.setAttribute('text-anchor', 'middle');
+      title.setAttribute('fill', 'var(--text-0)');
+      title.setAttribute('font-size', '12');
+      title.setAttribute('font-weight', '600');
+      title.setAttribute('font-family', 'Noto Serif SC, serif');
+      title.textContent = `${polInfo.label} 偏振 · ${lines.length} 条超精细诱导允许跃迁`;
+      svg.appendChild(title);
 
-    // Subtitle: E1 forbidden, hf-mixed channel note
-    const sub = document.createElementNS(NS, 'text');
-    sub.setAttribute('x', W / 2);
-    sub.setAttribute('y', H - (hfOverlay ? 6 : 4));
-    sub.setAttribute('text-anchor', 'middle');
-    sub.setAttribute('fill', 'var(--text-2)');
-    sub.setAttribute('font-size', '10');
-    sub.setAttribute('font-family', 'Times New Roman, SimSun, Songti SC, serif');
-    sub.textContent = '超精细混合开启 · 使用有效 F 级约化矩阵元';
-    svg.appendChild(sub);
+      // Subtitle: E1 forbidden, hf-mixed channel note
+      const sub = document.createElementNS(NS, 'text');
+      sub.setAttribute('x', W / 2);
+      sub.setAttribute('y', H - 4);
+      sub.setAttribute('text-anchor', 'middle');
+      sub.setAttribute('fill', 'var(--text-2)');
+      sub.setAttribute('font-size', '10');
+      sub.setAttribute('font-family', 'Times New Roman, SimSun, Songti SC, serif');
+      sub.textContent = '超精细混合开启 · 使用有效 F 级约化矩阵元';
+      svg.appendChild(sub);
+    }
 
     // Sort lines by m ascending for stable layout
     lines.sort((a, b) => a.m - b.m);
@@ -779,7 +702,7 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
       const textW = textStr.length * 5.8;
       const gapHalf = Math.min(textW / 2 + 2, lineLen / 2 - 4);
       const labelY = hfOverlay
-        ? avoidOverlayHeaderBands(midY, y1, y2, gapHalf, [upperOverlay, lowerOverlay])
+        ? atlasArrowGapCenter(midY, y1, y2, gapHalf, [upperOverlay, lowerOverlay])
         : midY;
 
       const seg1 = document.createElementNS(NS, 'line');
@@ -807,20 +730,7 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
       drawVertHead(x, y1, -1, key);
       drawVertHead(x, y2, 1, key);
 
-      const text = document.createElementNS(NS, 'text');
-      text.setAttribute('fill', polInfo.color);
-      text.setAttribute('font-size', '9');
-      text.setAttribute('font-weight', '600');
-      text.setAttribute('font-family', 'Times New Roman, SimSun, Songti SC, serif');
-      text.setAttribute('style', 'paint-order: stroke; stroke: rgba(255,255,255,0.96); stroke-width: 3px; stroke-linejoin: round;');
-      text.setAttribute('transform', `translate(${x},${labelY}) rotate(-90)`);
-      text.setAttribute('x', 0);
-      text.setAttribute('y', 3);
-      text.setAttribute('class', 'hf-trans-cg');
-      text.setAttribute('data-key', key);
-      text.setAttribute('text-anchor', 'middle');
-      text.textContent = textStr;
-      arrowG.appendChild(text);
+      if (!hfOverlay) appendChannelFactorLabel(arrowG, x, labelY, textStr, polInfo.color, key);
 
       appendChannelHit(view, svg, arrowG, ln, y1, y2, polInfo.label, laneStep);
     });
@@ -838,10 +748,9 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
     });
 
     svg.appendChild(arrowG);
-    if (hfOverlay) liftOverlayText(svg);
     svg.setAttribute('role','group');
     const hfAria = hfModel
-      ? `；${hfModel.lower.ariaLabel}；${hfModel.upper.ariaLabel}；虚线为相对超精细重心 0 MHz（零场 B = 0）`
+      ? `；${hfModel.lower.ariaLabel}；${hfModel.upper.ariaLabel}`
       : '';
     svg.setAttribute('aria-label', `${state.transition.lower} → ${state.transition.upper} ${polInfo.label} 偏振分量图，${view.actionLabel}${hfAria}`);
     svg.querySelectorAll('text').forEach(text=>text.setAttribute('font-size',Math.max(compact ? 11.5 : 13,Number(text.getAttribute('font-size'))||11.5)));
@@ -1017,22 +926,20 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
 
     function drawGroup(item, fLabel, color, { interactive = false, selected = false, side = null, overlay = false } = {}) {
       const g = document.createElementNS(NS, 'g');
-      const showShift = overlay && !!side && !side.missing && finiteNumber(item.shift);
+      const hasShift = overlay && !!side && !side.missing && finiteNumber(item.shift);
       g.setAttribute('class', `hf-mf-group ${interactive ? 'is-selectable' : 'is-static'}${selected ? ' is-selected' : ''}`);
       g.setAttribute('data-f', String(item.F));
       if (overlay && side) {
         g.setAttribute('data-hyperfine', side.missing ? 'missing' : 'record');
-        if (showShift) g.setAttribute('data-shift', String(item.shift));
+        if (hasShift) g.setAttribute('data-shift', String(item.shift));
         if (side.missing) g.setAttribute('data-missing', 'true');
-      } else if (showShift) {
-        g.setAttribute('data-shift', String(item.shift));
       }
       const centerY = item.centerY;
       const titleEl = document.createElementNS(NS, 'title');
       if (overlay && side) {
         titleEl.textContent = side.missing
           ? `${fLabel}：${side.missingText || ATLAS_HF_MISSING_TEXT}（mF 子能级按示意间距绘制，不推算 F 位移）`
-          : showShift
+          : hasShift
             ? `${fLabel}：相对超精细重心 ${item.shiftText ?? String(item.shift)} MHz（零场 B = 0）`
             : fLabel;
       } else {
@@ -1041,10 +948,10 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
       g.appendChild(titleEl);
 
       const levelYs = item.levels.map(lv => lv.y);
-      const hitTop = showShift
+      const hitTop = hasShift
         ? Math.min(Math.min(...levelYs), centerY - 16) - 2
         : Math.min(...levelYs) - 10;
-      const hitBottom = showShift
+      const hitBottom = hasShift
         ? Math.max(Math.max(...levelYs), centerY + 16) + 2
         : Math.max(...levelYs) + 10;
       if (interactive) {
@@ -1077,7 +984,7 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
       const fLab = document.createElementNS(NS, 'text');
       fLab.setAttribute('class', 'hf-mf-f-label');
       fLab.setAttribute('x', labelX);
-      fLab.setAttribute('y', String(centerY + (showShift ? -3 : 4)));
+      fLab.setAttribute('y', String(centerY + (hasShift ? -3 : 4)));
       fLab.setAttribute('text-anchor', 'end');
       fLab.setAttribute('fill', 'var(--text-0)');
       fLab.setAttribute('font-weight', '600');
@@ -1085,8 +992,6 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
       fLab.setAttribute('font-size', '11');
       fLab.textContent = fLabel;
       g.appendChild(fLab);
-
-      if (showShift) appendOverlayShiftLabel(g, centerY, item);
 
       if (overlay) {
         // The F/F′ manifold is itself a level line left of its mF sublevels.
@@ -1136,10 +1041,6 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
 
     const upColor = '#6d28d9';
     const lowColor = '#1d4ed8';
-    if (hfOverlay) {
-      appendOverlayHeaders(svg, upperOverlay, { NS, W, upper: true });
-      appendOverlayHeaders(svg, lowerOverlay, { NS, W, upper: false });
-    }
     upperLayout2.items.forEach(it => svg.appendChild(drawGroup(it, `F′=${fStr(it.F)}`, upColor, {
       interactive: fpSelectable,
       selected: fpSelectable && it.F === state.F_upper,
@@ -1155,19 +1056,21 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
     upperLayout2.items.forEach(it => it.levels.forEach(l => upY[`${it.F},${l.m}`] = l.y));
     lowerLayout2.items.forEach(it => it.levels.forEach(l => lowY[`${it.F},${l.m}`] = l.y));
 
-    const title = document.createElementNS(NS, 'text');
-    title.setAttribute('class', 'hf-diagram-title');
-    title.setAttribute('x', W / 2);
-    title.setAttribute('y', '22');
-    title.setAttribute('text-anchor', 'middle');
-    title.setAttribute('fill', 'var(--text-0)');
-    title.setAttribute('font-size', '12');
-    title.setAttribute('font-weight', '600');
-    title.setAttribute('font-family', 'Noto Serif SC, serif');
-    title.textContent = compact
-      ? `${polInfo.label} 偏振 · ${lines.length} 条允许跃迁 · ${polInfo.rule}`
-      : `${polInfo.label} 偏振 · ${lines.length} 条允许跃迁 · ${polInfo.rule} · 线标 CG 系数`;
-    svg.appendChild(title);
+    if (!hfOverlay) {
+      const title = document.createElementNS(NS, 'text');
+      title.setAttribute('class', 'hf-diagram-title');
+      title.setAttribute('x', W / 2);
+      title.setAttribute('y', '22');
+      title.setAttribute('text-anchor', 'middle');
+      title.setAttribute('fill', 'var(--text-0)');
+      title.setAttribute('font-size', '12');
+      title.setAttribute('font-weight', '600');
+      title.setAttribute('font-family', 'Noto Serif SC, serif');
+      title.textContent = compact
+        ? `${polInfo.label} 偏振 · ${lines.length} 条允许跃迁 · ${polInfo.rule}`
+        : `${polInfo.label} 偏振 · ${lines.length} 条允许跃迁 · ${polInfo.rule} · 线标 CG 系数`;
+      svg.appendChild(title);
+    }
 
     // Sort transitions for logical left-to-right ordering: by lower F, then lower mF, then upper F', then upper mF'
     lines.sort((a, b) => a.F - b.F || a.m - b.m || a.Fp - b.Fp || a.mp - b.mp);
@@ -1211,7 +1114,7 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
       const textW = textStr.length * 5.8;
       const gapHalf = Math.min(textW / 2 + 2, lineLen / 2 - 4);
       const labelY = hfOverlay
-        ? avoidOverlayHeaderBands(midY, y1, y2, gapHalf, [upperOverlay, lowerOverlay])
+        ? atlasArrowGapCenter(midY, y1, y2, gapHalf, [upperOverlay, lowerOverlay])
         : midY;
 
       // Two vertical segments with a gap for the label
@@ -1241,21 +1144,7 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
       drawVertHead(x, y1, -1, key);  // tip at lower level, legs pointing up (inward)
       drawVertHead(x, y2, 1, key);   // tip at upper level, legs pointing down (inward)
 
-      // Label along the vertical line (rotated -90°), in the gap
-      const text = document.createElementNS(NS, 'text');
-      text.setAttribute('fill', polInfo.color);
-      text.setAttribute('font-size', '9');
-      text.setAttribute('font-weight', '600');
-      text.setAttribute('font-family', 'Times New Roman, SimSun, Songti SC, serif');
-      text.setAttribute('style', 'paint-order: stroke; stroke: rgba(255,255,255,0.96); stroke-width: 3px; stroke-linejoin: round;');
-      text.setAttribute('transform', `translate(${x},${labelY}) rotate(-90)`);
-      text.setAttribute('x', 0);
-      text.setAttribute('y', 3);
-      text.setAttribute('class', 'hf-trans-cg');
-      text.setAttribute('data-key', key);
-      text.setAttribute('text-anchor', 'middle');
-      text.textContent = textStr;
-      arrowG.appendChild(text);
+      if (!hfOverlay) appendChannelFactorLabel(arrowG, x, labelY, textStr, polInfo.color, key);
 
       appendChannelHit(view, svg, arrowG, ln, y1, y2, polInfo.label, laneStep);
     })
@@ -1273,10 +1162,9 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
     });
 
     svg.appendChild(arrowG);
-    if (hfOverlay) liftOverlayText(svg);
     svg.setAttribute('role','group');
     const hfAria = hfModel
-      ? `；${hfModel.lower.ariaLabel}；${hfModel.upper.ariaLabel}；虚线为相对超精细重心 0 MHz（零场 B = 0）`
+      ? `；${hfModel.lower.ariaLabel}；${hfModel.upper.ariaLabel}`
       : '';
     svg.setAttribute('aria-label', `${state.transition.lower} → ${state.transition.upper} ${polInfo.label} 偏振分量图，${view.actionLabel}${hfAria}`);
     svg.querySelectorAll('text').forEach(text=>text.setAttribute('font-size',Math.max(compact ? 11.5 : 13,Number(text.getAttribute('font-size'))||11.5)));
@@ -1284,7 +1172,7 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
     elTL.appendChild(svg);
   }
 
-  // Both tables use the signed angular factor plotted next to each mF line.
+  // Both tables use the same signed angular factor as the tools diagram.
   // The atlas table is complete: it groups every F → F′ branch and every
   // π / σ⁺ / σ⁻ channel of the selected transition instead of filtering to the
   // active polarization or a single F pair.

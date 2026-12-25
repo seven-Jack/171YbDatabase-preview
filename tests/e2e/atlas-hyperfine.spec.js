@@ -162,12 +162,10 @@ test('hyperfine summary table mirrors hyperfine.json and keeps the 65S zero-fiel
   const diagram = page.locator('#atlasMfDiagram');
   const svg = diagram.locator('svg');
   await expect(diagram.locator('.atlas-mf-hf-note, .atlas-mf-hf-note-host')).toHaveCount(0);
-  await expect(svg.locator('.hf-mf-side-head')).toHaveText(['末态 · ³P₁', '初态 · ¹S₀']);
-  await expect(svg.locator('.hf-mf-side-a')).toHaveText(['A = +3957.85 MHz · ± 0.05', 'A = 0 MHz · 不确定度未给出']);
-  await expect(svg.locator('.hf-mf-shift-label')).toHaveText(['+1978.925', '−3957.85', '0']);
-  await expect(svg.locator('.hf-mf-side-unit')).toHaveText(Array(2).fill('F 位移 / MHz（相对超精细重心）'));
+  await expect(svg.locator("text:not(.hf-mf-f-label, .hf-mf-mlabel)")).toHaveCount(0);
+  await expect(page.locator("#atlasMfPanel .channel-color-key")).toHaveCount(0);
   await expect(svg).toHaveAttribute('aria-label', /初态 ¹S₀：A = 0 MHz.*末态 ³P₁：A = \+3957\.85 MHz，± 0\.05，F = 1\/2：−3957\.85 MHz；F = 3\/2：\+1978\.925 MHz/);
-  const cgLabels = await svg.locator('.hf-trans-cg').allTextContents();
+  const cgLabels = await page.locator('#hfTransLines .hf-trans-cg').allTextContents();
   expect(cgLabels.length).toBeGreaterThan(0);
   expect(cgLabels.some(text => text.includes('√'))).toBe(true);
   expect(errors).toEqual([]);
@@ -182,7 +180,7 @@ test('hyperfine summary table mirrors hyperfine.json and keeps the 65S zero-fiel
   expect(errors).toEqual([]);
 });
 
-test('merged mF diagram carries A constants and F shifts for T1, T2, T3, T5, T7 and Rydberg states', async ({ page }) => {
+test('merged mF diagram preserves accessible A constants and F shifts for T1, T2, T3, T5, T7 and Rydberg states', async ({ page }) => {
   const errors = [];
   await open(page, errors);
   const section = page.locator('#atlasHyperfineSection');
@@ -190,15 +188,16 @@ test('merged mF diagram carries A constants and F shifts for T1, T2, T3, T5, T7 
   const diagram = page.locator('#atlasMfDiagram');
   const svg = diagram.locator('svg');
   const noteHost = diagram.locator('.atlas-mf-hf-note, .atlas-mf-hf-note-host');
-  const shifts = () => svg.locator('.hf-mf-shift-label').evaluateAll(nodes => nodes.map(node => ({
-    text: node.textContent,
-    y: node.getBoundingClientRect().top,
-  })));
+  const shifts = async () => {
+    const levels = await svg.locator(".hf-mf-group[data-shift]").evaluateAll(groups => groups.map(group => ({
+      shift: Number(group.dataset.shift),
+      y: group.querySelector(".hf-mf-flevel-line").getBoundingClientRect().top,
+    })));
+    return levels.map(({shift, y}) => ({text: signed(shift), y}));
+  };
 
   // Default T2: ¹S₀ lower (A = 0), ³P₁ upper (A = +3957.85 ± 0.05).
   await expect(noteHost).toHaveCount(0);
-  await expect(svg.locator('.hf-mf-side-head')).toHaveText(['末态 · ³P₁', '初态 · ¹S₀']);
-  await expect(svg.locator('.hf-mf-side-a')).toHaveText(['A = +3957.85 MHz · ± 0.05', 'A = 0 MHz · 不确定度未给出']);
   await expect(svg.locator('.hf-mf-f-label')).toHaveText(['F′=3/2', 'F′=1/2', 'F=1/2']);
   await expect(svg.locator('.hf-mf-flevel-line')).toHaveCount(3);
   const t2Shifts = await shifts();
@@ -213,8 +212,6 @@ test('merged mF diagram carries A constants and F shifts for T1, T2, T3, T5, T7 
 
   // T1: ¹P₁ has A = −214.06 MHz < 0, so F′ = 1/2 (low F) sits on top.
   await pick(page, 'T1');
-  await expect(svg.locator('.hf-mf-side-head')).toHaveText(['末态 · ¹P₁', '初态 · ¹S₀']);
-  await expect(svg.locator('.hf-mf-side-a')).toHaveText(['A = −214.06 MHz · ± 0.17', 'A = 0 MHz · 不确定度未给出']);
   await expect(svg.locator('.hf-mf-f-label')).toHaveText(['F′=1/2', 'F′=3/2', 'F=1/2']);
   await expect(svg.locator('.hf-mf-flevel-line')).toHaveCount(3);
   const t1Shifts = await shifts();
@@ -224,8 +221,6 @@ test('merged mF diagram carries A constants and F shifts for T1, T2, T3, T5, T7 
 
   // T5: ³D₁ also has A < 0; ³P₀ lower has A = 0.
   await pick(page, 'T5');
-  await expect(svg.locator('.hf-mf-side-head')).toHaveText(['末态 · ³D₁', '初态 · ³P₀']);
-  await expect(svg.locator('.hf-mf-side-a')).toHaveText(['A = −2038.3 MHz · ± 0.11', 'A = 0 MHz · 不确定度未给出']);
   await expect(svg.locator('.hf-mf-f-label')).toHaveText(['F′=1/2', 'F′=3/2', 'F=1/2']);
   await expect(svg.locator('.hf-mf-flevel-line')).toHaveCount(3);
   const t5Shifts = await shifts();
@@ -234,14 +229,12 @@ test('merged mF diagram carries A constants and F shifts for T1, T2, T3, T5, T7 
   await expect(table.locator('tr.is-lower')).toHaveAttribute('data-term', '³P₀');
   await expect(table.locator('tr.is-upper')).toHaveAttribute('data-term', '³D₁');
 
-  // T3 (hyperfine-induced, J = 0 ↔ J′ = 0) keeps its F = 1/2 ↔ F′ = 1/2 diagram and A = 0 annotations.
+  // T3 (hyperfine-induced, J = 0 ↔ J′ = 0) keeps its F = 1/2 ↔ F′ = 1/2 diagram with zero shifts.
   await pick(page, 'T3');
-  await expect(svg.locator('.hf-mf-side-head')).toHaveText(['末态 · ³P₀', '初态 · ¹S₀']);
-  await expect(svg.locator('.hf-mf-side-a')).toHaveText(['A = 0 MHz · 不确定度未给出', 'A = 0 MHz · 不确定度未给出']);
-  await expect(svg.locator('.hf-mf-shift-label')).toHaveText(['0', '0']);
+  expect((await shifts()).map(item => item.text)).toEqual(['0', '0']);
   await expect(svg.locator('.hf-mf-flevel-line')).toHaveCount(2);
-  await expect(svg.locator('.hf-mf-side-missing')).toHaveCount(0);
-  await expect(svg.locator('.hf-trans-cg')).toHaveCount(2);
+  await expect(svg.locator('line[data-channel-key]')).toHaveCount(2);
+  await expect(svg).toHaveAttribute('aria-label', /初态 ¹S₀：A = 0 MHz.*末态 ³P₀：A = 0 MHz/);
   await expect(table.locator('tr.is-lower')).toHaveAttribute('data-term', '¹S₀');
   await expect(table.locator('tr.is-upper')).toHaveAttribute('data-term', '³P₀');
 
@@ -249,12 +242,9 @@ test('merged mF diagram carries A constants and F shifts for T1, T2, T3, T5, T7 
   await pick(page, 'T4');
   await expect(diagram).toContainText('尚未收录按 F 分辨的超精细诱导 E1 矩阵元');
   await expect(diagram.locator('svg')).toHaveCount(0);
-  await expect(diagram.locator('.hf-mf-side-head, .atlas-mf-hf-note, .atlas-mf-hf-note-host')).toHaveCount(0);
 
   // T7: multi-manifold on both sides; ³P₂ A > 0 and ³S₁ A > 0 put the higher F on top.
   await pick(page, 'T7');
-  await expect(svg.locator('.hf-mf-side-head')).toHaveText(['末态 · ³S₁', '初态 · ³P₂']);
-  await expect(svg.locator('.hf-mf-side-a')).toHaveText(['A = +6838.41 MHz · ± 0.26', 'A = +2680.9 MHz · ± 2']);
   await expect(svg.locator('.hf-mf-f-label')).toHaveText(['F′=3/2', 'F′=1/2', 'F=5/2', 'F=3/2']);
   await expect(svg.locator('.hf-mf-flevel-line')).toHaveCount(4);
   const t7Shifts = await shifts();
@@ -266,11 +256,6 @@ test('merged mF diagram carries A constants and F shifts for T1, T2, T3, T5, T7 
 
   // NS-65-F32: saved 65S zero-field record uses effective A_eff and marks F′ = 3/2.
   await pick(page, 'NS-65-F32');
-  await expect(svg.locator('.hf-mf-side-head')).toHaveText(['末态 · 6s65s ³S₁', '初态 · ³P₀']);
-  await expect(svg.locator('.hf-mf-side-a')).toHaveText([
-    '有效 A_eff = +7675.164379 MHz · 不确定度未给出',
-    'A = 0 MHz · 不确定度未给出',
-  ]);
   await expect(svg.locator('.hf-mf-f-label')).toHaveText(['F′=3/2', 'F′=1/2', 'F=1/2']);
   await expect(svg.locator('.hf-mf-flevel-line')).toHaveCount(3);
   const ns65Shifts = await shifts();
@@ -281,19 +266,15 @@ test('merged mF diagram carries A constants and F shifts for T1, T2, T3, T5, T7 
   await expect(selected).toHaveAttribute('data-f', '1.5');
   await expect(selected).toHaveAttribute('aria-pressed', 'true');
   await expect(selected.locator('.hf-mf-flevel-line')).toHaveCount(1);
-  await expect(selected.locator('.hf-mf-shift-label')).toHaveText('+3837.582189');
+  await expect(selected.locator('title')).toContainText('+3837.582189 MHz');
   await expect(table.locator('tr.is-upper')).toHaveAttribute('data-term', '65³S₁');
 
-  // n = 70S has no hyperfine record: explicit missing message, no SVG A/F shifts fabricated.
+  // n = 70S has no hyperfine record: missing metadata and no fabricated shifts.
   await page.locator('#rydbergN').fill('70');
-  await expect(svg.locator('.hf-mf-side-head')).toHaveText(['末态 · 70S · F′=3/2', '初态 · ³P₀']);
-  await expect(svg.locator('.hf-mf-side-missing')).toHaveText(['该能级无超精细记录']);
-  await expect(svg.locator('.hf-mf-side-a')).toHaveText(['A = 0 MHz · 不确定度未给出']);
-  await expect(svg.locator('.hf-mf-shift-label')).toHaveText(['0']);
+  expect((await shifts()).map(item => item.text)).toEqual(['0']);
   await expect(svg.locator('.hf-mf-group[data-missing="true"]')).toHaveCount(2); // F′ = 3/2 and 1/2 still drawn
   await expect(svg.locator('.hf-mf-group[data-missing="true"] .hf-mf-flevel-line')).toHaveCount(2);
   await expect(svg.locator('.hf-mf-group[data-missing="true"][data-shift]')).toHaveCount(0);
-  await expect(svg.locator('.hf-mf-group[data-missing="true"] .hf-mf-shift-label')).toHaveCount(0);
   await expect(svg).toHaveAttribute('aria-label', /末态 70S · F′=3\/2：该能级无超精细记录，不推算 A 常数与 F 位移/);
   const upperMissing = svg.locator('.hf-mf-group[data-missing="true"]').first();
   await expect(upperMissing.locator('title')).toContainText('该能级无超精细记录');
@@ -305,10 +286,7 @@ test('merged mF diagram carries A constants and F shifts for T1, T2, T3, T5, T7 
 
   // n = 50S maps through its existing scaling-estimate row.
   await page.locator('#rydbergN').fill('50');
-  await expect(svg.locator('.hf-mf-side-head')).toHaveText(['末态 · 50³S₁', '初态 · ³P₀']);
-  await expect(svg.locator('.hf-mf-side-a')).toHaveText(['A = +5.734 MHz · 不确定度未给出', 'A = 0 MHz · 不确定度未给出']);
-  await expect(svg.locator('.hf-mf-shift-label')).toHaveText(['+2.867', '−5.734', '0']);
-  await expect(svg.locator('.hf-mf-side-missing')).toHaveCount(0);
+  expect((await shifts()).map(item => item.text)).toEqual(['+2.867', '−5.734', '0']);
   await expect(svg.locator('.hf-mf-group.is-selected')).toHaveCount(1);
   await expect(svg.locator('.hf-mf-group.is-selected')).toHaveAttribute('data-f', '1.5');
   await expect(table.locator('tr.is-upper')).toHaveAttribute('data-term', '50³S₁');
@@ -341,7 +319,6 @@ test('every F/F′ manifold draws its level line left of the mF sublevels and ma
           left: box(l).left, right: box(l).right, strokeWidth: parseFloat(getComputedStyle(l).strokeWidth),
         }));
         const fLabel = g.querySelector('.hf-mf-f-label');
-        const shiftLabel = g.querySelector('.hf-mf-shift-label');
         return {
           f: Number(g.getAttribute('data-f')),
           missing: g.getAttribute('data-missing') === 'true',
@@ -349,8 +326,7 @@ test('every F/F′ manifold draws its level line left of the mF sublevels and ma
           fLines,
           levelLines,
           fLabel: fLabel ? box(fLabel) : null,
-          shiftLabel: shiftLabel ? box(shiftLabel) : null,
-          shiftText: shiftLabel?.textContent ?? null,
+          shift: g.hasAttribute('data-shift') ? Number(g.dataset.shift) : null,
         };
       });
       const textOverflow = [...svgEl.querySelectorAll('text')].filter(t => {
@@ -360,9 +336,6 @@ test('every F/F′ manifold draws its level line left of the mF sublevels and ma
       return {
         groups,
         textOverflow,
-        sideHeads: [...svgEl.querySelectorAll('.hf-mf-side-head')].map(n => n.textContent),
-        sideAs: [...svgEl.querySelectorAll('.hf-mf-side-a')].map(n => n.textContent),
-        sideMissing: [...svgEl.querySelectorAll('.hf-mf-side-missing')].map(n => n.textContent),
         noteNodes: document.querySelectorAll('#atlasMfDiagram .atlas-mf-hf-note, #atlasMfDiagram .atlas-mf-hf-note-host').length,
       };
     });
@@ -373,6 +346,7 @@ test('every F/F′ manifold draws its level line left of the mF sublevels and ma
     expect(report).not.toBeNull();
     expect(report.noteNodes).toBe(0);
     expect(report.textOverflow).toEqual([]);
+    await expect(diagram.locator('svg text:not(.hf-mf-f-label, .hf-mf-mlabel)')).toHaveCount(0);
     await expect(diagram.locator('.hf-mf-centroid-line, .hf-mf-centroid-label')).toHaveCount(0);
     expect(report.groups.length).toBeGreaterThan(0);
     for (const group of report.groups) {
@@ -389,38 +363,23 @@ test('every F/F′ manifold draws its level line left of the mF sublevels and ma
       expect(Math.abs(fLine.y - (Math.min(...ys) + Math.max(...ys)) / 2)).toBeLessThan(0.01);
       expect(group.fLabel).not.toBeNull();
       expect(group.fLabel.right).toBeLessThanOrEqual(fLine.left);
-      if (group.shiftLabel) {
-        expect(group.shiftLabel.right).toBeLessThanOrEqual(fLine.left);
-        expect(group.fLabel.bottom).toBeLessThanOrEqual(group.shiftLabel.top + 0.5);
-      }
     }
     return report;
   }
 
-  const expectedSide = term => {
-    if (term === null) return { missing: true, shifts: [] };
-    if (term === '65³S₁') {
-      const rows = hyperfineJson.saved65S.csv.rows.slice().sort((a, b) => Number(b.shift_over_h_MHz) - Number(a.shift_over_h_MHz));
-      return {
-        a: `有效 A_eff = ${signed(Number(rows[0].A_eff_over_h_MHz))} MHz · 不确定度未给出`,
-        shifts: rows.map(row => signed(Number(row.shift_over_h_MHz))),
-      };
+  const expectedShifts = term => {
+    if (term === null) return [];
+    if (term === "65³S₁") {
+      return hyperfineJson.saved65S.csv.rows.map(row => Number(row.shift_over_h_MHz)).sort((a, b) => b - a);
     }
-    const state = hyperfineJson.states[term];
-    const sorted = state.legacy.levels.slice().sort((a, b) => b.shift - a.shift);
-    return {
-      a: `A = ${signed(state.legacy.A)} MHz · ${uncertaintyText(state.uncertainty)}`,
-      shifts: sorted.map(level => signed(level.shift)),
-    };
+    return hyperfineJson.states[term].legacy.levels.map(level => level.shift).sort((a, b) => b - a);
   };
-
 
   // T3 keeps its hyperfine-induced diagram with F lines; T4 stays an empty state.
   await pick(page, 'T3');
   const t3 = await expectGeometry();
   expect(t3.groups).toHaveLength(2);
-  expect(t3.groups.map(g => g.shiftText)).toEqual(['0', '0']);
-  await expect(diagram.locator('.hf-mf-side-unit')).toHaveText(Array(2).fill('F 位移 / MHz（相对超精细重心）'));
+  expect(t3.groups.map(group => group.shift)).toEqual([0, 0]);
   await pick(page, 'T4');
   await expect(diagram.locator('svg')).toHaveCount(0);
   await expect(diagram.locator('.atlas-mf-hf-note, .atlas-mf-hf-note-host')).toHaveCount(0);
@@ -440,21 +399,10 @@ test('every F/F′ manifold draws its level line left of the mF sublevels and ma
       await pick(page, id);
     }
     const report = await expectGeometry();
-    const upper = expectedSide(terms.upper);
-    const lower = expectedSide(terms.lower);
-    const upperHead = id === 'NS-65-F32' ? '6s65s ³S₁' : (terms.upper ?? '70S');
-    expect(report.sideHeads[0]).toContain(upperHead);
-    expect(report.sideHeads[1]).toContain(terms.lower);
-    if (upper.missing) {
-      expect(report.sideMissing).toEqual(['该能级无超精细记录']);
-      expect(report.sideAs).toEqual([lower.a]);
-    } else {
-      expect(report.sideAs).toEqual([upper.a, lower.a]);
-    }
-    expect(report.groups.filter(g => g.shiftText !== null).map(g => g.shiftText)).toEqual([...upper.shifts, ...lower.shifts]);
-    for (const group of report.groups.filter(g => g.missing)) {
-      expect(group.shiftLabel).toBeNull();
-    }
+    const shifts = report.groups.flatMap(group => group.shift === null ? [] : [signed(group.shift)]);
+    expect(shifts).toEqual([...expectedShifts(terms.upper), ...expectedShifts(terms.lower)].map(signed));
+    expect(report.groups.some(group => group.missing)).toBe(terms.upper === null);
+    expect(report.groups.filter(group => group.missing).every(group => group.shift === null)).toBe(true);
   }
 
   // The selected F′ branch keeps a thicker F line than the unselected branch.
@@ -462,7 +410,7 @@ test('every F/F′ manifold draws its level line left of the mF sublevels and ma
   await expect(page.locator('#atlasSelectionDetails')).toContainText('NS-65-F32');
   const selectedReport = await geometry();
   const selectedGroup = selectedReport.groups.find(g => g.selected);
-  const unselectedUpper = selectedReport.groups.find(g => !g.selected && g.shiftText !== null && g.shiftText !== '0');
+  const unselectedUpper = selectedReport.groups.find(g => !g.selected && g.shift !== null && g.shift !== 0);
   expect(selectedGroup).toBeTruthy();
   expect(unselectedUpper).toBeTruthy();
   expect(selectedGroup.fLines[0].strokeWidth).toBeGreaterThan(unselectedUpper.fLines[0].strokeWidth);
@@ -524,7 +472,7 @@ test('hyperfine section and table fit each viewport without overflow and keep wi
     const table = section.querySelector('.atlas-hf-table');
     const mfWrap = document.querySelector('#atlasMfDiagram');
     const mfBox = mfWrap.getBoundingClientRect();
-    const labels = [...document.querySelectorAll('#atlasMfDiagram svg .hf-mf-f-label, #atlasMfDiagram svg .hf-mf-shift-label')];
+    const labels = [...document.querySelectorAll('#atlasMfDiagram svg .hf-mf-f-label, #atlasMfDiagram svg .hf-mf-mlabel')];
     const labelHeights = labels.map(label => label.getBoundingClientRect().height);
     const svgTexts = [...document.querySelectorAll('#atlasMfDiagram svg text')];
     const mfTextOutside = svgTexts
