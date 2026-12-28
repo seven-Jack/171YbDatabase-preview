@@ -330,6 +330,7 @@
   display: flex;
   align-items: center;
   gap: 6px;
+  white-space: nowrap;
 }
 .atlas-mf-panel .hf-fp-field {
   display: flex;
@@ -340,7 +341,6 @@
 .atlas-mf-panel .hf-fp-field[hidden] { display: none; }
 .atlas-mf-panel .hf-trans-rule {
   margin-left: 0;
-  white-space: nowrap;
 }
 /* Keep the level labels in view without internal scrolling. */
 .atlas-mf-panel .trans-lines-wrap {

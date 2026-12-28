@@ -411,7 +411,8 @@ test('atlas ΔmF rule follows the polarization controls and each mF arrow joins 
   await page.evaluate(() => document.fonts.ready);
   const panel = page.locator('#atlasMfPanel');
   await expect(panel).toHaveAccessibleName(/所选跃迁.*m\s*F 分量/);
-  await expect(panel.getByRole('group', { name: '偏振选择' })).toBeVisible();
+  await expect(panel.getByRole('group', { name: '偏振选择', exact: true })).toHaveAttribute('aria-labelledby', 'atlasMfPolLabel');
+  await expect(panel.locator('#atlasMfPolLabel')).toBeVisible();
   // Allow subpixel SVG and CSS layout rounding, with every offset measured in CSS pixels.
   const tolerance = 0.5;
   const measurements = [];
@@ -427,11 +428,12 @@ test('atlas ΔmF rule follows the polarization controls and each mF arrow joins 
     }
     for (const [pol, delta] of Object.entries({ pi: '0', sigmap: '+1', sigmam: '−1' })) {
       await panel.locator(`#atlasMfPolSeg [data-pol="${pol}"]`).click();
-      await expect(panel.locator('.atlas-mf-polarization')).toHaveText(`π σ⁺ σ⁻ ΔmF = ${delta}`);
+      await expect(panel.locator('.atlas-mf-polarization')).toHaveText(`偏振选择 π σ⁺ σ⁻ ΔmF = ${delta}`);
       const report = await panel.evaluate(root => {
         const box = selector => root.querySelector(selector).getBoundingClientRect();
         const centerY = rect => (rect.top + rect.bottom) / 2;
         const panel = root.getBoundingClientRect();
+        const polLabel = box('#atlasMfPolLabel');
         const pol = box('#atlasMfPolSeg');
         const rule = box('#atlasMfRule');
         const svg = root.querySelector('#atlasMfDiagram svg');
@@ -467,9 +469,14 @@ test('atlas ΔmF rule follows the polarization controls and each mF arrow joins 
         });
         const firstGroup = document.querySelector('.atlas-cg-table .atlas-cg-group').getBoundingClientRect();
         return {
+          polLabelLeft: polLabel.left - panel.left,
+          polLabelRight: polLabel.right - panel.left,
+          polLabelGap: pol.left - polLabel.right,
+          polLeft: pol.left - panel.left,
           polRight: pol.right - panel.left,
           ruleLeft: rule.left - panel.left,
           ruleGap: rule.left - pol.right,
+          polLabelCenterY: centerY(polLabel) - panel.top,
           polCenterY: centerY(pol) - panel.top,
           ruleCenterY: centerY(rule) - panel.top,
           ruleRightInset: panel.right - rule.right,
@@ -477,6 +484,9 @@ test('atlas ΔmF rule follows the polarization controls and each mF arrow joins 
           coefficientAlignment: Math.abs(firstGroup.top - box('#atlasMfDiagram').top),
         };
       });
+      expect(report.polLabelLeft).toBeGreaterThanOrEqual(0);
+      expect(report.polLabelGap).toBeGreaterThan(0);
+      expect(Math.abs(report.polLabelCenterY - report.polCenterY)).toBeLessThanOrEqual(tolerance);
       expect(report.ruleGap).toBeGreaterThan(0);
       expect(report.ruleGap).toBeLessThanOrEqual(12);
       expect(Math.abs(report.polCenterY - report.ruleCenterY)).toBeLessThanOrEqual(tolerance);
