@@ -118,3 +118,36 @@ test('寿命工具保留缺失分支并排除里德堡寿命', async ({ page }) 
   await expect(tool.locator('[data-scattering-rate]')).toHaveAttribute('data-scattering-rate', '');
   await expect(tool.locator('[data-workpoint]')).toHaveCount(0);
 });
+
+test('从里德堡通道切换到数据查询始终可查到 65S 零场记录', async ({ page }) => {
+  await page.goto('./#secLevel');
+  await expect(page.locator('html')).toHaveAttribute('data-app-ready', 'true');
+  await page.locator('#rydbergN').fill('29');
+  await expect(page.locator('#rydbergDiagramSelection .transition-line')).toHaveAttribute('data-id', 'NS-29-F32');
+  await page.evaluate(() => { location.hash = '#ryd65CalcNote'; });
+  const table = page.locator('#ryd65CalcNote');
+  await expect(table).toBeVisible();
+  await expect(table.getByRole('heading')).toHaveText('65S · R017 零场通道表');
+  await expect(table.locator('tbody tr')).toHaveCount(2);
+  await expect(table.locator('tbody')).toContainText('60.5610730290');
+});
+
+test('寿命工作点链接可在新页面恢复两个输入和同一个通道', async ({ page, context }) => {
+  await context.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', {value:{writeText:async text => { window.copiedToolRecord = text; }}});
+  });
+  await selectChannel(page, 'T5', '0.5|0.5|1.5|1.5|1');
+  await page.evaluate(() => { location.hash = '#secLifetimeTool'; });
+  const tool = page.locator('#secLifetimeTool');
+  await tool.locator('#lifetimeDetuning').fill('19');
+  await tool.locator('#lifetimeSaturation').fill('3');
+  await tool.getByRole('button', {name:'复制工作点链接'}).click();
+  await expect(tool.locator('[data-tool-status]')).toHaveText('已复制工作点链接。');
+  const link = await page.evaluate(() => window.copiedToolRecord);
+  const restored = await context.newPage();
+  await restored.goto(link);
+  await expect(restored.locator('#lifetimeDetuning')).toHaveValue('19');
+  await expect(restored.locator('#lifetimeSaturation')).toHaveValue('3');
+  await expect(restored.locator('#currentContext [data-selection-channel]')).toContainText('mF′=+3/2 · σ⁺');
+  await expect(restored.locator('#secLifetimeTool [data-scattering-rate]')).toHaveText(await tool.locator('[data-scattering-rate]').textContent());
+});

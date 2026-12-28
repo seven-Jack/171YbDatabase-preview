@@ -1,5 +1,5 @@
 import {getTransitionRecord,getQuantity,getDipoleQuantity,getRydbergPair,getSourceRecord,DATASET_VERSION} from '../data/catalog.js';
-import {channelKey,computeCGChannels,matrixElement_F_q,polarizationQ,reducedFFromJJ} from '../physics/angular.js';
+import {channelKey,computeCGChannels,matrixElement_F_q,polarizationQ} from '../physics/angular.js';
 import {formatLifetime,signedScientific} from './format.js';
 import {getRecordAdoption,isZeroField} from './record-adoption.js';
 import {R2_PROVENANCE,R2_EVIDENCE_EXTENSION} from './r2-provenance.js';
@@ -143,7 +143,7 @@ export function renderR2BranchRowsHTML() {
   }).join('');
 }
 
-function renderSeriesBranchRowsHTML(pair) {
+export function renderSeriesBranchRowsHTML(pair) {
   return pair.map(({Fp,nu,d_num})=>{
     const q=Fp===0.5?-1:1;
     const mp=0.5+q;
@@ -282,30 +282,6 @@ export function initSourcePanel(calculator,decoratedCoreTransitions=[]) {
   const context=document.getElementById('currentContext');
   if (!panel||!context) return Object.freeze({destroy(){}});
   if (activePanels.has(panel)) return activePanels.get(panel);
-  const rydbergNote=document.getElementById('ryd65CalcNote');
-  const rydbergRows=document.getElementById('ryd65BranchRows');
-  const rydbergTitle=document.getElementById('rydbergDipoleTitle');
-  const electronicNote=document.getElementById('ryd65ElectronicDipole');
-  let displayedSeries;
-  function renderRydbergNote(transition) {
-    const legacy=transition?.id==='R2';
-    const n=legacy?65:transition?.n??65;
-    const series=legacy?'R2':n;
-    if (series===displayedSeries) return;
-    displayedSeries=series;
-    const pair=getRydbergPair(n);
-    rydbergTitle.textContent=legacy?`${n}S · 历史 R2 零场通道表`:`${n}S · R017 零场通道表`;
-    rydbergNote.querySelector('[data-r017-description]').hidden=legacy;
-    rydbergNote.setAttribute('aria-label',`${n}S 零场跃迁矩阵元`);
-    rydbergRows.closest('[role="region"]').setAttribute('aria-label',`${n}S 矩阵元表`);
-    rydbergRows.innerHTML=legacy?renderR2BranchRowsHTML():renderSeriesBranchRowsHTML(pair);
-    const dJ=legacy?getQuantity('R2','d_J_from_F32').value
-      :pair.find(branch=>branch.Fp===1.5).d_num/reducedFFromJJ(1,0,1.5,0.5,1);
-    const valueText=legacy?String(dJ).replace('-','−'):signedScientific(dJ);
-    const magnitude=legacy?String(Math.abs(dJ)):signedScientific(Math.abs(dJ)).slice(1);
-    electronicNote.textContent=`电子态 J 约化矩阵元由零场 F′ = 3/2 的分量折算。D_J = (√3/2) D_F = ${valueText} ea₀，|D_J| = ${magnitude} ea₀。符号沿用 RydCalc 态相位，物理误差尚未评估。`;
-    electronicNote.hidden=false;
-  }
   const details=document.getElementById('selectedSource');
   const evidence=document.createElement('section');
   evidence.id='evidenceReview';
@@ -349,7 +325,6 @@ export function initSourcePanel(calculator,decoratedCoreTransitions=[]) {
         ${source?`<a href="#selectedSource">来源 · ${escapeHTML(source.title)}</a>`:''}`;
     }
     if (lastTransitionId!==view.transition?.id) {
-      renderRydbergNote(view.transition);
       panel.innerHTML=renderSourceDetailsHTML(view);
       const summary=details?.querySelector(':scope > summary');
       if (summary) summary.textContent=view.transition?`${view.transition.id} · 数值与来源`:'当前跃迁 · 数值与来源';

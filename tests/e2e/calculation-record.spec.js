@@ -10,7 +10,7 @@ async function choose(page, id, channel) {
   if (await page.locator('.docs-page[data-page="levels"]').isHidden()) await goLevelsPage(page);
   await page.locator(`#levelDiagram .transition-line[data-id="${id}"]`).press('Enter');
   await openPolarizationDiagram(page);
-  if (channel) await page.locator(`#hfCGTableBody [data-channel-key="${channel}"]`).click();
+  if (channel) await page.locator(`#atlasMfCoefficientRows [data-channel-key="${channel}"]`).click();
   await goRabiPage(page);
 }
 

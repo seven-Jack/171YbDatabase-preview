@@ -89,8 +89,9 @@ async function clockPiChannel(page){
   if (await page.locator('.docs-page[data-page="levels"]').isHidden()) await goLevelsPage(page);
   await page.locator('#levelDiagram .transition-line[data-id="T3"]').press('Enter');
   await openPolarizationDiagram(page);
-  await page.locator('#hfCGTableBody [data-channel-key="0.5|0.5|0.5|0.5|0"]').click();
+  await page.locator('#atlasMfCoefficientRows [data-channel-key="0.5|0.5|0.5|0.5|0"]').click();
   await expect(page.locator('#selectionContext')).toHaveAttribute('data-selection-transition','T3');
+  await goRabiPage(page);
 }
 
 async function definitions(page){

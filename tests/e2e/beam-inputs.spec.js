@@ -98,7 +98,7 @@ test.afterEach(async ({ page }) => {
 });
 
 test('556 nm input power keeps its number when the unit changes and recalculates the Rabi result', async ({ page }) => {
-  await page.locator('#hfCGTableBody [data-channel-key="0.5|0.5|1.5|1.5|1"]').click();
+  await chooseRabiChannel(page, '0.5|0.5|1.5|1.5|1');
   await expect(page.locator('#selectionContext')).toHaveAttribute('data-selection-transition', 'T2');
   await page.locator('#rpCalcP').fill('1');
   await page.locator('#rpCalcW').fill('500');
@@ -348,9 +348,8 @@ test('a zero selected field component gives zero forward drive and no finite inv
 
 test('changing the selected q invalidates a manual fraction until its new value is supplied', async ({ page }) => {
   await setAdvancedBeam(page);
-  await page.locator('#hfTransPolSeg [data-pol="sigmap"]').click();
-  await expect(page.locator('#hfTransPolSeg [data-pol="sigmap"]')).toHaveAttribute('aria-pressed', 'true');
   await chooseRabiChannel(page, '0.5|-0.5|0.5|0.5|1');
+  await expect(page.locator('#atlasMfPolSeg [data-pol="sigmap"]')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('#beamManualFraction')).toHaveValue('');
   await expect(page.getByTestId('input-error')).toBeVisible();
   await expect(page.locator('#rpCalcR')).toHaveValue('');
@@ -383,7 +382,6 @@ test('manual linear-power input enforces each sigma 50% limit while pi allows 90
   expect(initialPi.parameters.power_W).toBeCloseTo(.0009, 12);
 
   for (const pol of ['sigmap', 'sigmam']) {
-    await page.locator(`#hfTransPolSeg [data-pol="${pol}"]`).click();
     await chooseRabiChannel(page, pol === 'sigmap' ? '0.5|-0.5|0.5|0.5|1' : '0.5|0.5|0.5|-0.5|-1');
     await expect(fraction).toHaveAttribute('max', '50');
     await expect(fraction).toHaveValue('');
@@ -408,7 +406,6 @@ test('manual linear-power input enforces each sigma 50% limit while pi allows 90
     await expect(page.getByTestId('evidence-row-formula')).toHaveAttribute('data-evidence-status', 'checked');
     await expect(page.getByTestId('evidence-row-experiment')).toHaveAttribute('data-evidence-status', 'not-closed');
   }
-  await page.locator('#hfTransPolSeg [data-pol="pi"]').click();
   await chooseRabiChannel(page);
   await expect(fraction).toHaveAttribute('max', '100');
   await expect(fraction).toHaveValue('');
@@ -431,7 +428,6 @@ test('T3 linear polarization and the sigma-double axis do not repeat the channel
   await page.locator('#beamLinearOrientation').selectOption('parallel');
   await expectPhysical(page, 'rabi', piFrequencyHz);
 
-  await page.locator('#hfTransPolSeg [data-pol="sigmap"]').click();
   await chooseRabiChannel(page, '0.5|-0.5|0.5|0.5|1');
   await expect(page.getByTestId('input-error')).toBeHidden();
   await expectPhysical(page, 'rabi', 0);

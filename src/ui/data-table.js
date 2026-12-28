@@ -1,11 +1,12 @@
 import {formatLifetime,signedScientific} from './format.js';
 import {getRecordAdoption} from './record-adoption.js';
-import {RYDBERG_SERIES_TRANSITIONS,getQuantity,getSourceRecord} from '../data/catalog.js';
+import {RYDBERG_SERIES_TRANSITIONS,getRydbergPair,getQuantity,getSourceRecord} from '../data/catalog.js';
 import {rydbergFLabel,rydbergLevelRows} from '../data/rydberg-series.js';
-import {createFieldView,createDipoleFieldViews,renderFieldSourceHTML,renderR2ProvenanceHTML,renderBatchRelationHTML,escapeHTML,formatFrequency} from './source-panel.js';
+import {createFieldView,createDipoleFieldViews,renderFieldSourceHTML,renderR2ProvenanceHTML,renderBatchRelationHTML,renderSeriesBranchRowsHTML,escapeHTML,formatFrequency} from './source-panel.js';
 import {DIAGRAM_SUPPLEMENTAL_SOURCE_COUNT,renderDiagramProvenanceIndexHTML} from './diagram-references.js';
 import {renderCompactTooltip} from './compact-tooltip.js';
 import {getTransitionWavelength,wavelengthLabel} from './transition-wavelength.js';
+import {reducedFFromJJ} from '../physics/angular.js';
 
 export const CORE_SUMMARY_COLUMNS=Object.freeze(['id','label','wavelength_vac_nm','d_num','source']);
 const NUMERIC_COLUMNS=new Set(['wavelength_vac_nm','frequency_THz','energy_eV','lifetime_ns','Gamma_per_s_num','oscillator_strength_f_num','d_num','n','Fp','nu','nstar','energy_cm','binding_cm','radius_um','lifetime_us','C6_ghz_um6','blockade_um','delta0','delta2']);
@@ -267,6 +268,16 @@ export function initDataTables({CORE_TRANSITIONS,RYDBERG_TRANSITIONS,RYDBERG_STA
     const button=tabButtons.find(tab=>tab.dataset.tab===event.detail?.tab);
     if(button&&button.getAttribute('aria-selected')!=='true')button.click();
   });
+  const zeroFieldPair=getRydbergPair(65);
+  const zeroFieldRows=document.getElementById('ryd65BranchRows');
+  const stretchedBranch=zeroFieldPair.find(branch=>branch.Fp===1.5);
+  if (zeroFieldRows && stretchedBranch) {
+    zeroFieldRows.innerHTML=renderSeriesBranchRowsHTML(zeroFieldPair);
+    const dJ=stretchedBranch.d_num/reducedFFromJJ(1,0,1.5,0.5,1);
+    const note=document.getElementById('ryd65ElectronicDipole');
+    note.textContent=`电子态 J 约化矩阵元由零场 F′ = 3/2 的分量折算。D_J = (√3/2) D_F = ${signedScientific(dJ)} ea₀，|D_J| = ${signedScientific(Math.abs(dJ)).slice(1)} ea₀。符号沿用 RydCalc 态相位，物理误差尚未评估。`;
+    note.hidden=false;
+  }
   const initialTab=document.getElementById(location.hash.slice(1))?.closest('[data-route-database-tab]')?.dataset.routeDatabaseTab;
   if (initialTab) tabButtons.find(tab=>tab.dataset.tab===initialTab)?.click();
   const counts={core:CORE_TRANSITIONS.length,rydberg:rydbergRows.length,states:rydbergLevelRows.length,defects:QUANTUM_DEFECTS.length};

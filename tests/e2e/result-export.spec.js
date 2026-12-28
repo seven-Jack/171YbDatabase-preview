@@ -17,7 +17,7 @@ function parseCSV(input){
   return rows.slice(1).map(values=>Object.fromEntries(rows[0].map((key,index)=>[key,values[index]])));
 }
 function close(actual,expected){expect(Math.abs(actual-expected)/Math.max(1e-30,Math.abs(expected))).toBeLessThan(1e-9);}
-async function choose(page,id,key){if(await page.locator('.docs-page[data-page="levels"]').isHidden())await goLevelsPage(page);await page.locator(`#levelDiagram .transition-line[data-id="${id}"]`).press('Enter');await openPolarizationDiagram(page);if(key)await page.locator(`#hfCGTableBody [data-channel-key="${key}"]`).click();await goRabi(page);}
+async function choose(page,id,key){if(await page.locator('.docs-page[data-page="levels"]').isHidden())await goLevelsPage(page);await page.locator(`#levelDiagram .transition-line[data-id="${id}"]`).press('Enter');await openPolarizationDiagram(page);if(key)await page.locator(`#atlasMfCoefficientRows [data-channel-key="${key}"]`).click();await goRabi(page);}
 
 test.beforeEach(async({page})=>{
   const errors=[];problems.set(page,errors);page.on('pageerror',error=>errors.push(error.message));

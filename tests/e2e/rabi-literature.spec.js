@@ -1,17 +1,18 @@
 import {test,expect} from '@playwright/test';
-import {goRabiPage} from './docs-sidebar.js';
+import {goRabiPage, openPolarizationDiagram} from './docs-sidebar.js';
 
 test('Kroeze T2 benchmark passes through channel selection and all three calculator directions',async({page},testInfo)=>{
   const errors=[];
   page.on('pageerror',error=>errors.push(error.message));
   await page.goto('index.html');
   await expect(page.locator('html')).toHaveAttribute('data-app-ready','true');
-  await goRabiPage(page);
-  const channel=page.locator('#hfCGTableBody [data-channel-key="0.5|0.5|1.5|1.5|1"]');
+  await openPolarizationDiagram(page);
+  const channel=page.locator('#atlasMfCoefficientRows [data-channel-key="0.5|0.5|1.5|1.5|1"]');
   await channel.click();
-  await expect(page).toHaveURL(/#rabiResult$/);
+  await expect(page).toHaveURL(/#atlasMfPanel$/);
+  await goRabiPage(page);
   await expect(page.locator('#selectionContext')).toHaveAttribute('data-selection-transition','T2');
-  await expect(page.locator('#rabiSelectionContext .selection-context-channel')).toContainText('mF′=+3/2 · σ⁺');
+  await expect(page.locator('#currentContext .selection-context-channel')).toContainText('mF′=+3/2 · σ⁺');
   await expect(page.locator('#powerAxisConvention')).toHaveValue('component');
   await page.locator('#rpCalcP').fill('1');
   await page.locator('#rpCalcW').fill('500');

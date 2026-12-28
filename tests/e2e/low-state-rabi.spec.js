@@ -25,16 +25,17 @@ for(const item of cases)test(`${item.id}: low-state paper channel and forward/in
   const line=page.locator(`#levelDiagram .transition-line[data-id="${item.id}"]`);
   await line.press('Enter');
   await openPolarizationDiagram(page);
-  await expect(page).toHaveURL(/#polarizationDiagram$/);
+  await expect(page).toHaveURL(/#atlasMfPanel$/);
   await expect(line).toHaveAttribute('aria-pressed','true');
-  const channel=page.locator(`#hfCGTableBody [data-channel-key="${item.channel}"]`);
+  const channel=page.locator(`#atlasMfCoefficientRows [data-channel-key="${item.channel}"]`);
   await channel.click();
-  await expect(page).toHaveURL(/#rabiResult$/);
+  await expect(page).toHaveURL(/#atlasMfPanel$/);
+  await goRabiPage(page);
   await expect(channel).toHaveAttribute('aria-pressed','true');
   await expect(page.locator('#selectionContext')).toHaveAttribute('data-selection-transition',item.id);
   await expect(page.locator('#selectionContext .selection-context-channel')).toContainText(item.id==='T7'?'F=5/2, mF=+5/2':'F=1/2, mF=+1/2');
   await expect(page.locator('#selectionContext .selection-context-channel')).toContainText(`mF′=+3/2 · ${item.pol}`);
-  await expect(page.locator('#rabiSelectionContext [data-selection-transition]')).toContainText(item.id);
+  await expect(page.locator('#currentContext [data-selection-transition]')).toContainText(item.id);
 
   await page.locator('#calcSolveFor').selectOption('rabi');
   await page.locator('#powerAxisConvention').selectOption('component');
