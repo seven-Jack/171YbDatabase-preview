@@ -132,6 +132,7 @@ export function initRydbergSelection({ transitions, calculator, draw, onDraw, se
   });
 
   show(lookup(nInput.valueAsNumber, 1.5));
+  if (fullTable.open && !allRows.hasChildNodes()) renderTable();
   setFpChooser?.(Fp => {
     if (active) choose(lookup(active.n, Fp));
   });

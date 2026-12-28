@@ -83,7 +83,6 @@ test('switches n in the paired matrix display and uses the chosen R017 channel f
   expect(Number(await page.locator('#rpCalcR').inputValue())).not.toBeCloseTo(frequency, 6);
 
   await goLevelsPage(page);
-  await page.locator('#rydbergSeriesTable summary').click();
   await expect(page.locator('#rydbergAllRows tr')).toHaveCount(144);
   await page.getByLabel('搜索光谱').fill('100');
   await expect(page.locator('#rydbergAllRows tr')).toHaveCount(2);
@@ -425,7 +424,6 @@ test('restores legacy R2 and round-trips the new selected branch', async ({ page
   await upload(legacy(0.5));
   await expect(page.locator('#configStatus')).toContainText('已恢复计算配置');
   await expect(page.locator('#rabiResult')).toContainText('R2');
-  await page.locator('#rydbergSeriesTable summary').click();
   await expect(page.locator('#rydbergLegacyContext')).toBeVisible();
   await expect(line).toHaveAttribute('data-id', 'NS-65-F12');
   await expect(page.locator('#rydbergN')).toHaveValue('65');

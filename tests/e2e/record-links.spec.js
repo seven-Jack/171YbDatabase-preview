@@ -155,7 +155,6 @@ test('series and legacy R2 links distinguish both F′ choices and show older da
   await opened.goto(legacyLink.href);
   await expect(status(opened)).toContainText(/2026\.11\.10\.2.*与当前.*不同/);
   await expect(opened.locator('#selectionContext')).toHaveAttribute('data-selection-transition', 'R2');
-  await opened.locator('#rydbergSeriesTable summary').click();
   await expect(opened.locator('#rydbergLegacyContext')).toBeVisible();
   await expect(opened.locator('#atlasMfFpGroup')).toBeVisible();
   await expect(opened.locator('#atlasMfFpSeg [data-fp="1.5"]')).toHaveAttribute('aria-pressed', 'true');

@@ -139,8 +139,7 @@ test('convergence figure renders all 144 states, both F′ branches, threshold a
   await expect(caption).not.toContainText('量子亏损');
 
   // The full series table retains both branches and their values when filtered by n.
-  await expect(page.locator('#rydbergSeriesTable')).toHaveAttribute('id', 'rydbergSeriesTable');
-  await page.locator('#rydbergSeriesTable summary').click();
+  await expect(page.locator('#rydbergSeriesTable')).toHaveJSProperty('open', true);
   await expect(page.locator('#rydbergAllRows tr')).toHaveCount(144);
   await page.locator('#rydbergSearch').fill('65s');
   await expect(page.locator('#rydbergAllRows tr')).toHaveCount(2);
@@ -205,8 +204,7 @@ test('n input and mF F′ selector drive the figure selection and readout', asyn
   await expect(line).toHaveAttribute('data-id', 'NS-70-F32');
   await expect(page.locator('#atlasSelectionDetails')).toContainText('NS-70-F32');
 
-  // Table row selection from the collapsed full table also links back to the figure.
-  await page.locator('#rydbergSeriesTable summary').click();
+  // Table row selection also links back to the figure.
   await page.locator('#rydbergAllRows button[data-rydberg-id="NS-70-F12"]').click();
   await expect(page.locator('#rydbergAllRows button[aria-pressed="true"]')).toHaveAttribute('data-rydberg-id', 'NS-70-F12');
   await expectSelected(page, 70, 0.5);

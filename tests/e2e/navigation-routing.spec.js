@@ -121,18 +121,47 @@ test('mF sidebar, breadcrumb, search, history and both fragment URLs reach the u
   await testInfo.attach('mf-navigation-geometry', {body: JSON.stringify(positions), contentType: 'application/json'});
 });
 
-test('a direct Rydberg table URL keeps the open summary and first row clear of sticky bars', async ({page}) => {
+test('the Rydberg table defaults to open, allows manual toggling, and reopens on navigation', async ({page}) => {
   const hash = '#rydbergSeriesTable';
-  await page.goto(`./${hash}`);
+  await page.goto('./');
   await ready(page);
   const target = page.locator(hash);
-  await expect(target).toHaveAttribute('open', '');
-  await expect(target.locator('summary')).toBeInViewport();
-  const clearance = await targetClearance(page, hash);
-  expect(clearance.top).toBeGreaterThanOrEqual(clearance.barBottom - 1);
-  const rowTop = await page.locator('#rydbergAllRows tr').first().evaluate(element => element.getBoundingClientRect().top);
-  expect(rowTop).toBeGreaterThanOrEqual(clearance.barBottom - 1);
-  await expect(page.locator('#docsBreadcrumbCurrent')).toHaveText('里德堡 nS 系列');
+  const summary = target.locator('summary');
+  const rows = page.locator('#rydbergAllRows tr');
+  const expectOpenAtAnchor = async () => {
+    await expect(target).toHaveJSProperty('open', true);
+    await expect(summary).toBeInViewport({ratio: 1});
+    const clearance = await targetClearance(page, hash);
+    expect(clearance.top).toBeGreaterThanOrEqual(clearance.barBottom - 1);
+    expect(clearance.top).toBeLessThanOrEqual(clearance.barBottom + 24);
+    const rowTop = await rows.first().evaluate(element => element.getBoundingClientRect().top);
+    expect(rowTop).toBeGreaterThanOrEqual(clearance.barBottom - 1);
+    await expect(page.locator('#docsBreadcrumbCurrent')).toHaveText('里德堡 nS 系列');
+    await expect(page.locator('#docsSidebar a[data-section-link][aria-current="location"]')).toHaveAttribute('href', hash);
+  };
+  await expect(target).toHaveJSProperty('open', true);
+  await expect(rows).toHaveCount(144);
+  await summary.click();
+  await expect(target).toHaveJSProperty('open', false);
+  await expect(rows.first()).toBeHidden();
+  await summary.click();
+  await expect(target).toHaveJSProperty('open', true);
+  await summary.click();
+  await page.reload();
+  await ready(page);
+  await expect(target).toHaveJSProperty('open', true);
+
+  await summary.click();
+  await sidebarLink(page, `[data-menu-page="levels"] a[href="${hash}"]`).click();
+  await expectOpenAtAnchor();
+  await summary.click();
+  await sidebarLink(page, `[data-menu-page="levels"] a[href="${mfHash}"]`).click();
+  await mfPosition(page);
+  await expect(page.locator('#docsSidebar a[data-section-link][aria-current="location"]')).toHaveAttribute('href', mfHash);
+  await expect(page.locator('#levelDiagram')).toBeVisible();
+  await page.goto(`./${hash}`);
+  await ready(page);
+  await expectOpenAtAnchor();
 });
 
 test('browser history restores the detail route and highlight, and the tools context keeps its deep link', async ({page}) => {
