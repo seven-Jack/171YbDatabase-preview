@@ -5,23 +5,22 @@
 - 预览站：<https://seven-jack.github.io/171YbDatabase-preview/>
 - 正式站（不受本仓库影响）：<https://seven-jack.github.io/171YbDatabase/>
 
-本仓库只保存经过校验的静态构建产物（`site/`）和发布工作流，不保存源仓库历史或完整开发源码。
+本仓库的 [`source`](https://github.com/seven-Jack/171YbDatabase-preview/tree/source) 分支
+保存预览源码及其提交历史。`main` 分支保存经过校验的静态构建产物（`site/`）和发布工作流。
+预览源码在 197 的 `orca-registered` 项目中维护。
 
 ## 发布方式
 
 1. **推送 `main`**：`Deploy preview site` 工作流直接把 `site/` 发布到 GitHub Pages。
-2. **从公开源重建**：`Rebuild from public source` 工作流可从公开源仓库的
-   `codex/docs-sidebar-layout` 或 `main` 分支浅克隆、执行 `npm ci` 与 `npm run check`，
+2. **从 `source` 重建**：`Rebuild from public source` 工作流从本仓库的 `source` 分支
+   浅拉取源码并执行 `npm ci` 与 `npm run check`，
    校验通过后替换 `site/`、提交并部署。触发方式：
-   - 在 Actions 页面手动 `workflow_dispatch`；
-   - 或从源仓库发送 `repository_dispatch`，事件类型 `preview-refresh`，
-     `client_payload.source_ref` 指定上述两个分支之一。
-   - 只读取公开源码，不需要跨仓库读取令牌；发送 `repository_dispatch` 需要在源仓库侧
-     配置一个有预览仓库写权限的令牌，目前尚未配置。
+   - 在 Actions 页面针对 `main` 手动运行 `workflow_dispatch`，输入 `source_ref` 为 `source`。
+   - 或向本仓库发送 `repository_dispatch`，事件类型为 `preview-refresh`。可省略
+     `client_payload.source_ref`，显式指定时只接受 `source`。
    - 若新构建缺少预览功能标记文件、与已发布构建完全相同，或其提交时间不晚于已发布构建，
      工作流记录原因并跳过部署，防止源端尚无新版时把预览站回退到旧版。
-   - 本工作流不会定时轮询。源分支推送后的自动触发还缺源仓库侧发送方工作流与令牌授权；
-     在获批前请使用手动触发。
+   - 推送 `source` 后，请手动触发重建。
 
 ## 构建来源
 

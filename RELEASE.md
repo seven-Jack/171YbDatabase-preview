@@ -1,7 +1,15 @@
-# 首次预览发布记录
+# 预览发布记录
+
+## 当前源码位置
+
+预览源码及提交历史存放在本仓库的 [`source`](https://github.com/seven-Jack/171YbDatabase-preview/tree/source) 分支，迁入时的提交为
+`1e33cdf039d05916eb65c169563d91582a238a68`。`main` 上的 `Rebuild from public source`
+工作流只从本仓库的 `source` 分支构建，校验通过且候选更新时才更新 `site/` 并发布。
+
+## 首次预览发布
 
 - 发布目标：<https://seven-jack.github.io/171YbDatabase-preview/>
-- 公开源：<https://github.com/seven-Jack/171YbDatabase>
+- 当时的公开源：<https://github.com/seven-Jack/171YbDatabase>
 - 源提交：`99ca08dabb82e4b656968d42bb239ca633a370be`（`codex/docs-sidebar-layout` 当时的公开头部）
 - 构建输入：在该提交之上应用了已验收的本地工作区改动（六大导航、全局搜索、浅色能级谱），
   因此 `build-info.json` 记录 `worktreeDirty: true`，源指纹

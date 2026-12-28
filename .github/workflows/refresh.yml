@@ -6,11 +6,10 @@ on:
       source_ref:
         description: Public source branch to build (preview never rolls back to an older build)
         required: true
-        default: codex/docs-sidebar-layout
+        default: source
         type: choice
         options:
-          - codex/docs-sidebar-layout
-          - main
+          - source
   repository_dispatch:
     types: [preview-refresh]
 
@@ -30,23 +29,26 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     env:
-      SOURCE_REPO: seven-Jack/171YbDatabase
-      SOURCE_REF: ${{ inputs.source_ref || github.event.client_payload.source_ref || 'codex/docs-sidebar-layout' }}
+      SOURCE_REPO: ${{ github.repository }}
+      SOURCE_REF: ${{ inputs.source_ref || github.event.client_payload.source_ref || 'source' }}
     steps:
       - name: Check out preview repository
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
       - name: Validate source ref
         run: |
           case "$SOURCE_REF" in
-            codex/docs-sidebar-layout|main) ;;
+            source) ;;
             *) echo "Unsupported source ref: $SOURCE_REF"; exit 1 ;;
           esac
       - name: Set up Node.js
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '22'
-      - name: Clone public source without cross-repository credentials
-        run: git clone --depth 1 --branch "$SOURCE_REF" "https://github.com/$SOURCE_REPO.git" build
+      - name: Check out the preview source branch
+        run: |
+          git init build
+          git -C build fetch --depth 1 "$GITHUB_SERVER_URL/$SOURCE_REPO.git" "refs/heads/$SOURCE_REF"
+          git -C build checkout --detach FETCH_HEAD
       - name: Install and verify the source build
         working-directory: build
         run: |
