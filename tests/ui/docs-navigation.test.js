@@ -40,7 +40,7 @@ test('existing anchors resolve to the page that now holds them', () => {
     ['#pageProperties', 'properties'], ['#pageDatabaseBasics', 'properties'], ['#databaseTransitions', 'properties'],
     ['#pageLifetime', 'properties'], ['#pagePolarizability', 'properties'], ['#pageInteraction', 'properties'],
     ['#pageRydbergPhysics', 'properties'], ['#databaseScope', 'properties'], ['#secData', 'properties'], ['#pageIndex', 'properties'],
-    ['#pageTools', 'tools'], ['#toolsContext', 'tools'], ['#secCalc', 'levels'], ['#polarizationDiagram', 'levels'], ['#hfCGTable', 'levels'], ['#ryd65CalcNote', 'properties'], ['#secZeeman', 'tools'], ['#rabiResult', 'tools'], ['#secRabi', 'tools'],
+    ['#pageTools', 'tools'], ['#toolsContext', 'tools'], ['#secCalc', 'levels'], ['#polarizationDiagram', 'levels'], ['#hfCGTable', 'levels'], ['#ryd65CalcNote', 'properties'], ['#secZeeman', 'tools'], ['#secLifetimeTool', 'tools'], ['#rabiResult', 'tools'], ['#secRabi', 'tools'],
     ['#pageWiki', 'wiki'], ['#wikiTopics', 'wiki'], ['#wikiLifetime', 'wiki'], ['#wikiGyromagnetic', 'wiki'],
     ['#pageDevelopment', 'reference'], ['#pageReference', 'reference'], ['#secReference', 'reference'], ['#secBibliography', 'reference'], ['#pageScope', 'reference'],
     ['#pageAboutPage', 'about'], ['#pageAbout', 'about'], ['#aboutIntro', 'about'], ['#aboutGuide', 'about'], ['#aboutCoverage', 'about'], ['#updateDiary', 'about'], ['#siteUpdates', 'about'], ['#siteUpdateHistory', 'about'],

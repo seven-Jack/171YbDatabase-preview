@@ -24,10 +24,11 @@ test('the search index contains real records for every destination group', () =>
 test('queries return grouped records in the documented group order', () => {
   const lifetime = searchIndex(index, '寿命');
   assert.equal(lifetime.query, '寿命');
-  assert.deepEqual(lifetime.groups.map(group => group.id), ['database', 'wiki']);
-  assert.deepEqual(lifetime.groups.map(group => group.label), ['数据库记录', 'Wiki 专题']);
+  assert.deepEqual(lifetime.groups.map(group => group.id), ['database', 'wiki', 'tools']);
+  assert.deepEqual(lifetime.groups.map(group => group.label), ['数据库记录', 'Wiki 专题', '计算工具']);
   assert.equal(lifetime.groups[0].items[0].href.startsWith('#lifetime-'), true);
   assert.equal(lifetime.groups[1].items[0].href, '#wikiLifetime');
+  assert.equal(lifetime.groups[2].items[0].href, '#secLifetimeTool');
 
   const rabi = searchIndex(index, '  rabi  ');
   assert.deepEqual(rabi.groups.map(group => group.id), ['database', 'tools']);

@@ -142,3 +142,14 @@
   .tool-parameter-grid { grid-template-columns: 1fr; }
   .tool-input-card, .tool-result-card, .calculation-scan-card { padding: 12px; }
 }
+
+.tool-decay-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 135px), 1fr));
+  gap: 10px;
+  margin: 8px 0 12px;
+}
+
+.tool-decay-metrics dt { color: var(--apple-label-2); }
+.tool-decay-metrics dd { margin: 0; font-weight: 650; }
+.tool-selected-branch { background: var(--apple-blue-tint); }

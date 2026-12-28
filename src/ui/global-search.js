@@ -113,6 +113,8 @@ export function buildSearchIndex() {
     '塞曼 Zeeman 旋磁比 Breit 磁场 gJ gI gF');
   tool('Rabi 计算', '由矩阵元、功率与束腰求解 Rabi 频率，并绘制功率曲线与二维参数图。', '#secRabi',
     'Rabi 拉比 频率 功率 束腰 计算 求解 热图 曲线');
+  tool('寿命与分支比', '用现有低能态数据计算总衰减率、支路 A、自然线宽、饱和强度和散射率。', '#secLifetimeTool',
+    '寿命 分支比 线宽 衰变 tau 饱和强度 散射率');
   entries.push(entry('database', 'levels', '里德堡 nS 选择', '按主量子数 n 或有效主量子数 ν 定位 R017 零场分支；末态 F′ 在 mF 分量模块切换。', '#rydbergSelection',
     {keywords:'里德堡 nS 选择 n nu 末态 F′ R017 零场'}));
 

@@ -87,3 +87,34 @@ test('原子图谱可单选用于塞曼计算的能级', async ({ page }) => {
   await expect(level).toContainText('−214.06 MHz');
   await expect(page.locator('#toolsZeemanLevel')).toContainText('¹P₁');
 });
+
+test('寿命工具用现有电子分支比计算 A，并按工作点计算散射率', async ({ page }) => {
+  await selectChannel(page, 'T5', '0.5|0.5|1.5|1.5|1');
+  await page.evaluate(() => { location.hash = '#secLifetimeTool'; });
+  await expect(page.locator('#docsBreadcrumbCurrent')).toHaveText('寿命与分支比');
+  const tool = page.locator('#secLifetimeTool');
+  await expect(tool.locator('[data-lifetime-ns]')).toHaveAttribute('data-lifetime-ns', '332');
+  const gamma = 1 / 332e-9;
+  const branch = tool.locator('[data-decay-branch="3d1-3p0"]');
+  expect(Number(await branch.locator('[data-branch-rate]').getAttribute('data-branch-rate'))).toBeCloseTo(0.638 * gamma, 5);
+  await tool.locator('#lifetimeSaturation').fill('2');
+  await tool.locator('#lifetimeDetuning').fill(String(gamma / (4000 * Math.PI)));
+  expect(Number(await tool.locator('[data-scattering-rate]').getAttribute('data-scattering-rate'))).toBeCloseTo(gamma / 4, 5);
+  expect(Number(await tool.locator('[data-saturation-intensity]').getAttribute('data-saturation-intensity'))).toBeGreaterThan(0);
+  await expect(tool.locator('[data-workpoint]')).toHaveCount(2);
+  await expect(tool).toContainText('二能级近似，未计入衰减到其他能级的泄漏');
+});
+
+test('寿命工具保留缺失分支并排除里德堡寿命', async ({ page }) => {
+  await selectChannel(page, 'T2', '0.5|0.5|1.5|1.5|1');
+  await page.evaluate(() => { location.hash = '#secLifetimeTool'; });
+  const tool = page.locator('#secLifetimeTool');
+  await expect(tool).toContainText('回到下能级的分支比未收录');
+  await expect(tool.locator('[data-scattering-rate]')).not.toHaveAttribute('data-scattering-rate', '');
+  await selectChannel(page, 'NS-65-F32', '0.5|0.5|1.5|1.5|1');
+  await page.evaluate(() => { location.hash = '#secLifetimeTool'; });
+  await expect(tool.locator('[data-tool-result]')).toContainText('里德堡态寿命尚未收录');
+  await expect(tool.locator('[data-lifetime-ns]')).toHaveAttribute('data-lifetime-ns', '');
+  await expect(tool.locator('[data-scattering-rate]')).toHaveAttribute('data-scattering-rate', '');
+  await expect(tool.locator('[data-workpoint]')).toHaveCount(0);
+});

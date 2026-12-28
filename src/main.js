@@ -40,6 +40,7 @@ import { initGyromagneticArticle } from './wiki/gyromagnetic.js';
 import { initDocsPages } from './ui/docs-pages.js';
 import { initGlobalSearch } from './ui/global-search.js';
 import { initZeemanTool } from './ui/zeeman-tool.js';
+import { initLifetimeTool } from './ui/lifetime-tool.js';
 
 export function start() {
   // Reveal the page that owns the initial fragment before modules measure layout.
@@ -216,6 +217,7 @@ export function start() {
     requestAnimationFrame(()=>{if(location.hash===initialHash)docs.route({force:true});});
   }
   initZeemanTool({calculator,versions});
+  initLifetimeTool({calculator,versions});
   initRecordLinks({host:document.getElementById('recordLinks'),calculator,charts,versions});
   onboarding=initOnboarding({calculator});
   document.documentElement.dataset.appReady='true';

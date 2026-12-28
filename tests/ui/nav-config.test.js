@@ -48,6 +48,7 @@ test('each sidebar group lists only its own unique section links', () => {
   assert.deepEqual(tools.items.map(item => [item.label, item.href]), [
     ['塞曼位移与旋磁比', '#secZeeman'],
     ['Rabi 计算', '#secRabi'],
+    ['寿命与分支比', '#secLifetimeTool'],
   ]);
   const hrefs = NAV_GROUPS.flatMap(group => group.items.map(item => item.href));
   assert.equal(new Set(hrefs).size, hrefs.length, 'every sidebar section href is unique');
