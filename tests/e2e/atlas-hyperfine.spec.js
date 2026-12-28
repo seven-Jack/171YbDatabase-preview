@@ -410,9 +410,13 @@ test('atlas ΔmF rule follows the polarization controls and each mF arrow joins 
   await open(page, errors);
   await page.evaluate(() => document.fonts.ready);
   const panel = page.locator('#atlasMfPanel');
+  const table = page.getByRole('table', { name: 'mF 分量系数', exact: true });
+  const removedFormula = /M\s*fi\s*\/\s*d/i;
   await expect(panel).toHaveAccessibleName(/所选跃迁.*m\s*F 分量/);
   await expect(panel.getByRole('group', { name: '偏振选择', exact: true })).toHaveAttribute('aria-labelledby', 'atlasMfPolLabel');
   await expect(panel.locator('#atlasMfPolLabel')).toBeVisible();
+  await expect(table.getByRole('columnheader').last()).toHaveText('角向因子');
+  await expect(table.getByRole('columnheader').last()).toHaveAccessibleName('角向因子');
   // Allow subpixel SVG and CSS layout rounding, with every offset measured in CSS pixels.
   const tolerance = 0.5;
   const measurements = [];
@@ -426,6 +430,9 @@ test('atlas ΔmF rule follows the polarization controls and each mF arrow joins 
     } else {
       await pick(page, transition);
     }
+    await expect(table.locator('tbody tr[data-key] td:last-child').first()).toHaveText(/\d/);
+    await expect(table).not.toContainText(removedFormula);
+    expect(await table.ariaSnapshot()).not.toMatch(removedFormula);
     for (const [pol, delta] of Object.entries({ pi: '0', sigmap: '+1', sigmam: '−1' })) {
       await panel.locator(`#atlasMfPolSeg [data-pol="${pol}"]`).click();
       await expect(panel.locator('.atlas-mf-polarization')).toHaveText(`偏振选择 π σ⁺ σ⁻ ΔmF = ${delta}`);
