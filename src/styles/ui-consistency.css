@@ -30,7 +30,7 @@
 .section-nav a[aria-current="location"]::after { box-shadow: none; }
 
 /* One type hierarchy for headings, prose, metadata, and controls. */
-:is(#sectionNav,#secLevel > .section-head,#transitionPicker,#transitionComparison,#currentContext,.object-workspace,#secLevel > .workflow-handoff,#secCalc,#secRabi,#secData,#secReference,#secBibliography,#pageFooter) {
+:is(#sectionNav,#secLevel > .section-head,#transitionPicker,#transitionComparison,#currentContext,.object-workspace,#secCalc,#secRabi,#secData,#secReference,#secBibliography,#pageFooter) {
   font-family: var(--font-ui);
 }
 :is(#secLevel,#secCalc,#secRabi,#secData,#secReference,#secBibliography) > .section-head {
@@ -153,7 +153,7 @@
 /* Text links remain lightweight; all interactive surfaces share a focus ring. */
 #explorerToolbar :is(.explorer-reset,.explorer-catalog-link),
 #secCalc .workflow-next,#secReference .reference-jump,
-#secLevel > .workflow-handoff a,#pageFooter :is(.footer-top,.footer-reference-link,.footer-bottom a) {
+#pageFooter :is(.footer-top,.footer-reference-link,.footer-bottom a) {
   min-height: var(--ui-control-height); display: inline-flex; align-items: center;
   font: 400 var(--ui-type-control)/1.5 var(--font-ui); gap: 12px;
 }
