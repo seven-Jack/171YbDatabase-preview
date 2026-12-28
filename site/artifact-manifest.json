@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "softwareVersion": "0.5.0",
-  "appCommit": "e9236996f9ef85dc1344a9cf96e990b61e8335f3",
+  "appCommit": "1e33cdf039d05916eb65c169563d91582a238a68",
   "worktreeDirty": false,
   "datasetVersion": "2026.11.18.2",
   "formulaVersion": "1.0.1",
-  "sourceTimestamp": "2026-12-24T14:14:35+08:00",
-  "sourceFingerprint": "d11c30ba4205dec89b7cdb3c31288360e3b016f791eedd1be0eb5a4c49aa39b1",
+  "sourceTimestamp": "2026-12-28T10:02:23+08:00",
+  "sourceFingerprint": "a9c0e821b75a97efc5e7aa9df51c9589eca07cbd255d2fbe0b17084d7699cae3",
   "files": [
     {
       "path": "assets/05.21_yb171_65s_hyperfine.csv",
@@ -41,7 +41,7 @@
     {
       "path": "build-info.json",
       "bytes": 346,
-      "sha256": "ba7b123727d619a6a8e291d5abfd1e4950c8bfd0a7754b787c9fc553288d0474"
+      "sha256": "ff1fd0e71052ca9bbc920cf3d26d8cc38a6d1ac833eafa3a5fb3015f604cdb8d"
     },
     {
       "path": "data/dataset.json",
@@ -95,8 +95,8 @@
     },
     {
       "path": "index.html",
-      "bytes": 95970,
-      "sha256": "ff681be114743de99ca9c49e584abafd9cd2e22aacc8b7acab2dd3762b65a5ac"
+      "bytes": 97689,
+      "sha256": "06ac86ded54106593cbd3444c2d26238fedd70aec840a4a7ca36456adb9a92e3"
     },
     {
       "path": "src/bootstrap.js",
@@ -155,8 +155,8 @@
     },
     {
       "path": "src/main.js",
-      "bytes": 14594,
-      "sha256": "5d2eb80a6cb2cfa1138799aaefaeae723807c7588db0a3136e9abc602e2e105a"
+      "bytes": 15018,
+      "sha256": "4c0a94fcb0e019216020186287e85a1be477c7eb9e98239ea846d3044e0589a1"
     },
     {
       "path": "src/physics/angular.js",
@@ -200,8 +200,8 @@
     },
     {
       "path": "src/styles/apple-hig.css",
-      "bytes": 37675,
-      "sha256": "635d33c394c59c6b67d6b457ad2e0950d1f9865011e10c1ea8a398a9529238fd"
+      "bytes": 37558,
+      "sha256": "4c46e7dd5181f6872a5cdcc7f35d085060abf9c5369fafb3924bab5894665ad0"
     },
     {
       "path": "src/styles/apple.css",
@@ -210,13 +210,13 @@
     },
     {
       "path": "src/styles/atlas-workspace.css",
-      "bytes": 19017,
-      "sha256": "09ef238c7fdfa661360af0cbea140da036b3366ab60f314ae3c1cb3b4a900fe3"
+      "bytes": 45490,
+      "sha256": "7c20a2a9ed96995491933cfd7a402c6903903b42ec3d05e830972811515c4ead"
     },
     {
       "path": "src/styles/atomic-navigation.css",
-      "bytes": 21705,
-      "sha256": "9b54cda0d398abef131b6bed6e06f1aa6a61a750d6439bf600f73e59c5f88ac3"
+      "bytes": 22303,
+      "sha256": "397b2834fe6691334860bae1b81f46751cbd05190ce0a3a160aebfbf1fceea58"
     },
     {
       "path": "src/styles/chart-axis-controls.css",
@@ -260,8 +260,8 @@
     },
     {
       "path": "src/styles/docs-layout.css",
-      "bytes": 11571,
-      "sha256": "886d47c5a6248bcbd8265863cb6bd38dd6eb5efeef0f64eaec458d18d020a6fb"
+      "bytes": 11490,
+      "sha256": "e576d93480acfaf4558c5e30a19e0ca4c583acb1f1b44cc12f43f6b3fe194f5a"
     },
     {
       "path": "src/styles/docs-theme.css",
@@ -364,9 +364,29 @@
       "sha256": "9c0c72e38f4767bbfb5216df8e79bcf6d4a8e0465da51c5e8c3ad17bf5ca426d"
     },
     {
+      "path": "src/ui/atlas-evidence-legend.js",
+      "bytes": 17105,
+      "sha256": "4bcd26c15dcb699ef96a4c7ea07f13b50185fff910781a84da26bf941e4aa296"
+    },
+    {
+      "path": "src/ui/atlas-hyperfine.js",
+      "bytes": 17355,
+      "sha256": "7f94811262a75c856443131b30c7e237206e3678eff2be40a85b81210588bdb4"
+    },
+    {
+      "path": "src/ui/atlas-legend-levels.js",
+      "bytes": 16867,
+      "sha256": "3a66522b2429f7978188b99ee9112b88cb8de249d5863a10efcf1b2ab58b00fe"
+    },
+    {
+      "path": "src/ui/atlas-rydberg-convergence.js",
+      "bytes": 38073,
+      "sha256": "20d81943ec6994140bef0f9c097dbc9d7de79c5961b8d193d5a06ede721e27ed"
+    },
+    {
       "path": "src/ui/atlas-selection.js",
-      "bytes": 9422,
-      "sha256": "1c7f3703ce9786828989eb4658b17fa88c6740502cf95ef9aacf028bda78b0e1"
+      "bytes": 9824,
+      "sha256": "376fc447264dbf279558058046fe866f47acf5221d1c248efb52eb55ff652ea2"
     },
     {
       "path": "src/ui/atlas-viewport.js",
@@ -465,13 +485,13 @@
     },
     {
       "path": "src/ui/docs-navigation.js",
-      "bytes": 15743,
-      "sha256": "090f3ce4b0398656bf13477809a4b95289adb10b17a1d7fc4601937df192e4a6"
+      "bytes": 15733,
+      "sha256": "b6ecfdadbe900845e36a0a2165ccdbf053dd546795fc93cd118b5b654fd32e26"
     },
     {
       "path": "src/ui/docs-pages.js",
-      "bytes": 18387,
-      "sha256": "8154a1ea9f4ba18a6e3572b5b7f547ccd1b95722a34c8459ef61770780b9cb88"
+      "bytes": 18404,
+      "sha256": "61212795ac46492af6b3a21f6680030b54864231bf72c2de7186231e014441a5"
     },
     {
       "path": "src/ui/energy-diagram.js",
@@ -505,18 +525,18 @@
     },
     {
       "path": "src/ui/global-search.js",
-      "bytes": 20136,
-      "sha256": "f8d6f663f751d93838f779de423735db5447435d049a1fbd3a8ef33b28ec7142"
+      "bytes": 20651,
+      "sha256": "53a4bd18912d39720693432a8d57efdfa0efeb9189a7da3c44af7e5739d6bb8f"
     },
     {
       "path": "src/ui/hyperfine-diagram.js",
-      "bytes": 50651,
-      "sha256": "98986435dc25a2363f7fe9aa60d855b6c3f71007db5ed459712ff33d604ae0f8"
+      "bytes": 63698,
+      "sha256": "664a8da8f5a49f57def09f5cb4242996114895e582a62e6115193e019a3aae68"
     },
     {
       "path": "src/ui/nav-config.js",
-      "bytes": 3174,
-      "sha256": "42b993a95bbcd3fb19e357d4642ce5c5d1b89820c1a6af70ecc311ca0f3347a9"
+      "bytes": 2699,
+      "sha256": "9c8665b79ec8fb3b7328e9706a790159366cdeee19ccf2524ec16da2f08a4b9e"
     },
     {
       "path": "src/ui/number-input-wheel.js",
@@ -550,8 +570,8 @@
     },
     {
       "path": "src/ui/record-adoption.js",
-      "bytes": 4806,
-      "sha256": "ae851c0a0e8c2651a544bc315deb4aeccfbd9dec6b31a0438c5c5a4cc32bd5f2"
+      "bytes": 4846,
+      "sha256": "64caacf428fdda198be314edce21dd723a5b94eaee5281a7e0c563e5cfb91288"
     },
     {
       "path": "src/ui/record-links.js",
@@ -590,8 +610,8 @@
     },
     {
       "path": "src/ui/source-panel.js",
-      "bytes": 26872,
-      "sha256": "7ac3853b7f732f92ab7254dd65acdaefd5241d5e44c2f80244acae6b88d7be14"
+      "bytes": 27656,
+      "sha256": "6df05fb378a613f460ee8a32709173a67f1dca21ad8506f5479a0fb562b810e1"
     },
     {
       "path": "src/ui/spectral-color.js",
@@ -641,7 +661,7 @@
     {
       "path": "src/version.js",
       "bytes": 216,
-      "sha256": "dd2d8d543736a72907e654c99eb248840a02454967910f87bab390e8d84d37b7"
+      "sha256": "f1540c39e95b0b75165a75f92d4eeb631206c2580feca98c56660c4e0d17f051"
     },
     {
       "path": "src/wiki/d1.js",

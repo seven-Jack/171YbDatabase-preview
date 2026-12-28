@@ -1,7 +1,7 @@
 import {CATALOG, DATASET_MANIFEST, getQuantity, getRydbergPair, getSourceRecord, getTransitionRecord} from '../data/catalog.js';
 
 const series = CATALOG['rydberg-series'];
-const labels = {current:'当前版本采用', historical:'历史对照', pending:'暂不用于 E1 计算'};
+export const ADOPTION_LABELS = Object.freeze({current:'当前版本采用', historical:'历史对照', pending:'暂不用于 E1 计算'});
 const manifestPolicy = {path:'data/dataset.json', version:DATASET_MANIFEST.datasetVersion, reviewStatus:DATASET_MANIFEST.reviewStatus};
 
 export function isZeroField(conditions) {
@@ -40,7 +40,7 @@ export function getRecordAdoption(recordId, Fp) {
     : isSeries ? 'nS 零场系列的 F 约化矩阵元'
     : status === 'current' ? '当前跃迁记录的计算输入' : '缺少适用的 E1 计算输入';
   return {
-    recordId, status, label:labels[status], scope,
+    recordId, status, label:ADOPTION_LABELS[status], scope,
     batchId:source?.batchId ?? (isSeries ? series.sourceBatch : null), sourceId,
     conditions, conditionsBasis:fields.length ? {scope:fields.length > 1 ? 'shared-across-branches' : 'quantity',fields} : null,
     policy:manifestPolicy,

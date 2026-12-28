@@ -37,7 +37,6 @@ a:hover { color: var(--docs-rtd-blue-hover); }
 .docs-brand { display: inline-block; padding: 4px 6px; margin-bottom: .4em; color: #fcfcfc; font-size: 18px; font-weight: 700; text-decoration: none; }
 .docs-brand:hover { color: #fcfcfc; background: hsla(0,0%,100%,.1); text-decoration: none; }
 .docs-brand sup { font-size: .6em; }
-.docs-version { margin: 0 0 .809em; color: hsla(0,0%,100%,.3); font-size: 90%; }
 .docs-search input {
   width: 100%; box-sizing: border-box; padding: 6px 12px;
   border: 1px solid var(--docs-rtd-blue-dark); border-radius: 50px;

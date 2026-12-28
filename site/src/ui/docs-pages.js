@@ -265,9 +265,9 @@ export function renderDevelopmentPage(host = document) {
   if (list) list.innerHTML = publicUpdates.map(writeUpdate).join('');
 }
 
-export function renderSidebarVersion(host = document, {softwareVersion, datasetVersion} = {}) {
+export function renderFooterVersion(host = document, {softwareVersion, datasetVersion} = {}) {
   const target = host.getElementById('docsVersion');
-  if (target) target.textContent = `v${softwareVersion} · 数据 ${datasetVersion}`;
+  if (target) target.textContent = `版本与更新 · v${softwareVersion} · 数据 ${datasetVersion}`;
 }
 
 export function initDocsPages(versions) {
@@ -277,5 +277,5 @@ export function initDocsPages(versions) {
   renderDatabaseOverview();
   renderAboutVersions(document, versions);
   renderDevelopmentPage();
-  renderSidebarVersion(document, versions);
+  renderFooterVersion(document, versions);
 }

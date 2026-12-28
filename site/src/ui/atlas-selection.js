@@ -1,7 +1,7 @@
 import { getLevelRecord, getSourceRecord, getTransitionRecord } from '../data/catalog.js';
 import { getRecordAdoption } from './record-adoption.js';
 import { buildSelectionContext } from './selection-context.js';
-import { buildSourceView, escapeHTML } from './source-panel.js';
+import { buildSourceView, escapeHTML, TOTAL_UNCERTAINTY_UNSET, UNCERTAINTY_UNESTABLISHED } from './source-panel.js';
 import { diagramSourceNumber, renderDiagramSourceMarks } from './diagram-references.js';
 import { formatLifetime } from './format.js';
 
@@ -45,7 +45,7 @@ function renderLevelRow(level) {
 }
 
 function uncertaintyText(field) {
-  if (!field || !field.uncertainty || field.uncertainty === '总不确定度未建立') return '不确定度未建立';
+  if (!field || !field.uncertainty || field.uncertainty === TOTAL_UNCERTAINTY_UNSET) return UNCERTAINTY_UNESTABLISHED;
   const [numberText, ...rest] = String(field.uncertainty).trim().split(/\s+/);
   const unit = UNIT_TEXT[rest.join(' ')] ?? rest.join(' ');
   if (field.key === 'lifetime_ns' && Number.isFinite(Number(numberText))) return `± ${formatLifetime(numberText)}`;
@@ -94,7 +94,7 @@ function sourceIndexHTML(levels, fields) {
 export function renderAtlasSelectionHTML(state = {}) {
   const view = buildSourceView(state);
   if (!view.transition) {
-    return { html: '<p class="atlas-selection-empty">选择一条跃迁，查看其现有数据、能级性质与出处。</p>', announcement: '', sources: '' };
+    return { html: '<p class="atlas-selection-empty">选择一条跃迁，查看其现有数据、能级性质与出处。</p><p class="atlas-selection-link"><a href="#atlasEvidenceLegend" data-atlas-evidence-link>证据与不确定度说明 <span aria-hidden="true">↗</span></a></p>', announcement: '', sources: '' };
   }
   const transition = view.transition;
   const record = getTransitionRecord(transition.id);
@@ -132,7 +132,7 @@ export function renderAtlasSelectionHTML(state = {}) {
     <table class="atlas-kv-table atlas-field-table" aria-label="跃迁数值、不确定度与来源">
       <tbody>${view.fields.map(renderFieldRow).join('')}</tbody>
     </table>
-    <p class="atlas-selection-link"><a href="#selectedSource">查看完整数值与来源 <span aria-hidden="true">↗</span></a></p>`,
+    <p class="atlas-selection-link"><a href="#selectedSource">查看完整数值与来源 <span aria-hidden="true">↗</span></a><span class="atlas-selection-link-sep" aria-hidden="true"> · </span><a href="#atlasEvidenceLegend" data-atlas-evidence-link>证据与不确定度说明 <span aria-hidden="true">↗</span></a></p>`,
     announcement,
   };
 }
