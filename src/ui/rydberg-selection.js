@@ -11,9 +11,6 @@ export function initRydbergSelection({ transitions, calculator, draw, onDraw, se
   const nuInput = document.getElementById('rydbergNu');
   const nuChoices = document.getElementById('rydbergNuChoices');
   const inputMessage = document.getElementById('rydbergInputMessage');
-  const activeBranch = document.getElementById('rydbergActiveBranch');
-  const title = document.getElementById('rydbergDetailsTitle');
-  const pairRows = document.getElementById('rydbergPairRows');
   const allRows = document.getElementById('rydbergAllRows');
   const search = document.getElementById('rydbergSearch');
   const count = document.getElementById('rydbergSearchCount');
@@ -25,9 +22,9 @@ export function initRydbergSelection({ transitions, calculator, draw, onDraw, se
   const lookup = (n, Fp) => byN.get(n)?.find(row => row.Fp === Fp);
   let active;
 
-  function row(transition, pair = false) {
+  function row(transition) {
     const f = rydbergFLabel(transition.Fp);
-    const label = pair ? `F′=${f}` : `${transition.n}S · F′=${f}`;
+    const label = `${transition.n}S · F′=${f}`;
     const pressed = String(active?.id === transition.id);
     return `<tr><th scope="row"><button type="button" data-rydberg-id="${transition.id}" aria-pressed="${pressed}">${label}</button></th>
       ${display(transition).map(value => `<td>${value}</td>`).join('')}</tr>`;
@@ -40,7 +37,7 @@ export function initRydbergSelection({ transitions, calculator, draw, onDraw, se
       const [, frequency, wavelength] = display(transition);
       return frequency.includes(query) || wavelength.includes(query);
     });
-    allRows.innerHTML = filtered.map(transition => row(transition)).join('');
+    allRows.innerHTML = filtered.map(row).join('');
     count.textContent = `${filtered.length} 条分支`;
   }
 
@@ -61,18 +58,11 @@ export function initRydbergSelection({ transitions, calculator, draw, onDraw, se
     if (!transition || active === transition) return;
     syncControls(transition);
     active = transition;
-    title.textContent = `${transition.n}S 零场分支`;
-    const sign = transition.d_num > 0 ? '+' : '';
-    activeBranch.textContent = `选中 F′=${rydbergFLabel(transition.Fp)} · ${transition.branchLabel} · E1 允许 · D_F = ${sign}${transition.d_num.toExponential(6)} ea₀`;
-    const pair = byN.get(transition.n);
-    if (pairRows.dataset.n !== String(transition.n)) {
-      pairRows.innerHTML = pair.map(item => row(item, true)).join('');
-      pairRows.dataset.n = transition.n;
-    }
-    for (const button of document.querySelectorAll('button[data-rydberg-id]')) {
+    for (const button of allRows.querySelectorAll('button[data-rydberg-id]')) {
       button.setAttribute('aria-pressed', String(button.dataset.rydbergId === transition.id));
     }
     // Draw the common nS level at the 2:4 weighted center of the two branches.
+    const pair = byN.get(transition.n);
     const centroid = pair.reduce((sum, branch) => sum + (2 * branch.Fp + 1) * branch.upperEnergy_eV, 0) / 6;
     draw({ ...transition, upper: `6s${transition.n}s ³S₁`, upperEnergy_eV: centroid });
     onDraw?.();
@@ -132,7 +122,7 @@ export function initRydbergSelection({ transitions, calculator, draw, onDraw, se
     event.preventDefault();
     commitInput(document.activeElement === nuInput ? nuInput : nInput);
   });
-  for (const body of [pairRows, allRows]) body.addEventListener('click', event => {
+  allRows.addEventListener('click', event => {
     const button = event.target.closest('button[data-rydberg-id]');
     if (button) choose(byId.get(button.dataset.rydbergId));
   });

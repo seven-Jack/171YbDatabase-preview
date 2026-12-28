@@ -254,7 +254,7 @@ html[data-docs-page="levels"] {
 .section-title { color: var(--apple-label); font-size: clamp(26px, 2.4vw, 34px); font-weight: 700; line-height: 1.22; letter-spacing: -.04em; }
 .section-english, .section-sub.guide-sub, .diagram-click-guide { color: var(--apple-label-2); }
 #secLevel .diagram-click-guide { margin-top: 5px; color: var(--apple-label-2); font-size: 14px; }
-.workflow-next, .branch-jump { color: var(--apple-blue); font-weight: 550; }
+.workflow-next { color: var(--apple-blue); font-weight: 550; }
 
 .selection-context {
   z-index: 52;

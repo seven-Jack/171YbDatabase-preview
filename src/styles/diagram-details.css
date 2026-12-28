@@ -96,15 +96,11 @@
 }
 @media(prefers-reduced-motion:reduce) { #hfsPanel.active { animation: none; } }
 
-.rydberg-selection,
-.rydberg-details-heading {
+.rydberg-selection {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.6rem 1rem;
-}
-
-.rydberg-selection {
   margin: 0 0 0.8rem;
   padding: 0.65rem 0.9rem;
   background: var(--bg-1);
@@ -142,11 +138,8 @@
   .rydberg-quantum-numbers label { flex-direction: column; align-items: start; }
 }
 .rydberg-conditions,
-.rydberg-details-heading span,
 #rydbergSearchCount { color: var(--text-2); font-size: var(--ui-type-control); }
 .rydberg-details { margin-bottom: 1rem; }
-.rydberg-details-heading { margin-bottom: 0.35rem; }
-.rydberg-details-heading h3 { margin: 0; font-size: 14px; }
 .rydberg-table-scroll { overflow: auto; }
 .rydberg-table-scroll-full { max-height: 24rem; margin-top: 0.45rem; }
 .rydberg-table { width: 100%; border-collapse: collapse; white-space: nowrap; font-variant-numeric: tabular-nums; }
@@ -155,8 +148,8 @@
 .rydberg-table th:first-child { text-align: left; }
 .rydberg-table thead { position: sticky; top: 0; background: var(--bg-1); }
 .rydberg-table button,
-.rydberg-details summary { cursor: pointer; }
+.rydberg-details > summary { cursor: pointer; }
 .rydberg-table button[aria-pressed="true"] { border-color: var(--two); color: var(--rydtext); }
-.rydberg-details summary { padding: 0.55rem 0; }
+.rydberg-details > summary { padding: 0.55rem 0; }
 .rydberg-search { margin-right: 0.6rem; }
 .rydberg-search input { width: min(15rem, 48vw); }

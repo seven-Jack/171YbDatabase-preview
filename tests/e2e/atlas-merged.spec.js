@@ -668,8 +668,7 @@ test('the mF module owns the Rydberg F′ selector and switches the diagram, coe
   await expect(fp32).toHaveAttribute('aria-pressed', 'false');
   await expect(n).toHaveValue('65');
   await expect(nu).toHaveValue('60.1761270465');
-  await expect(page.locator('#rydbergPairRows button[data-rydberg-id="NS-65-F12"]')).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.locator('#rydbergPairRows button[data-rydberg-id="NS-65-F32"]')).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.locator('#rydbergDiagramSelection .transition-line')).toHaveAttribute('data-id', 'NS-65-F12');
   const table12 = await readTable();
   expect(table12).toHaveLength(10);
   expect(keysOf(table12).filter(Fp => Fp === '0.5')).toHaveLength(4);

@@ -503,8 +503,7 @@ export function renderAtlasRydbergConvergenceSectionHTML({
 
 function readDomSelection(doc) {
   if (!doc) return null;
-  const pressed = doc.querySelector('#rydbergPairRows button[aria-pressed="true"], #rydbergAllRows button[aria-pressed="true"]');
-  const id = pressed?.dataset?.rydbergId || pressed?.getAttribute?.('data-rydberg-id');
+  const id = doc.querySelector('#rydbergDiagramSelection .transition-line')?.dataset.id;
   const match = typeof id === 'string' ? id.match(/^NS-(\d+)-F(12|32)$/) : null;
   if (match) return { n: Number(match[1]), Fp: match[2] === '12' ? 0.5 : 1.5 };
   const nValue = Number(doc.getElementById('rydbergN')?.value);

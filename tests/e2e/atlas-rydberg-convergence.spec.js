@@ -106,7 +106,7 @@ test('convergence figure renders all 144 states, both F′ branches, threshold a
   // Default selection is the existing 65S zero-field F′ = 3/2 branch.
   await expectSelected(page, 65, 1.5);
   await expect(page.locator('#rydbergN')).toHaveValue('65');
-  await expect(page.locator('#rydbergPairRows button[aria-pressed="true"]')).toHaveAttribute('data-rydberg-id', 'NS-65-F32');
+  await expect(page.locator('#rydbergDiagramSelection .transition-line')).toHaveAttribute('data-id', 'NS-65-F32');
   await expect(section.locator('.atlas-rc-hover')).toHaveAttribute('data-inspected-n', '65');
   await expect(section.locator('.atlas-rc-readout .atlas-rc-delta-note')).toContainText('11.513 GHz');
   await expect(section.locator('.atlas-rc-readout .atlas-rc-branch[data-fp="1.5"] [data-field="binding"]')).toHaveText('893.8 GHz');
@@ -138,14 +138,21 @@ test('convergence figure renders all 144 states, both F′ branches, threshold a
   await expect(caption).not.toContainText('δ');
   await expect(caption).not.toContainText('量子亏损');
 
-  // Existing Rydberg table / 65S branch / search remain intact.
+  // The full series table retains both branches and their values when filtered by n.
   await expect(page.locator('#rydbergSeriesTable')).toHaveAttribute('id', 'rydbergSeriesTable');
-  await expect(page.locator('#rydbergPairRows tr')).toHaveCount(2);
   await page.locator('#rydbergSeriesTable summary').click();
   await expect(page.locator('#rydbergAllRows tr')).toHaveCount(144);
   await page.locator('#rydbergSearch').fill('65s');
   await expect(page.locator('#rydbergAllRows tr')).toHaveCount(2);
   await expect(page.locator('#rydbergSearchCount')).toHaveText('2 条分支');
+  for (const [Fp, branchId] of [[0.5, 'NS-65-F12'], [1.5, 'NS-65-F32']]) {
+    const raw = stateFor(65, Fp);
+    const row = page.locator('#rydbergAllRows tr').filter({ has: page.locator(`button[data-rydberg-id="${branchId}"]`) });
+    await expect(row.locator('td')).toHaveText([
+      String(raw.nu), (raw.frequency_Hz / 1e12).toFixed(6),
+      raw.wavelength_nm.toFixed(6), raw.dipole_ea0.toExponential(6),
+    ]);
+  }
   await page.locator('#rydbergSearch').fill('');
   await expect(page.locator('#rydbergAllRows tr')).toHaveCount(144);
   expect(errors).toEqual([]);
@@ -155,20 +162,21 @@ test('n input and mF F′ selector drive the figure selection and readout', asyn
   const errors = [];
   await open(page, errors);
   const section = page.locator('#atlasRydbergConvergence');
+  const line = page.locator('#rydbergDiagramSelection .transition-line');
 
   // n = 65 → 50 → 80 with the F′ branch preserved.
   await page.locator('#rydbergN').fill('50');
   await expect(section).toHaveAttribute('data-selected-n', '50');
   await expectSelected(page, 50, 1.5);
-  await expect(page.locator('#rydbergActiveBranch')).toContainText('F′=3/2');
-  await expect(page.locator('#rydbergPairRows button[aria-pressed="true"]')).toHaveAttribute('data-rydberg-id', 'NS-50-F32');
+  await expect(line).toHaveAttribute('data-id', 'NS-50-F32');
+  await expect(page.locator('#atlasSelectionDetails')).toContainText('NS-50-F32');
   await expect(section.locator('.atlas-rc-hover')).toHaveAttribute('data-inspected-n', '50');
   await expect(section.locator('.atlas-rc-readout [data-role="readout-tag"]')).toHaveText('当前选择');
 
   await page.locator('#rydbergN').fill('80');
   await expect(section).toHaveAttribute('data-selected-n', '80');
   await expectSelected(page, 80, 1.5);
-  await expect(page.locator('#rydbergPairRows button[aria-pressed="true"]')).toHaveAttribute('data-rydberg-id', 'NS-80-F32');
+  await expect(line).toHaveAttribute('data-id', 'NS-80-F32');
   const xs = await section.evaluate(host => ({
     selectedLine: Number(host.querySelector('.atlas-rc-select-line').getAttribute('x1')),
     n80: Number(host.querySelector('.atlas-rc-dot[data-point-id="NS-80-F12"]').getAttribute('cx')),
@@ -185,7 +193,7 @@ test('n input and mF F′ selector drive the figure selection and readout', asyn
   await expect(page.locator('#atlasMfFpSeg [data-fp="0.5"]')).toHaveAttribute('aria-pressed', 'true');
   await expect(section).toHaveAttribute('data-selected-fp', '0.5');
   await expectSelected(page, 80, 0.5);
-  await expect(page.locator('#rydbergPairRows button[aria-pressed="true"]')).toHaveAttribute('data-rydberg-id', 'NS-80-F12');
+  await expect(line).toHaveAttribute('data-id', 'NS-80-F12');
 
   // Switch back to F′ = 3/2 through the same terminal selector, then n = 70 via the ν input.
   await page.locator('#atlasMfFpSeg [data-fp="1.5"]').click();
@@ -194,10 +202,13 @@ test('n input and mF F′ selector drive the figure selection and readout', asyn
   await page.locator('#rydbergNu').fill(nu70);
   await expect(page.locator('#rydbergN')).toHaveValue('70');
   await expectSelected(page, 70, 1.5);
+  await expect(line).toHaveAttribute('data-id', 'NS-70-F32');
+  await expect(page.locator('#atlasSelectionDetails')).toContainText('NS-70-F32');
 
   // Table row selection from the collapsed full table also links back to the figure.
   await page.locator('#rydbergSeriesTable summary').click();
   await page.locator('#rydbergAllRows button[data-rydberg-id="NS-70-F12"]').click();
+  await expect(page.locator('#rydbergAllRows button[aria-pressed="true"]')).toHaveAttribute('data-rydberg-id', 'NS-70-F12');
   await expectSelected(page, 70, 0.5);
   await expect(page.locator('#rydbergN')).toHaveValue('70');
   expect(errors).toEqual([]);

@@ -56,7 +56,6 @@ test('switches n in the paired matrix display and uses the chosen R017 channel f
   const before = await lowGeometry();
   await expect(n).toHaveValue('65');
   await expect(line).toHaveAttribute('data-id', 'NS-65-F32');
-  await expect(page.locator('#rydbergPairRows tr')).toHaveCount(2);
 
   await n.fill('29');
   await expect(line).toHaveAttribute('data-id', 'NS-29-F32');
@@ -121,13 +120,12 @@ test('n and ν synchronize immediately, using only entries in the current F′',
 
   await expect(nu).toHaveAttribute('type', 'number');
   await expect(nu).toHaveAttribute('list', 'rydbergNuChoices');
-  await expect(page.locator('#rydbergDetailsTitle')).toHaveText('65S 零场分支');
-  await expect(page.locator('#rydbergDetailsTitle + span')).toContainText('R017 模型');
   await checkOptions(1.5);
   const candidate = await page.locator('#rydbergNuChoices option[value="80.561101041"]').getAttribute('value');
   await nu.fill(candidate);
   await expect(n).toHaveValue('85');
   await expect(line).toHaveAttribute('data-id', 'NS-85-F32');
+  await expect(page.locator('#atlasSelectionDetails')).toContainText('NS-85-F32');
   await expect(page.locator('#rabiResult')).toContainText('NS-85-F32');
 
   await goLevelsPage(page);
@@ -212,7 +210,6 @@ test('the sole classification row highlights only R017 lines with the 里德堡 
 });
 
 test('the compact branch form still validates n and ν and opens the chosen branch', async ({page, hasTouch}) => {
-  const openBranches = page.locator('a[href="#rydbergSelection"]');
   const form = page.locator('#rydbergSelection');
   const n = page.locator('#rydbergN');
   const nu = page.locator('#rydbergNu');
@@ -238,7 +235,7 @@ test('the compact branch form still validates n and ν and opens the chosen bran
   await expect(page.locator('#atlasMfFpGroup')).toBeVisible();
   await fp12.click();
   await expect(fp12).toHaveAttribute('aria-pressed', 'true');
-  await openBranches.click();
+  await page.goto('./#rydbergSelection');
   await n.fill('');
   await n.pressSequentially('10');
   await expect(n).toBeFocused();
@@ -261,7 +258,7 @@ test('the compact branch form still validates n and ν and opens the chosen bran
   await expect(context).toHaveAttribute('data-selection-transition', 'NS-100-F12');
 
   await goLevelsPage(page);
-  await openBranches.click();
+  await page.goto('./#rydbergSelection');
   await nu.fill('');
   const digits = String(target.nu);
   const prefix = digits.slice(0, -3);
@@ -286,7 +283,7 @@ test('the compact branch form still validates n and ν and opens the chosen bran
   await expect(context).toHaveAttribute('data-selection-transition', target.id);
 
   await goLevelsPage(page);
-  await openBranches.click();
+  await page.goto('./#rydbergSelection');
   await nu.fill(String(target.nu));
   await nu.press('Enter');
   await expect(nu).toBeFocused();
@@ -306,7 +303,7 @@ test('the compact branch form still validates n and ν and opens the chosen bran
 });
 
 test('superseded, invalid and cancelled inputs keep the editor in place', async ({page}) => {
-  await page.locator('a[href="#rydbergSelection"]').click();
+  await page.goto('./#rydbergSelection');
   await page.clock.install();
   const n = page.locator('#rydbergN');
   const nu = page.locator('#rydbergNu');
@@ -352,7 +349,7 @@ test('valid n and ν stay on the Rydberg branch after Enter, submit, and blur', 
     await expect(rows).toHaveCount(rowCount);
   };
 
-  await page.locator('#rydbergPairRows button[data-rydberg-id="NS-65-F32"]').click();
+  await line.press('Enter');
   await expectBranch('NS-65-F32', 65, '60.561073029', 10);
 
   // n + Enter applies the branch and keeps focus, scroll position and the atlas page.
@@ -428,6 +425,7 @@ test('restores legacy R2 and round-trips the new selected branch', async ({ page
   await upload(legacy(0.5));
   await expect(page.locator('#configStatus')).toContainText('已恢复计算配置');
   await expect(page.locator('#rabiResult')).toContainText('R2');
+  await page.locator('#rydbergSeriesTable summary').click();
   await expect(page.locator('#rydbergLegacyContext')).toBeVisible();
   await expect(line).toHaveAttribute('data-id', 'NS-65-F12');
   await expect(page.locator('#rydbergN')).toHaveValue('65');
@@ -489,7 +487,7 @@ test('n and ν inputs ignore wheel steps, clear on focus, restore on blur, and k
     await expect(page).not.toHaveURL(/#polarizationDiagram/);
   };
 
-  await page.locator('#rydbergPairRows button[data-rydberg-id="NS-65-F32"]').click();
+  await line.press('Enter');
   await expect(line).toHaveAttribute('data-id', 'NS-65-F32');
   await expect(n).toHaveValue('65');
   await expect(nu).toHaveValue('60.561073029');
@@ -508,7 +506,7 @@ test('n and ν inputs ignore wheel steps, clear on focus, restore on blur, and k
   await nu.focus();
   await expect(n).toHaveValue('65');
   await expect(nu).toHaveValue('');
-  await page.locator('#rydbergDetailsTitle').click();
+  await nu.blur();
   await expect(nu).toHaveValue('60.561073029');
   await expect(line).toHaveAttribute('data-id', 'NS-65-F32');
 
@@ -525,7 +523,6 @@ test('n and ν inputs ignore wheel steps, clear on focus, restore on blur, and k
   await expect(line).toHaveAttribute('data-id', 'NS-85-F32');
   await expect(n).toHaveValue('85');
   await expect(nu).toHaveValue('80.561101041');
-  await expect(page.locator('#rydbergDetailsTitle')).toHaveText('85S 零场分支');
   await expect(context).toHaveAttribute('data-selection-transition', 'NS-85-F32');
   await expect(fp32).toHaveAttribute('aria-pressed', 'true');
   await expect(rows).toHaveCount(10);
@@ -536,7 +533,7 @@ test('n and ν inputs ignore wheel steps, clear on focus, restore on blur, and k
   await expect(n).toHaveAttribute('aria-invalid', 'true');
   await expect(message).toContainText('29 到 100 的整数');
   await expect(line).toHaveAttribute('data-id', 'NS-85-F32');
-  await page.locator('#rydbergDetailsTitle').click();
+  await n.blur();
   await expect(n).toHaveValue('85');
   await expect(n).not.toHaveAttribute('aria-invalid', 'true');
   await expect(message).toHaveText('');
@@ -549,7 +546,7 @@ test('n and ν inputs ignore wheel steps, clear on focus, restore on blur, and k
   await nu.press('Enter');
   await expect(nu).toHaveAttribute('aria-invalid', 'true');
   await expect(message).toContainText('F′=3/2');
-  await page.locator('#rydbergDetailsTitle').click();
+  await nu.blur();
   await expect(nu).toHaveValue('80.561101041');
   await expect(nu).not.toHaveAttribute('aria-invalid', 'true');
   await expect(message).toHaveText('');
@@ -564,7 +561,6 @@ test('n and ν inputs ignore wheel steps, clear on focus, restore on blur, and k
   await expect(n).toHaveValue('65');
   await expect(nu).toHaveValue('60.1761270465');
   await expect(line).toHaveAttribute('data-id', 'NS-65-F12');
-  await expect(page.locator('#rydbergDetailsTitle')).toHaveText('65S 零场分支');
   await expect(context).toHaveAttribute('data-selection-transition', 'NS-65-F12');
   await expect(rows).toHaveCount(10);
 

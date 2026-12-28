@@ -18,7 +18,6 @@
 #secLevel { padding-block-start: 24px; }
 #secLevel > .section-head { grid-template-columns: minmax(0, 1fr) auto; margin-bottom: 14px; }
 #secLevel .diagram-click-guide { margin: 3px 0 0; color: var(--ui-muted); font: 400 13px/1.6 var(--font-ui); }
-#secLevel .branch-jump { display: inline-flex; align-items: center; min-height: 44px; color: var(--accent); font-size: 13px; text-underline-offset: 4px; }
 #secLevel .rydberg-details { margin-top: 18px; }
 #atlasZoom, #atlasFilters > summary { display: none; }
 
