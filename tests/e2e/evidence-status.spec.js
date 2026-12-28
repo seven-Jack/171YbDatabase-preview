@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
-import {goLevelsPage, openPolarizationDiagram} from './docs-sidebar.js';
+import {chooseRabiChannel, goLevelsPage, goRabiPage, openPolarizationDiagram} from './docs-sidebar.js';
 
 const browserErrors = new WeakMap();
 const rowKeys = ['source', 'formula', 'comparison', 'experiment'];
@@ -14,13 +14,13 @@ async function selectTransition(page, id) {
 
 async function selectClockPiChannel(page) {
   await selectTransition(page, 'T3');
-  await page.locator('#hfCGTableBody [data-channel-key="0.5|0.5|0.5|0.5|0"]').click();
-  await expect(page).toHaveURL(/#rabiResult$/);
+  await chooseRabiChannel(page, '0.5|0.5|0.5|0.5|0');
+  await expect(page).toHaveURL(/#secRabi$/);
 }
 
 async function openEvidence(page) {
-  const source = page.locator('#selectedSource');
-  if (await source.getAttribute('open') === null) await source.locator(':scope > summary').click();
+  if (await page.locator('#secRabi').isHidden()) await goRabiPage(page);
+  await page.locator('#rabiResult [data-evidence-open]').click();
   await page.getByTestId('evidence-review').scrollIntoViewIfNeeded();
   await expect(page.getByTestId('evidence-review')).toBeVisible();
 }
@@ -148,7 +148,7 @@ test('open literature details survive channel changes and fixed comparisons stay
   const fixedComparison = await offer.locator('tbody').textContent();
   const initialContextKey = await page.getByTestId('evidence-context').getAttribute('data-context-key');
 
-  await page.locator('#hfCGTableBody [data-channel-key="0.5|-0.5|0.5|-0.5|0"]').click();
+  await chooseRabiChannel(page, '0.5|-0.5|0.5|-0.5|0');
   await expect(page.getByTestId('evidence-context')).not.toHaveAttribute('data-context-key', initialContextKey);
   await expect(xu).toHaveAttribute('open', '');
   await expect(offer).toHaveAttribute('open', '');
@@ -178,14 +178,15 @@ test('evidence context follows explicit mF channels and polarization without tur
   const positivePiKey = await context.getAttribute('data-context-key');
   const positivePiText = await context.textContent();
 
-  await page.locator('#hfCGTableBody [data-channel-key="0.5|-0.5|0.5|-0.5|0"]').click();
+  await chooseRabiChannel(page, '0.5|-0.5|0.5|-0.5|0');
   await expect(context).not.toHaveAttribute('data-context-key', positivePiKey);
   await expect(context).not.toHaveText(positivePiText);
   await expect(page.getByTestId('evidence-row-formula')).toHaveAttribute('data-evidence-status', 'checked');
   const negativePiKey = await context.getAttribute('data-context-key');
 
-  await page.locator('#hfTransPolSeg [data-pol="sigmap"]').click();
-  await page.locator('#hfCGTableBody [data-channel-key="0.5|-0.5|0.5|0.5|1"]').click();
+  await openPolarizationDiagram(page);
+  await page.locator('#atlasMfPolSeg [data-pol="sigmap"]').click();
+  await chooseRabiChannel(page, '0.5|-0.5|0.5|0.5|1');
   await expect(context).not.toHaveAttribute('data-context-key', negativePiKey);
   await expect(context).toContainText(/σ|sigma/);
   await expect(context).toHaveAttribute('data-calculation-status', 'valid');
@@ -230,7 +231,7 @@ test('changing transition clears clock-only evidence and marks unsupported multi
   await openEvidence(page);
   await expect(page.getByTestId('evidence-xu')).toHaveCount(1);
   await selectTransition(page, 'T2');
-  await page.locator('#hfCGTableBody [data-channel-key="0.5|0.5|1.5|1.5|1"]').click();
+  await chooseRabiChannel(page, '0.5|0.5|1.5|1.5|1');
   await openEvidence(page);
   await expectStatuses(page, {
     source: 'checked', formula: 'checked', comparison: 'theory-compatible', experiment: 'not-closed',

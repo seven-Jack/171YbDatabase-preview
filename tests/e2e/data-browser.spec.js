@@ -15,7 +15,7 @@ async function choose(page,id,channel){
   await sidebarLink(page,'[data-page-link="levels"]').click();
   await page.locator(`#levelDiagram .transition-line[data-id="${id}"]`).press('Enter');
   await openPolarizationDiagram(page);
-  if(channel)await page.locator(`#hfCGTableBody [data-channel-key="${channel}"]`).click();
+  if(channel)await page.locator(`#atlasMfCoefficientRows [data-channel-key="${channel}"]`).click();
   await goRabi(page);
 }
 async function config(page){
@@ -259,8 +259,8 @@ test('keyboard filters and row navigation preserve focus and clear filtered-out 
   await expect(page.locator('.data-browser-filters')).not.toHaveAttribute('open','');
   await expect(summary).toBeFocused();
   await page.locator('[data-data-open="T1"]').press('Enter');
-  await expect(page).toHaveURL(/#secCalc$/);
-  await expect(page.locator('#secCalc h2')).toBeFocused();
+  await expect(page).toHaveURL(/#atlasMfPanel$/);
+  await expect(page.locator('#atlasMfPanel')).toBeFocused();
   await expect(page.locator('#levelDiagram .transition-line[data-id="T1"]')).toHaveAttribute('aria-pressed','true');
   await goData(page);
   await compare(page,'T1').press('Enter');

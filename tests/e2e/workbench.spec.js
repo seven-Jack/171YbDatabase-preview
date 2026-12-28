@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
-import {goIndexPage, sidebarLink, openPolarizationDiagram} from './docs-sidebar.js';
+import {readFile} from 'node:fs/promises';
+import {chooseRabiChannel, goIndexPage, goRabiPage, sidebarLink, openPolarizationDiagram} from './docs-sidebar.js';
 
 const transitionIds = ['T1','T2','T3','T4','T5','T6','T7','NS-65-F32'];
 const lineFor = (page,id) => page.locator(`#levelDiagram .transition-line[data-id="${id}"]`);
@@ -53,38 +54,44 @@ test('each visible transition selects the same object and opens the shared polar
   for(const id of transitionIds){
     await choose(page,id);
     await expect(page.getByTestId('current-context').locator('strong')).toContainText(`${id} ·`);
-    await expect(page.locator('[data-workflow-object="channels"]')).toContainText(`${id} ·`);
-    await expect(page.locator('#rabiSelectionContext [data-selection-transition]')).toContainText(`${id} ·`);
+    await expect(page.locator('#atlasSelectionDetails strong').first()).toContainText(`${id} ·`);
     await expect(page.locator('#levelDiagram .transition-line[aria-pressed="true"]')).toHaveCount(1);
+    await goRabiPage(page);
+    await expect(page.locator('#currentContext [data-selection-transition]')).toContainText(`${id} ·`);
   }
 });
 
 test('effective F, unsupported M2 and calculated Rydberg evidence remain distinct after direct selection',async ({page})=>{
   await choose(page,'T3');
   await expect(page.locator('#sourcePanel [data-source-field="d_num"]')).toContainText('有效 F 级约化量');
-  await expect(page.locator('#hfCGTableBody tr')).toHaveCount(4);
+  await expect(page.locator('#atlasMfCoefficientRows tr[data-key]')).toHaveCount(4);
 
   await choose(page,'T4');
   await expect(page.getByTestId('current-context')).toHaveAttribute('data-status','unsupported');
   await expect(page.locator('#sourcePanel [data-source-field="d_num"]')).toContainText('缺少适用');
-  await expect(page.locator('#hfCGTableBody')).toContainText('尚未收录按 F 分辨的超精细诱导 E1 矩阵元');
-  await expect(page.locator('#hfTransLines')).toContainText('M2 激发不适用当前单光子 E1 模型');
+  await expect(page.locator('#atlasMfCoefficientRows')).toContainText('尚未收录按 F 分辨的超精细诱导 E1 矩阵元');
+  await goRabiPage(page);
+  await expect(page.locator('#rabiResult .result-error')).toContainText('M2');
   await expect(page.locator('#rabiResult strong')).toHaveText('—');
 
   await goIndexPage(page);
   await page.locator('[data-data-open="R2"]').click();
   await expect(page.locator('#sourcePanel [data-source-field="d_num"]')).toContainText('本工作计算');
   await expect(page.locator('#sourcePanel [data-source-field="wavelength_vac_nm"]')).toContainText('标度估算');
-  await expect(page.locator('#hfCGTableBody tr')).toHaveCount(10);
-  await page.locator('#hfCGTableBody [data-channel-key="0.5|-0.5|0.5|-0.5|0"]').click();
+  await expect(page.locator('#atlasMfCoefficientRows tr[data-key]')).toHaveCount(10);
+  await chooseRabiChannel(page, '0.5|-0.5|0.5|-0.5|0');
   await expect.poll(async()=>Number(await page.locator('#rpCalcR').inputValue())).toBeGreaterThan(0);
+  await page.locator('#selectedSource > summary').click();
+  const electronic=page.locator('#sourcePanel [data-source-field="d_J_from_F32"]');
+  await expect(electronic).toBeVisible();
+  await expect(electronic).toContainText('−0.00302354730001 ea₀');
+  await electronic.locator('summary').click();
+  await expect(electronic).toContainText('D_J = sqrt(3) D_F / 2');
+
+  await page.evaluate(() => { location.hash = '#ryd65CalcNote'; });
   await expect(page.locator('#ryd65BranchRows tr')).toHaveCount(2);
   await expect(page.locator('#ryd65BranchRows')).toContainText('60.1761270465');
   await expect(page.locator('#ryd65BranchRows')).toContainText('60.5610730290');
-  const electronic=page.locator('#ryd65ElectronicDipole');
-  await expect(electronic).toBeVisible();
-  await expect(electronic).toContainText('D_J = (√3/2) D_F = −0.00302354730001 ea₀');
-  await expect(electronic).toContainText('|D_J| = 0.00302354730001 ea₀');
   const tableRegion=page.getByRole('region',{name:'65S 矩阵元表'});
   expect(await tableRegion.evaluate(region=>{
     if (region.scrollWidth<=region.clientWidth) return true;
@@ -92,19 +99,23 @@ test('effective F, unsupported M2 and calculated Rydberg evidence remain distinc
     return region.scrollLeft>0;
   })).toBe(true);
   for (const [key, signed, magnitude] of [
-    ['0.5|0.5|0.5|-0.5|-1', '+1.250435e-3', '0.00125043'],
-    ['0.5|0.5|1.5|1.5|1', '−1.745646e-3', '0.00174565'],
+    ['0.5|0.5|0.5|-0.5|-1', 1.250435e-3, '0.00125043'],
+    ['0.5|0.5|1.5|1.5|1', -1.745646e-3, '0.00174565'],
   ]) {
-    const row=page.locator(`#hfCGTableBody tr[data-key="${key}"]`);
-    await expect(row).toContainText(signed);
-    await row.getByRole('button').click();
-    await expect(page.locator('#rabiResult small').first()).toContainText(`d_eff=${magnitude} ea₀`);
+    await chooseRabiChannel(page, key);
+    await expect(page.locator('#rabiResult [data-result-dipole]')).toHaveText(`${magnitude} ea₀`);
+    const menu=page.locator('#calculationRecordExport');
+    if (await menu.getAttribute('open') === null) await menu.locator('summary').click();
+    const [download]=await Promise.all([page.waitForEvent('download'), page.locator('#recordExportJSON').click()]);
+    const record=JSON.parse(await readFile(await download.path(), 'utf8'));
+    expect(record.configuration.transitionId).toBe('R2');
+    expect(record.resolvedChannel.matrixElement_ea0.toExponential(6)).toBe(signed.toExponential(6));
   }
 });
 
 test('zero power is a valid zero result after a diagram jump',async ({page})=>{
   await choose(page,'T2');
-  await page.locator('#hfCGTableBody [data-channel-key="0.5|-0.5|0.5|-0.5|0"]').click();
+  await chooseRabiChannel(page, '0.5|-0.5|0.5|-0.5|0');
   await page.locator('#rpCalcP').fill('0');
   await expect(page.getByTestId('input-error')).toBeHidden();
   await expect.poll(async()=>Number(await page.locator('#rpCalcR').inputValue())).toBe(0);
@@ -113,6 +124,8 @@ test('zero power is a valid zero result after a diagram jump',async ({page})=>{
 
 test('shared-level relations still synchronize the object, channels and selected diagram line',async ({page})=>{
   await choose(page,'T3');
+  await goRabiPage(page);
+  await page.locator('#selectedSource > summary').click();
   const knowledge=page.locator('#transitionKnowledge');
   await expect(knowledge.locator('.knowledge-header h3')).toContainText('T3');
   const relatedR2=knowledge.locator('[data-knowledge-transition="R2"]');
@@ -121,9 +134,8 @@ test('shared-level relations still synchronize the object, channels and selected
   await expect(relatedR2).toContainText('³P₀');
   await relatedR2.click();
   await expect(page.getByTestId('current-context').locator('strong')).toContainText('R2 ·');
-  await expect(page.locator('#hfCGTableBody tr')).toHaveCount(10);
-  await expect(page.locator('[data-workflow-object="channels"]')).toContainText('R2 ·');
-  await expect(page.locator('#rabiSelectionContext [data-selection-transition]')).toContainText('R2 ·');
+  await expect(page.locator('#atlasMfCoefficientRows tr[data-key]')).toHaveCount(10);
+  await expect(page.locator('#atlasSelectionDetails strong').first()).toContainText('R2 ·');
   await expect(knowledge.locator('.knowledge-header h3')).toContainText('R2');
   await expect(lineFor(page,'NS-65-F12')).toHaveAttribute('aria-pressed','true');
 });
@@ -140,11 +152,13 @@ test('one sidebar highlights the current page and the current section on it',asy
   await expect(levelSections.nth(0)).toHaveAttribute('aria-current','location');
   await choose(page,'T2');
   const toolSections=navigation.locator('[data-menu-page="tools"] a[data-section-link]');
+  await expect(levelSections.nth(1)).toHaveAttribute('aria-current','location');
+  await sidebarLink(page,'[data-menu-page="tools"] a[href="#secZeeman"]').click();
   await expect(page.locator('[data-page-link="tools"]')).toHaveAttribute('aria-current','page');
   await expect(toolSections.first()).toHaveAttribute('aria-current','location');
   await expect(navigation.locator('a[data-section-link][aria-current]')).toHaveCount(1);
   await sidebarLink(page,'[data-menu-page="tools"] a[href="#secRabi"]').click();
-  await expect(toolSections.last()).toHaveAttribute('aria-current','location');
+  await expect(toolSections.and(page.locator('[href="#secRabi"]'))).toHaveAttribute('aria-current','location');
   await expect(navigation.locator('a[data-section-link][aria-current]')).toHaveCount(1);
 });
 
@@ -268,15 +282,17 @@ test('a link to a hidden page reveals it on first load and selecting a transitio
 
 async function selectExplicitChannel(page){
   await choose(page,'T2');
-  await page.locator('#hfCGTableBody .channel-select').first().click();
-  await expect(page).toHaveURL(/#rabiResult$/);
+  await page.locator('#atlasMfCoefficientRows .channel-select').first().click();
+  await expect(page).toHaveURL(/#atlasMfPanel$/);
+  await goRabiPage(page);
+  await expect(page).toHaveURL(/#secRabi$/);
   await expect(page.locator('#selectionContext')).toHaveAttribute('data-selection-mode','explicit');
 }
 const calculationIdentity=page=>page.evaluate(()=>({
   power:document.getElementById('rpCalcP').value,
   waist:document.getElementById('rpCalcW').value,
   frequency:document.getElementById('rpCalcR').value,
-  channel:document.querySelector('#hfCGTableBody .channel-select[aria-pressed="true"]')?.dataset.channelKey,
+  channel:document.querySelector('#atlasMfCoefficientRows .channel-select[aria-pressed="true"]')?.dataset.channelKey,
   transition:document.querySelector('#selectionContext').dataset.selectionTransition,
   selectedState:document.querySelector('[data-selection-channel]').textContent
 }));

@@ -12,7 +12,7 @@ test.beforeEach(async ({ page }) => {
 test('This work follows the branch and the actual magnetic channel from the Rabi source link', async ({page}) => {
   await page.locator('#rydbergDiagramSelection .transition-line').press('Enter');
   await openPolarizationDiagram(page);
-  await page.locator('#hfCGTableBody [data-channel-key="0.5|-0.5|1.5|-0.5|0"]').click();
+  await chooseRabiChannel(page, '0.5|-0.5|1.5|-0.5|0');
   const review = page.getByTestId('evidence-review');
   const details = page.getByTestId('evidence-calculation-record');
   const result = page.locator('#rabiResult');
@@ -30,10 +30,10 @@ test('This work follows the branch and the actual magnetic channel from the Rabi
   expect(publicData.ok()).toBe(true);
   expect((await publicData.json()).states.find(row => row.n === 65 && row.Fp === 1.5))
     .toMatchObject({nu:60.561073029, dipole_ea0:-0.003490253670468963});
-  await page.locator('#hfCGTableBody [data-channel-key="0.5|0.5|1.5|1.5|1"]').click();
+  await chooseRabiChannel(page, '0.5|0.5|1.5|1.5|1');
   await expect(details.getByRole('link', {name:/第 371 行/})).toBeVisible();
   await expect(review).toContainText('M_fi = −1.745127 × 10⁻³');
-  await page.locator('#hfCGTableBody [data-channel-key="0.5|0.5|0.5|-0.5|-1"]').click();
+  await chooseRabiChannel(page, '0.5|0.5|0.5|-0.5|-1');
   await expect(review).toContainText('混合态');
   await expect(review).toContainText('D_F = +2.165173 × 10⁻³');
   await expect(review).toContainText('λ = 301.892033 nm');
@@ -46,12 +46,12 @@ test('This work follows the branch and the actual magnetic channel from the Rabi
   await expect(page.locator('#sourcePanel [data-source-field="d_num"]')).toContainText('计算记录定位');
 });
 
-test('switches n in the paired matrix display and uses the chosen R017 channel for Rabi', async ({ page }) => {
+test('switches n in the branch records and uses the chosen R017 channel for Rabi', async ({ page }) => {
   const n = page.locator('#rydbergN');
   const fp12 = page.locator('#atlasMfFpSeg [data-fp="0.5"]');
   const fp32 = page.locator('#atlasMfFpSeg [data-fp="1.5"]');
   const line = page.locator('#rydbergDiagramSelection .transition-line');
-  const dipoles = page.locator('#ryd65BranchRows tr');
+  const branches = page.locator('#rydbergAllRows tr');
   const lowGeometry = () => page.locator('#levelDiagram > .transition-line .trans-main-line').evaluateAll(lines =>
     lines.map(line => ['x1', 'y1', 'x2', 'y2', 'stroke'].map(attribute => line.getAttribute(attribute))));
   const before = await lowGeometry();
@@ -62,29 +62,35 @@ test('switches n in the paired matrix display and uses the chosen R017 channel f
   await expect(line).toHaveAttribute('data-id', 'NS-29-F32');
   await expect(page.locator('#rydbergNu')).toHaveValue('24.56697623');
   await expect(page.locator('.docs-page[data-page="levels"]')).toBeVisible();
-  await expect(page).not.toHaveURL(/#polarizationDiagram/);
+  await expect(page).not.toHaveURL(/#atlasMfPanel/);
   await openPolarizationDiagram(page);
-  await expect(page.locator('#hfCGTableBody tr')).toHaveCount(10);
-  await expect(page.getByRole('region', {name:'29S 矩阵元表'})).toBeVisible();
-  await expect(dipoles).toHaveCount(2);
-  await expect(dipoles.nth(0)).toContainText('24.5448869845');
-  await expect(dipoles.nth(0)).toContainText('+9.560902015 × 10⁻³');
-  await expect(dipoles.nth(1)).toContainText('24.5669762300');
-  await expect(dipoles.nth(1)).toContainText('−1.356739900 × 10⁻²');
-  await expect(page.locator('#hfTransLines svg')).toContainText('F′=1/2');
-  await expect(page.locator('#hfTransLines svg')).toContainText('F′=3/2');
+  await expect(page.locator('#atlasMfCoefficientRows tr[data-key]')).toHaveCount(10);
+  await page.getByLabel('搜索光谱').fill('29');
+  await expect(branches).toHaveCount(2);
+  await expect(branches.nth(0)).toContainText('24.5448869845');
+  await expect(branches.nth(0)).toContainText('9.560902e-3');
+  await expect(branches.nth(1)).toContainText('24.56697623');
+  await expect(branches.nth(1)).toContainText('-1.356740e-2');
+  await expect(page.locator('#atlasMfFpSeg')).toHaveText(/1\/2.*3\/2/s);
+  await expect(page.locator('#atlasMfDiagram svg')).toContainText('F′=3/2');
+  await chooseRabiChannel(page, '0.5|0.5|1.5|1.5|1');
+  await expect(page.locator('#sourcePanel [data-source-field="d_num"]')).toContainText('−1.356739900 × 10⁻²');
   const frequency = Number(await page.locator('#rpCalcR').inputValue());
-  await page.locator('#hfCGTableBody button[data-channel-key="0.5|0.5|0.5|-0.5|-1"]').click();
+  expect(frequency).toBeGreaterThan(0);
+  await chooseRabiChannel(page, '0.5|0.5|0.5|-0.5|-1');
+  await expect(page.locator('#atlasMfDiagram svg')).toContainText('F′=1/2');
   await expect(line).toHaveAttribute('data-id', 'NS-29-F12');
   await expect(fp12).toHaveAttribute('aria-pressed', 'true');
   await expect(fp32).toHaveAttribute('aria-pressed', 'false');
   await expect(page.locator('#rydbergNu')).toHaveValue('24.5448869845');
-  await expect(page.locator('#hfCGTableBody tr')).toHaveCount(10);
+  await expect(page.locator('#atlasMfCoefficientRows tr[data-key]')).toHaveCount(10);
   await expect(page.locator('#rabiResult')).toContainText('NS-29-F12');
+  await expect(page.locator('#sourcePanel [data-source-field="d_num"]')).toContainText('+9.560902015 × 10⁻³');
   expect(Number(await page.locator('#rpCalcR').inputValue())).not.toBeCloseTo(frequency, 6);
 
   await goLevelsPage(page);
-  await expect(page.locator('#rydbergAllRows tr')).toHaveCount(144);
+  await page.getByLabel('搜索光谱').clear();
+  await expect(branches).toHaveCount(144);
   await page.getByLabel('搜索光谱').fill('100');
   await expect(page.locator('#rydbergAllRows tr')).toHaveCount(2);
   await page.locator('#rydbergAllRows button[data-rydberg-id="NS-100-F32"]').click();
@@ -94,8 +100,8 @@ test('switches n in the paired matrix display and uses the chosen R017 channel f
   await expect(fp12).toHaveAttribute('aria-pressed', 'false');
   await expect(page.locator('#rydbergNu')).toHaveValue('95.561161693');
   await expect(line).toHaveAttribute('data-id', 'NS-100-F32');
-  await expect(page.getByRole('region', {name:'100S 矩阵元表'})).toBeVisible();
-  await expect(dipoles).toHaveCount(2);
+  await expect(branches).toHaveCount(2);
+  await expect(branches.filter({has: page.locator('[data-rydberg-id="NS-100-F32"]')})).toContainText('95.561161693');
   await expect(line).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('#sourcePanel')).toContainText('R017');
   await expect(page.locator('#levelDiagram .transition-line')).toHaveCount(8);
@@ -214,8 +220,8 @@ test('the compact branch form still validates n and ν and opens the chosen bran
   const n = page.locator('#rydbergN');
   const nu = page.locator('#rydbergNu');
   const fp12 = page.locator('#atlasMfFpSeg [data-fp="0.5"]');
-  const heading = page.getByRole('heading', {name:'偏振分量图', exact:true});
-  const pi = page.locator('#hfTransPolSeg [data-pol="pi"]');
+  const heading = page.getByRole('heading', {name:'所选跃迁 · m F 分量', exact:true});
+  const pi = page.locator('#atlasMfPolSeg [data-pol="pi"]');
   const context = page.locator('#selectionContext');
   const target = RYDBERG_SERIES_TRANSITIONS.find(branch => branch.n === 85 && branch.Fp === 0.5);
   const formBounds = await form.boundingBox();
@@ -244,7 +250,7 @@ test('the compact branch form still validates n and ν and opens the chosen bran
   // A valid n updates the branch in place without jumping to the mF diagram.
   await expect(n).toBeFocused();
   await expect(page).toHaveURL(/#rydbergSelection$/);
-  await expect(page).not.toHaveURL(/#polarizationDiagram/);
+  await expect(page).not.toHaveURL(/#atlasMfPanel/);
   await expect(context).toHaveAttribute('data-selection-transition', 'NS-100-F12');
   await expect(nu).toHaveValue('94.6698383275');
   await expect(page.locator('#atlasMfFpSeg [data-fp="0.5"]')).toHaveAttribute('aria-pressed', 'true');
@@ -252,7 +258,7 @@ test('the compact branch form still validates n and ν and opens the chosen bran
   await n.press('Enter');
   await expect(n).toBeFocused();
   await expect(page).toHaveURL(/#rydbergSelection$/);
-  await expect(page).not.toHaveURL(/#polarizationDiagram/);
+  await expect(page).not.toHaveURL(/#atlasMfPanel/);
   await expect(page.locator('.docs-page[data-page="levels"]')).toBeVisible();
   await expect(n).toBeInViewport();
   await expect(context).toHaveAttribute('data-selection-transition', 'NS-100-F12');
@@ -268,14 +274,14 @@ test('the compact branch form still validates n and ν and opens the chosen bran
   await nu.pressSequentially(digits.slice(prefix.length));
   await expect(nu).toBeFocused();
   await expect(page).toHaveURL(/#rydbergSelection$/);
-  await expect(page).not.toHaveURL(/#polarizationDiagram/);
+  await expect(page).not.toHaveURL(/#atlasMfPanel/);
   await expect(n).toHaveValue('85');
   await expect(fp12).toHaveAttribute('aria-pressed', 'true');
   await expect(context).toHaveAttribute('data-selection-transition', target.id);
   await nu.press('Enter');
   await expect(nu).toBeFocused();
   await expect(page).toHaveURL(/#rydbergSelection$/);
-  await expect(page).not.toHaveURL(/#polarizationDiagram/);
+  await expect(page).not.toHaveURL(/#atlasMfPanel/);
   await expect(page.locator('.docs-page[data-page="levels"]')).toBeVisible();
   await expect(nu).toBeInViewport();
   await expect(n).toHaveValue('85');
@@ -287,18 +293,21 @@ test('the compact branch form still validates n and ν and opens the chosen bran
   await nu.fill(String(target.nu));
   await nu.press('Enter');
   await expect(nu).toBeFocused();
-  await expect(page).not.toHaveURL(/#polarizationDiagram/);
+  await expect(page).not.toHaveURL(/#atlasMfPanel/);
   await expect(page.locator('.docs-page[data-page="levels"]')).toBeVisible();
   await openPolarizationDiagram(page);
   await expect(heading).toBeVisible();
   await expect(pi).toBeInViewport({ratio:1});
   await pi.click();
-  const line = page.locator('#hfTransLines [role="button"][data-channel-key="0.5|0.5|0.5|0.5|0"]');
+  const line = page.locator('#atlasMfDiagram [role="button"][data-channel-key="0.5|0.5|0.5|0.5|0"]');
   // The stroked SVG line can have zero geometric width; click its center on screen.
   const bounds = await line.boundingBox();
   await page.mouse.click(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
-  await expect(page).toHaveURL(/#rabiResult$/);
-  await expect(page.locator('#rabiResult')).toBeFocused();
+  await expect(page).toHaveURL(/#atlasMfPanel$/);
+  await expect(context).toHaveAttribute('data-selection-mode', 'explicit');
+  await goRabiPage(page);
+  await expect(page.locator('#rabiResult')).toBeVisible();
+  await expect(page.locator('#rabiResult .result-channel')).toContainText('π');
   await expect(context).toHaveAttribute('data-selection-transition', target.id);
 });
 
@@ -336,7 +345,7 @@ test('valid n and ν stay on the Rydberg branch after Enter, submit, and blur', 
   const tools = page.locator('.docs-page[data-page="tools"]');
   const scrollY = () => page.evaluate(() => window.scrollY);
   const expectOnRydbergBranch = async input => {
-    await expect(page).not.toHaveURL(/#polarizationDiagram/);
+    await expect(page).not.toHaveURL(/#atlasMfPanel/);
     await expect(levels).toBeVisible();
     await expect(tools).toBeHidden();
     await expect(input).toBeInViewport();
@@ -430,7 +439,7 @@ test('restores legacy R2 and round-trips the new selected branch', async ({ page
   await expect(page.locator('#rydbergN')).toHaveValue('65');
   await expect(page.locator('#rydbergNu')).toHaveValue('60.1761270465');
   await expect(line).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.locator('#hfCGTableBody tr')).toHaveCount(10);
+  await expect(page.locator('#atlasMfCoefficientRows tr[data-key]')).toHaveCount(10);
 
   await page.locator('#atlasMfFpSeg [data-fp="1.5"]').click();
   await expect(page.locator('#rydbergN')).toHaveValue('65');
@@ -484,7 +493,7 @@ test('n and ν inputs ignore wheel steps, clear on focus, restore on blur, and k
   const rows = page.locator('#atlasMfCoefficientRows tr[data-key]');
   const onRydbergBranch = async () => {
     await expect(page.locator('.docs-page[data-page="levels"]')).toBeVisible();
-    await expect(page).not.toHaveURL(/#polarizationDiagram/);
+    await expect(page).not.toHaveURL(/#atlasMfPanel/);
   };
 
   await line.press('Enter');

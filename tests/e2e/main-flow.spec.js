@@ -15,7 +15,7 @@ async function selectTransition(page, id) {
   await expect(line).toHaveAttribute('aria-pressed','true');
   await expect(page.locator('#atlasSelectionDetails')).toContainText(id);
   await openPolarizationDiagram(page);
-  await expect(page).toHaveURL(/#polarizationDiagram$/);
+  await expect(page).toHaveURL(/#atlasMfPanel$/);
 }
 const browserProblems = new WeakMap();
 test.beforeEach(async ({ page }) => {
@@ -79,7 +79,7 @@ test('mobile atlas zoom and touch selection lead from the 556 nm line to its cha
   await touch.send('Input.dispatchTouchEvent', {type: 'touchEnd', touchPoints: []});
   await touch.detach();
   await expect.poll(() => viewport.evaluate((el, before) => Math.abs(el.scrollLeft - before), left)).toBeGreaterThan(20);
-  await expect(page).not.toHaveURL(/#polarizationDiagram$/);
+  await expect(page).not.toHaveURL(/#atlasMfPanel$/);
   // During native momentum scrolling Chromium can consume a tap to stop the fling.
   await expect(viewport).toHaveAttribute('data-test-pan-finished', 'true');
   await zoom.tap();
@@ -96,7 +96,7 @@ test('mobile atlas zoom and touch selection lead from the 556 nm line to its cha
     return {x: mid.x + 3, y: mid.y};
   });
   await page.touchscreen.tap(point.x, point.y);
-  await expect(page).not.toHaveURL(/#polarizationDiagram$/);
+  await expect(page).not.toHaveURL(/#atlasMfPanel$/);
   await expect(page.locator('.docs-page[data-page="levels"]')).toBeVisible();
   await expect(lineFor(page, 'T2')).toHaveAttribute('aria-pressed', 'true');
   await page.locator('#atlasMfPolSeg [data-pol="sigmap"]').tap();
@@ -106,16 +106,11 @@ test('mobile atlas zoom and touch selection lead from the 556 nm line to its cha
   await page.touchscreen.tap(atlasBounds.x + atlasBounds.width / 2, atlasBounds.y + atlasBounds.height / 2);
   await expect(page.locator('#selectionContext [data-selection-channel]')).toContainText('σ⁺');
   await expect(page.locator('#atlasSelectionDetails')).toContainText('F=1/2');
-  await openPolarizationDiagram(page);
-  const line = page.locator('#hfTransLines [role="button"][data-channel-key="0.5|0.5|1.5|1.5|1"]');
-  await line.scrollIntoViewIfNeeded();
-  const bounds = await line.boundingBox();
-  // A fingertip can land beside the tight vertical stroke on this 390 px diagram.
-  await page.touchscreen.tap(bounds.x + bounds.width / 2 + 9, bounds.y + bounds.height / 2);
+  await goRabiPage(page);
   const result = page.locator('#rabiResult');
   const channel = result.locator('.result-channel');
-  await expect(page).toHaveURL(/#rabiResult$/);
-  await expect(result).toBeFocused();
+  await expect(page).toHaveURL(/#secRabi$/);
+  await result.scrollIntoViewIfNeeded();
   await expect(result.locator('strong')).toHaveText('55.2367 MHz');
   await expect(result.locator('.result-unit')).toHaveText('MHz');
   await expect(channel).toContainText('F=1/2, mF=+1/2 → F′=3/2, mF′=+3/2 · σ⁺');
@@ -129,16 +124,16 @@ test('mobile atlas zoom and touch selection lead from the 556 nm line to its cha
 for (const [id, expectedTitle, rows] of [['T2', '³P₁', 10], ['T3', '³P₀', 4], ['NS-65-F32', '65S · F′=3/2', 10]]) {
   test(`${id}: the real diagram updates hyperfine channels and Rabi context`, async ({ page }) => {
     await selectTransition(page, id);
-    await expect(page.locator('#hfTransPolSeg [data-pol="pi"]')).toBeInViewport({ratio:1});
-    await expect(page.locator('#hfTransLines svg')).toBeInViewport();
-    await expect(page.locator('#hfTransTitle')).toContainText(expectedTitle);
-    await expect(page.locator('#hfCGTableBody tr')).toHaveCount(rows);
-    await expect(page.getByTestId('current-context')).toContainText(id);
+    await expect(page.locator('#atlasMfPolSeg [data-pol="pi"]')).toBeInViewport({ratio:1});
+    await expect(page.locator('#atlasMfDiagram svg')).toBeInViewport();
+    await expect(page.locator('#atlasSelectionDetails')).toContainText(expectedTitle);
+    await expect(page.locator('#atlasMfCoefficientRows tr[data-key]')).toHaveCount(rows);
     // The aside stores the selected ID; its child span displays the transition.
     // Select each role explicitly rather than matching both attribute owners.
     await expect(page.locator('#selectionContext')).toHaveAttribute('data-selection-transition',id);
     await expect(page.locator('#selectionContext .selection-context-transition')).toContainText(expectedTitle);
-    await expect(page.locator('#rabiSelectionContext [data-selection-transition]')).toContainText(id);
+    await goRabiPage(page);
+    await expect(page.locator('#currentContext [data-selection-transition]')).toContainText(id);
   });
 }
 
@@ -183,7 +178,7 @@ test('direct diagram navigation updates the workbench without restyling the orig
   // Selection intentionally thickens its own line; navigating and hovering the
   // workspace heading must not restyle the diagram any further.
   const selected = await snapshot();
-  await page.locator('#polarizationDiagram').hover();
+  await page.locator('#atlasMfPanel').hover();
   await expect.poll(snapshot).toEqual(selected);
   await expect.poll(() => diagram.evaluate(element => ({
     image: getComputedStyle(element).backgroundImage,
@@ -213,7 +208,7 @@ test('invalid beam input has an error, and valid input recovers', async ({ page 
 
 test('atlas and Rabi share explicit channel selection and keep the reference frequencies', async ({ page }, testInfo) => {
   const atlas = page.locator('#selectionContext');
-  const rabi = page.locator('#rabiSelectionContext');
+  const rabi = page.locator('#currentContext');
   const result = page.locator('#rabiResult');
   const error = page.getByTestId('input-error');
   const pickTransition = async id => {
@@ -226,7 +221,7 @@ test('atlas and Rabi share explicit channel selection and keep the reference fre
     {id: 'NS-65-F32', key: '0.5|0.5|1.5|1.5|1', hertz: '309302', dipole: '0.00174513 ea₀'},
   ];
   const expectPending = async () => {
-    await expect(rabi).toHaveAttribute('data-selection-mode', 'pending');
+    await expect(atlas).toHaveAttribute('data-selection-mode', 'pending');
     await expect(error).toHaveText('请先在 mF 分量图或系数表中选择一个通道');
     await expect(page.locator('#rpCalcR')).toHaveValue('');
     await expect(result.locator('.result-number')).toHaveText('—');
@@ -238,32 +233,32 @@ test('atlas and Rabi share explicit channel selection and keep the reference fre
   for (const {id, key, hertz, dipole} of channels) {
     await pickTransition(id);
     await page.locator(`#atlasMfCoefficientRows button[data-channel-key="${key}"]`).click();
-    const summary = await atlas.locator('[data-selection-trigger]').textContent();
+    const summary = await atlas.locator('[data-selection-channel]').textContent();
     await goRabiPage(page);
-    await expect(rabi.locator('[data-selection-trigger]')).toHaveText(summary);
-    await expect(rabi.locator('[data-selection-trigger]')).toBeInViewport({ratio: 1});
-    await expect(rabi).toHaveAttribute('data-selection-transition', id);
-    await expect(rabi).toHaveAttribute('data-selection-mode', 'explicit');
+    await expect(rabi.locator('[data-selection-channel]')).toContainText(summary);
+    await expect(rabi.locator('[data-selection-transition]')).toContainText(id);
+    await expect(atlas).toHaveAttribute('data-selection-mode', 'explicit');
     await expect(page.locator('#rpCalcP')).toHaveValue('1');
     await expect(page.locator('#rpCalcW')).toHaveValue('50');
     await page.locator('.rp-calc-unit[data-field="rabi"]').selectOption('Hz');
     await expect(page.locator('#rpCalcR')).toHaveValue(hertz);
     await expect(result.locator('[data-result-dipole]')).toHaveText(dipole);
   }
-  await rabi.locator('[data-selection-trigger]').click();
-  const chooser = rabi.getByRole('combobox', {name: '选择 mF 通道'});
-  await chooser.selectOption('0.5|0.5|0.5|-0.5|-1');
-  await expect(rabi).toHaveAttribute('data-selection-transition', 'NS-65-F12');
-  const updated = await rabi.locator('[data-selection-channel]').innerText();
-  await goLevelsPage(page);
-  await expect(atlas.locator('[data-selection-channel]')).toHaveText(updated);
+  await page.locator('#toolsContextSection a[href="#atlasMfPanel"]').click();
+  await page.locator('#atlasMfCoefficientRows button[data-channel-key="0.5|0.5|0.5|-0.5|-1"]').click();
+  await expect(atlas).toHaveAttribute('data-selection-transition', 'NS-65-F12');
+  const updated = await atlas.locator('[data-selection-channel]').innerText();
+  await goRabiPage(page);
+  await expect(rabi.locator('[data-selection-transition]')).toContainText('NS-65-F12');
+  await expect(rabi.locator('[data-selection-channel]')).toContainText(updated);
+  await page.locator('#toolsContextSection a[href="#atlasMfPanel"]').click();
   await expect(page.locator('#atlasMfFpSeg [data-fp="0.5"]')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('#atlasMfPolSeg [data-pol="sigmam"]')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('#atlasMfCoefficientRows [aria-pressed="true"]')).toHaveAttribute('data-channel-key', '0.5|0.5|0.5|-0.5|-1');
 
   await pickTransition('T4');
   await goRabiPage(page);
-  await expect(rabi).toHaveAttribute('data-selection-transition', 'T4');
+  await expect(rabi.locator('[data-selection-transition]')).toContainText('T4');
   await expect(error).toContainText('当前选择不适用于 Rabi 计算');
   await expect(error).toContainText('M2');
   await expect(page.locator('#rpCalcR')).toHaveValue('');
@@ -273,11 +268,10 @@ test('atlas and Rabi share explicit channel selection and keep the reference fre
   await page.goto('./#rabiResult');
   await page.reload();
   await expectPending();
-  await expect(rabi.locator('[data-selection-trigger]')).toBeInViewport({ratio: 1});
   await expect(result.locator('.result-number')).toBeInViewport({ratio: 1});
   expect(await result.evaluate(card => {
     const top = card.getBoundingClientRect().top;
-    return top >= document.getElementById('rabiSelectionContext').getBoundingClientRect().bottom;
+    return top >= document.getElementById('toolsContextSection').getBoundingClientRect().bottom;
   })).toBe(true);
   await testInfo.attach('rabi-reference-frequencies', {body: JSON.stringify(channels), contentType: 'application/json'});
 });
@@ -310,7 +304,7 @@ test('65S CSV stays downloadable from its bibliography record', async ({ page, r
 
 test('versioned configuration can restore a prior transition and inputs', async ({ page }) => {
   await selectTransition(page, 'T3');
-  await page.locator('#hfCGTableBody [data-channel-key="0.5|-0.5|0.5|-0.5|0"]').click();
+  await chooseRabiChannel(page, '0.5|-0.5|0.5|-0.5|0');
   await page.locator('#rpCalcW').fill('50');
   await page.locator('#rpCalcP').fill('1');
   const downloadEvent = page.waitForEvent('download');
@@ -318,6 +312,7 @@ test('versioned configuration can restore a prior transition and inputs', async 
   const download = await downloadEvent;
   const configPath = await download.path();
   await selectTransition(page, 'T2');
+  await goRabiPage(page);
   await page.locator('#configFile').setInputFiles(configPath);
   await expect(page.getByTestId('current-context')).toContainText('T3');
   await expect(page.getByTestId('config-status')).toContainText(/恢复|载入|导入/);
@@ -325,56 +320,67 @@ test('versioned configuration can restore a prior transition and inputs', async 
   await expect(page.locator('#rpCalcP')).toHaveValue('1');
 });
 
-test('choosing a CG-table row or its keyboard button focuses the selected channel’s Rabi result', async ({ page, hasTouch }) => {
+test('choosing a coefficient row or its keyboard button sets the selected channel’s Rabi result', async ({ page, hasTouch }) => {
   await selectTransition(page, 'T2');
-  const pi = page.locator('#hfCGTableBody tr[data-key="0.5|0.5|1.5|0.5|0"]');
-  const sigma = page.locator('#hfCGTableBody tr[data-key="0.5|0.5|1.5|1.5|1"] button');
+  const pi = page.locator('#atlasMfCoefficientRows tr[data-key="0.5|0.5|1.5|0.5|0"]');
+  const sigma = page.locator('#atlasMfCoefficientRows tr[data-key="0.5|0.5|1.5|1.5|1"] button');
   const result = page.locator('#rabiResult');
   const reading = result.locator('strong');
   const finalStateCell = pi.getByRole('cell').nth(1);
   if (hasTouch) await finalStateCell.tap();
   else await finalStateCell.click();
-  await expect(page).toHaveURL(/#rabiResult$/);
-  await expect(result).toBeFocused();
+  await expect(pi.getByRole('button')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page).toHaveURL(/#atlasMfPanel$/);
+  await expect(page.locator('#selectionContext')).toBeVisible();
+  await goRabiPage(page);
+  await expect(page).toHaveURL(/#secRabi$/);
+  await result.scrollIntoViewIfNeeded();
   await expect(reading).toBeInViewport({ ratio: 1 });
   await expect(page.locator('#selectionContext')).toBeHidden();
   const [readout, sticky] = await Promise.all([reading.boundingBox(), page.locator('#docsTopbar:visible, .docs-breadcrumbs').first().boundingBox()]);
   expect(readout.y).toBeGreaterThanOrEqual(sticky.y + sticky.height);
-  await expect(pi.getByRole('button')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('#selectionContext')).toHaveAttribute('data-selection-transition', 'T2');
   await expect(page.locator('#selectionContext')).toHaveAttribute('data-selection-mode', 'explicit');
   await expect(result.locator('small').first()).toContainText('F=1/2, mF=+1/2 → F′=3/2, mF′=+1/2 · π');
   await expect(reading).toHaveText(/\d.*Hz$/);
   const piReading = await reading.innerText();
 
-  await page.goBack();
-  await expect(page).toHaveURL(/#polarizationDiagram$/);
+  await page.locator('#toolsContextSection a[href="#atlasMfPanel"]').click();
+  await expect(page).toHaveURL(/#atlasMfPanel$/);
   await sigma.press('Space');
-  await expect(page).toHaveURL(/#rabiResult$/);
-  await expect(result).toBeFocused();
-  await expect(reading).toBeInViewport({ ratio: 1 });
+  await expect(sigma).toBeFocused();
   await expect(sigma).toHaveAttribute('aria-pressed', 'true');
+  await expect(page).toHaveURL(/#atlasMfPanel$/);
+  await expect(page.locator('#selectionContext')).toBeVisible();
+  await goRabiPage(page);
+  await expect(page).toHaveURL(/#secRabi$/);
+  await result.scrollIntoViewIfNeeded();
+  await expect(reading).toBeInViewport({ ratio: 1 });
   await expect(result.locator('small').first()).toContainText('F=1/2, mF=+1/2 → F′=3/2, mF′=+3/2 · σ⁺');
   await expect(reading).toHaveText(/\d.*Hz$/);
   await expect(reading).not.toHaveText(piReading);
 });
 
-test('dragging to copy a CG-table matrix element keeps the current channel and view', async ({ page, context, hasTouch }) => {
+test('dragging to copy an atlas angular factor keeps the current channel and view', async ({ page, context, hasTouch }) => {
   test.skip(hasTouch, 'This regression exercises desktop mouse text selection.');
   await selectTransition(page, 'T2');
-  const row = page.locator('#hfCGTableBody tr[data-key="0.5|0.5|1.5|0.5|0"]');
-  const matrix = row.getByRole('cell').last().locator('span').first();
+  const row = page.locator('#atlasMfCoefficientRows tr[data-key="0.5|0.5|1.5|0.5|0"]');
+  const matrix = row.getByRole('cell').last();
   const value = await matrix.innerText();
   await expect(row.getByRole('button')).toHaveAttribute('aria-pressed', 'false');
   await matrix.evaluate(element => element.scrollIntoView({ block: 'center', inline: 'center' }));
-  const box = await matrix.boundingBox();
+  const box = await matrix.evaluate(cell => {
+    const range = document.createRange();
+    range.selectNodeContents(cell);
+    return range.getBoundingClientRect().toJSON();
+  });
   const y = box.y + box.height / 2;
   await page.mouse.move(box.x + 0.5, y);
   await page.mouse.down();
   await page.mouse.move(box.x + box.width - 0.5, y, { steps: 10 });
   await page.mouse.up();
   await expect.poll(() => page.evaluate(() => window.getSelection().toString())).toBe(value);
-  await expect(page).toHaveURL(/#polarizationDiagram$/);
+  await expect(page).toHaveURL(/#atlasMfPanel$/);
   await expect(row.getByRole('button')).toHaveAttribute('aria-pressed', 'false');
   await expect(matrix).toBeInViewport({ ratio: 1 });
   await context.grantPermissions(['clipboard-read'], { origin: new URL(page.url()).origin });
@@ -382,22 +388,25 @@ test('dragging to copy a CG-table matrix element keeps the current channel and v
   await expect.poll(() => page.evaluate(async expected => (await navigator.clipboard.readText()) === expected, value)).toBe(true);
 });
 
-test('choosing a clock-line mF component focuses its Rabi result and updates the reading on reselection', async ({ page, hasTouch }) => {
+test('choosing a clock-line mF component sets its Rabi result and updates the reading on reselection', async ({ page, hasTouch }) => {
   await selectTransition(page, 'T3');
   const result = page.locator('#rabiResult');
   const reading = result.locator('strong');
   const piKey = '0.5|0.5|0.5|0.5|0';
   const sigmaKey = '0.5|-0.5|0.5|0.5|1';
-  const diagramLine = key => page.locator(`#hfTransLines [role="button"][data-channel-key="${key}"]`);
-  const selectedKey = key => page.locator(`#hfCGTableBody [data-channel-key="${key}"]`);
+  const diagramLine = key => page.locator(`#atlasMfDiagram [role="button"][data-channel-key="${key}"]`);
+  const selectedKey = key => page.locator(`#atlasMfCoefficientRows [data-channel-key="${key}"]`);
   const hit = diagramLine(piKey);
   await hit.scrollIntoViewIfNeeded();
   const box = await hit.boundingBox();
   const x = box.x + box.width / 2, y = box.y + box.height / 2;
   if (hasTouch) await page.touchscreen.tap(x, y);
   else await page.mouse.click(x, y);
-  await expect(page).toHaveURL(/#rabiResult$/);
-  await expect(result).toBeFocused();
+  await expect(page).toHaveURL(/#atlasMfPanel$/);
+  await expect(page.locator('#selectionContext')).toBeVisible();
+  await goRabiPage(page);
+  await expect(page).toHaveURL(/#secRabi$/);
+  await result.scrollIntoViewIfNeeded();
   await expect(reading).toBeInViewport({ratio:1});
   await expect(page.locator('#selectionContext')).toBeHidden();
   const [readout, sticky] = await Promise.all([reading.boundingBox(), page.locator('#docsTopbar:visible, .docs-breadcrumbs').first().boundingBox()]);
@@ -409,16 +418,19 @@ test('choosing a clock-line mF component focuses its Rabi result and updates the
   await expect(reading).toHaveText(/\d.*Hz$/);
   const piReading = await reading.innerText();
 
-  await page.goBack();
-  await expect(page).toHaveURL(/#polarizationDiagram$/);
-  await page.locator('#hfTransPolSeg [data-pol="sigmap"]').click();
+  await page.locator('#toolsContextSection a[href="#atlasMfPanel"]').click();
+  await expect(page).toHaveURL(/#atlasMfPanel$/);
+  await page.locator('#atlasMfPolSeg [data-pol="sigmap"]').click();
   await diagramLine(sigmaKey).press('Enter');
-  await expect(page).toHaveURL(/#rabiResult$/);
-  await expect(result).toBeFocused();
+  await expect(page).toHaveURL(/#atlasMfPanel$/);
+  await expect(page.locator('#selectionContext')).toBeVisible();
+  await goRabiPage(page);
+  await expect(page).toHaveURL(/#secRabi$/);
+  await result.scrollIntoViewIfNeeded();
   await expect(reading).toBeInViewport({ratio:1});
   await expect(selectedKey(sigmaKey)).toHaveAttribute('aria-pressed', 'true');
   await expect(result.locator('small').first()).toContainText('F=1/2, mF=−1/2 → F′=1/2, mF′=+1/2 · σ⁺');
-  await expect(page.locator('#rabiSelectionContext [data-selection-channel]')).toContainText('σ⁺');
+  await expect(page.locator('#currentContext [data-selection-channel]')).toContainText('σ⁺');
   await expect(reading).toHaveText(/\d.*Hz$/);
   await expect(reading).not.toHaveText(piReading);
 });

@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { test, expect } from '@playwright/test';
 import { CORE_TRANSITIONS } from '../../src/data/catalog.js';
 import { exportCalculationConfig } from '../../src/state/config.js';
-import { chooseRabiChannel, goLevelsPage, goRabiPage, openPolarizationDiagram } from './docs-sidebar.js';
+import { chooseRabiChannel, goLevelsPage, goRabiPage } from './docs-sidebar.js';
 
 const controls = page => page.locator('#recordLinks');
 const status = page => controls(page).locator('[data-record-link-status]');
@@ -36,7 +36,7 @@ test.beforeEach(async ({ page, context }) => {
 
 test('clock record and optional workpoint open in a new tab with the intended inputs', async ({ page, context }) => {
   await page.locator('#levelDiagram .transition-line[data-id="T3"]').press('Enter');
-  await openPolarizationDiagram(page);
+  await goRabiPage(page);
   const coreLink = await copy(page, 'selection');
   expect(new URL(coreLink).pathname).toBe('/171YbDatabase/');
   expect(new URLSearchParams(new URL(coreLink).hash.slice(1)).has('workpoint')).toBe(false);
@@ -46,7 +46,7 @@ test('clock record and optional workpoint open in a new tab with the intended in
   await expect(opened.locator('#selectionContext')).toHaveAttribute('data-selection-transition', 'T3');
   await expect(status(opened)).toContainText('已定位跃迁');
 
-  await page.locator('#hfCGTableBody button[data-channel-key="0.5|0.5|0.5|0.5|0"]').click();
+  await chooseRabiChannel(page, '0.5|0.5|0.5|0.5|0');
   await page.locator('#rpCalcP').fill('4');
   await page.locator('#rpCalcW').fill('75');
   const point = await copy(page, 'workpoint');
@@ -58,26 +58,7 @@ test('clock record and optional workpoint open in a new tab with the intended in
   await expect(opened.locator('#rabiResult')).toContainText('T3');
 });
 
-test('a Rydberg workpoint preserves a display filter for the other F′ branch', async ({ page, context }) => {
-  await page.locator('#rydbergN').fill('66');
-  await goRabiPage(page);
-  await chooseRabiChannel(page, '0.5|-0.5|1.5|-0.5|0');
-  await page.locator('#hfDiagFUpper').selectOption('0.5');
-  await expect(page.locator('#rabiResult')).toContainText('NS-66-F32');
-
-  const link = await copy(page, 'workpoint');
-  const opened = await context.newPage();
-  await opened.goto(link);
-  await ready(opened);
-
-  await expect(status(opened)).toContainText('已恢复工作点');
-  await expect(opened.locator('#hfDiagFUpper')).toHaveValue('0.5');
-  await expect(opened.locator('#rydbergFp')).toHaveCount(0);
-  await expect(opened.locator('#atlasMfFpSeg [data-fp="1.5"]')).toHaveAttribute('aria-pressed', 'true');
-  await expect(opened.locator('#rabiResult')).toContainText('NS-66-F32');
-});
-
-test('restoring the same Rydberg workpoint clears invalid n and ν drafts', async ({ page }) => {
+test('restoring the same Rydberg workpoint preserves the channel and clears invalid n and ν drafts', async ({ page, context }) => {
   const n = page.locator('#rydbergN');
   const nu = page.locator('#rydbergNu');
   await n.fill('66');
@@ -86,6 +67,14 @@ test('restoring the same Rydberg workpoint clears invalid n and ν drafts', asyn
   await goRabiPage(page);
   await chooseRabiChannel(page, '0.5|-0.5|1.5|-0.5|0');
   const link = await copy(page, 'workpoint');
+  const opened = await context.newPage();
+  await opened.goto(link);
+  await ready(opened);
+  await expect(status(opened)).toContainText('已恢复工作点');
+  await expect(opened.locator('#rabiResult')).toBeVisible();
+  await expect(opened.locator('#rabiResult')).toContainText('NS-66-F32');
+  await expect(opened.locator('#atlasMfFpSeg [data-fp="1.5"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(opened.locator('#atlasMfCoefficientRows button[aria-pressed="true"]')).toHaveAttribute('data-channel-key', '0.5|-0.5|1.5|-0.5|0');
 
   await goLevelsPage(page);
   await n.fill('28');

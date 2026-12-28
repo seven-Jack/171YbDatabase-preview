@@ -1,5 +1,5 @@
 import {test, expect} from '@playwright/test';
-import {goLevelsPage, openPolarizationDiagram} from './docs-sidebar.js';
+import {chooseRabiChannel, goLevelsPage, goRabiPage, openPolarizationDiagram} from './docs-sidebar.js';
 
 const benchmarks = [
   {id:'T1', key:'0.5|0.5|1.5|1.5|1', calculated:'42.435492', published:'42.44 ± 0.04', table:'表 8'},
@@ -13,13 +13,13 @@ async function choose(page, item) {
   if (await page.locator('.docs-page[data-page="levels"]').isHidden()) await goLevelsPage(page);
   await page.locator(`#levelDiagram .transition-line[data-id="${item.id}"]`).press('Enter');
   await openPolarizationDiagram(page);
-  await page.locator(`#hfCGTableBody [data-channel-key="${item.key}"]`).click();
+  await chooseRabiChannel(page, item.key);
   await expect(page.locator('#selectionContext')).toHaveAttribute('data-selection-transition', item.id);
 }
 
 async function openEvidence(page) {
-  const source = page.locator('#selectedSource');
-  if (await source.getAttribute('open') === null) await source.locator(':scope > summary').click();
+  if (await page.locator('#secRabi').isHidden()) await goRabiPage(page);
+  await page.locator('#rabiResult [data-evidence-open]').click();
   const review = page.getByTestId('evidence-review');
   await review.scrollIntoViewIfNeeded();
   return review;
@@ -80,19 +80,21 @@ test('changing mF or polarization requires a new review and keeps the archived b
   const comparison = page.getByTestId('evidence-comparison');
   await comparison.locator(':scope > summary').click();
   const fixed = await comparison.locator('.evidence-detail-body').textContent();
-  await page.locator('#hfCGTableBody [data-channel-key="0.5|-0.5|1.5|0.5|1"]').click();
+  await chooseRabiChannel(page, '0.5|-0.5|1.5|0.5|1');
   await expect(page.getByTestId('evidence-row-formula')).toHaveAttribute('data-evidence-status','needs-review');
   await expect(page.getByTestId('evidence-row-comparison')).toHaveAttribute('data-evidence-status','needs-review');
   await expect(page.getByTestId('evidence-row-experiment')).toHaveAttribute('data-evidence-status','not-closed');
   await expect(comparison).toHaveAttribute('open','');
   await expect(comparison.locator('.evidence-detail-body')).toHaveText(fixed);
 
-  await page.locator('#hfTransPolSeg [data-pol="pi"]').click();
-  await page.locator('#hfCGTableBody [data-channel-key="0.5|0.5|1.5|0.5|0"]').click();
+  await openPolarizationDiagram(page);
+  await page.locator('#atlasMfPolSeg [data-pol="pi"]').click();
+  await chooseRabiChannel(page, '0.5|0.5|1.5|0.5|0');
   await expect(page.getByTestId('evidence-row-formula')).toHaveAttribute('data-evidence-status','needs-review');
   await expect(comparison.locator('.evidence-detail-body')).toHaveText(fixed);
-  await page.locator('#hfTransPolSeg [data-pol="sigmap"]').click();
-  await page.locator(`#hfCGTableBody [data-channel-key="${benchmarks[1].key}"]`).click();
+  await openPolarizationDiagram(page);
+  await page.locator('#atlasMfPolSeg [data-pol="sigmap"]').click();
+  await chooseRabiChannel(page, benchmarks[1].key);
   await expect(page.getByTestId('evidence-row-comparison')).toHaveAttribute('data-evidence-status','theory-compatible');
 });
 
@@ -130,7 +132,7 @@ test('switching transitions clears expanded records, retains T3, and keeps T4 an
   await goLevelsPage(page);
   await page.locator('#levelDiagram .transition-line[data-id="T3"]').press('Enter');
   await openPolarizationDiagram(page);
-  await page.locator('#hfCGTableBody [data-channel-key="0.5|0.5|0.5|0.5|0"]').click();
+  await chooseRabiChannel(page, '0.5|0.5|0.5|0.5|0');
   await openEvidence(page);
   await expect(page.getByTestId('evidence-xu')).toHaveCount(1);
   await expect(page.getByTestId('evidence-offer')).toHaveCount(1);
@@ -141,7 +143,7 @@ test('switching transitions clears expanded records, retains T3, and keeps T4 an
     await goLevelsPage(page);
     await page.locator(`#levelDiagram .transition-line[data-id="${id}"]`).press('Enter');
     await openPolarizationDiagram(page);
-    if (id === 'NS-65-F32') await page.locator('#hfCGTableBody [data-channel-key="0.5|-0.5|1.5|-0.5|0"]').click();
+    if (id === 'NS-65-F32') await chooseRabiChannel(page, '0.5|-0.5|1.5|-0.5|0');
     await openEvidence(page);
     await expect(page.getByTestId('evidence-comparison')).toHaveCount(0);
     await expect(page.getByTestId('evidence-xu')).toHaveCount(0);

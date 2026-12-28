@@ -161,7 +161,7 @@ test('hyperfine summary table mirrors hyperfine.json including the saved 65S rec
   await expect(svg.locator("text:not(.hf-mf-f-label, .hf-mf-mlabel)")).toHaveCount(0);
   await expect(page.locator("#atlasMfPanel .channel-color-key")).toHaveCount(0);
   await expect(svg).toHaveAttribute('aria-label', /初态 ¹S₀：A = 0 MHz.*末态 ³P₁：A = \+3957\.85 MHz，± 0\.05，F = 1\/2：−3957\.85 MHz；F = 3\/2：\+1978\.925 MHz/);
-  const cgLabels = await page.locator('#hfTransLines .hf-trans-cg').allTextContents();
+  const cgLabels = await page.locator('#atlasMfCoefficientRows tr[data-key] td:nth-child(4)').allTextContents();
   expect(cgLabels.length).toBeGreaterThan(0);
   expect(cgLabels.some(text => text.includes('√'))).toBe(true);
   expect(errors).toEqual([]);

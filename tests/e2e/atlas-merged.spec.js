@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { chooseRabiChannel } from './docs-sidebar.js';
 
 const lineFor = (page, id) => page.locator(`#levelDiagram .transition-line[data-id="${id}"]`);
 
@@ -173,7 +174,7 @@ test('two selected transitions refresh the mF diagram and the data panel in plac
   expect(t3Details).toContain('578.4');
   expect(t3Details).toContain('³P₀');
   await expect(page.locator('#atlasMfDiagram svg')).toHaveAttribute('aria-label', /¹S₀ → ³P₀/);
-  await expect(page).not.toHaveURL(/#polarizationDiagram$/);
+  await expect(page).not.toHaveURL(/#atlasMfPanel$/);
 
   // A channel chosen in the rail keeps its details consistent without leaving the atlas.
   await page.locator('#atlasMfPolSeg [data-pol="sigmap"]').click();
@@ -189,7 +190,7 @@ test('two selected transitions refresh the mF diagram and the data panel in plac
   await expect(strip.locator('[data-selection-channel]')).toContainText('σ⁺');
   await expect(strip).toHaveAttribute('data-selection-mode', 'explicit');
 
-  for (const [hash, module] of [['#polarizationDiagram', 'tools'], ['#wikiLifetime', 'wiki'], ['#secData', 'properties']]) {
+  for (const [hash, module] of [['#secRabi', 'tools'], ['#wikiLifetime', 'wiki'], ['#secData', 'properties']]) {
     await page.evaluate(hash => { location.hash = hash; }, hash);
     await expect(page.locator(`.docs-page[data-page="${module}"]`)).toBeVisible();
     await expect(strip).toBeHidden();
@@ -446,7 +447,7 @@ test('source superscripts open the bibliography and follow the selected transiti
   await expect(page.locator('#diagram-source-internal-t3-20260908')).toBeVisible();
 });
 
-test('the merged view drops the F-pair row but keeps its mF interactions and the tool selector', async ({ page }) => {
+test('the merged view drops the F-pair row but keeps its mF interactions and old atlas deep links', async ({ page }) => {
   await pick(page, 'T2');
   await expect(page.locator('#atlasMfFLower')).toHaveCount(0);
   await expect(page.locator('#atlasMfFUpper')).toHaveCount(0);
@@ -464,9 +465,9 @@ test('the merged view drops the F-pair row but keeps its mF interactions and the
   await expect(page.locator('#atlasMfDiagram .hf-mf-group[role="button"]')).toHaveCount(0);
 
   await page.evaluate(() => { location.hash = '#polarizationDiagram'; });
-  await expect(page.locator('.docs-page[data-page="tools"]')).toBeVisible();
-  await expect(page.locator('#hfDiagFLower')).toBeVisible();
-  await expect(page.locator('#hfDiagFUpper')).toBeVisible();
+  await expect(page.locator('.docs-page[data-page="levels"]')).toBeVisible();
+  await expect(page.locator('#atlasMfPanel')).toBeInViewport();
+  await expect(page.locator('#atlasMfPolSeg [data-pol="sigmap"]')).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('atlas coefficient table lists every polarization and F→F′ branch of the selected transition', async ({ page }) => {
@@ -475,14 +476,11 @@ test('atlas coefficient table lists every polarization and F→F′ branch of th
   page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
   const table = page.getByRole('table', { name: /分量系数/ });
   const rows = page.locator('#atlasMfCoefficientRows');
-  const full = page.locator('#hfCGTableBody');
   const strip = page.locator('#selectionContext');
   const graph = page.locator('#atlasMfDiagram');
   const count = page.locator('#atlasMfCoefficientCount');
   const readRows = body => body.locator('tr[data-key]').evaluateAll(items =>
     items.map(row => ({ key: row.dataset.key, cells: Array.from(row.cells).map(cell => cell.textContent.trim()) })));
-  const readFactors = body => body.locator('tr[data-key]').evaluateAll(items =>
-    items.map(row => [row.dataset.key, row.cells[3].textContent.trim()]));
   const polarizations = list => [...new Set(list.map(row => row.cells[2]))].sort();
   const checkComplete = async expected => {
     await expect(table).toBeVisible();
@@ -490,17 +488,8 @@ test('atlas coefficient table lists every polarization and F→F′ branch of th
     await expect(table).not.toHaveAttribute('aria-describedby', /.+/);
     await expect(page.locator('#atlasMfCoefficientPair, #atlasMfContext, #atlasMfCoefficients .atlas-mf-context')).toHaveCount(0);
     await expect(rows.locator('tr[data-key]')).toHaveCount(expected);
-    await expect(full.locator('tr[data-key]')).toHaveCount(expected);
     await expect(count).toHaveText(`全部偏振 · ${expected} 条允许通道`);
-    const factors = await readFactors(rows);
-    // The atlas table and the full CG matrix in #secCalc share the same row set and signed values
-    // (the atlas table groups rows by F→F′ and polarization, so compare by channel key).
-    const factorMap = list => Object.fromEntries(list);
-    expect(factorMap(factors)).toEqual(factorMap(await readFactors(full)));
     await expect(graph.locator('.hf-trans-cg')).toHaveCount(0);
-    const labels = Object.fromEntries(await page.locator('#hfTransLines .hf-trans-cg[data-key]').evaluateAll(items =>
-      items.map(item => [item.dataset.key, item.textContent.trim()])));
-    for (const [key, value] of factors.filter(([key]) => key in labels)) expect(labels[key]).toBe(value);
     return readRows(rows);
   };
 
@@ -589,11 +578,9 @@ test('atlas coefficient table lists every polarization and F→F′ branch of th
   await expect(strip).toHaveAttribute('data-selection-transition', 'NS-65-F32');
   await checkComplete(10);
 
-  await page.goto('./#secCalc');
-  await expect(table).toBeHidden();
-  await expect(page.locator('#hfCGTable')).toBeVisible();
-  await expect(full.locator('tr[data-key]')).toHaveCount(10);
-  await expect(full.locator('tr[data-key="0.5|0.5|1.5|1.5|1"] td').last()).toHaveText('−1.745127e-3 ea₀');
+  await chooseRabiChannel(page, '0.5|0.5|1.5|1.5|1');
+  await page.getByRole('link', { name: '查看计算记录' }).click();
+  await expect(page.getByTestId('evidence-review')).toContainText('M_fi = −1.745127 × 10⁻³');
 
   await page.goto('./#secLevel');
   await pick(page, 'T4');
