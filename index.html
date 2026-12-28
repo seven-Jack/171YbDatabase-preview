@@ -314,17 +314,6 @@
       <button type="button" class="hfs-close" id="hfsClose" aria-label="关闭超精细详情">&times;</button>
       <div id="hfsContent"></div>
     </div>
-    <details class="rabi-chart-card" id="ryd65HyperfineData" style="margin-top:14px;font-size:13px;line-height:1.8">
-      <summary style="cursor:pointer;color:var(--text-0)">65S 零场超精细数据 · 有效 A 与 F 分支能量</summary>
-      <p>¹⁷¹Yb · n=65 · 65³S₁ · B=0 · 无外电场。能量以普通频率 E/h 表示，零场同一 F 内的 mF 态简并。</p>
-      <div style="overflow-x:auto"><table style="width:100%"><thead><tr><th>物理态</th><th>ν（相对 F<sub>c</sub>=1 阈值）</th><th>E/h（GHz）</th><th>δE/h（MHz）</th></tr></thead><tbody id="ryd65HyperfineRows"></tbody></table></div>
-      <p id="ryd65HyperfineSummary"></p>
-      <p class="model-separation-note">模型区分：此处 ν 按指定离子芯阈值定义，来自保存的 MQDT 根；参数表中的标度 n* 属于另一简化模型，不能互换。</p>
-      <p>E/h 的零点为离子芯超精细重心；δE/h 的零点为所选两支的加权重心：ē=(2e<sub>1/2</sub>+4e<sub>3/2</sub>)/6，其中 e=E/h。</p>
-      <p><strong>选根：</strong>F=1/2 使用三重态关联根 ν≈60.176127；旧 05.17/05.18 的 ν≈60.6844876419 为单重态关联支，不能替代此处的 F=1/2。</p>
-      <p><strong>适用范围：</strong>A<sub>hfs</sub><sup>eff</sup>=(2/3)ΔE/h（以频率定义，单位 MHz） 是混合态间隔定义的有效 A，非纯 J 模型的裸常数，仅适用于上述零场两支，不提供其他 n 值标度或有限磁场预测。已完成内部数值及态归属检查；尚未建立该间隔的独立实验验证或总模型不确定度。末位数字表示保存精度，不是实验精度。</p>
-      <p>来源：05.21_yb171_65s_hyperfine.ipynb / R005 保存结果；三个零场根及间隔见 R008。<a href="assets/05.21_yb171_65s_hyperfine.csv" download>下载原始数值 CSV</a>。</p>
-    </details>
     <nav class="docs-related" aria-label="相关页面">
       <span>相关：</span>
       <a href="#databaseTransitions">数据库跃迁</a>
@@ -978,7 +967,7 @@
       <details class="science-scope" id="rydbergHistoricalStates">
         <summary>历史对照 · 旧单通道估算</summary>
         <aside class="science-scope" aria-label="里德堡标度参数的适用范围">
-          <p><strong>单通道标度示意 · 尚未独立物理验证</strong>：模型 legacy-rydberg-scaling-v1；本表 n* 是标度模型的有效主量子数，与 65S 零场 MQDT 表中按离子芯阈值定义的 ν 不能直接互换。</p>
+          <p><strong>单通道标度示意 · 尚未独立物理验证</strong>：模型 legacy-rydberg-scaling-v1；本表 n* 是标度模型的有效主量子数，与里德堡 nS 系列中按离子芯阈值定义的 MQDT ν 不能直接互换。</p>
           <p><strong>寿命、C₆ 与阻塞半径已隔离：</strong>旧寿命锚点没有高 n 适用证据；旧 C₆ 锚点将 Peper 图 6 中用于对比的 Rb n=57 误作 Yb 态。对应数值停止在此表及其生产数组中输出，原值保留在本地审计档案。</p>
           <p><strong>可定位的文献点：</strong>Peper 的 C₆/h≈34 GHz·µm⁶ 对应 ¹⁷¹Yb 三重连通 ν≈54.28、F=1/2、mF=−1/2，B=4.88(6) G、θ=π/2；不能直接外推为本表各态的参数。</p>
           <p><strong>尺度估计：</strong>采用 1.5a₀n*²（hydrogenic size-scale estimate），不是具体 MQDT 态的径向期望；a₀ 沿用 CODATA 2018。65S 例为约 0.310 µm，仅是旧模型示意，误差未知。</p>

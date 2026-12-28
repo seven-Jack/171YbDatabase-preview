@@ -95,10 +95,11 @@ async function pick(page, id, key = 'Enter') {
   await expect(page.locator('#levelDiagram .transition-line[aria-pressed="true"]')).toHaveCount(1);
 }
 
-test('hyperfine summary table mirrors hyperfine.json and keeps the 65S zero-field record reachable', async ({ page }) => {
+test('hyperfine summary table mirrors hyperfine.json including the saved 65S record', async ({ page }) => {
   const errors = [];
   await open(page, errors);
   const section = page.locator('#atlasHyperfineSection');
+  await expect(page.locator('#ryd65HyperfineData, a[href="#ryd65HyperfineData"]')).toHaveCount(0);
   await expect(section.getByRole('heading', { level: 2, name: '超精细与塞曼结构' })).toBeVisible();
   await expect(section.locator('.atlas-hf-intro')).toHaveText('图中用 F/F′ 标出超精细能级，用 mF 标出对应的磁子能级。超精细常数和能级位移见下表。');
   await expect(section.locator('#atlasHyperfineSplit, .atlas-hf-split, .atlas-hf-level-card')).toHaveCount(0);
@@ -118,7 +119,6 @@ test('hyperfine summary table mirrors hyperfine.json and keeps the 65S zero-fiel
     aMain: row.querySelector('.atlas-hf-a-main').textContent.trim(),
     aUncertainty: row.querySelector('.atlas-hf-a-unc').textContent.trim(),
     aNote: row.querySelector('.atlas-hf-a-note')?.textContent.replace(/\s+/g, ' ').trim() || null,
-    aNoteHref: row.querySelector('.atlas-hf-a-note a')?.getAttribute('href') || null,
     shifts: [...row.querySelectorAll('.atlas-hf-shift-list li')].map(item => item.textContent.trim()),
     sourceHref: row.querySelector('.atlas-hf-source .diagram-source-marks a')?.getAttribute('href') || null,
     sourceText: row.querySelector('.atlas-hf-source .diagram-source-marks a')?.textContent || null,
@@ -143,9 +143,7 @@ test('hyperfine summary table mirrors hyperfine.json and keeps the 65S zero-fiel
     expect(row.evidence, item.term).toBe(item.evidence);
     expect(row.review, item.term).toBe(item.review);
     if (item.effective === 'true') {
-      expect(row.aNote).toContain('混合态间隔定义');
-      expect(row.aNote).toContain('65S 零场超精细数据');
-      expect(row.aNoteHref).toBe('#ryd65HyperfineData');
+      expect(row.aNote).toBe('混合态间隔定义');
     } else {
       expect(row.aNote).toBeNull();
     }
@@ -155,7 +153,6 @@ test('hyperfine summary table mirrors hyperfine.json and keeps the 65S zero-fiel
   expect(rendered.filter(row => row.effective === 'false')).toHaveLength(11);
   expect(rendered.filter(row => row.effective === 'true')).toHaveLength(1);
   await expect(section.locator('.atlas-hf-footnote')).toContainText('有效 Aeff = (2/3)ΔE/h');
-  await expect(section.locator('.atlas-hf-footnote a[href="#ryd65HyperfineData"]')).toHaveCount(1);
 
   // The F-level splitting now lives inside the merged mF diagram; no note is appended below it.
   const diagram = page.locator('#atlasMfDiagram');
@@ -167,15 +164,6 @@ test('hyperfine summary table mirrors hyperfine.json and keeps the 65S zero-fiel
   const cgLabels = await page.locator('#hfTransLines .hf-trans-cg').allTextContents();
   expect(cgLabels.length).toBeGreaterThan(0);
   expect(cgLabels.some(text => text.includes('√'))).toBe(true);
-  expect(errors).toEqual([]);
-
-  // The legacy 65S table stays present and opens from the new table's pointer.
-  await expect(page.locator('#ryd65HyperfineData')).toHaveCount(1);
-  await expect(page.locator('#ryd65HyperfineRows tr')).toHaveCount(2);
-  await section.locator('.atlas-hf-a-note a[href="#ryd65HyperfineData"]').click();
-  await expect(page.locator('#ryd65HyperfineData')).toHaveAttribute('open', '');
-  await expect(page.locator('#ryd65HyperfineRows tr').first()).toContainText('F=1/2');
-  await expect(page.locator('#ryd65HyperfineRows tr').nth(1)).toContainText('F=3/2');
   expect(errors).toEqual([]);
 });
 

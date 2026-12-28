@@ -228,8 +228,8 @@ test('explicit solve direction supports power and waist inversion', async ({ pag
   await expect.poll(async () => Number(await page.locator('#rpCalcW').inputValue())).toBeCloseTo(25, 2);
 });
 
-test('65S CSV is the published canonical download', async ({ page, request }) => {
-  const href = await page.locator('a[download][href$="05.21_yb171_65s_hyperfine.csv"]').first().getAttribute('href');
+test('65S CSV stays downloadable from its bibliography record', async ({ page, request }) => {
+  const href = await page.locator('#diagram-source-this-work-hyperfine-65s a[download][href$="05.21_yb171_65s_hyperfine.csv"]').getAttribute('href');
   const response = await request.get(href);
   expect(response.status()).toBe(200);
   expect(await response.text()).toContain('60.176');

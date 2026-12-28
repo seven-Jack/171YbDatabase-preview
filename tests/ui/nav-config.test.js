@@ -59,5 +59,4 @@ test('each sidebar group lists only its own unique section links', () => {
   assert.deepEqual(staticLinks.map(([, href, label]) => [label, href]),
     levels.items.map(({label, href}) => [label, href]));
   assert.doesNotMatch(levelsHtml, /href="#secCalc"|href="#secRabi"/);
-  assert.match(html, /id="ryd65HyperfineData"/, 'the legacy 65S hyperfine anchor remains available');
 });

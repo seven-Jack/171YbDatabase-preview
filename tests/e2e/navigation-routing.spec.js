@@ -63,7 +63,6 @@ test('every atlas and tools sidebar item routes, opens details, and owns the uni
 test('direct URLs for collapsed details open them and keep the first rows clear of sticky bars', async ({page}) => {
   for (const {hash, rowSelector, breadcrumb, collapsible} of [
     {hash: '#atlasHyperfineSection', rowSelector: '.atlas-hf-table tbody tr', breadcrumb: '超精细与塞曼结构'},
-    {hash: '#ryd65HyperfineData', rowSelector: '#ryd65HyperfineRows tr', breadcrumb: '能级与跃迁', collapsible: true},
     {hash: '#rydbergSeriesTable', rowSelector: '#rydbergAllRows tr', breadcrumb: '里德堡 nS 系列', collapsible: true},
   ]) {
     await page.goto(`./${hash}`);

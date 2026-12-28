@@ -368,7 +368,7 @@ test('layoutHyperfineManifolds orders F levels by energy and scales shifts propo
   assert.ok(missing.items[0].centerRel + missing.items[0].halfH < missing.items[1].centerRel - missing.items[1].halfH);
 });
 
-test('section renders the summary table, evidence and 65S pointer without a duplicate split figure', () => {
+test('section renders the summary table, evidence and saved 65S values without a duplicate split figure', () => {
   const selection = resolveAtlasHyperfineSelection(presentation('T2'), rows);
   const html = renderAtlasHyperfineSectionHTML({ rows, selection });
   assert.match(html, new RegExp(`<h2 id="atlasHyperfineTitle"[^>]*>${ATLAS_HYPERFINE_TITLE}</h2>`));
@@ -393,10 +393,9 @@ test('section renders the summary table, evidence and 65S pointer without a dupl
   assert.match(html, /本工作计算/);
   assert.match(html, /定义待核查/);
 
-  // Saved 65S relationship and pointer to the existing zero-field table.
+  // Saved 65S relationship and model uncertainty.
   assert.match(html, /有效 A<sub>eff<\/sub> = \+7675\.164379 MHz/);
   assert.match(html, /保存的零场数据/);
-  assert.match(html, /href="#ryd65HyperfineData"/);
   assert.match(html, /独立实验验证与总模型不确定度尚未建立/);
   assert.ok(!html.includes(ATLAS_HF_MISSING_TEXT));
 

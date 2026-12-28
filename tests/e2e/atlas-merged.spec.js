@@ -121,7 +121,6 @@ test('the selection strip sticks below the live header and leaves atlas deep lin
     ['atlasMfPanel', '#atlasMfPolSeg [data-pol="sigmap"]'],
     ['atlasMfCoefficients', '#atlasMfCoefficientTitle'],
     ['atlasSelectionPanel', '#atlasSelectionTitle'],
-    ['ryd65HyperfineData', '#ryd65HyperfineData > summary'],
   ]) {
     await page.goto('about:blank');
     await page.goto('./#' + target);
@@ -141,15 +140,6 @@ test('the selection strip sticks below the live header and leaves atlas deep lin
   expect(bounds.x + bounds.width).toBeLessThanOrEqual(page.viewportSize().width);
   await page.keyboard.press('Escape');
   await expect(panel).toBeHidden();
-  const summary = page.locator('#ryd65HyperfineData > summary');
-  const details = page.locator('#ryd65HyperfineData');
-  await summary.evaluate(el => el.scrollIntoView({ block: 'start' }));
-  await expectUncovered(summary);
-  await expect(details).toHaveAttribute('open', '');
-  await summary.click();
-  await expect(details).not.toHaveAttribute('open', '');
-  await summary.click();
-  await expect(details).toHaveAttribute('open', '');
 
   // Once the atlas boundary scrolls up, the strip moves out with its section.
   await page.locator('#pageFooter').evaluate(el => {

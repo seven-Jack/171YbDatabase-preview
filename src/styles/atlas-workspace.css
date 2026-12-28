@@ -740,10 +740,6 @@
   font-size: 12.5px;
   line-height: 1.7;
 }
-.atlas-hf-a-note a,
-.atlas-hf-footnote a { color: var(--accent); text-decoration: none; }
-.atlas-hf-a-note a:hover,
-.atlas-hf-footnote a:hover { text-decoration: underline; }
 .atlas-hf-table-head {
   display: flex;
   flex-wrap: wrap;
