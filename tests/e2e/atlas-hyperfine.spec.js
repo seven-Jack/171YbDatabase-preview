@@ -475,7 +475,8 @@ test('atlas ΔmF rule follows the polarization controls and each mF arrow joins 
           };
         });
         const diagram = box('#atlasMfDiagram');
-        const table = document.querySelector('.atlas-cg-table').getBoundingClientRect();
+        const coefficientTable = document.querySelector('.atlas-cg-table');
+        const table = coefficientTable.getBoundingClientRect();
         return {
           polLabelLeft: polLabel.left - panel.left,
           polLabelRight: polLabel.right - panel.left,
@@ -494,6 +495,9 @@ test('atlas ΔmF rule follows the polarization controls and each mF arrow joins 
           tableTop: table.top + scrollY,
           topDelta: diagram.top - table.top,
           gapBelowDiagram: table.top - diagram.bottom,
+          headerRule: getComputedStyle(coefficientTable.tHead.rows[0].cells[0]).borderTop,
+          bottomRules: Array.from(coefficientTable.querySelector('tbody tr:last-child').cells,
+            cell => getComputedStyle(cell).borderBottom),
         };
       });
       expect(report.sideBySide).toBe(width === 1440);
@@ -502,6 +506,8 @@ test('atlas ΔmF rule follows the polarization controls and each mF arrow joins 
       } else {
         expect(report.gapBelowDiagram).toBeGreaterThan(0);
       }
+      expect(report.headerRule).toMatch(/^1px solid /);
+      expect(report.bottomRules).toEqual(Array(4).fill(report.headerRule));
       expect(report.polLabelLeft).toBeGreaterThanOrEqual(0);
       expect(report.polLabelGap).toBeGreaterThan(0);
       expect(Math.abs(report.polLabelCenterY - report.polCenterY)).toBeLessThanOrEqual(tolerance);

@@ -317,6 +317,9 @@
 #secLevel .atlas-cg-table :is(th, td) {
   padding: 3px 6px;
 }
+#secLevel .atlas-cg-table tbody tr:last-child td {
+  border-bottom: 1px solid var(--border);
+}
 .atlas-cg-table th {
   font-family: var(--font-ui);
 }
