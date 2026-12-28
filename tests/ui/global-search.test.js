@@ -53,10 +53,10 @@ test('normalized searches find transition ids, Rydberg states and topics', () =>
   assert.equal(t1.tab, 'core');
 });
 
-test('atlas section names are searchable and keep their original anchors', () => {
+test('atlas section names are searchable and use the sidebar anchors', () => {
   for (const [title, href] of [
     ['能级与跃迁', '#secLevel'],
-    ['超精细与塞曼结构', '#atlasHyperfineSection'],
+    ['超精细与塞曼结构', '#atlasMfPanel'],
     ['里德堡 nS 系列', '#rydbergSeriesTable'],
   ]) {
     const first = groups(searchIndex(index, title)).database.items[0];

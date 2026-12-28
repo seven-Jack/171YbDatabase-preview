@@ -114,14 +114,13 @@ test('sidebar, section and table deep links still land on the merged module', as
   await page.goto('./#secLevel');
   await ready(page);
 
-  // Sidebar entry still points at #atlasHyperfineSection and owns highlight + breadcrumb.
-  const link = page.locator('#docsSidebar [data-menu-page="levels"] a[data-section-link][href="#atlasHyperfineSection"]');
+  const link = page.locator('#docsSidebar [data-menu-page="levels"] a[data-section-link][href="#atlasMfPanel"]');
   await expect(link).toHaveText('超精细与塞曼结构');
-  await sidebarLink(page, '[data-menu-page="levels"] a[href="#atlasHyperfineSection"]').click();
-  await expect(page.locator('#atlasHyperfineSection')).toBeInViewport();
+  await sidebarLink(page, '[data-menu-page="levels"] a[href="#atlasMfPanel"]').click();
+  await expect(page.locator('#atlasMfPolLabel')).toBeInViewport({ ratio: 1 });
   await expect(page.locator('#docsBreadcrumbCurrent')).toHaveText('超精细与塞曼结构');
   await expect(page.locator('#docsSidebar a[data-section-link][aria-current]')).toHaveCount(1);
-  expect(new URL(page.url()).hash).toBe('#atlasHyperfineSection');
+  expect(new URL(page.url()).hash).toBe('#atlasMfPanel');
   expect(await page.evaluate(() => document.querySelector('.atlas-merged-grid').contains(document.querySelector('#atlasHyperfineSection')))).toBe(true);
 
   // The unified module heading is a direct deep link inside the same atlas page.
@@ -138,6 +137,7 @@ test('sidebar, section and table deep links still land on the merged module', as
   await expect(page.locator('#atlas-hyperfine-yb171-6s6p-3p1')).toBeVisible();
   await expect(page.locator('#atlas-hyperfine-yb171-6s6p-3p1')).toBeInViewport();
   await expect(page.locator('#atlas-hyperfine-yb171-6s6p-3p1')).toHaveClass(/is-upper/);
+  await expect(link).toHaveAttribute('aria-current', 'location');
   expect(await page.evaluate(() => document.querySelectorAll('#atlas-hyperfine-yb171-6s6p-3p1').length)).toBe(1);
 
   await page.goto('./#secLevel');

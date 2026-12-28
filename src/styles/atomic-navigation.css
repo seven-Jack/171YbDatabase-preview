@@ -244,6 +244,7 @@
 /* Hidden breadcrumb steps must not leave an empty separator behind. */
 .docs-breadcrumbs li[hidden] { display: none; }
 .docs-breadcrumbs li[hidden] + li::before { content: none; }
+.docs-breadcrumbs a:not([href]) { color: inherit; }
 
 /* ---- Atlas: light Apple-style canvas ----
    The Grotrian diagram keeps the same geometry, physical colour roles and

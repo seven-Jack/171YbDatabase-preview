@@ -42,7 +42,7 @@ test('each sidebar group lists only its own unique section links', () => {
   const tools = NAV_GROUPS.find(group => group.id === 'tools');
   assert.deepEqual(levels.items.map(item => [item.label, item.href]), [
     ['能级与跃迁', '#secLevel'],
-    ['超精细与塞曼结构', '#atlasHyperfineSection'],
+    ['超精细与塞曼结构', '#atlasMfPanel'],
     ['里德堡 nS 系列', '#rydbergSeriesTable'],
   ]);
   assert.deepEqual(tools.items.map(item => [item.label, item.href]), [

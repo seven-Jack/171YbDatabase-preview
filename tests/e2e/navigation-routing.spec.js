@@ -2,6 +2,8 @@ import {test, expect} from '@playwright/test';
 import {sidebarLink} from './docs-sidebar.js';
 import {NAV_GROUPS, DOCS_PAGES} from '../../src/ui/nav-config.js';
 
+const mfHash = '#atlasMfPanel';
+
 async function ready(page) {
   await expect(page.locator('html')).toHaveAttribute('data-app-ready', 'true');
 }
@@ -26,6 +28,20 @@ async function detailsOpen(target) {
   });
 }
 
+async function mfPosition(page) {
+  const controls = page.locator(`${mfHash} .atlas-mf-polarization`);
+  await expect(controls).toBeInViewport({ratio: 1});
+  await expect.poll(async () => {
+    const {top, barBottom} = await targetClearance(page, `${mfHash} .atlas-mf-polarization`);
+    return top >= barBottom && top <= barBottom + 60;
+  }).toBe(true);
+  expect(await controls.evaluate(row => {
+    const rect = row.getBoundingClientRect();
+    return row.contains(document.elementFromPoint(rect.left + 2, rect.top + rect.height / 2));
+  })).toBe(true);
+  return targetClearance(page, `${mfHash} .atlas-mf-polarization`);
+}
+
 test('every atlas and tools sidebar item routes, opens details, and owns the unique highlight and breadcrumb', async ({page}) => {
   await page.goto('./');
   await ready(page);
@@ -41,7 +57,9 @@ test('every atlas and tools sidebar item routes, opens details, and owns the uni
       expect(new URL(page.url()).hash).toBe(item.href);
 
       const target = page.locator(item.href);
-      if (group.id === 'levels') {
+      if (item.href === mfHash) {
+        await mfPosition(page);
+      } else if (group.id === 'levels') {
         await expect(target.locator('h1, h2, summary').first()).toHaveText(item.label);
       }
       await expect(target).toBeVisible();
@@ -60,27 +78,61 @@ test('every atlas and tools sidebar item routes, opens details, and owns the uni
   }
 });
 
-test('direct URLs for collapsed details open them and keep the first rows clear of sticky bars', async ({page}) => {
-  for (const {hash, rowSelector, breadcrumb, collapsible} of [
-    {hash: '#atlasHyperfineSection', rowSelector: '.atlas-hf-table tbody tr', breadcrumb: '超精细与塞曼结构'},
-    {hash: '#rydbergSeriesTable', rowSelector: '#rydbergAllRows tr', breadcrumb: '里德堡 nS 系列', collapsible: true},
-  ]) {
+test('mF sidebar, breadcrumb, search, history and both fragment URLs reach the uncovered controls', async ({page}, testInfo) => {
+  const current = page.locator('#docsSidebar a[data-section-link][aria-current="location"]');
+  const crumb = page.locator('#docsBreadcrumbCurrentLink');
+  const positions = {};
+  const check = async name => {
+    positions[name] = await mfPosition(page);
+    await expect(current).toHaveCount(1);
+    await expect(current).toHaveAttribute('href', mfHash);
+    await expect(crumb).toHaveText('超精细与塞曼结构');
+    await expect(crumb).toHaveAttribute('href', mfHash);
+  };
+
+  await page.goto('./#secLevel');
+  await ready(page);
+  await sidebarLink(page, `[data-menu-page="levels"] a[href="${mfHash}"]`).click();
+  await check('sidebar');
+  await page.evaluate(() => scrollBy(0, 120));
+  await crumb.click();
+  await check('breadcrumb');
+  await page.goBack();
+  await expect(page).toHaveURL(/#secLevel$/);
+  await page.goForward();
+  await expect(page).toHaveURL(/#atlasMfPanel$/);
+  await check('history');
+
+  await sidebarLink(page, '[data-page-link="about"]').click();
+  const toggle = page.locator('#docsMenuToggle');
+  if (await toggle.isVisible()) await toggle.click();
+  await page.locator('#docsSearch').fill('超精细与塞曼结构');
+  await page.locator('#docsSearchResults [role="option"]').first().click();
+  await expect(page).toHaveURL(/#atlasMfPanel$/);
+  await check('search');
+
+  for (const hash of [mfHash, '#atlasHyperfineSection']) {
     await page.goto(`./${hash}`);
+    await page.reload();
     await ready(page);
-    const target = page.locator(hash);
-    if (collapsible) {
-      await expect(target).toHaveAttribute('open', '');
-      await expect(target.locator('summary')).toBeInViewport();
-    } else {
-      await expect(target).toBeVisible();
-    }
-    expect(await detailsOpen(target)).toBe(true);
-    const clearance = await targetClearance(page, hash);
-    expect(clearance.top).toBeGreaterThanOrEqual(clearance.barBottom - 1);
-    const rowTop = await page.locator(rowSelector).first().evaluate(element => element.getBoundingClientRect().top);
-    expect(rowTop).toBeGreaterThanOrEqual(clearance.barBottom - 1);
-    await expect(page.locator('#docsBreadcrumbCurrent')).toHaveText(breadcrumb);
+    expect(new URL(page.url()).hash).toBe(hash);
+    await check(hash);
   }
+  await testInfo.attach('mf-navigation-geometry', {body: JSON.stringify(positions), contentType: 'application/json'});
+});
+
+test('a direct Rydberg table URL keeps the open summary and first row clear of sticky bars', async ({page}) => {
+  const hash = '#rydbergSeriesTable';
+  await page.goto(`./${hash}`);
+  await ready(page);
+  const target = page.locator(hash);
+  await expect(target).toHaveAttribute('open', '');
+  await expect(target.locator('summary')).toBeInViewport();
+  const clearance = await targetClearance(page, hash);
+  expect(clearance.top).toBeGreaterThanOrEqual(clearance.barBottom - 1);
+  const rowTop = await page.locator('#rydbergAllRows tr').first().evaluate(element => element.getBoundingClientRect().top);
+  expect(rowTop).toBeGreaterThanOrEqual(clearance.barBottom - 1);
+  await expect(page.locator('#docsBreadcrumbCurrent')).toHaveText('里德堡 nS 系列');
 });
 
 test('browser history restores the detail route and highlight, and the tools context keeps its deep link', async ({page}) => {
@@ -116,7 +168,7 @@ test('scrolling updates the sidebar highlight and the two-part breadcrumb', asyn
   const breadcrumbs = page.getByRole('navigation', {name: '页面位置'}).locator('li:visible');
   await expect(breadcrumbs).toHaveText(['原子图谱', '能级与跃迁']);
 
-  const distance = await page.locator('#atlasHyperfineSection').evaluate(target => {
+  const distance = await page.locator(mfHash).evaluate(target => {
     const padding = Number.parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
     const margin = Number.parseFloat(getComputedStyle(target).scrollMarginTop) || 0;
     return target.getBoundingClientRect().top - padding - margin + 10;
@@ -124,7 +176,7 @@ test('scrolling updates the sidebar highlight and the two-part breadcrumb', asyn
   await page.mouse.move(page.viewportSize().width - 4, 100);
   await page.mouse.wheel(0, distance);
   const current = page.locator('#docsSidebar a[data-section-link][aria-current="location"]');
-  await expect(current).toHaveAttribute('href', '#atlasHyperfineSection');
+  await expect(current).toHaveAttribute('href', mfHash);
   await expect(breadcrumbs).toHaveText(['原子图谱', '超精细与塞曼结构']);
   expect(new URL(page.url()).hash).toBe('#secLevel');
 });

@@ -10,6 +10,8 @@ export { DOCS_PAGES };
 const pageIds = new Set(PAGE_IDS);
 const DEFAULT_PAGE = 'levels';
 const SCROLL_KEYS = new Set(['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' ']);
+// The section moved up to the mF controls. Table row fragments keep their own targets.
+const sectionAliases = new Map([['atlasHyperfineSection', 'atlasMfPanel']]);
 
 /** Record and workpoint links use query-shaped fragments; they belong to the atlas page. */
 export function isRecordFragment(hash = '') {
@@ -23,15 +25,13 @@ function decodedId(hash = '') {
 function targetForHash(hash, documentRef = globalThis.document) {
   if (!hash || hash === '#' || hash === '#top' || isRecordFragment(hash)) return null;
   const id = decodedId(hash);
-  return id ? documentRef?.getElementById(id) ?? null : null;
+  return id ? documentRef?.getElementById(sectionAliases.get(id) ?? id) ?? null : null;
 }
 
 /** Resolve the page for a fragment, or null when the fragment names nothing on the site. */
 export function pageForHash(hash, documentRef = globalThis.document) {
   if (!hash || hash === '#' || hash === '#top' || isRecordFragment(hash)) return DEFAULT_PAGE;
-  const id = decodedId(hash);
-  if (!id) return null;
-  const target = documentRef?.getElementById(id);
+  const target = targetForHash(hash, documentRef);
   if (!target) return null;
   const page = target.closest?.('.docs-page[data-page]')?.dataset.page;
   return pageIds.has(page) ? page : null;
@@ -43,9 +43,9 @@ export function sectionLinkForHash(hash, documentRef = globalThis.document) {
   if (!id) return null;
   const links = [...documentRef.querySelectorAll('#docsSidebar a[data-section-link]')];
   const byId = new Map(links.map(link => [link.getAttribute('href')?.slice(1), link]));
-  let node = documentRef.getElementById(id);
+  let node = documentRef.getElementById(sectionAliases.get(id) ?? id);
   while (node) {
-    const link = node.id ? byId.get(node.id) : null;
+    const link = byId.get(sectionAliases.get(node.id) ?? node.id);
     if (link) return link;
     node = node.parentElement;
   }
@@ -67,6 +67,7 @@ export function initDocsNavigation({documentRef = document, view = window, mobil
   const overlay = documentRef.getElementById('docsOverlay');
   const pager = documentRef.getElementById('docsPager');
   const crumb = documentRef.getElementById('docsBreadcrumbCurrent');
+  const crumbLink = documentRef.getElementById('docsBreadcrumbCurrentLink');
   const pageCrumb = documentRef.getElementById('docsBreadcrumbPage');
   const pages = [...documentRef.querySelectorAll('.docs-page[data-page]')];
   const menuItems = [...sidebar.querySelectorAll('[data-menu-page]')];
@@ -142,11 +143,13 @@ export function initDocsNavigation({documentRef = document, view = window, mobil
         pageCrumb.textContent = meta.title;
         pageCrumb.href = meta.href;
       }
-      crumb.textContent = matched.textContent.replace(/\s+/g, ' ').trim();
+      crumbLink.textContent = matched.textContent.replace(/\s+/g, ' ').trim();
+      crumbLink.setAttribute('href', matched.getAttribute('href'));
       crumb.setAttribute('aria-current', 'location');
     } else {
       if (pageCrumb?.parentElement) pageCrumb.parentElement.hidden = true;
-      crumb.textContent = meta.title;
+      crumbLink.textContent = meta.title;
+      crumbLink.removeAttribute('href');
       crumb.setAttribute('aria-current', 'page');
     }
   }
@@ -246,7 +249,7 @@ export function initDocsNavigation({documentRef = document, view = window, mobil
       // The page is visible and target details are open; align below the sticky bars.
       // Click handling already scrolled synchronously so an in-page guide can
       // reposition afterward without this deferred hashchange moving it back.
-      if (!scrolledByClick) target.scrollIntoView({block: 'start', behavior: 'instant'});
+      if (!scrolledByClick || force) target.scrollIntoView({block: 'start', behavior: 'instant'});
     } else if (changed || force) {
       view.scrollTo({top: 0, behavior: 'instant'});
     }
@@ -270,6 +273,11 @@ export function initDocsNavigation({documentRef = document, view = window, mobil
       if (target) {
         target.scrollIntoView({block: 'start', behavior: 'instant'});
         clickScrollHash = hash;
+        // The legacy id still identifies the table in the DOM, so bypass the native scroll for its alias.
+        if (sectionAliases.has(decodedId(hash))) {
+          event.preventDefault();
+          if (view.location.hash !== hash) view.history.pushState(view.history.state, '', hash);
+        }
       }
     }
     const tab = link.closest?.('[data-database-tab]')?.dataset.databaseTab;
