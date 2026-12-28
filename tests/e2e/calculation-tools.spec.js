@@ -49,3 +49,41 @@ test('Rabi 等待原子图谱选择 mF 通道', async ({ page }) => {
   await expect(page.locator('#rabiResult .result-number')).toHaveText('—');
   await expect(page.locator('#toolsContextSection a[href="#atlasMfPanel"]')).toBeVisible();
 });
+
+test('塞曼工具保留跃迁通道并复现钟跃迁工作点', async ({ page }) => {
+  await selectChannel(page, 'T3', '0.5|0.5|0.5|0.5|0');
+  await page.evaluate(() => { location.hash = '#secZeeman'; });
+  await expect(page.locator('#docsBreadcrumbCurrent')).toHaveText('塞曼位移与旋磁比');
+  const tool = page.locator('#secZeeman');
+  await expect(tool.locator('[data-transition-shift-hz]')).toHaveText('−0.19955 kHz');
+  await expect(tool.locator('[data-zeeman-level]')).toHaveCount(2);
+  await expect(tool.locator('[data-workpoint]')).toHaveCount(5);
+  const input = tool.locator('#zeemanField');
+  await input.fill('12');
+  await expect(tool.locator('[data-transition-shift-hz]')).toHaveText('−2.3946 kHz');
+  await tool.getByRole('button', {name:'计算公式 ⓘ'}).click();
+  await expect(tool.getByRole('dialog')).toBeVisible();
+  await tool.getByRole('button', {name:'关闭计算公式'}).click();
+  const [download] = await Promise.all([page.waitForEvent('download'), tool.getByRole('button', {name:'导出计算配置'}).click()]);
+  expect(download.suggestedFilename()).toBe('171yb-T3-zeeman.json');
+  await expect(tool.locator('[data-tool-snapshot]')).toContainText('−2394.6 Hz');
+  await input.fill('1');
+  await tool.getByRole('button', {name:'用当前版本重算'}).click();
+  await expect(input).toHaveValue('12');
+  await goRabiPage(page);
+  await expect(page.locator('#currentContext [data-selection-channel]')).toContainText('π');
+  await page.evaluate(() => { location.hash = '#secZeeman'; });
+  await expect(input).toHaveValue('12');
+});
+
+test('原子图谱可单选用于塞曼计算的能级', async ({ page }) => {
+  await page.goto('./#secLevel');
+  await expect(page.locator('html')).toHaveAttribute('data-app-ready', 'true');
+  await page.locator('#levelDiagram .core-level-group[data-term="¹P₁"]').press('Enter');
+  await page.evaluate(() => { location.hash = '#secZeeman'; });
+  const level = page.locator('#secZeeman [data-zeeman-level]');
+  await expect(level).toHaveCount(1);
+  await expect(level).toContainText('1.035');
+  await expect(level).toContainText('−214.06 MHz');
+  await expect(page.locator('#toolsZeemanLevel')).toContainText('¹P₁');
+});

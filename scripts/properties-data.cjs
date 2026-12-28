@@ -4,7 +4,7 @@ const path = require('node:path');
 const rootDirectory = path.resolve(__dirname, '..');
 const ID = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,95}$/;
 const VERSION = /^\d+\.\d+\.\d+(?:\.\d+)?$/;
-const EVIDENCE = ['theory','compilation-of-measurements','model-benchmarked-by-measurement'];
+const EVIDENCE = ['theory','compilation-of-measurements','model-benchmarked-by-measurement','derived','pending'];
 const STATUSES = ['reference-only','reference-compilation','specific-state-reference','pending'];
 
 /** Validate the public properties reference dataset without evaluating a physics model. */
@@ -48,7 +48,7 @@ function validateProperties(data, {levels} = {}) {
     for (const row of levels.records) levelIds.add(row.id);
   } catch { error('levels','canonical level registry unavailable'); }
 
-  if (!exact(data,['schemaVersion','propertiesVersion','reviewedAt','definition','sources','staticPolarizabilities','magicWavelengths','interactionAnchors','missingQuantities'],'properties')) return {valid:false,errors};
+  if (!exact(data,['schemaVersion','propertiesVersion','reviewedAt','definition','sources','staticPolarizabilities','magicWavelengths','interactionAnchors','missingQuantities','magneticResponse'],'properties')) return {valid:false,errors};
   if (data.schemaVersion!==1) error('schemaVersion','unsupported properties schema');
   text(data.propertiesVersion,'propertiesVersion',VERSION);
   text(data.reviewedAt,'reviewedAt',/^\d{4}-\d{2}-\d{2}$/);
@@ -104,6 +104,19 @@ function validateProperties(data, {levels} = {}) {
     provenance(row,at);if(row.evidenceKind!=='model-benchmarked-by-measurement'||row.reviewStatus!=='specific-state-reference')error(at,'interaction anchor classification changed');
   });
   unique(data.interactionAnchors,'interactionAnchors');
+  const magneticUnits = {'electron-g':'无量纲','linear-zeeman':'kHz/G','nuclear-g-effective':'无量纲','nuclear-moment':'μ_N'};
+  list(data.magneticResponse,'magneticResponse',(row,at)=>{
+    if(!exact(row,['id','stateId','quantity','measurement','evidenceKind','reviewStatus','sourceIds','sourceLocator','conditions','boundary'],at))return;
+    text(row.id,`${at}.id`,ID);
+    enumeration(row.quantity,Object.keys(magneticUnits),`${at}.quantity`);
+    if (row.quantity === 'electron-g' || row.quantity === 'linear-zeeman') {
+      if (!levelIds.has(row.stateId)) error(`${at}.stateId`,'unknown canonical level');
+    } else if (row.stateId !== null) error(`${at}.stateId`,'isotope-wide record must have a null state');
+    measurement(row.measurement,`${at}.measurement`,{allowNull:row.quantity==='nuclear-moment'});
+    if (row.measurement?.unit !== magneticUnits[row.quantity]) error(`${at}.measurement.unit`,'unexpected magnetic quantity unit');
+    provenance(row,at);
+  });
+  unique(data.magneticResponse,'magneticResponse');
   list(data.missingQuantities,'missingQuantities',(row,at)=>{
     if(!exact(row,['quantity','status','reason'],at))return;text(row.quantity,`${at}.quantity`);enumeration(row.status,['pending'],`${at}.status`);text(row.reason,`${at}.reason`);
   },1);

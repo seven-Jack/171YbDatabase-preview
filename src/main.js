@@ -39,6 +39,7 @@ import { initLifetimeArticle } from './wiki/lifetime.js';
 import { initGyromagneticArticle } from './wiki/gyromagnetic.js';
 import { initDocsPages } from './ui/docs-pages.js';
 import { initGlobalSearch } from './ui/global-search.js';
+import { initZeemanTool } from './ui/zeeman-tool.js';
 
 export function start() {
   // Reveal the page that owns the initial fragment before modules measure layout.
@@ -70,7 +71,7 @@ export function start() {
     enterRabiResult();
   }, chooseFp(Fp){ chooseRydbergFp?.(Fp); }});
   const charts=initRabiCharts(calculator,tooltips);
-  preventNumberInputWheelChanges(document.getElementById('secRabi'));
+  preventNumberInputWheelChanges(document.querySelector('[data-page="tools"]'));
   preventNumberInputWheelChanges(document.getElementById('rydbergSelection'));
   const tables=initDataTables(data,tooltips);
   initSourcePanel(calculator,CORE_TRANSITIONS);
@@ -214,6 +215,7 @@ export function start() {
     // The restored anchor needs the rendered content and the measured sticky bars.
     requestAnimationFrame(()=>{if(location.hash===initialHash)docs.route({force:true});});
   }
+  initZeemanTool({calculator,versions});
   initRecordLinks({host:document.getElementById('recordLinks'),calculator,charts,versions});
   onboarding=initOnboarding({calculator});
   document.documentElement.dataset.appReady='true';

@@ -109,6 +109,8 @@ export function buildSearchIndex() {
   entries.push(entry('database', 'levels', '偏振与 mF 通道', '在原子图谱选择偏振与磁子态通道，查看分量图和角向因子。', '#atlasMfPanel',
     {keywords:'偏振 mF 超精细 通道 CG Clebsch Gordan 矩阵 选择定则 π σ'}));
   database('65S · R017 零场通道表', '末态分量、有效主量子数、磁子态矩阵元及 F 级约化矩阵元。', '#ryd65CalcNote', {keywords:'R017 65S 零场 M_fi D_F'});
+  tool('塞曼位移与旋磁比', '计算各能级的 g 因子、磁子态位移和所选通道的频移。', '#secZeeman',
+    '塞曼 Zeeman 旋磁比 Breit 磁场 gJ gI gF');
   tool('Rabi 计算', '由矩阵元、功率与束腰求解 Rabi 频率，并绘制功率曲线与二维参数图。', '#secRabi',
     'Rabi 拉比 频率 功率 束腰 计算 求解 热图 曲线');
   entries.push(entry('database', 'levels', '里德堡 nS 选择', '按主量子数 n 或有效主量子数 ν 定位 R017 零场分支；末态 F′ 在 mF 分量模块切换。', '#rydbergSelection',

@@ -450,6 +450,7 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
     return [ch.F, ch.m, ch.Fp, ch.mp, ch.q].join('|');
   }
   function selectHFChannel(ln, origin) {
+    state.toolLevelId = null;
     const branch = getRydbergPair(state.transition.n).find(transition => transition.Fp === ln.Fp);
     if (branch && branch.id !== state.transition.id) setTransition(branch, false);
     state.pol = ln.q === 0 ? 'pi' : ln.q === 1 ? 'sigmap' : 'sigmam';
@@ -1154,6 +1155,7 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
     if (lowerJ === null || upperJ === null) return;
 
     state.transition = t;
+    state.toolLevelId = null;
     state.selectedChannel = null;
     state.J_lower = lowerJ;
     state.J_upper = upperJ;

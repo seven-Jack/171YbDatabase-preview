@@ -80,6 +80,7 @@
         <button type="button" class="docs-group-toggle" data-group-toggle aria-expanded="true" aria-controls="docsGroupTools" aria-label="收起计算工具"><span aria-hidden="true"></span></button>
       </div>
       <ul class="docs-menu-items" id="docsGroupTools" data-group-items>
+        <li><a href="#secZeeman" data-section-link>塞曼位移与旋磁比</a></li>
         <li><a href="#secRabi" data-section-link>Rabi 计算</a></li>
       </ul>
     </li>
@@ -299,6 +300,7 @@
   <section class="section docs-article tools-context-section" id="toolsContextSection" aria-labelledby="toolsContextTitle">
     <h2 class="section-title" id="toolsContextTitle">计算对象</h2>
     <div id="currentContext" class="current-context" data-testid="current-context" aria-live="polite"></div>
+    <p id="toolsZeemanLevel" aria-live="polite" hidden></p>
     <div class="tools-context-actions">
       <a href="#secLevel">在原子图谱更换跃迁</a>
       <a href="#atlasMfPanel">在原子图谱调整偏振与 m<sub>F</sub> 通道</a>
@@ -310,6 +312,44 @@
         <aside id="transitionKnowledge" aria-label="当前跃迁的能级关联与来源索引"></aside>
       </details>
     </div>
+  </section>
+
+  <section class="section calculation-tool" id="secZeeman" data-calculation-tool aria-labelledby="zeemanToolTitle" hidden>
+    <h2 class="section-title" id="zeemanToolTitle">塞曼位移与旋磁比</h2>
+    <section class="calculation-block" aria-labelledby="zeemanParametersTitle">
+      <div class="tool-block-heading">
+        <h3 id="zeemanParametersTitle">参数与结果</h3>
+        <button type="button" class="rabi-formula-open" data-tool-formula aria-haspopup="dialog" aria-controls="zeemanFormula">计算公式 ⓘ</button>
+      </div>
+      <dialog class="rabi-formula-panel" id="zeemanFormula" aria-labelledby="zeemanFormulaTitle">
+        <div class="rabi-formula-header"><h4 id="zeemanFormulaTitle">塞曼位移 · 计算公式</h4><button type="button" class="rabi-formula-close" aria-label="关闭计算公式" autofocus>×</button></div>
+        <div class="rabi-formula-content calculation-formulas">
+          <p>弱场下 ΔE = g<sub>F</sub> μ<sub>B</sub> m<sub>F</sub> B，γ<sub>F</sub> = g<sub>F</sub> μ<sub>B</sub>/ℏ。g<sub>F</sub> 由电子和核角动量投影给出，见 <a href="#wikiGyroEq3">Wiki 式 (G3)</a>。理论 g<sub>J</sub> 采用 <a href="#wikiGyroEq2">LS 耦合式 (G2)</a>。</p>
+          <p>J 非零时使用 I = 1/2 的 Breit–Rabi 解析解。以频率为单位，固定 m = m<sub>F</sub> 的两态能量为</p>
+          <p class="tool-equation">E<sub>±</sub>/h = −a/4 + g<sub>J</sub> b m ± ½ √[(am − d)² + a²((J + ½)² − m²)]</p>
+          <p>其中 a = A/h，b = μ<sub>B</sub>B/h，d = (g<sub>J</sub> − g<sub>I</sub><sup>(B)</sup>)b。拉伸态只有一个基态分量，ΔE/h = ±(g<sub>J</sub>J + g<sub>I</sub><sup>(B)</sup>/2)b。F 按各支在 B = 0 的标签连续追踪，位移取各支相对于零场的差值。</p>
+          <p>有效 g<sub>I</sub><sup>(B)</sup> 由 ¹S₀ 弱场汇编系数推导（含抗磁屏蔽，非裸核磁矩），也用于 J 非零的模型。J = 0 使用表列系数，Δν = 系数 × m<sub>F</sub> × B。钟态已包含超精细混合的一阶效应。</p>
+          <p>磁场沿量子化轴。模型要求所用精细结构能级与其他 J 能级隔离。J = 0 的近似只含弱场一阶项。跃迁频移为上能级位移减去下能级位移。</p>
+          <p>μ<sub>B</sub>/h = 1.39962449171 × 10¹⁰ Hz/T（CODATA 2022），1 T = 10⁴ G。</p>
+        </div>
+      </dialog>
+      <div class="tool-parameter-grid">
+        <div class="tool-input-card">
+          <label>磁场 B（G）<input id="zeemanField" data-parameter="fieldGauss" value="1" type="number" min="-1000000" max="1000000" step="any" required></label>
+          <label>扫描半宽（G）<input id="zeemanScanWidth" data-parameter="scanWidthGauss" value="10" type="number" min="0.000001" max="1000000" step="any" required></label>
+          <p>默认显示跃迁的两个能级，也可在图谱点选能级或聚焦能级后按回车。</p>
+        </div>
+        <div class="tool-result-card" data-tool-result aria-live="polite"></div>
+      </div>
+    </section>
+    <section class="calculation-block" aria-labelledby="zeemanScanTitle">
+      <h3 id="zeemanScanTitle">参数扫描</h3>
+      <div class="calculation-scan-grid" data-tool-scans></div>
+    </section>
+    <section class="calculation-block" aria-labelledby="zeemanRecordsTitle">
+      <h3 id="zeemanRecordsTitle">记录与复现</h3>
+      <div data-tool-records></div>
+    </section>
   </section>
 
   <!-- Rabi-P Visualization -->

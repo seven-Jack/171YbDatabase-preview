@@ -2,8 +2,8 @@
 // Reference records retain evidence and applicability boundaries.
 export const propertiesData = {
   "schemaVersion": 1,
-  "propertiesVersion": "2026.12.20.1",
-  "reviewedAt": "2026-12-20",
+  "propertiesVersion": "2026.12.28.1",
+  "reviewedAt": "2026-12-28",
   "definition": "物性参考记录必须同时保存数值、量的类型、适用态、条件、证据类型、来源和使用边界；未知量保持 null，不以零或标度估算补位。",
   "sources": [
     {
@@ -22,7 +22,8 @@ export const propertiesData = {
       "url": "https://arxiv.org/abs/2509.04416v2",
       "locations": [
         "Section 5, PDF pp.10–17; polarizability definitions and interpretation",
-        "Table 7, PDF/printed p.23; magic wavelengths and ¹S₀ model polarizability"
+        "Table 7, PDF/printed p.23; magic wavelengths and ¹S₀ model polarizability",
+        "表 5，第 21 页，电子 g_J 与弱场塞曼系数"
       ]
     },
     {
@@ -448,6 +449,199 @@ export const propertiesData = {
       "quantity": "逐态阻塞半径",
       "status": "pending",
       "reason": "没有经核查的逐态 C₆、Rabi 频率定义和阈值约定；不从历史错误锚点派生。"
+    }
+  ],
+  "magneticResponse": [
+    {
+      "id": "electron-g-1p1",
+      "stateId": "yb171-6s6p-1p1",
+      "quantity": "electron-g",
+      "measurement": {
+        "value": 1.035,
+        "uncertainty": 0.005,
+        "unit": "无量纲"
+      },
+      "evidenceKind": "compilation-of-measurements",
+      "reviewStatus": "reference-compilation",
+      "sourceIds": [
+        "kroeze-2026-arxiv"
+      ],
+      "sourceLocator": "Kroeze 等，¹⁷¹Yb Reference Data v2，表 5，第 21 页，[171] Baumann 与 Wandel，Phys. Lett. A 28, 200（1968）",
+      "conditions": [
+        "中性 ¹⁷¹Yb 低能态",
+        "电子精细结构 J 级 g 因子"
+      ],
+      "boundary": "采用表中实验汇编值，按已指定的 J 能级建模。"
+    },
+    {
+      "id": "electron-g-3p1",
+      "stateId": "yb171-6s6p-3p1",
+      "quantity": "electron-g",
+      "measurement": {
+        "value": 1.49282,
+        "uncertainty": 0.000031,
+        "unit": "无量纲"
+      },
+      "evidenceKind": "compilation-of-measurements",
+      "reviewStatus": "reference-compilation",
+      "sourceIds": [
+        "kroeze-2026-arxiv"
+      ],
+      "sourceLocator": "Kroeze 等，¹⁷¹Yb Reference Data v2，表 5，第 21 页，[171] Baumann 与 Wandel，Phys. Lett. A 28, 200（1968）和 [180] Budick 与 Snir，Phys. Lett. A 24, 689（1967）",
+      "conditions": [
+        "中性 ¹⁷¹Yb 低能态",
+        "电子精细结构 J 级 g 因子"
+      ],
+      "boundary": "采用表中实验汇编值，按已指定的 J 能级建模。"
+    },
+    {
+      "id": "electron-g-3s1",
+      "stateId": "yb171-6s7s-3s1",
+      "quantity": "electron-g",
+      "measurement": {
+        "value": 2.01,
+        "uncertainty": 0.01,
+        "unit": "无量纲"
+      },
+      "evidenceKind": "compilation-of-measurements",
+      "reviewStatus": "reference-compilation",
+      "sourceIds": [
+        "kroeze-2026-arxiv"
+      ],
+      "sourceLocator": "Kroeze 等，¹⁷¹Yb Reference Data v2，表 5，第 21 页，[196] Baumann 等，J. Phys. B 18, L601（1985）",
+      "conditions": [
+        "中性 ¹⁷¹Yb 低能态",
+        "电子精细结构 J 级 g 因子"
+      ],
+      "boundary": "采用表中实验汇编值，按已指定的 J 能级建模。"
+    },
+    {
+      "id": "electron-g-3p2",
+      "stateId": "yb171-6s6p-3p2",
+      "quantity": "electron-g",
+      "measurement": {
+        "value": 1.50115965218046,
+        "uncertainty": null,
+        "unit": "无量纲",
+        "uncertaintyNote": "纯 LS 模型未给出组态混合等系统误差"
+      },
+      "evidenceKind": "theory",
+      "reviewStatus": "reference-only",
+      "sourceIds": [
+        "kroeze-2026-arxiv"
+      ],
+      "sourceLocator": "Kroeze 等，¹⁷¹Yb Reference Data v2，表 5，第 21 页的理论星号项；本站 Wiki 式 (G2) 重算",
+      "conditions": [
+        "中性 ¹⁷¹Yb 低能态",
+        "纯 LS 耦合，L = 1、S = 1、J = 2，g_L = 1，g_S = 2.00231930436092（CODATA 2022）"
+      ],
+      "boundary": "理论（LS），模型不包含组态混合修正。"
+    },
+    {
+      "id": "electron-g-3d1",
+      "stateId": "yb171-6s5d-3d1",
+      "quantity": "electron-g",
+      "measurement": {
+        "value": 0.49884034781954,
+        "uncertainty": null,
+        "unit": "无量纲",
+        "uncertaintyNote": "纯 LS 模型未给出组态混合等系统误差"
+      },
+      "evidenceKind": "theory",
+      "reviewStatus": "reference-only",
+      "sourceIds": [
+        "kroeze-2026-arxiv"
+      ],
+      "sourceLocator": "Kroeze 等，¹⁷¹Yb Reference Data v2，表 5，第 21 页的理论星号项；本站 Wiki 式 (G2) 重算",
+      "conditions": [
+        "中性 ¹⁷¹Yb 低能态",
+        "纯 LS 耦合，L = 2、S = 1、J = 1，g_L = 1，g_S = 2.00231930436092（CODATA 2022）"
+      ],
+      "boundary": "理论（LS），模型不包含组态混合修正。"
+    },
+    {
+      "id": "linear-zeeman-1s0",
+      "stateId": "yb171-6s2-1s0",
+      "quantity": "linear-zeeman",
+      "measurement": {
+        "value": -0.7505,
+        "uncertainty": 0.0006,
+        "unit": "kHz/G"
+      },
+      "evidenceKind": "compilation-of-measurements",
+      "reviewStatus": "reference-compilation",
+      "sourceIds": [
+        "kroeze-2026-arxiv"
+      ],
+      "sourceLocator": "Kroeze 等，¹⁷¹Yb Reference Data v2，表 5，第 21 页，[73] Stone，IAEA（2019）",
+      "conditions": [
+        "中性 ¹⁷¹Yb，J = 0，F = 1/2",
+        "弱场一阶项，Δν = 系数 × m_F × B"
+      ],
+      "boundary": "该值是乘以 m_F 的有符号系数，采用基态弱场汇编值。"
+    },
+    {
+      "id": "linear-zeeman-3p0",
+      "stateId": "yb171-6s6p-3p0",
+      "quantity": "linear-zeeman",
+      "measurement": {
+        "value": -1.1496,
+        "uncertainty": 0.0006,
+        "unit": "kHz/G"
+      },
+      "evidenceKind": "compilation-of-measurements",
+      "reviewStatus": "reference-compilation",
+      "sourceIds": [
+        "kroeze-2026-arxiv"
+      ],
+      "sourceLocator": "Kroeze 等，¹⁷¹Yb Reference Data v2，表 5，第 21 页，[49,50,83,84]；其中 [83] Zhang 等，Chin. Phys. B 32, 020601（2023）",
+      "conditions": [
+        "中性 ¹⁷¹Yb，J = 0，F = 1/2",
+        "弱场一阶项，Δν = 系数 × m_F × B"
+      ],
+      "boundary": "该值是乘以 m_F 的有符号系数；³P₀ 的系数包含超精细混合。"
+    },
+    {
+      "id": "nuclear-g-effective",
+      "stateId": null,
+      "quantity": "nuclear-g-effective",
+      "measurement": {
+        "value": -0.0005362152523374836,
+        "uncertainty": 4.286864109293673e-7,
+        "unit": "无量纲"
+      },
+      "evidenceKind": "derived",
+      "reviewStatus": "reference-compilation",
+      "sourceIds": [
+        "kroeze-2026-arxiv"
+      ],
+      "sourceLocator": "Kroeze 等，¹⁷¹Yb Reference Data v2，表 5，第 21 页 ¹S₀ 弱场系数；CODATA 2022 μ_B/h，本站 Wiki 式 (G3–G4)",
+      "conditions": [
+        "能移约定 ΔE = g_F μ_B m_F B",
+        "同一有效核项用于 J 非零的 Breit–Rabi 模型"
+      ],
+      "boundary": "由 ¹S₀ 弱场汇编系数推导（含抗磁屏蔽，非裸核磁矩）。"
+    },
+    {
+      "id": "nuclear-moment",
+      "stateId": null,
+      "quantity": "nuclear-moment",
+      "measurement": {
+        "value": null,
+        "uncertainty": null,
+        "unit": "μ_N",
+        "missingReason": "独立核磁矩原表尚未核验"
+      },
+      "evidenceKind": "pending",
+      "reviewStatus": "pending",
+      "sourceIds": [
+        "kroeze-2026-arxiv"
+      ],
+      "sourceLocator": "Kroeze 等，¹⁷¹Yb Reference Data v2，表 5，第 21 页引 [73] Stone，IAEA（2019）",
+      "conditions": [
+        "中性 ¹⁷¹Yb，I = 1/2"
+      ],
+      "boundary": "独立核磁矩未收录。"
     }
   ]
 };

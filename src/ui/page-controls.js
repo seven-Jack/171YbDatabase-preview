@@ -48,25 +48,24 @@ export function initPageControls(HYPERFINE_DATA) {
 
 
 
-(function() {
-  const dialog = document.getElementById('rabiFormulaDialog');
-  const trigger = document.getElementById('rabiFormulaOpen');
-  let savedOverflow = '';
-  trigger.addEventListener('click', function() {
-    savedOverflow = document.body.style.overflow;
-    dialog.showModal();
-    dialog.scrollTop = 0;
-    document.body.style.overflow = 'hidden';
-  });
-  document.getElementById('rabiFormulaClose').addEventListener('click', function() { dialog.close(); });
-  dialog.addEventListener('click', function(event) {
-    const rect = dialog.getBoundingClientRect();
-    if (event.target === dialog && (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom)) dialog.close();
-  });
-  dialog.addEventListener('close', function() {
-    document.body.style.overflow = savedOverflow;
-    trigger.focus({ preventScroll: true });
-  });
-})();
-
+  for (const trigger of document.querySelectorAll('#rabiFormulaOpen, [data-tool-formula]')) {
+    const dialog = document.getElementById(trigger.getAttribute('aria-controls'));
+    let savedOverflow = '';
+    trigger.addEventListener('click', () => {
+      savedOverflow = document.body.style.overflow;
+      dialog.showModal();
+      dialog.scrollTop = 0;
+      document.body.style.overflow = 'hidden';
+    });
+    dialog.querySelector('.rabi-formula-close').addEventListener('click', () => dialog.close());
+    dialog.addEventListener('click', event => {
+      const rect = dialog.getBoundingClientRect();
+      if (event.target === dialog && (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom)) dialog.close();
+      if (event.target.closest('a[href^="#"]')) dialog.close();
+    });
+    dialog.addEventListener('close', () => {
+      document.body.style.overflow = savedOverflow;
+      if (trigger.getClientRects().length) trigger.focus({preventScroll:true});
+    });
+  }
 }
