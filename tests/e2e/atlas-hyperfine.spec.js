@@ -417,6 +417,95 @@ test('every F/F′ manifold draws its level line left of the mF sublevels and ma
   expect(errors).toEqual([]);
 });
 
+test('atlas polarization sits beside the title and each mF arrow joins its labeled levels', async ({ page }, testInfo) => {
+  const errors = [];
+  await open(page, errors);
+  await page.evaluate(() => document.fonts.ready);
+  const panel = page.locator('#atlasMfPanel');
+  // Allow subpixel SVG and CSS layout rounding, with every offset measured in CSS pixels.
+  const tolerance = 0.5;
+  const measurements = [];
+  const width = page.viewportSize().width;
+
+  for (const transition of ['T2', 'T3', 'NS-70-F32']) {
+    if (transition === 'NS-70-F32') {
+      await pick(page, 'NS-65-F32');
+      await page.locator('#rydbergN').fill('70');
+      await expect(page.locator('#atlasSelectionDetails')).toContainText(transition);
+    } else {
+      await pick(page, transition);
+    }
+    for (const pol of ['pi', 'sigmap', 'sigmam']) {
+      await panel.locator(`#atlasMfPolSeg [data-pol="${pol}"]`).click();
+      const report = await panel.evaluate(root => {
+        const box = selector => root.querySelector(selector).getBoundingClientRect();
+        const centerY = rect => (rect.top + rect.bottom) / 2;
+        const title = box('#atlasMfTitle');
+        const pol = box('#atlasMfPolSeg');
+        const svg = root.querySelector('#atlasMfDiagram svg');
+        const levels = { lower: new Map(), upper: new Map() };
+        const labels = Array.from(svg.querySelectorAll('.hf-mf-group'), group => {
+          const label = group.querySelector('.hf-mf-f-label');
+          const side = label.textContent.startsWith('F′') ? 'upper' : 'lower';
+          const f = Number(group.dataset.f);
+          group.querySelectorAll('.hf-mf-level-line').forEach((line, index) => {
+            levels[side].set(`${f}|${f - index}`, line.getBoundingClientRect());
+          });
+          const manifold = group.querySelector('.hf-mf-flevel-line').getBoundingClientRect();
+          return Math.abs(centerY(label.getBoundingClientRect()) - centerY(manifold));
+        });
+        const shafts = Array.from(svg.querySelectorAll('line.hf-trans-arrow')).filter(line => line.x1.baseVal.value === line.x2.baseVal.value);
+        const channels = Array.from(svg.querySelectorAll('line[data-channel-key]'), hit => {
+          const key = hit.dataset.channelKey;
+          const segments = shafts.filter(line => line.dataset.key === key);
+          if (segments.length !== 1) return { key, segments: segments.length };
+          const [f, m, fp, mp] = key.split('|');
+          const lower = levels.lower.get(`${f}|${m}`);
+          const upper = levels.upper.get(`${fp}|${mp}`);
+          const [shaft] = segments;
+          const matrix = shaft.getScreenCTM();
+          const start = new DOMPoint(shaft.x1.baseVal.value, shaft.y1.baseVal.value).matrixTransform(matrix);
+          const end = new DOMPoint(shaft.x2.baseVal.value, shaft.y2.baseVal.value).matrixTransform(matrix);
+          return {
+            key, segments: segments.length, dash: getComputedStyle(shaft).strokeDasharray,
+            lowerError: Math.abs(start.y - centerY(lower)),
+            upperError: Math.abs(end.y - centerY(upper)),
+            insideLevels: start.x >= lower.left && start.x <= lower.right && end.x >= upper.left && end.x <= upper.right,
+          };
+        });
+        const firstGroup = document.querySelector('.atlas-cg-table .atlas-cg-group').getBoundingClientRect();
+        return {
+          titleGap: pol.left - title.right, titleCenterError: Math.abs(centerY(pol) - centerY(title)),
+          labelCenterError: Math.max(...labels), channels,
+          coefficientAlignment: Math.abs(firstGroup.top - box('#atlasMfDiagram').top),
+        };
+      });
+      expect(report.titleGap).toBeGreaterThanOrEqual(0);
+      expect(report.titleCenterError).toBeLessThanOrEqual(tolerance);
+      expect(report.labelCenterError).toBeLessThanOrEqual(tolerance);
+      expect(report.channels.length).toBeGreaterThan(0);
+      for (const channel of report.channels) {
+        expect(channel.segments, channel.key).toBe(1);
+        expect(channel.dash, channel.key).toBe('none');
+        expect(channel.insideLevels, channel.key).toBe(true);
+        expect(channel.lowerError, channel.key).toBeLessThanOrEqual(tolerance);
+        expect(channel.upperError, channel.key).toBeLessThanOrEqual(tolerance);
+      }
+      measurements.push({ transition, pol, ...report });
+      if (transition === 'T2' && pol === 'pi') {
+        await panel.evaluate(element => element.scrollIntoView({ block: 'center' }));
+        const path = testInfo.outputPath(`mf-${width}.png`);
+        await panel.screenshot({ path, animations: 'disabled' });
+        await testInfo.attach(`mf-${width}`, { path, contentType: 'image/png' });
+      }
+    }
+  }
+  expect(errors).toEqual([]);
+  await testInfo.attach('mf-geometry', {
+    body: JSON.stringify({ width, tolerance, measurements }, null, 2), contentType: 'application/json',
+  });
+});
+
 test('hyperfine source marks open real bibliography entries and the sidebar points at the new section', async ({ page }) => {
   const errors = [];
   await open(page, errors);

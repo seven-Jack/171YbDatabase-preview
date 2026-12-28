@@ -321,6 +321,18 @@
   justify-content: space-between;
   gap: 10px;
 }
+.atlas-mf-panel .workspace-panel-head {
+  align-items: center;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+}
+.atlas-mf-panel .workspace-panel-head h3 { margin: 0; }
+.atlas-mf-polarization {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
 .atlas-mf-panel .hf-trans-toolbar {
   gap: 6px;
   margin-bottom: 10px;

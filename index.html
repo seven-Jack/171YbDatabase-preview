@@ -232,14 +232,16 @@
       <div>
         <div class="workspace-panel-head">
           <h3 id="atlasMfTitle" tabindex="-1"><span>所选跃迁 · m<sub>F</sub> 分量</span></h3>
+          <div class="atlas-mf-polarization">
+            <span class="hf-trans-hint polarization-label" aria-hidden="true">偏振</span>
+            <div class="hf-pol-seg hf-trans-pol" id="atlasMfPolSeg" role="group" aria-label="偏振选择">
+              <button data-pol="pi" class="active">π</button>
+              <button data-pol="sigmap">σ⁺</button>
+              <button data-pol="sigmam">σ⁻</button>
+            </div>
+          </div>
         </div>
         <div class="hf-trans-toolbar">
-          <span class="hf-trans-hint polarization-label">偏振</span>
-          <div class="hf-pol-seg hf-trans-pol" id="atlasMfPolSeg" role="group" aria-label="偏振选择">
-            <button data-pol="pi" class="active">π</button>
-            <button data-pol="sigmap">σ⁺</button>
-            <button data-pol="sigmam">σ⁻</button>
-          </div>
           <div class="hf-fp-field" id="atlasMfFpGroup" hidden>
             <span class="hf-trans-hint" id="atlasMfFpLabel">末态 F′</span>
             <div class="hf-pol-seg hf-trans-fp" id="atlasMfFpSeg" role="group" aria-label="末态 F′选择">

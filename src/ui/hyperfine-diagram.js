@@ -269,22 +269,19 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
   const ATLAS_F_LINE_X2 = 114;
   const ATLAS_F_LABEL_X = ATLAS_F_LINE_X1 - 4;
 
-  function atlasArrowGapCenter(labelY, y1, y2, gapHalf, overlays = []) {
-    // Keep the original split-arrow endpoints after removing the atlas labels.
-    const low = Math.min(y1, y2);
-    const high = Math.max(y1, y2);
-    let chosen = labelY;
-    for (const overlay of overlays) {
-      if (!overlay) continue;
-      const bandTop = overlay.blockTop - 1;
-      const bandBottom = overlay.blockTop + 35;
-      if (chosen + gapHalf < bandTop || chosen - gapHalf > bandBottom) continue;
-      const candidates = [bandTop - gapHalf - 3, bandBottom + gapHalf + 3]
-        .filter(y => y - gapHalf >= low + 3 && y + gapHalf <= high - 3)
-        .sort((a, b) => Math.abs(a - chosen) - Math.abs(b - chosen));
-      if (candidates.length) chosen = candidates[0];
-    }
-    return chosen;
+  function appendFLabel(parent, label, x, levelY, centered) {
+    const text = document.createElementNS(NS_SVG, 'text');
+    text.setAttribute('class', 'hf-mf-f-label');
+    text.setAttribute('x', x);
+    text.setAttribute('y', centered ? levelY : levelY + 4);
+    if (centered) text.setAttribute('dominant-baseline', 'central');
+    text.setAttribute('text-anchor', 'end');
+    text.setAttribute('fill', 'var(--text-0)');
+    text.setAttribute('font-weight', '600');
+    text.setAttribute('font-family', 'Noto Serif SC, serif');
+    text.setAttribute('font-size', '11');
+    text.textContent = label;
+    parent.appendChild(text);
   }
 
   function appendChannelFactorLabel(parent, x, labelY, textStr, color, key) {
@@ -302,6 +299,41 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
     text.setAttribute('text-anchor', 'middle');
     text.textContent = textStr;
     parent.appendChild(text);
+  }
+
+  function appendChannelArrow(parent, { x, y1, y2, color, key, label }) {
+    function stroke(x2, startY, endY, width, dash) {
+      const line = document.createElementNS(NS_SVG, 'line');
+      line.setAttribute('x1', x); line.setAttribute('y1', startY);
+      line.setAttribute('x2', x2); line.setAttribute('y2', endY);
+      line.setAttribute('stroke', color);
+      line.setAttribute('stroke-width', width);
+      line.setAttribute('stroke-linecap', 'round');
+      if (dash) line.setAttribute('stroke-dasharray', dash);
+      line.setAttribute('class', 'hf-trans-arrow');
+      line.setAttribute('data-key', key);
+      parent.appendChild(line);
+    }
+
+    const midpoint = (y1 + y2) / 2;
+    if (label === null) {
+      stroke(x, y1, y2, 2);
+    } else {
+      // The calculator still prints the angular factor between two segments.
+      const gap = Math.min(label.length * 2.9 + 2, (Math.abs(y2 - y1) || 1) / 2 - 4);
+      const dash = state.transition.spectrum?.dash;
+      stroke(x, y1, midpoint + gap, 2, dash);
+      stroke(x, midpoint - gap, y2, 2, dash);
+    }
+
+    // The chevron tips share the shaft endpoints; their legs face inward.
+    const headDx = 6 * Math.sin(0.45);
+    const headDy = 6 * Math.cos(0.45);
+    for (const dx of [-headDx, headDx]) {
+      stroke(x + dx, y1, y1 - headDy, 1.8);
+      stroke(x + dx, y2, y2 + headDy, 1.8);
+    }
+    if (label !== null) appendChannelFactorLabel(parent, x, midpoint, label, color, key);
   }
 
   // Reuse the main Grotrian diagram's strength palette so a transition keeps
@@ -525,7 +557,7 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
           }
           return { ...it, centerY, levels };
         });
-        return { blockTop, side, items };
+        return { side, items };
       };
       upperOverlay = placePlan(upperPlan, upperBlockTop, upperSide);
       lowerOverlay = placePlan(lowerPlan, lowerBlockTop, lowerSide);
@@ -564,17 +596,7 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
             : fLabel)
         : fLabel;
       g.appendChild(titleEl);
-      const fLab = document.createElementNS(NS, 'text');
-      fLab.setAttribute('class', 'hf-mf-f-label');
-      fLab.setAttribute('x', labelX);
-      fLab.setAttribute('y', centerY + (hasShift ? -3 : 4));
-      fLab.setAttribute('text-anchor', 'end');
-      fLab.setAttribute('fill', 'var(--text-0)');
-      fLab.setAttribute('font-weight', '600');
-      fLab.setAttribute('font-family', 'Noto Serif SC, serif');
-      fLab.setAttribute('font-size', '11');
-      fLab.textContent = fLabel;
-      g.appendChild(fLab);
+      appendFLabel(g, fLabel, labelX, centerY, overlay);
       if (overlay) {
         const fLine = document.createElementNS(NS, 'line');
         fLine.setAttribute('class', 'hf-mf-flevel-line');
@@ -667,71 +689,13 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
     const laneStep = lines.length > 1 ? (laneEnd - laneStart) / (lines.length + 1) : 0;
     lines.forEach((ln, i) => { ln._x = lines.length > 1 ? laneStart + (i + 1) * laneStep : (laneStart + laneEnd) / 2; });
 
-    // Arrow head
-    function drawVertHead(x, y, dirY, key) {
-      const angle = dirY > 0 ? Math.PI / 2 : -Math.PI / 2;
-      const spread = 0.45;
-      const legLen = 6;
-      [angle + spread, angle - spread].forEach(a => {
-        const leg = document.createElementNS(NS, 'line');
-        leg.setAttribute('x1', x); leg.setAttribute('y1', y);
-        leg.setAttribute('x2', x + legLen * Math.cos(a));
-        leg.setAttribute('y2', y + legLen * Math.sin(a));
-        leg.setAttribute('stroke', polInfo.color);
-        leg.setAttribute('stroke-width', '1.8');
-        leg.setAttribute('stroke-linecap', 'round');
-        leg.setAttribute('class', 'hf-trans-arrow');
-        if (key) leg.setAttribute('data-key', key);
-        arrowG.appendChild(leg);
-      });
-    }
-
     const arrowG = document.createElementNS(NS, 'g');
     lines.forEach(ln => {
-      const x = ln._x;
       const y1 = lowY[ln.m];
       const y2 = upY[ln.mp];
-      const midY = (y1 + y2) / 2;
-      const lineLen = Math.abs(y2 - y1) || 1;
-      const key = channelKey({ F: ln.F, m: ln.m, Fp: ln.Fp, mp: ln.mp, q: ln.q });
-
-      // Line label: angular factor matEl / d_reduced = CG / √(2F′+1) — same
-      // convention as the CG matrix table's angular-factor column (σ → ±√3/3,
-      // π → ±√6/6); chosen via the Wigner-Eckart chain, not the bare CG.
-      const textStr = formatCG(ln.matEl / dRed);
-      const textW = textStr.length * 5.8;
-      const gapHalf = Math.min(textW / 2 + 2, lineLen / 2 - 4);
-      const labelY = hfOverlay
-        ? atlasArrowGapCenter(midY, y1, y2, gapHalf, [upperOverlay, lowerOverlay])
-        : midY;
-
-      const seg1 = document.createElementNS(NS, 'line');
-      seg1.setAttribute('x1', x); seg1.setAttribute('y1', y1);
-      seg1.setAttribute('x2', x); seg1.setAttribute('y2', labelY + gapHalf);
-      seg1.setAttribute('stroke', polInfo.color);
-      if(state.transition.spectrum?.dash)seg1.setAttribute('stroke-dasharray',state.transition.spectrum.dash);
-      seg1.setAttribute('stroke-width', '2');
-      seg1.setAttribute('stroke-linecap', 'round');
-      seg1.setAttribute('class', 'hf-trans-arrow');
-      seg1.setAttribute('data-key', key);
-      arrowG.appendChild(seg1);
-
-      const seg2 = document.createElementNS(NS, 'line');
-      seg2.setAttribute('x1', x); seg2.setAttribute('y1', labelY - gapHalf);
-      seg2.setAttribute('x2', x); seg2.setAttribute('y2', y2);
-      seg2.setAttribute('stroke', polInfo.color);
-      if(state.transition.spectrum?.dash)seg2.setAttribute('stroke-dasharray',state.transition.spectrum.dash);
-      seg2.setAttribute('stroke-width', '2');
-      seg2.setAttribute('stroke-linecap', 'round');
-      seg2.setAttribute('class', 'hf-trans-arrow');
-      seg2.setAttribute('data-key', key);
-      arrowG.appendChild(seg2);
-
-      drawVertHead(x, y1, -1, key);
-      drawVertHead(x, y2, 1, key);
-
-      if (!hfOverlay) appendChannelFactorLabel(arrowG, x, labelY, textStr, polInfo.color, key);
-
+      // The angular factor is CG / √(2F′+1), as in the coefficient table.
+      const label = hfOverlay ? null : formatCG(ln.matEl / dRed);
+      appendChannelArrow(arrowG, { x: ln._x, y1, y2, color: polInfo.color, key: channelKey(ln), label });
       appendChannelHit(view, svg, arrowG, ln, y1, y2, polInfo.label, laneStep);
     });
 
@@ -896,7 +860,7 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
           const startY = centerY - (it.n - 1) * subSpacing / 2;
           return { ...it, centerY, levels: sublevels(it.F, startY) };
         });
-        return { blockTop, side, items };
+        return { side, items };
       };
       upperOverlay = placePlan(upperPlan, upperBlockTop, upperSide);
       lowerOverlay = placePlan(lowerPlan, lowerBlockTop, lowerSide);
@@ -981,17 +945,7 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
         });
       }
 
-      const fLab = document.createElementNS(NS, 'text');
-      fLab.setAttribute('class', 'hf-mf-f-label');
-      fLab.setAttribute('x', labelX);
-      fLab.setAttribute('y', String(centerY + (hasShift ? -3 : 4)));
-      fLab.setAttribute('text-anchor', 'end');
-      fLab.setAttribute('fill', 'var(--text-0)');
-      fLab.setAttribute('font-weight', '600');
-      fLab.setAttribute('font-family', 'Noto Serif SC, serif');
-      fLab.setAttribute('font-size', '11');
-      fLab.textContent = fLabel;
-      g.appendChild(fLab);
+      appendFLabel(g, fLabel, labelX, centerY, overlay);
 
       if (overlay) {
         // The F/F′ manifold is itself a level line left of its mF sublevels.
@@ -1081,73 +1035,14 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
     const laneStep = lines.length > 1 ? (laneEnd - laneStart) / (lines.length + 1) : 0;
     lines.forEach((ln, i) => { ln._x = lines.length > 1 ? laneStart + (i + 1) * laneStep : (laneStart + laneEnd) / 2; });
 
-    // Chevron arrow head: tip on the level line, legs pointing inward
-    function drawVertHead(x, y, dirY, key) {
-      const angle = dirY > 0 ? Math.PI / 2 : -Math.PI / 2;
-      const spread = 0.45;
-      const legLen = 6;
-      [angle + spread, angle - spread].forEach(a => {
-        const leg = document.createElementNS(NS, 'line');
-        leg.setAttribute('x1', x); leg.setAttribute('y1', y);
-        leg.setAttribute('x2', x + legLen * Math.cos(a));
-        leg.setAttribute('y2', y + legLen * Math.sin(a));
-        leg.setAttribute('stroke', polInfo.color);
-        leg.setAttribute('stroke-width', '1.8');
-        leg.setAttribute('stroke-linecap', 'round');
-        leg.setAttribute('class', 'hf-trans-arrow');
-        if (key) leg.setAttribute('data-key', key);
-        arrowG.appendChild(leg);
-      });
-    }
-
     const arrowG = document.createElementNS(NS, 'g');
     lines.forEach(ln => {
-      const x = ln._x;
       const y1 = lowY[`${ln.F},${ln.m}`];
       const y2 = upY[`${ln.Fp},${ln.mp}`];
-      const midY = (y1 + y2) / 2;
-      const lineLen = Math.abs(y2 - y1) || 1;
-      const q = state.pol === 'pi' ? 0 : state.pol === 'sigmap' ? 1 : -1;
-      const key = channelKey({ F: ln.F, m: ln.m, Fp: ln.Fp, mp: ln.mp, q: q });
-
-      const textStr = formatCG(ln.angFactor);
-      const textW = textStr.length * 5.8;
-      const gapHalf = Math.min(textW / 2 + 2, lineLen / 2 - 4);
-      const labelY = hfOverlay
-        ? atlasArrowGapCenter(midY, y1, y2, gapHalf, [upperOverlay, lowerOverlay])
-        : midY;
-
-      // Two vertical segments with a gap for the label
-      const seg1 = document.createElementNS(NS, 'line');
-      seg1.setAttribute('x1', x); seg1.setAttribute('y1', y1);
-      seg1.setAttribute('x2', x); seg1.setAttribute('y2', labelY + gapHalf);
-      seg1.setAttribute('stroke', polInfo.color);
-      if(state.transition.spectrum?.dash)seg1.setAttribute('stroke-dasharray',state.transition.spectrum.dash);
-      seg1.setAttribute('stroke-width', '2');
-      seg1.setAttribute('stroke-linecap', 'round');
-      seg1.setAttribute('class', 'hf-trans-arrow');
-      seg1.setAttribute('data-key', key);
-      arrowG.appendChild(seg1);
-
-      const seg2 = document.createElementNS(NS, 'line');
-      seg2.setAttribute('x1', x); seg2.setAttribute('y1', labelY - gapHalf);
-      seg2.setAttribute('x2', x); seg2.setAttribute('y2', y2);
-      seg2.setAttribute('stroke', polInfo.color);
-      if(state.transition.spectrum?.dash)seg2.setAttribute('stroke-dasharray',state.transition.spectrum.dash);
-      seg2.setAttribute('stroke-width', '2');
-      seg2.setAttribute('stroke-linecap', 'round');
-      seg2.setAttribute('class', 'hf-trans-arrow');
-      seg2.setAttribute('data-key', key);
-      arrowG.appendChild(seg2);
-
-      // Arrow heads at both endpoints — tips exactly on level lines, legs inward
-      drawVertHead(x, y1, -1, key);  // tip at lower level, legs pointing up (inward)
-      drawVertHead(x, y2, 1, key);   // tip at upper level, legs pointing down (inward)
-
-      if (!hfOverlay) appendChannelFactorLabel(arrowG, x, labelY, textStr, polInfo.color, key);
-
+      const label = hfOverlay ? null : formatCG(ln.angFactor);
+      appendChannelArrow(arrowG, { x: ln._x, y1, y2, color: polInfo.color, key: channelKey(ln), label });
       appendChannelHit(view, svg, arrowG, ln, y1, y2, polInfo.label, laneStep);
-    })
+    });
 
     // Apply selection highlight / dimming
     const selKey = state.selectedChannel ? channelKey(state.selectedChannel) : null;
