@@ -22,7 +22,6 @@
 #atlasZoom, #atlasFilters > summary { display: none; }
 
 @media (max-width: 768px) {
-  #secLevel .original-diagram-wrap { padding: 12px; }
   .atlas-controls { position: relative; margin-bottom: 8px; }
   #atlasZoom, #atlasFilters > summary {
     display: inline-flex;
@@ -161,6 +160,7 @@
   --atlas-rule: #d8dee8;
   --atlas-grid: #e2e8f0;
   --atlas-surface: #ffffff;
+  --atlas-frame: #f6f8fa;
   --atlas-blue: #1d4ed8;
   --atlas-violet: #6d28d9;
   --atlas-green: #047857;
@@ -200,22 +200,6 @@
   border-radius: 0;
   background: transparent;
   box-shadow: none;
-}
-/* Use the shared frame's width for the plot surface; the opt-in zoom mode
-   below keeps its own fixed-width, pannable canvas. */
-#secLevel .atlas-merged-main .original-diagram-wrap {
-  padding: 8px;
-  overflow: visible;
-}
-#secLevel .atlas-merged-main #atlasViewport {
-  padding: 6px;
-}
-/* Both merged diagrams keep their intrinsic ratio and let the page scroll. */
-.atlas-merged-main #atlasViewport:not([data-zoomed]) > svg {
-  width: 100%;
-  height: auto;
-  max-width: 100%;
-  aspect-ratio: 820 / 760;
 }
 .atlas-merged-layout .atlas-mf-panel {
   grid-area: mf;
@@ -308,7 +292,7 @@
   }
   .atlas-merged-layout .atlas-cg-scroll {
     position: relative;
-    top: calc(-1 * var(--atlas-cg-header-height));
+    top: calc(-1 * var(--atlas-cg-header-height) - 1px);
   }
   /* The table is no longer a scroll container, so keep its header in flow
      instead of letting it stick to the viewport across the page. */
@@ -341,11 +325,6 @@
 .atlas-mf-panel .hf-fp-field[hidden] { display: none; }
 .atlas-mf-panel .hf-trans-rule {
   margin-left: 0;
-}
-/* Keep the level labels in view without internal scrolling. */
-.atlas-mf-panel .trans-lines-wrap {
-  margin-top: 0;
-  overflow: visible;
 }
 #secLevel .atlas-cg-table :is(th, td) {
   padding: 3px 6px;
@@ -631,62 +610,6 @@
     width: 40%;
   }
 }
-/* Match the main Grotrian card: white plot surface, dark ink, same
-   strength-coloured transition lines and a blue selected state. */
-.atlas-mf-panel .trans-lines-wrap:has(svg) {
-  --text-0: var(--atlas-ink);
-  --text-1: var(--atlas-ink-soft);
-  --text-2: var(--atlas-ink-soft);
-  padding: 6px;
-  border: 1px solid var(--atlas-grid);
-  border-radius: 10px;
-  background: var(--atlas-surface);
-}
-.atlas-mf-panel .hf-trans-svg {
-  display: block;
-  width: 100%;
-  min-width: 0;
-  max-width: 420px;
-  height: auto;
-  margin-inline: auto;
-}
-.atlas-mf-panel .hf-trans-arrow.selected {
-  stroke: var(--atlas-blue);
-  stroke-width: 3.4;
-  filter: drop-shadow(0 0 2px rgba(29, 78, 216, .45));
-}
-/* Upper F′ manifolds double as branch switches: the whole row including its
-   label is a button, with hover/focus/selected states distinct from read-only
-   groups on fixed-F′ transitions. */
-.atlas-mf-panel .hf-mf-group { cursor: default; outline: none; }
-.atlas-mf-panel .hf-mf-group.is-static .hf-mf-f-label { fill: var(--atlas-ink-soft); }
-.atlas-mf-panel .hf-mf-group[role="button"] { cursor: pointer; }
-.atlas-mf-panel .hf-mf-group[role="button"] .hf-mf-f-label { fill: var(--atlas-ink); }
-.atlas-mf-panel .hf-mf-group[role="button"] .hf-mf-hit {
-  fill: transparent;
-  stroke: transparent;
-  stroke-width: 1.5;
-  transition: fill .15s, stroke .15s;
-}
-.atlas-mf-panel .hf-mf-group[role="button"]:not(.is-selected):hover .hf-mf-hit {
-  fill: rgba(29, 78, 216, .05);
-  stroke: rgba(29, 78, 216, .3);
-}
-.atlas-mf-panel .hf-mf-group[role="button"]:focus-visible .hf-mf-hit {
-  stroke: var(--atlas-blue);
-  stroke-width: 2;
-}
-.atlas-mf-panel .hf-mf-group[role="button"].is-selected .hf-mf-hit {
-  fill: rgba(29, 78, 216, .08);
-  stroke: rgba(29, 78, 216, .55);
-}
-.atlas-mf-panel .hf-mf-group[role="button"].is-selected .hf-mf-f-label { fill: var(--atlas-blue); }
-.atlas-mf-panel .hf-mf-group[role="button"].is-selected .hf-mf-level-line { stroke-width: 2.2; opacity: 1; }
-.atlas-mf-panel .hf-mf-group[role="button"].is-selected .hf-mf-flevel-line { stroke-width: 3.2; opacity: 1; }
-.atlas-mf-panel .hf-mf-group[role="button"].is-selected .hf-mf-connector { opacity: .55; }
-.atlas-mf-panel .hf-mf-flevel-line { pointer-events: none; }
-.atlas-mf-panel .hf-trans-arrow.dimmed { opacity: .28; }
-
 .atlas-hyperfine-section .diagram-source-marks {
   top: -.35em;
   margin-left: 3px;

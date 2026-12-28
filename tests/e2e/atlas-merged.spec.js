@@ -622,7 +622,7 @@ test('the mF module owns the Rydberg F′ selector and switches the diagram, coe
   await expect(seg.locator('button:visible')).toHaveCount(0);
   await expect(graph.locator('.hf-mf-group[role="button"]')).toHaveCount(0);
   await expect(graph.locator('.hf-mf-group.is-static .hf-mf-f-label').first())
-    .toHaveCSS('fill', 'rgb(71, 85, 105)');
+    .toHaveCSS('fill', 'rgb(29, 78, 216)');
 
   await pick(page, 'NS-65-F32');
   await expect(group).toBeVisible();
@@ -656,10 +656,11 @@ test('the mF module owns the Rydberg F′ selector and switches the diagram, coe
   await expect(upper32).toHaveAttribute('aria-pressed', 'true');
   await expect(upper32).toHaveAttribute('aria-controls', /atlasMfCoefficientRows/);
   await expect(upper12).toHaveAttribute('aria-pressed', 'false');
-  await expect(upper32.locator('.hf-mf-f-label')).toHaveCSS('fill', 'rgb(29, 78, 216)');
-  await expect(upper12.locator('.hf-mf-f-label')).toHaveCSS('fill', 'rgb(31, 41, 55)');
+  await expect(upper32.locator('.hf-mf-f-label')).toHaveCSS('fill', 'rgb(109, 40, 217)');
+  await expect(upper12.locator('.hf-mf-f-label')).toHaveCSS('fill', 'rgb(109, 40, 217)');
   await expect(upper12.locator('.hf-mf-f-label')).toHaveCSS('cursor', 'pointer');
-  await expect(upper32.locator('.hf-mf-hit')).toHaveCSS('fill', 'rgba(29, 78, 216, 0.08)');
+  await expect(upper32.locator('.hf-mf-flevel-line')).toHaveCSS('stroke-width', '5.6px');
+  await expect(upper12.locator('.hf-mf-flevel-line')).toHaveCSS('stroke-width', '4.4px');
 
   // The whole upper F′ group, including its F′ label, switches branches.
   await upper12.locator('.hf-mf-f-label').click();
@@ -678,8 +679,7 @@ test('the mF module owns the Rydberg F′ selector and switches the diagram, coe
   await expect(rows.locator('tr.atlas-cg-group').nth(1)).not.toHaveClass(/is-current/);
   await expect(graph.locator('.hf-mf-group[aria-label="末态 F′=1/2"]')).toHaveAttribute('aria-pressed', 'true');
   await expect(graph.locator('.hf-mf-group[aria-label="末态 F′=3/2"]')).toHaveAttribute('aria-pressed', 'false');
-  await expect(graph.locator('.hf-mf-group[aria-label="末态 F′=1/2"] .hf-mf-f-label'))
-    .toHaveCSS('fill', 'rgb(29, 78, 216)');
+  await expect(upper12.locator('.hf-mf-flevel-line')).toHaveCSS('stroke-width', '5.6px');
 
   // The segmented control switches back with a pointer and from the keyboard.
   await fp32.click();

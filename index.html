@@ -191,7 +191,7 @@
     <div class="atlas-merged-grid">
     <div class="atlas-merged-main">
     <div class="original-diagram-main">
-    <div class="original-diagram-wrap" data-diagram-version="published-original">
+    <div class="original-diagram-wrap atlas-plot-frame" data-diagram-version="published-original">
       <div class="atlas-controls">
         <details id="atlasFilters" open>
           <summary>筛选<span id="atlasFilterState"></span></summary>
@@ -209,7 +209,7 @@
         <button type="button" id="atlasZoom" aria-pressed="false" aria-controls="atlasViewport">放大图谱</button>
       </div>
       <p id="atlasPanHint" hidden>拖动查看全图，轻点波长或跃迁线选择。</p>
-      <div id="atlasViewport" role="region" aria-label="能级图谱">
+      <div class="atlas-plot-viewport" id="atlasViewport" role="region" aria-label="能级图谱">
         <svg class="original-diagram-svg" id="levelDiagram" viewBox="-8 0 820 760" preserveAspectRatio="xMidYMid meet"></svg>
       </div>
     </div>
@@ -248,8 +248,8 @@
           </div>
         </div>
       </div>
-      <div>
-        <div class="trans-lines-wrap" id="atlasMfDiagram">
+      <div class="atlas-plot-frame" id="atlasMfDiagram">
+        <div class="atlas-plot-viewport">
           <div class="trans-empty">选择跃迁后自动显示超精细跃迁图</div>
         </div>
       </div>

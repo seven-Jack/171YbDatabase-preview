@@ -515,6 +515,50 @@ test('atlas ΔmF rule follows the polarization controls and each mF arrow joins 
   });
 });
 
+test('the main and mF diagrams share plot, level, and transition styles', async ({ page }) => {
+  await open(page);
+  await pick(page, 'T2');
+  const report = await page.evaluate(() => {
+    const computed = (selector, ...properties) => {
+      const style = getComputedStyle(document.querySelector(selector));
+      return properties.map(property => style.getPropertyValue(property).trim());
+    };
+    const frame = ['background-color', 'border-color', 'border-width', 'border-radius', 'padding'];
+    const type = ['font-family', 'font-size', 'font-weight', 'font-style', 'fill'];
+    const line = ['stroke-width', 'stroke-linecap', 'stroke', '--atlas-level-ink'];
+    const core = '#levelDiagram [data-term="³P₁"]';
+    const mf = '#atlasMfDiagram .hf-mf-group[data-level-type="triplet"]';
+    return {
+      mainFrame: computed('.original-diagram-wrap', ...frame),
+      mfFrame: computed('#atlasMfDiagram', ...frame),
+      mainViewport: computed('#atlasViewport', ...frame),
+      mfViewport: computed('#atlasMfDiagram .atlas-plot-viewport', ...frame),
+      mainLevelLabel: computed(`${core} .core-level-label`, ...type),
+      mfLevelLabel: computed(`${mf} .hf-mf-f-label`, ...type),
+      mainSecondaryLabel: computed('#levelDiagram .core-level-config', ...type),
+      mfSecondaryLabel: computed(`${mf} .hf-mf-mlabel`, ...type),
+      mainLevel: computed(`${core} .core-level-stroke`, ...line),
+      mfLevel: computed(`${mf} .hf-mf-flevel-line`, ...line),
+      mainChevron: computed('#levelDiagram [data-id="T2"] .trans-arrow', 'stroke-width', 'stroke-linecap'),
+      mfChevron: computed('#atlasMfDiagram .hf-trans-chevron', 'stroke-width', 'stroke-linecap'),
+      mainTransitionWidth: computed('#levelDiagram [data-id="T2"]', '--atlas-transition-width')[0],
+      mfTransitionWidth: computed('#atlasMfDiagram .hf-trans-shaft', 'stroke-width')[0],
+      mfTransitionInk: computed('#atlasMfDiagram .hf-trans-shaft', 'stroke')[0],
+    };
+  });
+  expect(report.mfFrame).toEqual(report.mainFrame);
+  expect(report.mfViewport).toEqual(report.mainViewport);
+  expect(report.mfLevelLabel).toEqual(report.mainLevelLabel);
+  expect(report.mfSecondaryLabel).toEqual(report.mainSecondaryLabel);
+  expect(report.mfLevel).toEqual(report.mainLevel);
+  expect(report.mfChevron).toEqual(report.mainChevron);
+  expect(report.mfTransitionWidth).toBe(report.mainTransitionWidth);
+  expect(report.mfTransitionInk).toBe('rgb(138, 90, 0)');
+  await page.locator('#atlasMfDiagram line[data-channel-key]').first().evaluate(line => line.dispatchEvent(new MouseEvent('click', { bubbles: true })));
+  const selectedShaft = page.locator('#atlasMfDiagram .atlas-mf-channel.selected .hf-trans-shaft');
+  await expect(selectedShaft).toHaveCSS('stroke-width', await lineFor(page, 'T2').locator('.trans-main-line').first().evaluate(line => getComputedStyle(line).strokeWidth));
+});
+
 test('hyperfine source marks open real bibliography entries and the sidebar points at the new section', async ({ page }) => {
   const errors = [];
   await open(page, errors);
