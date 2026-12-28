@@ -94,7 +94,7 @@ function sourceIndexHTML(levels, fields) {
 export function renderAtlasSelectionHTML(state = {}) {
   const view = buildSourceView(state);
   if (!view.transition) {
-    return { html: '<p class="atlas-selection-empty">选择一条跃迁，查看其现有数据、能级性质与出处。</p><p class="atlas-selection-link"><a href="#atlasEvidenceLegend" data-atlas-evidence-link>证据与不确定度说明 <span aria-hidden="true">↗</span></a></p>', announcement: '', sources: '' };
+    return { html: '<p class="atlas-selection-empty">选择一条跃迁，查看其现有数据、能级性质与出处。</p>', announcement: '', sources: '' };
   }
   const transition = view.transition;
   const record = getTransitionRecord(transition.id);
@@ -132,7 +132,7 @@ export function renderAtlasSelectionHTML(state = {}) {
     <table class="atlas-kv-table atlas-field-table" aria-label="跃迁数值、不确定度与来源">
       <tbody>${view.fields.map(renderFieldRow).join('')}</tbody>
     </table>
-    <p class="atlas-selection-link"><a href="#selectedSource">查看完整数值与来源 <span aria-hidden="true">↗</span></a><span class="atlas-selection-link-sep" aria-hidden="true"> · </span><a href="#atlasEvidenceLegend" data-atlas-evidence-link>证据与不确定度说明 <span aria-hidden="true">↗</span></a></p>`,
+    <p class="atlas-selection-link"><a href="#selectedSource">查看完整数值与来源 <span aria-hidden="true">↗</span></a></p>`,
     announcement,
   };
 }

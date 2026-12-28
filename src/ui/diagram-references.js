@@ -18,12 +18,6 @@ const supplementalNotes=Object.freeze({
 });
 
 export const DIAGRAM_SUPPLEMENTAL_SOURCE_COUNT=supplemental.length;
-export const DIAGRAM_SOURCE_RANGES=Object.freeze({
-  referenceMin:Math.min(...references.map(source=>source.referenceNumber)),
-  referenceMax:firstSupplementalNumber-1,
-  supplementalMin:firstSupplementalNumber,
-  supplementalMax:firstSupplementalNumber+DIAGRAM_SUPPLEMENTAL_SOURCE_COUNT-1,
-});
 
 export function diagramSourceNumber(sourceId) {
   return numbers.get(sourceId)??null;
