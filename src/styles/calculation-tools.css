@@ -1,19 +1,51 @@
-.tools-context-section #currentContext {
-  position: static;
-  margin: 0;
+#pageTools {
+  margin-bottom: 18px;
+  padding-block: 24px 12px;
 }
 
-.tools-context-section #currentContext .selection-context-channel {
+#pageTools > h1 {
+  margin-bottom: 0;
+  font-size: clamp(28px, 3vw, 36px);
+}
+
+#toolsContextSection {
+  max-width: none;
+  margin: 0 0 18px;
+  padding: 14px 16px;
+  border: 1px solid var(--apple-separator);
+  border-radius: 12px;
+  background: var(--apple-surface);
+}
+
+#toolsContextSection > h2 {
+  margin: 0 0 8px;
+}
+
+#toolsContextSection #currentContext {
+  position: static;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  gap: 4px 12px;
+}
+
+#toolsContextSection #currentContext .selection-context-channel {
   color: inherit;
 }
 
-.tools-context-section .object-workspace {
-  margin-top: 12px;
-  padding-block: 0;
+#toolsContextSection .object-workspace {
+  margin-top: 8px;
+  padding: 0;
+  border: 0;
+  background: transparent;
 }
 
+#toolsContextSection #selectedSource { padding: 0; }
+#toolsContextSection #selectedSource > summary { min-height: 32px; }
+
 #pageTools ~ .calculation-tool {
-  margin-top: 30px;
+  margin-top: 22px;
 }
 
 .calculation-block {
@@ -24,12 +56,10 @@
   margin-top: 36px;
 }
 
-.calculation-block > h3,
-.calculation-block > .rabi-title-row {
+.calculation-block > h3 {
   margin: 0 0 14px;
 }
 
-.calculation-block .rabi-title-row h3,
 .calculation-block .workspace-panel-head h4 {
   margin: 0;
 }
@@ -58,6 +88,7 @@
 }
 
 .tool-block-heading h3 { margin: 0; }
+.tool-block-heading button { min-height: 36px; padding: 5px 9px; }
 
 .tool-parameter-grid {
   display: grid;
@@ -141,6 +172,10 @@
 @media (max-width: 650px) {
   .tool-parameter-grid { grid-template-columns: 1fr; }
   .tool-input-card, .tool-result-card, .calculation-scan-card { padding: 12px; }
+}
+
+@media (max-width: 1023px) {
+  html[data-docs-page="tools"][data-docs-drawer="closed"] #docsSidebarFoot { display: none; }
 }
 
 .tool-decay-metrics {

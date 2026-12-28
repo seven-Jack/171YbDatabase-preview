@@ -185,7 +185,7 @@ test('browser history restores the detail route and highlight, and the tools con
   await page.goto('./#toolsContext');
   await ready(page);
   await expect(page.locator('.docs-page[data-page="tools"]')).toBeVisible();
-  await expect(page.locator('#toolsContext')).toBeInViewport();
+  await expect(page.locator('#toolsContextSection')).toBeInViewport();
   await expect(page.locator('#docsSidebar [data-page-link="tools"]')).toHaveAttribute('aria-current', 'page');
   await expect(page.locator('#docsSidebar a[data-section-link][aria-current]')).toHaveCount(0);
   await expect(page.locator('#docsBreadcrumbCurrent')).toHaveText('计算工具');

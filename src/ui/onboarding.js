@@ -1,3 +1,5 @@
+import { createChannelNavigation } from './channel-navigation.js';
+
 const exampleChannel = '0.5|0.5|1.5|1.5|1';
 const lineSelector = '#levelDiagram .transition-line[data-id="T2"]';
 const channelHitSelector = `#atlasMfDiagram [data-channel-key="${exampleChannel}"]`;
@@ -32,6 +34,7 @@ export function initOnboarding({ calculator }) {
   const reading = card.querySelector('[data-guide-reading]');
   const finish = card.querySelector('[data-guide-finish]');
   const locateButton = find('#guideLocate');
+  const enterWorkpoint = createChannelNavigation({destination:find('#rabiResult')});
   let step = 0;
   let feedback = '';
   let highlighted = new Set();
@@ -120,6 +123,11 @@ export function initOnboarding({ calculator }) {
   // has entered the calculation workspace.
   function revealPage(target) {
     const page = target?.closest?.('.docs-page[data-page]');
+    const tool = target?.closest?.('[data-calculation-tool]');
+    if (tool && (tool.hidden || page?.hidden)) {
+      document.querySelector(`#docsSidebar a[href="#${tool.id}"]`)?.click();
+      return;
+    }
     if (!page?.hidden) return;
     const pageLink = document.querySelector(`#docsSidebar [data-page-link="${page.dataset.page}"]`);
     pageLink?.click();
@@ -200,7 +208,7 @@ export function initOnboarding({ calculator }) {
       step = 3;
       feedback = '';
       render();
-      locate();
+      enterWorkpoint();
       return true;
     }
     feedback = '刚选了另一条跃迁线。';

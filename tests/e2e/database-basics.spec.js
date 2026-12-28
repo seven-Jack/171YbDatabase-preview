@@ -17,9 +17,9 @@ test('the top channel action follows the atlas and preserves an explicitly selec
   await expect(panel).toBeVisible();
   await expect(channelAction).toBeVisible();
   await channelAction.click();
-  await expect(page).toHaveURL(/#secCalc$/);
-  await expect(page.locator('[data-page="tools"]')).toBeVisible();
-  await expect(top).toBeHidden();
+  await expect(page).toHaveURL(/#atlasMfPanel$/);
+  await expect(page.locator('[data-page="levels"]')).toBeVisible();
+  await expect(top).toBeVisible();
 
   await page.goBack();
   await expect(page.locator('[data-page="levels"]')).toBeVisible();
@@ -29,10 +29,10 @@ test('the top channel action follows the atlas and preserves an explicitly selec
   await expect(page.locator('[data-page="levels"]')).toBeVisible();
   await expect(page.locator('#atlasSelectionDetails')).toContainText('T2');
   await openPolarizationDiagram(page);
-  await expect(page).toHaveURL(/#polarizationDiagram$/);
-  const channel = page.locator('#hfCGTableBody tr[data-key="0.5|0.5|1.5|0.5|0"] button');
+  await expect(page).toHaveURL(/#atlasMfPanel$/);
+  const channel = page.locator('#atlasMfCoefficientRows tr[data-key="0.5|0.5|1.5|0.5|0"] button');
   await channel.click();
-  await expect(page).toHaveURL(/#rabiResult$/);
+  await expect(page).toHaveURL(/#atlasMfPanel$/);
   await expect(channel).toHaveAttribute('aria-pressed', 'true');
   await expect(top).toHaveAttribute('data-selection-mode', 'explicit');
   const selectedChannel = await channelSummary.innerText();

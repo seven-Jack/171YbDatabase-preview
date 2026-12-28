@@ -31,7 +31,7 @@ for(const [id,key,rows] of [['T3','Enter',4],['NS-65-F32','Space',10]]){
     await expect(page.getByTestId('current-context').locator('strong')).toContainText(`${id} ·`);
     await expect(page.locator('#atlasSelectionDetails')).toContainText(id);
     await expect(page.locator('#atlasMfDiagram svg')).toBeVisible();
-    await expect(page.locator('#hfCGTableBody tr')).toHaveCount(rows);
+    await expect(page.locator('#atlasMfCoefficientRows tr[data-key]')).toHaveCount(rows);
   });
 }
 
@@ -49,6 +49,6 @@ test('navigation search restores the core tab and keeps keyboard focus below the
   expect(inputBox.y).toBeGreaterThanOrEqual(topBox?topBox.y+topBox.height:0);
   await expect(page.locator('#pageIndex')).toBeVisible();
   await expect(page.locator('#secLevel')).toBeHidden();
-  await goRabiPage(page);
-  await expect(page.locator('#hfCGTableBody .channel-select').first()).toHaveAccessibleName(/F=.*mF=.*F′=.*mF′=.*[πσ]/);
+  await sidebarLink(page,'a[data-section-link][href="#atlasMfPanel"]').click();
+  await expect(page.locator('#atlasMfCoefficientRows .channel-select').first()).toHaveAccessibleName(/F=.*mF=.*F′=.*mF′=.*[πσ]/);
 });

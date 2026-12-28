@@ -1,5 +1,5 @@
 import {test, expect} from '@playwright/test';
-import {goIndexPage, sidebarLink, openPolarizationDiagram} from './docs-sidebar.js';
+import {goIndexPage, goRabiPage, sidebarLink} from './docs-sidebar.js';
 import {NAV_GROUPS} from '../../src/ui/nav-config.js';
 
 const color = value => value.match(/\d+(?:\.\d+)?/g).slice(0, 3).map(Number);
@@ -166,10 +166,9 @@ test('atlas selection carries the same transition, channel and Rabi result acros
   await expect(page.locator('.docs-page[data-page="levels"]')).toBeVisible();
   await expect(page.locator('#atlasSelectionDetails')).toContainText('T2');
   await page.locator('#atlasMfCoefficientRows button[data-channel-key="0.5|-0.5|0.5|-0.5|0"]').click();
-  await openPolarizationDiagram(page);
+  await goRabiPage(page);
   await expect(page.locator('[data-page="tools"]')).toBeVisible();
   await expect(page.getByTestId('current-context').locator('strong')).toContainText('T2 ·');
-  await expect(page.locator('#toolsContext')).toContainText('T2');
   const result = await page.locator('#rabiResult strong').textContent();
   expect(result).not.toBe('—');
   const power = await page.locator('#rpCalcP').inputValue();
@@ -177,10 +176,9 @@ test('atlas selection carries the same transition, channel and Rabi result acros
 
   await goIndexPage(page);
   await expect(page.locator('[data-page="properties"]')).toBeVisible();
-  await sidebarLink(page, '[data-page-link="tools"]').click();
+  await goRabiPage(page);
   await expect(page.locator('[data-page="tools"]')).toBeVisible();
   await expect(page.getByTestId('current-context').locator('strong')).toContainText('T2 ·');
-  await expect(page.locator('#toolsContext')).toContainText('T2');
   await expect(page.locator('#rabiResult strong')).toHaveText(result);
   await expect(page.locator('#rpCalcP')).toHaveValue(power);
   await expect(page.locator('#rpCalcW')).toHaveValue(waist);

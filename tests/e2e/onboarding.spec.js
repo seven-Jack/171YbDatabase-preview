@@ -2,11 +2,11 @@ import { expect, test } from '@playwright/test';
 import { CORE_TRANSITIONS, DATASET_MANIFEST, DATASET_VERSION } from '../../src/data/catalog.js';
 import { FORMULA_VERSION } from '../../src/physics/constants.js';
 import { createRecordLink } from '../../src/ui/record-links.js';
-import { goLevelsPage, openPolarizationDiagram, sidebarLink } from './docs-sidebar.js';
+import { goLevelsPage, goRabiPage, openPolarizationDiagram, sidebarLink } from './docs-sidebar.js';
 
 const transition = (page, id) => page.locator(`#levelDiagram .transition-line[data-id="${id}"]`);
-const channel = (page, key) => page.locator(`#hfCGTableBody [data-channel-key="${key}"]`);
-const diagramChannel = (page, key) => page.locator(`#hfTransLines [role="button"][data-channel-key="${key}"]`);
+const channel = (page, key) => page.locator(`#atlasMfCoefficientRows [data-channel-key="${key}"]`);
+const diagramChannel = (page, key) => page.locator(`#atlasMfDiagram [role="button"][data-channel-key="${key}"]`);
 const sigmaPlus = '0.5|0.5|1.5|1.5|1';
 const otherSigmaPlus = '0.5|-0.5|1.5|0.5|1';
 
@@ -45,6 +45,7 @@ test('the About guide can reopen or close without losing a workpoint', async ({ 
   await transition(page, 'T3').press('Enter');
   await openPolarizationDiagram(page);
   await channel(page, '0.5|0.5|0.5|0.5|0').click();
+  await goRabiPage(page);
   await page.locator('#rpCalcP').fill('4');
   await page.locator('#rpCalcW').fill('75');
   const result = await page.locator('#rabiResult strong').innerText();
@@ -86,7 +87,7 @@ test('the 556 nm guide advances through both diagrams to the real Rabi result', 
     y: labelBox.y + labelBox.height / 2 - groupBox.y,
   } });
   await expectStep(page, 2);
-  const polarization = page.locator('#hfTransPolSeg [data-pol="sigmap"]');
+  const polarization = page.locator('#atlasMfPolSeg [data-pol="sigmap"]');
   await expectTargetInView(page, polarization);
   await expect(line).toHaveAttribute('aria-pressed', 'true');
   await polarization.click();
@@ -99,9 +100,7 @@ test('the 556 nm guide advances through both diagrams to the real Rabi result', 
   await expectTargetInView(page, target);
   await channel(page, sigmaPlus).click();
   await expectStep(page, 2);
-  await expect(page).toHaveURL(/#rabiResult$/);
-  await expect(page.locator('#rabiResult')).toBeFocused();
-  await expectTargetInView(page, page.locator('#rabiResult strong'));
+  await expect(page.locator('#atlasMfCoefficients')).toBeVisible();
   await page.locator('#guideLocate').click();
   await expectTargetInView(page, target);
 
@@ -145,7 +144,7 @@ test('the highlighted hyperfine line can be chosen with the keyboard', async ({ 
   await page.locator('#guideOpen').press('Enter');
   await transition(page, 'T2').press('Enter');
   await expectStep(page, 2);
-  await page.locator('#hfTransPolSeg [data-pol="sigmap"]').press('Space');
+  await page.locator('#atlasMfPolSeg [data-pol="sigmap"]').press('Space');
   const target = diagramChannel(page, sigmaPlus);
   await expect(target).toHaveAccessibleName(/σ⁺/);
   await target.press('Enter');
