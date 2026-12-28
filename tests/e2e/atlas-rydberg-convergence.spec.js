@@ -370,9 +370,7 @@ test('convergence figure fits every viewport and keeps wide mF alignment and coe
       bodyScrollWidth: document.body.scrollWidth,
       section: rect('#atlasRydbergConvergence'),
       merged: rect('.atlas-merged-layout'),
-      legend: rect('#atlasLegendLevels'),
       sectionChrome: chrome('#atlasRydbergConvergence'),
-      legendChrome: chrome('#atlasLegendLevels'),
       escaped,
       escapedText,
       layoutColumns: getComputedStyle(layout).gridTemplateColumns.trim().split(/\s+/).length,
@@ -407,13 +405,10 @@ test('convergence figure fits every viewport and keeps wide mF alignment and coe
   expect(report.section.right).toBeLessThanOrEqual(report.innerWidth + 1);
   expect(Math.abs(report.section.left - report.merged.left)).toBeLessThanOrEqual(1);
   expect(Math.abs(report.section.width - report.merged.width)).toBeLessThanOrEqual(1);
-  expect(Math.abs(report.section.width - report.legend.width)).toBeLessThanOrEqual(1);
   expect(report.escaped).toEqual([]);
   expect(report.escapedText).toEqual([]);
   expect(report.sectionChrome.borderTop).toBe('1px');
   expect(parseFloat(report.sectionChrome.padding)).toBe(16);
-  expect(report.sectionChrome.radius).toBe(report.legendChrome.radius);
-  expect(report.sectionChrome.background).toBe(report.legendChrome.background);
   expect(report.dotCount).toBe(144);
   expect(report.dotsInside).toBe(true);
   expect(Math.abs(report.svgBox.width - report.svgWidthAttr)).toBeLessThanOrEqual(2);

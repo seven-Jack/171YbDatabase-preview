@@ -14,7 +14,7 @@ import {
   reviewLabel,
 } from './source-panel.js';
 import { ADOPTION_LABELS, getRecordAdoption } from './record-adoption.js';
-import { buildAtlasLegendFacts, formatAtlasUncertainty } from './atlas-legend-levels.js';
+import { DIAGRAM_SOURCE_RANGES } from './diagram-references.js';
 
 export const ATLAS_EVIDENCE_TITLE = '证据与不确定度';
 export const ATLAS_EVIDENCE_SUMMARY = '证据类型、核查状态与不确定度口径';
@@ -100,7 +100,6 @@ export function buildEvidenceLegendFacts({
       if (quantity?.uncertaintyNote) uncertaintyNotes.add(quantity.uncertaintyNote);
     }
   }
-  const source = buildAtlasLegendFacts();
   return {
     evidence: Object.entries(EVIDENCE_LABELS).map(([key, label]) => ({
       key, label, present: evidenceKinds.has(key) || renderedKinds.has(label),
@@ -123,17 +122,12 @@ export function buildEvidenceLegendFacts({
     })),
     uncertainty: {
       plusMinus: ATLAS_UNCERTAINTY_NOTATION,
-      notGiven: formatAtlasUncertainty(undefined),
+      notGiven: '不确定度未给出',
       unestablished: UNCERTAINTY_UNESTABLISHED,
       totalUnset: TOTAL_UNCERTAINTY_UNSET,
       notes: [...uncertaintyNotes].sort(),
     },
-    sources: {
-      referenceMin: source.referenceMin,
-      referenceMax: source.referenceMax,
-      supplementalMin: source.supplementalMin,
-      supplementalMax: source.supplementalMax,
-    },
+    sources: DIAGRAM_SOURCE_RANGES,
   };
 }
 
@@ -199,7 +193,7 @@ function renderSourceNumberCard(facts) {
   const supplementalCount = supplementalMax - supplementalMin + 1;
   return `<section class="atlas-evidence-card" aria-labelledby="atlasEvidenceSourcesTitle">
     <h3 id="atlasEvidenceSourcesTitle">来源编号 [n]</h3>
-    <p>[n] 是来源编号，用于把图、能级总表、超精细参数表与字段行关联到出处，不表示证据等级或不确定度大小。主文献按 referenceNumber 编号为 [${escapeHTML(String(referenceMin))}]–[${escapeHTML(String(referenceMax))}]，补充与内部记录接续编号为 [${escapeHTML(String(supplementalMin))}]–[${escapeHTML(String(supplementalMax))}]（共 ${escapeHTML(String(supplementalCount))} 项）。</p>
+    <p>[n] 是来源编号，用于把图、超精细参数表与字段行关联到出处，不表示证据等级或不确定度大小。主文献按 referenceNumber 编号为 [${escapeHTML(String(referenceMin))}]–[${escapeHTML(String(referenceMax))}]，补充与内部记录接续编号为 [${escapeHTML(String(supplementalMin))}]–[${escapeHTML(String(supplementalMax))}]（共 ${escapeHTML(String(supplementalCount))} 项）。</p>
     <p>同一编号出现在「所选跃迁 · 数据与性质」下方的「来源索引」中；点击 [n] 或<a href="#secBibliography">完整书目</a>会打开「方法与文献」页并定位到对应书目条目。</p>
   </section>`;
 }
@@ -215,7 +209,7 @@ function renderUncertaintyCard(facts) {
       </li>
       <li data-notation="not-given">
         <div class="atlas-evidence-term"><strong>${escapeHTML(facts.uncertainty.notGiven)}</strong></div>
-        <p class="atlas-evidence-desc">能级总表或超精细参数表中该记录没有提供可用的不确定度数值。</p>
+        <p class="atlas-evidence-desc">超精细参数表中的记录未提供不确定度数值。</p>
       </li>
       <li data-notation="unestablished">
         <div class="atlas-evidence-term"><strong>${escapeHTML(facts.uncertainty.unestablished)}</strong></div>
@@ -236,7 +230,7 @@ function renderMissingCard(facts) {
   return `<section class="atlas-evidence-card atlas-evidence-card--wide" aria-labelledby="atlasEvidenceMissingTitle">
     <h3 id="atlasEvidenceMissingTitle">缺失与「待核查」不等于零</h3>
     <p>「${escapeHTML(MISSING_VALUE_LABEL)}」「${escapeHTML(facts.uncertainty.unestablished)}」「${escapeHTML(facts.uncertainty.notGiven)}」以及「${escapeHTML(REVIEW_LABELS['definition-needs-review'])}」「${escapeHTML(REVIEW_LABELS['legacy-not-rechecked'])}」「${escapeHTML(EVIDENCE_LABELS['legacy-unclassified'])}」等状态都不代表数值为零，而是表示记录缺失、未给出或尚未建立。</p>
-    <p>字段缺失时，数值位置显示下表的原因文字，行带 <code>data-missing="true"</code>；保存数值显示「${escapeHTML(MISSING_VALUE_LABEL)}」；能级总表对缺失能量显示「${escapeHTML(MISSING_VALUE_LABEL)}」；无法匹配原因时显示「${escapeHTML(MISSING_FALLBACK)}」。待核查的定义与约定保持待核查，不按零参与推断。</p>
+    <p>字段缺失时，数值位置显示下表的原因文字，行带 <code>data-missing="true"</code>；保存数值显示「${escapeHTML(MISSING_VALUE_LABEL)}」；无法匹配原因时显示「${escapeHTML(MISSING_FALLBACK)}」。待核查的定义与约定保持待核查，不按零参与推断。</p>
     <table class="atlas-evidence-table" aria-label="缺失原因词表">
       <thead><tr><th scope="col">显示文字</th><th scope="col">含义</th></tr></thead>
       <tbody>${rows}</tbody>

@@ -442,7 +442,15 @@ test('source superscripts open the bibliography and follow the selected transiti
   const dipole = page.locator('#atlasSelectionDetails tr[data-field="d_num"]');
   await expect(dipole.locator('.diagram-source-marks a')).toHaveText('[34]');
   await expect(dipole.locator('.diagram-source-marks a')).toHaveAttribute('href', '#diagram-source-internal-t3-20260908');
-  await expect(page.locator('#atlasSourceIndex')).toContainText('[34]');
+  const unresolved = await page.locator('#secLevel a[href^="#diagram-source-"]').evaluateAll(links =>
+    [...new Set(links.map(link => link.hash))].filter(hash => !document.getElementById(hash.slice(1))));
+  expect(unresolved).toEqual([]);
+  const indexMark = page.locator('#atlasSourceIndex a[href="#diagram-source-internal-t3-20260908"]');
+  await expect(indexMark).toHaveText('[34]');
+  await indexMark.click();
+  await expect(page.locator('.docs-page[data-page="reference"]')).toBeVisible();
+  await expect(page.locator('#bibliographyDisclosure')).toHaveAttribute('open', '');
+  await expect(page.locator('#diagram-source-internal-t3-20260908')).toBeVisible();
 });
 
 test('the merged view drops the F-pair row but keeps its mF interactions and the tool selector', async ({ page }) => {

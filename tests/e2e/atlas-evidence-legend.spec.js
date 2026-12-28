@@ -193,7 +193,6 @@ test('evidence legend keeps three-viewport layout, wide alignment and page scrol
       docScrollWidth: document.documentElement.scrollWidth,
       bodyScrollWidth: document.body.scrollWidth,
       evidence: rect('#atlasEvidenceSection'),
-      legend: rect('#atlasLegendLevels'),
       merged: rect('.atlas-merged-layout'),
       hyperfine: rect('#atlasHyperfineSection'),
       evidenceChrome: chrome('#atlasEvidenceSection'),
@@ -228,10 +227,8 @@ test('evidence legend keeps three-viewport layout, wide alignment and page scrol
   expect(Math.abs(report.evidence.left - report.merged.left)).toBeLessThanOrEqual(1);
   expect(Math.abs(report.evidence.width - report.merged.width)).toBeLessThanOrEqual(1);
   expect(report.hyperfineInsideMergedGrid).toBe(true);
-  expect(report.hyperfine.top).toBeLessThan(report.legend.top);
   expect(report.hyperfine.bottom).toBeLessThanOrEqual(report.merged.bottom + 1);
-  expect(report.legend.top).toBeGreaterThanOrEqual(report.merged.bottom + 16);
-  expect(report.evidence.top).toBeGreaterThanOrEqual(report.legend.bottom + 16);
+  expect(report.evidence.top).toBeGreaterThanOrEqual(report.merged.bottom + 16);
   expect(report.escaped).toEqual([]);
   expect(report.evidenceChrome.borderTop).toBe('1px');
   expect(parseFloat(report.evidenceChrome.padding)).toBe(16);

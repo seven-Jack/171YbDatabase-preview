@@ -586,7 +586,6 @@ test('hyperfine section and table fit each viewport without overflow and keep wi
       module: rect('#atlasHyperfineMfModule'),
       mf: rect('#atlasMfPanel'),
       coeff: rect('#atlasMfCoefficients'),
-      legend: rect('#atlasLegendLevels'),
       evidence: rect('#atlasEvidenceSection'),
       sectionChrome: chrome('#atlasHyperfineSection'),
       sectionInsideMergedGrid: document.querySelector('.atlas-merged-grid').contains(section),
@@ -632,8 +631,7 @@ test('hyperfine section and table fit each viewport without overflow and keep wi
   expect(report.module.top).toBeGreaterThanOrEqual(report.data.bottom + 16);
   expect(report.mf.top).toBeGreaterThanOrEqual(report.module.bottom + 16);
   expect(report.section.top).toBeGreaterThanOrEqual(Math.max(report.mf.bottom, report.coeff.bottom) + 16);
-  expect(report.legend.top).toBeGreaterThanOrEqual(report.merged.bottom + 16);
-  expect(report.evidence.top).toBeGreaterThanOrEqual(report.legend.bottom + 16);
+  expect(report.evidence.top).toBeGreaterThanOrEqual(report.merged.bottom + 16);
   expect(report.escaped).toEqual([]);
   expect(report.sectionChrome.borderTop).toBe('1px');
   expect(parseFloat(report.sectionChrome.padding)).toBe(16);

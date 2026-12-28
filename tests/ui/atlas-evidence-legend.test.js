@@ -20,7 +20,7 @@ import {
 } from '../../src/ui/source-panel.js';
 import { ADOPTION_LABELS, getRecordAdoption } from '../../src/ui/record-adoption.js';
 import { renderAtlasSelectionHTML } from '../../src/ui/atlas-selection.js';
-import { buildAtlasLegendFacts, formatAtlasUncertainty } from '../../src/ui/atlas-legend-levels.js';
+import { diagramSourceNumber } from '../../src/ui/diagram-references.js';
 import {
   ATLAS_EVIDENCE_ABSENT,
   ATLAS_EVIDENCE_TITLE,
@@ -151,7 +151,6 @@ test('uncertainty and missing copy uses actual notation, constants and uncertain
   const facts = buildEvidenceLegendFacts();
   const html = renderAtlasEvidenceLegendHTML({ facts });
   assert.equal(facts.uncertainty.plusMinus, ATLAS_UNCERTAINTY_NOTATION);
-  assert.equal(facts.uncertainty.notGiven, formatAtlasUncertainty(undefined));
   assert.equal(facts.uncertainty.notGiven, '不确定度未给出');
   assert.equal(facts.uncertainty.unestablished, UNCERTAINTY_UNESTABLISHED);
   assert.equal(facts.uncertainty.totalUnset, TOTAL_UNCERTAINTY_UNSET);
@@ -186,19 +185,21 @@ test('uncertainty and missing copy uses actual notation, constants and uncertain
   for (const note of facts.uncertainty.notes) assert.equal(html.includes(escapeHTML(note)), true, note);
 });
 
-test('source numbering section links to the full bibliography and derives ranges from legend facts', () => {
+test('source numbering section links to the full bibliography and derives ranges from bibliography numbering', () => {
   const facts = buildEvidenceLegendFacts();
-  const legendFacts = buildAtlasLegendFacts();
+  const references = CATALOG.sources.references.map(source => diagramSourceNumber(source.id));
+  const supplemental = CATALOG.sources.sources.map(source => diagramSourceNumber(source.id));
+  const ranges = {
+    referenceMin: Math.min(...references),
+    referenceMax: Math.max(...references),
+    supplementalMin: Math.min(...supplemental),
+    supplementalMax: Math.max(...supplemental),
+  };
   const html = renderAtlasEvidenceLegendHTML({ facts });
-  assert.deepEqual(facts.sources, {
-    referenceMin: legendFacts.referenceMin,
-    referenceMax: legendFacts.referenceMax,
-    supplementalMin: legendFacts.supplementalMin,
-    supplementalMax: legendFacts.supplementalMax,
-  });
+  assert.deepEqual(facts.sources, ranges);
   assert.match(html, /href="#secBibliography"/);
-  assert.equal(html.includes(`[${legendFacts.referenceMin}]–[${legendFacts.referenceMax}]`), true);
-  assert.equal(html.includes(`[${legendFacts.supplementalMin}]–[${legendFacts.supplementalMax}]`), true);
+  assert.ok(html.includes(`[${ranges.referenceMin}]–[${ranges.referenceMax}]`));
+  assert.ok(html.includes(`[${ranges.supplementalMin}]–[${ranges.supplementalMax}]`));
   assert.match(html, /来源索引/);
   assert.match(html, /所选跃迁 · 数据与性质/);
 });
@@ -226,9 +227,8 @@ test('initAtlasEvidenceLegend fills its host and index.html keeps the section ou
   const index = fs.readFileSync(new URL('../../index.html', import.meta.url), 'utf8');
   const merged = index.indexOf('class="atlas-merged-layout"');
   const hyperfine = index.indexOf('id="atlasHyperfineSection"');
-  const legend = index.indexOf('id="atlasLegendLevels"');
   const evidence = index.indexOf('id="atlasEvidenceSection"');
   assert.ok(merged > 0 && hyperfine > merged, 'the hyperfine section lives inside the merged atlas frame');
-  assert.ok(legend > hyperfine && evidence > legend, 'hyperfine/mF module precedes legend and evidence');
+  assert.ok(evidence > hyperfine, 'the hyperfine/mF module precedes the evidence section');
   assert.match(index, /<section class="atlas-evidence-section" id="atlasEvidenceSection" aria-labelledby="atlasEvidenceTitle">/);
 });

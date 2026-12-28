@@ -33,6 +33,7 @@ test('hyperfine and mF panels form one module in reading order at every viewport
   await expect(page.locator('#atlasHyperfineMfTitle')).toHaveText('mF 分量与超精细参数');
   await expect(page.locator('#atlasHyperfineMfModule')).toContainText('由同一所选跃迁驱动');
   await expect(page.locator('#atlasHyperfineSection')).toBeAttached();
+  await expect(page.locator('#atlasLegendLevels, #atlasRulesDisclosure, #atlasLevelsDisclosure')).toHaveCount(0);
   await expect(page.locator('#atlasMfPanel')).toBeVisible();
   await expect(page.locator('#atlasMfCoefficients')).toBeVisible();
   await expect(page.locator('#atlasHyperfineSection')).toBeVisible();
@@ -61,10 +62,9 @@ test('hyperfine and mF panels form one module in reading order at every viewport
       hyper: rect('#atlasHyperfineSection'),
       grid: rect('.atlas-merged-grid'),
       merged: rect('.atlas-merged-layout'),
-      legend: rect('#atlasLegendLevels'),
       evidence: rect('#atlasEvidenceSection'),
       broadHeading: document.querySelector('#atlasHyperfineTitle')?.textContent.trim() ?? null,
-      sectionsAfterMerged: [...document.querySelectorAll('#secLevel > .atlas-legend-levels, #secLevel > .atlas-evidence-section')].map(element => element.id),
+      sectionAfterMerged: document.querySelector('.atlas-merged-layout').nextElementSibling?.id,
       wide: getComputedStyle(grid).gridTemplateColumns.trim().split(/\s+/).length >= 2,
     };
   });
@@ -75,14 +75,13 @@ test('hyperfine and mF panels form one module in reading order at every viewport
   expect(report.domOrder).toEqual([...report.domOrder].sort((left, right) => left - right));
   expect(report.insideGrid).toEqual([true, true, true, true, true, true, true]);
   expect(report.broadHeading).toBe('超精细与塞曼结构');
-  expect(report.sectionsAfterMerged).toEqual(['atlasLegendLevels', 'atlasEvidenceSection']);
+  expect(report.sectionAfterMerged).toBe('atlasEvidenceSection');
   expect(report.docScrollWidth).toBeLessThanOrEqual(report.innerWidth + 1);
   expect(report.bodyScrollWidth).toBeLessThanOrEqual(report.innerWidth + 1);
   expect(report.module.top).toBeGreaterThanOrEqual(Math.max(report.main.bottom, report.data.bottom) + 16);
   expect(report.mf.top).toBeGreaterThanOrEqual(report.module.bottom + 16);
   expect(report.hyper.top).toBeGreaterThanOrEqual(Math.max(report.mf.bottom, report.coeff.bottom) + 16);
-  expect(report.legend.top).toBeGreaterThanOrEqual(report.merged.bottom + 16);
-  expect(report.evidence.top).toBeGreaterThanOrEqual(report.legend.bottom + 16);
+  expect(report.evidence.top).toBeGreaterThanOrEqual(report.merged.bottom + 16);
   for (const box of [report.module, report.mf, report.coeff, report.hyper]) {
     expect(box.left).toBeGreaterThanOrEqual(Math.floor(report.grid.left) - 1);
     expect(box.right).toBeLessThanOrEqual(report.grid.right + 1);
@@ -109,7 +108,7 @@ test('hyperfine and mF panels form one module in reading order at every viewport
     mfTop: report.mf.top,
     coeffTop: report.coeff.top,
     hyperTop: report.hyper.top,
-    legendTop: report.legend.top,
+    evidenceTop: report.evidence.top,
   }) });
 });
 
