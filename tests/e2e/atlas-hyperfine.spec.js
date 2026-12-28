@@ -100,8 +100,7 @@ test('hyperfine summary table mirrors hyperfine.json and keeps the 65S zero-fiel
   await open(page, errors);
   const section = page.locator('#atlasHyperfineSection');
   await expect(section.getByRole('heading', { level: 2, name: '超精细结构' })).toBeVisible();
-  await expect(section).toContainText('汇总 hyperfine.json 的 11 个态与 1 条保存的 65S 零场数据（共 12 条）');
-  await expect(section).toContainText('F 能级劈裂已并入上方 mF 分量图');
+  await expect(section.locator('.atlas-hf-intro')).toHaveText('图中用 F/F′ 标出超精细能级，用 mF 标出对应的磁子能级。超精细常数和能级位移见下表。');
   await expect(section.locator('#atlasHyperfineSplit, .atlas-hf-split, .atlas-hf-level-card')).toHaveCount(0);
 
   const table = section.locator('.atlas-hf-table');

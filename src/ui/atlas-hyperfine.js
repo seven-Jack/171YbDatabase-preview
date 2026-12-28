@@ -374,11 +374,9 @@ export function renderAtlasHyperfineSectionHTML({
   rows = buildAtlasHyperfineRows(),
   selection = null,
 } = {}) {
-  const effectiveCount = rows.filter(row => row.effective).length;
-  const stateCount = rows.length - effectiveCount;
   return `<div class="atlas-hf-head">
       <h2 id="atlasHyperfineTitle" class="atlas-hf-title">${escapeHTML(ATLAS_HYPERFINE_TITLE)}</h2>
-      <p class="atlas-hf-intro">「超精细结构与 m<sub>F</sub> 分量」模块：汇总 hyperfine.json 的 ${stateCount} 个态与 ${effectiveCount} 条保存的 65S 零场数据（共 ${rows.length} 条）；F 能级劈裂已并入上方 m<sub>F</sub> 分量图（图中标注初/末态项符号、A 常数与各 F 相对重心的位移），参数总表同 m<sub>F</sub> 分量图、系数表随同一所选跃迁更新。</p>
+      <p class="atlas-hf-intro">图中用 F/F′ 标出超精细能级，用 m<sub>F</sub> 标出对应的磁子能级。超精细常数和能级位移见下表。</p>
     </div>
     ${renderAtlasHyperfineTableHTML({ rows, selection })}`;
 }

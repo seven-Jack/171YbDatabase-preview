@@ -372,8 +372,7 @@ test('section renders the summary table, evidence and 65S pointer without a dupl
   const selection = resolveAtlasHyperfineSelection(presentation('T2'), rows);
   const html = renderAtlasHyperfineSectionHTML({ rows, selection });
   assert.match(html, new RegExp(`<h2 id="atlasHyperfineTitle"[^>]*>${ATLAS_HYPERFINE_TITLE}</h2>`));
-  assert.match(html, /汇总 hyperfine\.json 的 11 个态与 1 条保存的 65S 零场数据（共 12 条）/);
-  assert.match(html, /F 能级劈裂已并入上方 m<sub>F<\/sub> 分量图/);
+  assert.match(html, /<p class="atlas-hf-intro">图中用 F\/F′ 标出超精细能级，用 m<sub>F<\/sub> 标出对应的磁子能级。超精细常数和能级位移见下表。<\/p>/);
   assert.doesNotMatch(html, /id="atlasHyperfineSplit"|atlas-hf-split|atlas-hf-level-card/);
 
   // Table structure and data.
