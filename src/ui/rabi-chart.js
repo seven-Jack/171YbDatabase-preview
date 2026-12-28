@@ -3,7 +3,7 @@ import { convert } from '../physics/units.js';
 import { frequencyUnit } from './solved-quantity.js';
 import { parseAxisMaximum, hasFiniteRange, bindAxisMaximumInput } from './chart-ranges.js';
 import { getDipoleQuantity } from '../data/catalog.js';
-import { createDipoleFieldView } from './source-panel.js';
+import { createDipoleFieldView, rabiChannelSelection } from './source-panel.js';
 import { DEFAULT_BEAM_DEFINITION, validateBeamDefinition, getBeamFactors, getSizeFactor, normalizeBeamInput, denormalizeSolvedInput } from '../physics/beam-conventions.js';
 import {buildFocusRanges} from './chart-readout.js';
 import {initChartProbes} from './chart-probes.js';
@@ -1121,17 +1121,13 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
     if (!state) return;
     if(!lockedAxes&&focusedView&&focusedPointKey!==workingPointKey(state))leaveFocusedView();
     updatePowerConvention();
-    var d = 0;
-    if (state.selectedChannel && Math.abs(state.selectedChannel.matEl) > 0) {
-      d = Math.abs(state.selectedChannel.matEl);
-    } else if (state.dEff > 0) {
-      d = state.dEff;
-    }
+    const d = state.dEff;
     if (!(d > 0)) {
       curveExport=null;heatExport=null;heatRaster=null;lastDrawnKey=null;
       document.querySelectorAll('[data-chart-axis-controls]').forEach(controls=>{controls.hidden=true;});
       curveGeom=null;heatGeom=null;curveTip.classList.remove('show');heatTip.classList.remove('show');
-      [curveCanvas,heatCanvas].forEach(canvas=>{const ctx=canvas.getContext('2d');ctx.clearRect(0,0,canvas.width,canvas.height);ctx.save();ctx.fillStyle=chartTheme.text;ctx.font=chartTheme.font;ctx.fillText('当前通道无适用的 E1 计算结果',20,36);ctx.restore();});
+      const message=state.inputStatus==='needs-channel'?'请先选择 mF 通道':'当前选择不适用于 Rabi 计算';
+      [curveCanvas,heatCanvas].forEach(canvas=>{const ctx=canvas.getContext('2d');ctx.clearRect(0,0,canvas.width,canvas.height);ctx.save();ctx.fillStyle=chartTheme.text;ctx.font=chartTheme.font;ctx.fillText(message,20,36);ctx.restore();});
       updateTopLegends();chartProbes?.sync();return;
     }
     document.querySelectorAll('[data-chart-axis-controls]').forEach(controls=>{controls.hidden=false;});
@@ -1264,6 +1260,7 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
     refreshing=true;
     const target=direction.value;
     let definition;
+    let selectionStatus;
     try{
       if(editedField){
         const entered=calcFields[editedField].valueAsNumber;
@@ -1273,8 +1270,12 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
       updateDefinitionUI();
       reflectDirection();
       const s=calculator.getState(),d=getDEffForViz();
-      if(!s.transition)throw Error('请先选择跃迁。');
-      if(!(d>0))throw Error(s.transition.multipole?.startsWith('M2')?'该跃迁为 M2，当前单光子 E1 计算不适用。':'当前选择没有可用的 E1 矩阵元或允许通道。');
+      if(!(d>0)){
+        const {status,statusText}=rabiChannelSelection(s);
+        selectionStatus=status;
+        const message=status==='needs-channel'||status==='unselected'?statusText:`当前选择不适用于 Rabi 计算。${statusText}`;
+        throw Error(message);
+      }
       Object.values(definitionControls).forEach(input=>input.removeAttribute('aria-invalid'));
       definition=readDefinition();
       const factors=getBeamFactors(definition,s.pol);
@@ -1332,7 +1333,7 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
       const current=calculator.getState();
       calculator.patchInputs({P_mW:null,w_um:null,fR_MHz:null,
         ...(definition?{beamDefinition:reuseRecord(current.beamDefinition,definition)}:{}),beamInput:null,
-        inputStatus:current.dEff>0?'invalid':'unsupported',inputError:error.message,solveFor:target,
+        inputStatus:current.dEff>0?'invalid':selectionStatus==='needs-channel'?'needs-channel':'unsupported',inputError:error.message,solveFor:target,
         calculatorUnits:reuseRecord(current.calculatorUnits,calcUnits)});
       // Keep the physical curves available, but remove the invalid work point.
       redrawAll();

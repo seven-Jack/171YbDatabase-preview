@@ -54,7 +54,7 @@ test('each visible transition selects the same object and opens the shared polar
     await choose(page,id);
     await expect(page.getByTestId('current-context').locator('strong')).toContainText(`${id} ·`);
     await expect(page.locator('[data-workflow-object="channels"]')).toContainText(`${id} ·`);
-    await expect(page.locator('[data-workflow-object="result"]')).toContainText(`${id} ·`);
+    await expect(page.locator('#rabiSelectionContext [data-selection-transition]')).toContainText(`${id} ·`);
     await expect(page.locator('#levelDiagram .transition-line[aria-pressed="true"]')).toHaveCount(1);
   }
 });
@@ -76,6 +76,7 @@ test('effective F, unsupported M2 and calculated Rydberg evidence remain distinc
   await expect(page.locator('#sourcePanel [data-source-field="d_num"]')).toContainText('本工作计算');
   await expect(page.locator('#sourcePanel [data-source-field="wavelength_vac_nm"]')).toContainText('标度估算');
   await expect(page.locator('#hfCGTableBody tr')).toHaveCount(10);
+  await page.locator('#hfCGTableBody [data-channel-key="0.5|-0.5|0.5|-0.5|0"]').click();
   await expect.poll(async()=>Number(await page.locator('#rpCalcR').inputValue())).toBeGreaterThan(0);
   await expect(page.locator('#ryd65BranchRows tr')).toHaveCount(2);
   await expect(page.locator('#ryd65BranchRows')).toContainText('60.1761270465');
@@ -103,6 +104,7 @@ test('effective F, unsupported M2 and calculated Rydberg evidence remain distinc
 
 test('zero power is a valid zero result after a diagram jump',async ({page})=>{
   await choose(page,'T2');
+  await page.locator('#hfCGTableBody [data-channel-key="0.5|-0.5|0.5|-0.5|0"]').click();
   await page.locator('#rpCalcP').fill('0');
   await expect(page.getByTestId('input-error')).toBeHidden();
   await expect.poll(async()=>Number(await page.locator('#rpCalcR').inputValue())).toBe(0);
@@ -121,7 +123,7 @@ test('shared-level relations still synchronize the object, channels and selected
   await expect(page.getByTestId('current-context').locator('strong')).toContainText('R2 ·');
   await expect(page.locator('#hfCGTableBody tr')).toHaveCount(10);
   await expect(page.locator('[data-workflow-object="channels"]')).toContainText('R2 ·');
-  await expect(page.locator('[data-workflow-object="result"]')).toContainText('R2 ·');
+  await expect(page.locator('#rabiSelectionContext [data-selection-transition]')).toContainText('R2 ·');
   await expect(knowledge.locator('.knowledge-header h3')).toContainText('R2');
   await expect(lineFor(page,'NS-65-F12')).toHaveAttribute('aria-pressed','true');
 });

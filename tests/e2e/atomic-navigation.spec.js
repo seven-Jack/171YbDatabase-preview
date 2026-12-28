@@ -165,6 +165,7 @@ test('atlas selection carries the same transition, channel and Rabi result acros
   await line.click();
   await expect(page.locator('.docs-page[data-page="levels"]')).toBeVisible();
   await expect(page.locator('#atlasSelectionDetails')).toContainText('T2');
+  await page.locator('#atlasMfCoefficientRows button[data-channel-key="0.5|-0.5|0.5|-0.5|0"]').click();
   await openPolarizationDiagram(page);
   await expect(page.locator('[data-page="tools"]')).toBeVisible();
   await expect(page.getByTestId('current-context').locator('strong')).toContainText('T2 ·');

@@ -68,7 +68,10 @@ export function initSavedRecordView({calculator, charts, versions, status}) {
     charts.applyConfiguration(restored.state, {solveFor:restored.state.solveFor, units:restored.state.calculatorUnits});
     render(snapshot, calculator.getState());
     panel.open = true;
-    status.textContent = '已恢复计算配置，并使用当前数据重新计算。' + restored.warnings.join(' ') + ' 保存值与此次重算的对照见下方快照。';
+    const message = restored.state.selectedChannel
+      ? '已恢复计算配置，并使用当前数据重新计算。保存值与此次重算的对照见下方快照。'
+      : '已恢复计算配置，请先选择 mF 通道。';
+    status.textContent = [message, ...restored.warnings].join(' ');
   }
   document.getElementById('snapshotOpen').addEventListener('click', () => {
     previewOnly = true;

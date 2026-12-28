@@ -83,6 +83,7 @@ test('65S search distinguishes adopted and archived records, exports scopes and 
   await goIndexPage(page); // opening a row moves to the channel view on the levels page
   await rows.nth(1).locator('[data-data-open]').click();
   await expect(page.locator('#selectionContext')).toHaveAttribute('data-selection-transition','NS-65-F32');
+  await page.locator('#hfCGTableBody [data-channel-key="0.5|-0.5|1.5|-0.5|0"]').click();
   await goIndexPage(page);
   const branchExport=await downloadJSON(page,page.locator('#dataExportComparison'));
   const historical=branchExport.records.find(record=>record.id==='R2');

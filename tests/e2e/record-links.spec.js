@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { test, expect } from '@playwright/test';
 import { CORE_TRANSITIONS } from '../../src/data/catalog.js';
 import { exportCalculationConfig } from '../../src/state/config.js';
-import { goLevelsPage, goRabiPage, openPolarizationDiagram } from './docs-sidebar.js';
+import { chooseRabiChannel, goLevelsPage, goRabiPage, openPolarizationDiagram } from './docs-sidebar.js';
 
 const controls = page => page.locator('#recordLinks');
 const status = page => controls(page).locator('[data-record-link-status]');
@@ -61,6 +61,7 @@ test('clock record and optional workpoint open in a new tab with the intended in
 test('a Rydberg workpoint preserves a display filter for the other F′ branch', async ({ page, context }) => {
   await page.locator('#rydbergN').fill('66');
   await goRabiPage(page);
+  await chooseRabiChannel(page, '0.5|-0.5|1.5|-0.5|0');
   await page.locator('#hfDiagFUpper').selectOption('0.5');
   await expect(page.locator('#rabiResult')).toContainText('NS-66-F32');
 
@@ -83,6 +84,7 @@ test('restoring the same Rydberg workpoint clears invalid n and ν drafts', asyn
   await expect(page.locator('#rabiResult')).toContainText('NS-66-F32');
   const savedNu = await nu.inputValue();
   await goRabiPage(page);
+  await chooseRabiChannel(page, '0.5|-0.5|1.5|-0.5|0');
   const link = await copy(page, 'workpoint');
 
   await goLevelsPage(page);

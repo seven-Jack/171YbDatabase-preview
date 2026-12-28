@@ -1,6 +1,6 @@
 import {test, expect} from '@playwright/test';
 import {readFile} from 'node:fs/promises';
-import {goRabiPage, goIndexPage, sidebarLink, openPolarizationDiagram} from './docs-sidebar.js';
+import {chooseRabiChannel, goRabiPage, goIndexPage, sidebarLink, openPolarizationDiagram} from './docs-sidebar.js';
 
 const problems=new WeakMap();
 const coreRows=page=>page.locator('table[data-table="core"] tbody tr[data-row-id]');
@@ -66,6 +66,8 @@ test.beforeEach(async ({page})=>{
   });
   await page.goto('index.html');
   await expect(page.locator('html')).toHaveAttribute('data-app-ready','true');
+  await goRabi(page);
+  await chooseRabiChannel(page);
   await goData(page);
   await expect(page.locator('#dataResultCount')).toHaveText('8 / 8 条');
 });

@@ -11,7 +11,7 @@ test('Kroeze T2 benchmark passes through channel selection and all three calcula
   await channel.click();
   await expect(page).toHaveURL(/#rabiResult$/);
   await expect(page.locator('#selectionContext')).toHaveAttribute('data-selection-transition','T2');
-  await expect(page.locator('.selection-context-channel')).toContainText('mF′=+3/2 · σ⁺');
+  await expect(page.locator('#rabiSelectionContext .selection-context-channel')).toContainText('mF′=+3/2 · σ⁺');
   await expect(page.locator('#powerAxisConvention')).toHaveValue('component');
   await page.locator('#rpCalcP').fill('1');
   await page.locator('#rpCalcW').fill('500');

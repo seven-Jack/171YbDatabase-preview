@@ -1,7 +1,7 @@
 import {test,expect} from '@playwright/test';
 import {readFile} from 'node:fs/promises';
 import {rabiHz} from '../../src/physics/rabi.js';
-import {goLevelsPage, goRabiPage, goIndexPage, openPolarizationDiagram} from './docs-sidebar.js';
+import {chooseRabiChannel, goLevelsPage, goRabiPage, goIndexPage, openPolarizationDiagram} from './docs-sidebar.js';
 
 const problems=new WeakMap();
 const goRabi=page=>goRabiPage(page);
@@ -23,6 +23,7 @@ test.beforeEach(async({page})=>{
   const errors=[];problems.set(page,errors);page.on('pageerror',error=>errors.push(error.message));
   page.on('response',response=>{if(response.status()>=400&&/\.(?:js|json|css|csv)(?:\?|$)/.test(response.url()))errors.push(`${response.status()} ${response.url()}`);});
   await page.goto('./');await expect(page.locator('html')).toHaveAttribute('data-app-ready','true');await goRabi(page);
+  await chooseRabiChannel(page);
 });
 test.afterEach(async({page})=>{expect(problems.get(page),'No production exception or missing export resource').toEqual([]);});
 
@@ -78,7 +79,7 @@ test('556 nm shows and exports each offset uncertainty while 770 nm retains its 
 });
 
 test('the selected formal R017 branch retains zero-field identity and signed D_F in point CSV',async({page})=>{
-  await choose(page,'NS-65-F32');
+  await choose(page,'NS-65-F32','0.5|-0.5|1.5|-0.5|0');
   const saved=await record(page);
   const conditions=saved.primaryQuantity.conditions;
   expect(conditions).toMatchObject({n:65,nu:60.561073029,Fp:1.5,B_T:0,E_V_m:0,nuReference:'ionic F_c=1'});

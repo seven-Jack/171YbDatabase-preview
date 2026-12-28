@@ -1,7 +1,7 @@
 import {test, expect} from '@playwright/test';
 import {readFile} from 'node:fs/promises';
 import {EVIDENCE_VERSION} from '../../src/data/evidence.js';
-import {goLevelsPage, goRabiPage, openPolarizationDiagram} from './docs-sidebar.js';
+import {chooseRabiChannel, goLevelsPage, goRabiPage, openPolarizationDiagram} from './docs-sidebar.js';
 
 const problems = new WeakMap();
 const unit = field => `.rp-calc-unit[data-field="${field}"]`;
@@ -62,9 +62,12 @@ test.afterEach(async ({page}) => {
   expect(problems.get(page)).toEqual([]);
 });
 
-test('automatic channel is resolved in the research record without changing the v2 configuration or live state', async ({page}) => {
+test('research records require and retain an explicit channel without changing the v2 configuration or live state', async ({page}) => {
+  await menu(page);
+  await expect(page.locator('#recordExportJSON')).toBeDisabled();
+  await chooseRabiChannel(page);
   const before = await downloadConfig(page);
-  expect(before.selection.channel).toBeNull();
+  expect(before.selection.channel).toMatchObject({F:.5, m:-.5, Fp:.5, mp:-.5, q:0});
   const record = await downloadRecord(page);
   expect(record.kind).toBe('171yb-rabi-record');
   expect(record.schemaVersion).toBe(1);
@@ -73,8 +76,8 @@ test('automatic channel is resolved in the research record without changing the 
   expect(record.transition.multipole).toMatch(/^E1/);
   expect(record.transition.wavelength.value).toBeGreaterThan(0);
   expect(record.transition.wavelength.unit).toBe('nm');
-  expect(record.configuration.selection.channel).toBeNull();
-  expect(record.resolvedChannel.selectionOrigin).toBe('auto');
+  expect(record.configuration.selection.channel).toEqual(before.selection.channel);
+  expect(record.resolvedChannel.selectionOrigin).toBe('manual');
   expect(record.resolvedChannel.q).toBe(0);
   expect(record.resolvedChannel.mp).toBe(record.resolvedChannel.m);
   expect(record.resolvedChannel.dEff_ea0).toBeGreaterThan(0);
@@ -181,6 +184,7 @@ test('restoring a forged historical result or evidence rebuilds the current calc
 });
 
 test('invalid inputs and unsupported excitation disable record export and valid inputs recover', async ({page}) => {
+  await chooseRabiChannel(page);
   const definitions=page.locator('#beamDefinitionSettings');
   if(await definitions.getAttribute('open')===null) await definitions.locator(':scope > summary').click();
   await page.locator('#beamPowerPlane').selectOption('upstream');
@@ -209,6 +213,7 @@ test('zero power records zero frequency and an infinite pi time without inventin
 });
 
 test('the compact menu supports keyboard dismissal and exports the selected R017 calculation record', async ({page}) => {
+  await chooseRabiChannel(page);
   const control=page.locator('#calculationRecordExport'), summary=control.locator(':scope > summary');
   await summary.focus();
   await summary.press('Enter');
@@ -217,7 +222,7 @@ test('the compact menu supports keyboard dismissal and exports the selected R017
   await page.locator('#recordExportJSON').press('Escape');
   await expect(control).not.toHaveAttribute('open','');
   await expect(summary).toBeFocused();
-  await choose(page,'NS-65-F32');
+  await choose(page,'NS-65-F32','0.5|-0.5|1.5|-0.5|0');
   const record=await downloadRecord(page);
   expect(record.evidence.summary).toBe('This work · R017 零场计算');
   expect(record.evidence.calculationSource.channelLine).toBe(367);
@@ -273,7 +278,7 @@ test('previewing a historical file keeps the active work point until explicit re
   record.configuration.datasetVersion='archived-test';
   record.configuration.result.frequency_Hz=currentHz+2000;
   record.evidence.summary='文件中的历史证据说明';
-  await choose(page,'T2');
+  await choose(page,'T2','0.5|-0.5|0.5|-0.5|0');
   const before=await downloadConfig(page);
   const chooser=page.waitForEvent('filechooser');
   await page.locator('#snapshotOpen').click();

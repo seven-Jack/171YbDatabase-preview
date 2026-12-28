@@ -34,7 +34,7 @@ for(const item of cases)test(`${item.id}: low-state paper channel and forward/in
   await expect(page.locator('#selectionContext')).toHaveAttribute('data-selection-transition',item.id);
   await expect(page.locator('#selectionContext .selection-context-channel')).toContainText(item.id==='T7'?'F=5/2, mF=+5/2':'F=1/2, mF=+1/2');
   await expect(page.locator('#selectionContext .selection-context-channel')).toContainText(`mF′=+3/2 · ${item.pol}`);
-  await expect(page.locator('[data-workflow-object="result"]')).toContainText(item.id);
+  await expect(page.locator('#rabiSelectionContext [data-selection-transition]')).toContainText(item.id);
 
   await page.locator('#calcSolveFor').selectOption('rabi');
   await page.locator('#powerAxisConvention').selectOption('component');

@@ -34,9 +34,10 @@ export function buildEvidenceView(state = {}, versionsOverrides = {}) {
     definition = Object.fromEntries(Object.keys(DEFAULT_BEAM_DEFINITION).map(key => [key, state.beamDefinition?.[key] ?? DEFAULT_BEAM_DEFINITION[key]]));
   }
   let channel = null, q = null, channelError = false;
+  const needsChannel = state.inputStatus === 'needs-channel';
   try {
     q = polarizationQ(state.pol);
-    if (applicable) {
+    if (applicable && !needsChannel) {
       const channels = computeCGChannels(state).filter(item => item.q === q);
       const selected = state.selectedChannel && channels.find(item => channelKey(item) === channelKey(state.selectedChannel));
       const effective = computeDEff(state);
@@ -47,7 +48,8 @@ export function buildEvidenceView(state = {}, versionsOverrides = {}) {
   const inputValid = definitionValid && (state.inputStatus === undefined || state.inputStatus === 'valid')
     && Number.isFinite(state.P_mW) && state.P_mW >= 0 && Number.isFinite(state.w_um) && state.w_um > 0;
   const channelReady = !!channel && !channelError && (state.dEff === undefined || close(state.dEff, Math.abs(channel.matEl)));
-  const calculationStatus = !transition ? 'unselected' : !applicable || state.inputStatus === 'unsupported' ? 'unsupported' : inputValid && channelReady ? 'valid' : 'invalid';
+  const calculationStatus = !transition ? 'unselected' : !applicable || state.inputStatus === 'unsupported' ? 'unsupported'
+    : needsChannel ? 'needs-channel' : inputValid && channelReady ? 'valid' : 'invalid';
   const primarySourceId = quantity?.sourceId || null;
   const datasetMatch = !!review && versions.datasetHash === review.appliesTo.datasetHash;
   const formulaMatch = !!review && versions.formulaVersion === review.appliesTo.formulaVersion;
@@ -69,7 +71,8 @@ export function buildEvidenceView(state = {}, versionsOverrides = {}) {
   if (review && !sourceMatch) reasons.push('原采用数值出处与核查记录不匹配');
   if (review && !conventionMatch) reasons.push('矩阵元数值或约定与核查记录不匹配');
   if (review && !channelMatch) reasons.push('当前 F、mF 或偏振通道与核查范围不匹配');
-  if (!inputValid && transition && applicable) reasons.push('当前计算输入待补正');
+  if (needsChannel) reasons.push('尚未选择 mF 通道');
+  else if (!inputValid && transition && applicable) reasons.push('当前计算输入待补正');
   if (!applicable && transition) reasons.push('当前单光子 E1 核查不适用');
   const applicability = {datasetMatch, formulaMatch, sourceMatch, levelMatch, conventionMatch, channelMatch, inputValid, applicable, reasons};
   const contextKey = JSON.stringify({transitionId, J:state.J_lower ?? null, Jp:state.J_upper ?? null,

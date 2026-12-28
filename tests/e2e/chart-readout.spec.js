@@ -2,7 +2,7 @@ import {test, expect} from '@playwright/test';
 import {readFile} from 'node:fs/promises';
 import {CORE_TRANSITIONS} from '../../src/data/catalog.js';
 import {rabiHz} from '../../src/physics/rabi.js';
-import {goLevelsPage, goRabiPage, openPolarizationDiagram} from './docs-sidebar.js';
+import {chooseRabiChannel, goLevelsPage, goRabiPage, openPolarizationDiagram} from './docs-sidebar.js';
 
 const browserProblems=new WeakMap();
 const t2Dipole=CORE_TRANSITIONS.find(row=>row.id==='T2').d_num/3;
@@ -107,6 +107,7 @@ test.beforeEach(async({page})=>{
   await page.goto('./');
   await expect(page.locator('html')).toHaveAttribute('data-app-ready','true');
   await goRabiPage(page);
+  await chooseRabiChannel(page);
 });
 
 test.afterEach(async({page})=>{

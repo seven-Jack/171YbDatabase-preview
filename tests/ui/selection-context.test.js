@@ -16,25 +16,29 @@ function stateFor(id='T2', patch={}) {
   return state;
 }
 
+function manualState(id, pol, q) {
+  const initial = stateFor(id, { pol });
+  const selectedChannel = computeCGChannels(initial).find(channel =>
+    channel.F === initial.F_lower && channel.Fp === initial.F_upper && channel.q === q);
+  assert.ok(selectedChannel);
+  return stateFor(id, { pol, selectedChannel });
+}
+
 test('no transition produces no invented selection',()=>{
   assert.deepEqual(buildSelectionContext(),{transition:null});
   assert.deepEqual(buildSelectionContext({selectedChannel:{F:.5,m:.5,Fp:.5,mp:.5,q:0}}),{transition:null});
 });
 
-test('automatic context identifies the same mF channel used by the effective-dipole calculation',()=>{
+test('an unselected channel leaves only the F pair and polarization in the current selection',()=>{
   for(const id of ['T1','T2','T3','T5','T6','T7','R2']) {
     for(const pol of ['pi','sigmap','sigmam']) {
       const state=stateFor(id,{pol});
-      const effective=computeDEff(state), model=buildSelectionContext(state);
-      assert.equal(model.status,'ready',`${id} ${pol}`);
-      assert.equal(model.mode,'自动 · 最强通道');
-      assert.equal(model.channel.m,effective.mF);
-      assert.equal(model.channel.mp,effective.mFp);
-      assert.equal(Math.abs(model.channel.matEl),effective.dEff);
-      assert.equal(model.channel.F,state.F_lower);
-      assert.equal(model.channel.Fp,state.F_upper);
-      assert.match(model.channelText,/mF=/);
-      assert.match(model.channelText,/mF′=/);
+      const model=buildSelectionContext(state);
+      assert.equal(model.status,'needs-channel',`${id} ${pol}`);
+      assert.equal(model.mode,'待选通道');
+      assert.equal(model.channel,undefined);
+      assert.match(model.channelText,/^F=.* → F′=.* · [πσ]/);
+      assert.doesNotMatch(model.channelText,/mF=/);
       assert.equal(model.hiddenByFilter,false);
     }
   }
@@ -70,17 +74,14 @@ test('T2 exposes a selected zero-field offset while T7 retains its centroid conf
   assert.equal(model.tooltip.rows.some(row=>row.label==='零场频移（相对重心）'),false);
 });
 
-test('stale channel from a different polarization falls back to the actual current-polarization channel',()=>{
+test('a stale channel from a different polarization requires a new manual choice',()=>{
   const initial=stateFor();
   const stale=computeCGChannels(initial).find(row=>row.F===.5&&row.Fp===.5&&row.q===1);
   assert.ok(stale);
   const state=stateFor('T2',{selectedChannel:stale,pol:'pi'});
-  const effective=computeDEff(state),model=buildSelectionContext(state);
-  assert.equal(model.mode,'自动 · 最强通道');
-  assert.equal(model.channel.q,0);
-  assert.equal(model.channel.m,effective.mF);
-  assert.equal(model.channel.mp,effective.mFp);
-  assert.notEqual(channelKey(model.channel),channelKey(stale));
+  const model=buildSelectionContext(state);
+  assert.equal(model.mode,'待选通道');
+  assert.equal(model.channel,undefined);
   assert.match(model.channelText,/ · π$/);
 });
 
@@ -100,7 +101,7 @@ test('diagram F filters preserve the selected calculation identity and disclose 
 });
 
 test('clock and Rydberg identities remain distinct and retain their correct effective matrix elements',()=>{
-  const clock=buildSelectionContext(stateFor('T3',{pol:'sigmam'}));
+  const clock=buildSelectionContext(manualState('T3','sigmam',-1));
   assert.equal(clock.channel.F,.5);
   assert.equal(clock.channel.Fp,.5);
   assert.equal(clock.channel.m,.5);
@@ -108,7 +109,7 @@ test('clock and Rydberg identities remain distinct and retain their correct effe
   assert.equal(clock.channel.q,-1);
   assert.ok(Math.abs(Math.abs(clock.channel.matEl)-9.19e-5/Math.sqrt(3))<1e-15);
   assert.match(clock.transitionText,/T3 · ¹S₀ → ³P₀/);
-  const rydberg=buildSelectionContext(stateFor('R2',{pol:'sigmap'}));
+  const rydberg=buildSelectionContext(manualState('R2','sigmap',1));
   assert.match(rydberg.transitionText,/R2 · ³P₀ → 65³S₁/);
   assert.equal(rydberg.channel.q,1);
   assert.equal(rydberg.channel.m,-.5);

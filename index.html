@@ -164,20 +164,7 @@
         <p class="diagram-click-guide">点选跃迁线，同步查看 m<sub>F</sub> 分量图、系数、现有数据与性质。</p>
       </div>
     </div>
-    <aside id="selectionContext" class="selection-context" aria-label="当前计算对象" hidden>
-      <button type="button" class="selection-context-trigger" data-selection-trigger aria-expanded="false" aria-controls="selectionContextPanel">
-        <span class="selection-context-caption">当前选择</span>
-        <span class="selection-context-transition" data-selection-transition></span>
-        <span class="selection-context-channel" data-selection-channel></span>
-        <span class="selection-context-mode" data-selection-mode></span>
-        <span class="selection-context-chevron" aria-hidden="true">⌄</span>
-      </button>
-      <div id="selectionContextPanel" class="selection-context-panel" data-selection-panel role="region" aria-label="当前计算状态详情" hidden>
-        <div data-selection-details></div>
-        <div class="selection-context-actions"><a href="#secLevel">更换跃迁 ↗</a><a href="#secCalc" class="selection-context-channel-action">调整 mF 通道 ↗</a></div>
-      </div>
-      <span class="selection-context-announcement" data-selection-announcement role="status" aria-live="polite" aria-atomic="true"></span>
-    </aside>
+    <aside id="selectionContext" class="selection-context" aria-label="当前计算对象" hidden></aside>
     <form id="rydbergSelection" class="rydberg-selection" aria-label="里德堡跃迁选择">
       <strong>里德堡分支 · ³P₀ → nS</strong>
       <div class="rydberg-quantum-numbers">
@@ -444,12 +431,8 @@
         <h2 class="section-title">Rabi 计算</h2>
         <button type="button" class="rabi-formula-open" id="rabiFormulaOpen" aria-haspopup="dialog" aria-controls="rabiFormulaDialog">计算公式 ⓘ</button>
       </div>
-      <div class="section-sub guide-sub section-object-context" data-gstep="3">
-        <span class="gs-step">当前通道</span>
-        <span data-workflow-object="result"></span>
-        <a href="#secCalc">调整通道</a>
-      </div>
     </div>
+    <aside id="rabiSelectionContext" class="selection-context" aria-label="当前计算对象" hidden></aside>
     <p id="inputError" data-testid="input-error" class="error-message" role="alert" hidden></p>
     <div class="coupling-console">
     <div class="coupling-inputs">
@@ -1267,6 +1250,21 @@
 <div class="tooltip" id="tooltip"></div>
 <div class="tooltip info-tooltip" id="infoTooltip"></div>
 
+    <template id="selectionContextTemplate">
+      <button type="button" class="selection-context-trigger" data-selection-trigger aria-expanded="false">
+        <span class="selection-context-caption">当前选择</span>
+        <span class="selection-context-transition" data-selection-transition></span>
+        <span class="selection-context-channel" data-selection-channel></span>
+        <span class="selection-context-mode" data-selection-mode></span>
+        <span class="selection-context-chevron" aria-hidden="true">⌄</span>
+      </button>
+      <div class="selection-context-panel" data-selection-panel role="region" aria-label="当前计算状态详情" hidden>
+        <label class="selection-context-picker" data-selection-picker hidden>选择 mF 通道 <select data-selection-channel-input></select></label>
+        <div data-selection-details></div>
+        <div class="selection-context-actions"><a href="#secLevel">更换跃迁 ↗</a><a href="#secCalc" class="selection-context-channel-action">调整 mF 通道 ↗</a></div>
+      </div>
+      <span class="selection-context-announcement" data-selection-announcement role="status" aria-live="polite" aria-atomic="true"></span>
+    </template>
 <script>
   // Keep launch recovery inline: file origins cannot load the module graph.
   (() => {

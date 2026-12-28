@@ -24,6 +24,15 @@ export function sidebarLink(page, selector) {
 export const goRabiPage = page => sidebarLink(page, 'a[href="#secRabi"]').click();
 export const goIndexPage = page => sidebarLink(page, 'a[data-section-link][href="#secData"]').click();
 export const goLevelsPage = page => sidebarLink(page, '[data-page-link="levels"]').click();
+
+export async function chooseRabiChannel(page, key = '0.5|-0.5|0.5|-0.5|0') {
+  const bar = page.locator('#rabiSelectionContext');
+  const trigger = bar.locator('[data-selection-trigger]');
+  if (await trigger.getAttribute('aria-expanded') !== 'true') await trigger.click();
+  await bar.getByRole('combobox', {name: '选择 mF 通道'}).selectOption(key);
+  await page.keyboard.press('Escape');
+}
+
 // Main-diagram selection now refreshes the atlas rail in place. Workspace tests
 // can still open the existing polarization deep link after that selection.
 export async function openPolarizationDiagram(page) {

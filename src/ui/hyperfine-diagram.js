@@ -1,5 +1,5 @@
 import { I } from '../physics/constants.js';
-import { cg, matrixElement_F_q, getFs, formatCG, computeHfChannels as angularHfChannels, computeCGChannels as angularChannels, computeDEff as angularDEff } from '../physics/angular.js';
+import { cg, matrixElement_F_q, getFs, formatCG, computeHfChannels as angularHfChannels, computeCGChannels as angularChannels } from '../physics/angular.js';
 import { spRabi } from '../physics/rabi.js';
 import { rabiToDisplay as displayRabi } from '../physics/units.js';
 import { createCalculatorStore } from '../state/store.js';
@@ -9,6 +9,7 @@ import {
   ATLAS_HF_MISSING_TEXT,
   buildAtlasHyperfineDiagramModel,
 } from './atlas-hyperfine.js';
+import { rabiChannelSelection } from './source-panel.js';
 
 const fraction = value => ({0.5:'1/2', 1.5:'3/2', 2.5:'5/2'}[value] ?? String(value));
 
@@ -203,7 +204,6 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
       ? pair.toReversed().flatMap(transition => angularChannels({ ...state, transition }))
       : angularChannels(state);
   }
-  function computeDEff() { return angularDEff(state); }
   // ---- Unit conversion helpers (internal: mW, MHz) ----
   function rabiToDisplay(fR_MHz) { return displayRabi(fR_MHz,state.rabiUnit); }
 
@@ -415,10 +415,10 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
     return [ch.F, ch.m, ch.Fp, ch.mp, ch.q].join('|');
   }
   function selectHFChannel(ln, origin) {
-    const q = state.pol === 'pi' ? 0 : state.pol === 'sigmap' ? 1 : -1;
     const branch = getRydbergPair(state.transition.n).find(transition => transition.Fp === ln.Fp);
     if (branch && branch.id !== state.transition.id) setTransition(branch, false);
-    state.selectedChannel = { F: ln.F, m: ln.m, Fp: ln.Fp, mp: ln.mp, q: q, cgVal: ln.cgVal, matEl: ln.matEl };
+    state.pol = ln.q === 0 ? 'pi' : ln.q === 1 ? 'sigmap' : 'sigmam';
+    state.selectedChannel = { F: ln.F, m: ln.m, Fp: ln.Fp, mp: ln.mp, q: ln.q, cgVal: ln.cgVal, matEl: ln.matEl };
     state.F_lower = ln.F;
     state.F_upper = ln.Fp;
     // An explicit selection always brings its row into view in the full table.
@@ -1150,7 +1150,6 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
         // Let researchers select and copy cell text without activating the row.
         const selection = window.getSelection();
         if (!event.target.closest('button') && selection && !selection.isCollapsed && selection.containsNode(row, true)) return;
-        state.pol = channel.q === 0 ? 'pi' : channel.q === 1 ? 'sigmap' : 'sigmam';
         selectHFChannel(channel, atlas ? 'atlas-table' : 'table');
       });
       if (row.dataset.key === focusedChannel) row.querySelector('button')?.focus({preventScroll:true});
@@ -1182,8 +1181,8 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
     syncPolarizationButtons();
     syncFpControl();
     // Matrix elements (effective dipole; drives Rabi-P viz via state.dEff)
-    const { dEff } = computeDEff();
-    state.dEff = dEff;
+    const { channel } = rabiChannelSelection(state);
+    state.dEff = Math.abs(channel?.matEl ?? 0);
 
     const channels = computeCGChannels();
     renderCGTable(elCGTableBody, channels);
@@ -1275,6 +1274,7 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
   // Polarization segment (shared between input panel and diagram toolbar)
   function setPolarization(pol) {
     if (!['pi', 'sigmap', 'sigmam'].includes(pol)) throw new RangeError('未知偏振');
+    if (state.pol === pol) return;
     state.pol = pol;
     // Changing polarization invalidates a previously selected channel
     state.selectedChannel = null;
@@ -1304,6 +1304,10 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
       recalc();
     },
     channels: () => computeCGChannels(),
+    selectChannel(key) {
+      const channel = computeCGChannels().find(item => channelKey(item) === key);
+      if (channel && Math.abs(channel.matEl)>0) selectHFChannel(channel, 'selection-context');
+    },
     setPolarization,
   });
   elCGTableBody.setAttribute('aria-label','全部允许偏振分量，选择通道查看 Rabi 结果');

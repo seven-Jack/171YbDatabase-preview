@@ -6,7 +6,7 @@ import { escapeHTML as esc } from './source-panel.js';
 
 const statusLabels = Object.freeze({
   ready:'可计算', unsupported:'当前模型不适用', 'missing-data':'数据缺失',
-  forbidden:'选择定则禁止', 'no-channel':'无可用通道',
+  forbidden:'选择定则禁止', 'no-channel':'无可用通道', 'needs-channel':'待选通道',
 });
 
 export function initToolsContext({calculator, host = globalThis.document?.getElementById('toolsContext')} = {}) {

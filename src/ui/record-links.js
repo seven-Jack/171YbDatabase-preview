@@ -134,7 +134,9 @@ export function initRecordLinks({ host, calculator, charts, versions }) {
       } else {
         calculator.restore({ transition: restored.transition, F_upper: restored.F_upper });
       }
-      status.textContent = [restored.state ? '已恢复工作点并重算。' : '已定位跃迁记录。', ...restored.warnings].join(' ');
+      const message = !restored.state ? '已定位跃迁记录。'
+        : restored.state.selectedChannel ? '已恢复工作点并重算。' : '已恢复工作点参数，请先选择 mF 通道。';
+      status.textContent = [message, ...restored.warnings].join(' ');
     } catch (error) {
       host.open = true;
       status.textContent = `记录链接无法恢复。 ${error.message}`;

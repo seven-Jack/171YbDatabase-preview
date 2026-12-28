@@ -106,6 +106,8 @@ test('the selection strip sticks below the live header and leaves atlas deep lin
   await expectStuck();
   await trigger.press('Space');
   await expect(panel).toBeVisible();
+  await page.keyboard.press('Tab');
+  await expect(panel.getByRole('combobox', {name: '选择 mF 通道'})).toBeFocused();
   for (const link of await panel.getByRole('link').all()) {
     await page.keyboard.press('Tab');
     await expect(link).toBeFocused();

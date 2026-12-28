@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import {goLevelsPage, goRabiPage, openPolarizationDiagram} from './docs-sidebar.js';
+import {chooseRabiChannel, goLevelsPage, goRabiPage, openPolarizationDiagram} from './docs-sidebar.js';
 
 const expectedTransitions = ['NS-65-F32', 'T1', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
 const lineFor = (page, id) => page.locator(`#levelDiagram .transition-line[data-id="${id}"]`);
@@ -138,7 +138,7 @@ for (const [id, expectedTitle, rows] of [['T2', '³P₁', 10], ['T3', '³P₀', 
     // Select each role explicitly rather than matching both attribute owners.
     await expect(page.locator('#selectionContext')).toHaveAttribute('data-selection-transition',id);
     await expect(page.locator('#selectionContext .selection-context-transition')).toContainText(expectedTitle);
-    await expect(page.locator('[data-workflow-object="result"]')).toContainText(id);
+    await expect(page.locator('#rabiSelectionContext [data-selection-transition]')).toContainText(id);
   });
 }
 
@@ -193,8 +193,9 @@ test('direct diagram navigation updates the workbench without restyling the orig
 
 test('invalid beam input has an error, and valid input recovers', async ({ page }) => {
   await goRabiPage(page);
+  await chooseRabiChannel(page);
   const result = page.locator('#rabiResult');
-  await expect(result.locator('.result-channel-mode')).toContainText('自动');
+  await expect(result.locator('.result-channel-mode')).toContainText('手动选定');
   await expect(page.locator('#calcSolveFor')).toHaveValue('rabi');
   await expect(page.locator('#rpCalcR')).toHaveAttribute('readonly', '');
   await page.locator('#rpCalcW').fill('50');
@@ -210,8 +211,80 @@ test('invalid beam input has an error, and valid input recovers', async ({ page 
   await expect(page.getByTestId('input-error')).toBeVisible();
 });
 
+test('atlas and Rabi share explicit channel selection and keep the reference frequencies', async ({ page }, testInfo) => {
+  const atlas = page.locator('#selectionContext');
+  const rabi = page.locator('#rabiSelectionContext');
+  const result = page.locator('#rabiResult');
+  const error = page.getByTestId('input-error');
+  const pickTransition = async id => {
+    await goLevelsPage(page);
+    await page.locator(`#levelDiagram .transition-line[data-id="${id}"]`).first().press('Enter');
+  };
+  const channels = [
+    {id: 'T2', key: '0.5|0.5|1.5|1.5|1', hertz: '55236700', dipole: '0.311654 ea₀'},
+    {id: 'T3', key: '0.5|0.5|0.5|-0.5|-1', hertz: '9403.96', dipole: '0.0000530585 ea₀'},
+    {id: 'NS-65-F32', key: '0.5|0.5|1.5|1.5|1', hertz: '309302', dipole: '0.00174513 ea₀'},
+  ];
+  const expectPending = async () => {
+    await expect(rabi).toHaveAttribute('data-selection-mode', 'pending');
+    await expect(error).toHaveText('请先在 mF 分量图或系数表中选择一个通道');
+    await expect(page.locator('#rpCalcR')).toHaveValue('');
+    await expect(result.locator('.result-number')).toHaveText('—');
+    await expect(result.locator('.result-conditions')).toBeHidden();
+    await expect(page.locator('#rpCurveWrap [data-chart-axis-controls]')).toBeHidden();
+  };
+  await goRabiPage(page);
+  await expectPending();
+  for (const {id, key, hertz, dipole} of channels) {
+    await pickTransition(id);
+    await page.locator(`#atlasMfCoefficientRows button[data-channel-key="${key}"]`).click();
+    const summary = await atlas.locator('[data-selection-trigger]').textContent();
+    await goRabiPage(page);
+    await expect(rabi.locator('[data-selection-trigger]')).toHaveText(summary);
+    await expect(rabi.locator('[data-selection-trigger]')).toBeInViewport({ratio: 1});
+    await expect(rabi).toHaveAttribute('data-selection-transition', id);
+    await expect(rabi).toHaveAttribute('data-selection-mode', 'explicit');
+    await expect(page.locator('#rpCalcP')).toHaveValue('1');
+    await expect(page.locator('#rpCalcW')).toHaveValue('50');
+    await page.locator('.rp-calc-unit[data-field="rabi"]').selectOption('Hz');
+    await expect(page.locator('#rpCalcR')).toHaveValue(hertz);
+    await expect(result.locator('[data-result-dipole]')).toHaveText(dipole);
+  }
+  await rabi.locator('[data-selection-trigger]').click();
+  const chooser = rabi.getByRole('combobox', {name: '选择 mF 通道'});
+  await chooser.selectOption('0.5|0.5|0.5|-0.5|-1');
+  await expect(rabi).toHaveAttribute('data-selection-transition', 'NS-65-F12');
+  const updated = await rabi.locator('[data-selection-channel]').innerText();
+  await goLevelsPage(page);
+  await expect(atlas.locator('[data-selection-channel]')).toHaveText(updated);
+  await expect(page.locator('#atlasMfFpSeg [data-fp="0.5"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#atlasMfPolSeg [data-pol="sigmam"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#atlasMfCoefficientRows [aria-pressed="true"]')).toHaveAttribute('data-channel-key', '0.5|0.5|0.5|-0.5|-1');
+
+  await pickTransition('T4');
+  await goRabiPage(page);
+  await expect(rabi).toHaveAttribute('data-selection-transition', 'T4');
+  await expect(error).toContainText('当前选择不适用于 Rabi 计算');
+  await expect(error).toContainText('M2');
+  await expect(page.locator('#rpCalcR')).toHaveValue('');
+  await expect(result.locator('.result-number')).toHaveText('—');
+  await page.reload();
+  await expectPending();
+  await page.goto('./#rabiResult');
+  await page.reload();
+  await expectPending();
+  await expect(rabi.locator('[data-selection-trigger]')).toBeInViewport({ratio: 1});
+  await expect(result.locator('.result-number')).toBeInViewport({ratio: 1});
+  expect(await result.evaluate(card => {
+    const top = card.getBoundingClientRect().top;
+    return top >= document.getElementById('rabiSelectionContext').getBoundingClientRect().bottom;
+  })).toBe(true);
+  await testInfo.attach('rabi-reference-frequencies', {body: JSON.stringify(channels), contentType: 'application/json'});
+});
+
 test('explicit solve direction supports power and waist inversion', async ({ page }) => {
   await goRabiPage(page);
+  await chooseRabiChannel(page);
   await page.locator('#rpCalcW').fill('50');
   await page.locator('#rpCalcP').fill('1');
   await expect(page.getByTestId('input-error')).toBeHidden();
@@ -237,6 +310,7 @@ test('65S CSV stays downloadable from its bibliography record', async ({ page, r
 
 test('versioned configuration can restore a prior transition and inputs', async ({ page }) => {
   await selectTransition(page, 'T3');
+  await page.locator('#hfCGTableBody [data-channel-key="0.5|-0.5|0.5|-0.5|0"]').click();
   await page.locator('#rpCalcW').fill('50');
   await page.locator('#rpCalcP').fill('1');
   const downloadEvent = page.waitForEvent('download');
@@ -344,13 +418,14 @@ test('choosing a clock-line mF component focuses its Rabi result and updates the
   await expect(reading).toBeInViewport({ratio:1});
   await expect(selectedKey(sigmaKey)).toHaveAttribute('aria-pressed', 'true');
   await expect(result.locator('small').first()).toContainText('F=1/2, mF=−1/2 → F′=1/2, mF′=+1/2 · σ⁺');
-  await expect(page.locator('[data-selection-channel]')).toContainText('σ⁺');
+  await expect(page.locator('#rabiSelectionContext [data-selection-channel]')).toContainText('σ⁺');
   await expect(reading).toHaveText(/\d.*Hz$/);
   await expect(reading).not.toHaveText(piReading);
 });
 
 test('chart controls live on the axes without duplicate transition strips or separate axis modules',async ({page})=>{
   await goRabiPage(page);
+  await chooseRabiChannel(page);
   await expect(page.locator('#rpCurveLegendTop,#rpHeatLegendTop,.rabi-viz-grid .axis-ctl,.rabi-viz-grid .rp-top-row')).toHaveCount(0);
   for(const [wrap,maximum,unit,axis] of [
     ['rpCurveWrap','rpCurveXMax','rpCurveXUnit','x'],

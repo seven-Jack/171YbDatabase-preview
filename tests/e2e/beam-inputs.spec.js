@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
-import {goLevelsPage, goRabiPage} from './docs-sidebar.js';
+import {chooseRabiChannel, goLevelsPage, goRabiPage} from './docs-sidebar.js';
 
 // Physical comparisons use mW, Hz and µm regardless of the selected display unit.
 const unitScales = {
@@ -43,6 +43,7 @@ async function selectTransition(page, id) {
   } });
   await expect(page.locator('#selectionContext')).toHaveAttribute('data-selection-transition', id);
   await goRabiPage(page);
+  if (id === 'T3') await chooseRabiChannel(page);
 }
 
 async function exportConfig(page) {
@@ -88,6 +89,7 @@ test.beforeEach(async ({ page }) => {
   await page.goto('./');
   await expect(page.locator('html')).toHaveAttribute('data-app-ready', 'true');
   await goRabiPage(page);
+  await chooseRabiChannel(page);
   await expect(page.locator('#calcSolveFor')).toHaveValue('rabi');
 });
 
@@ -348,6 +350,7 @@ test('changing the selected q invalidates a manual fraction until its new value 
   await setAdvancedBeam(page);
   await page.locator('#hfTransPolSeg [data-pol="sigmap"]').click();
   await expect(page.locator('#hfTransPolSeg [data-pol="sigmap"]')).toHaveAttribute('aria-pressed', 'true');
+  await chooseRabiChannel(page, '0.5|-0.5|0.5|0.5|1');
   await expect(page.locator('#beamManualFraction')).toHaveValue('');
   await expect(page.getByTestId('input-error')).toBeVisible();
   await expect(page.locator('#rpCalcR')).toHaveValue('');
@@ -381,6 +384,7 @@ test('manual linear-power input enforces each sigma 50% limit while pi allows 90
 
   for (const pol of ['sigmap', 'sigmam']) {
     await page.locator(`#hfTransPolSeg [data-pol="${pol}"]`).click();
+    await chooseRabiChannel(page, pol === 'sigmap' ? '0.5|-0.5|0.5|0.5|1' : '0.5|0.5|0.5|-0.5|-1');
     await expect(fraction).toHaveAttribute('max', '50');
     await expect(fraction).toHaveValue('');
     await expect(page.getByTestId('input-error')).toBeVisible();
@@ -405,6 +409,7 @@ test('manual linear-power input enforces each sigma 50% limit while pi allows 90
     await expect(page.getByTestId('evidence-row-experiment')).toHaveAttribute('data-evidence-status', 'not-closed');
   }
   await page.locator('#hfTransPolSeg [data-pol="pi"]').click();
+  await chooseRabiChannel(page);
   await expect(fraction).toHaveAttribute('max', '100');
   await expect(fraction).toHaveValue('');
   await fraction.fill('90');
@@ -427,6 +432,7 @@ test('T3 linear polarization and the sigma-double axis do not repeat the channel
   await expectPhysical(page, 'rabi', piFrequencyHz);
 
   await page.locator('#hfTransPolSeg [data-pol="sigmap"]').click();
+  await chooseRabiChannel(page, '0.5|-0.5|0.5|0.5|1');
   await expect(page.getByTestId('input-error')).toBeHidden();
   await expectPhysical(page, 'rabi', 0);
   await page.locator('#beamLinearOrientation').selectOption('perpendicular');

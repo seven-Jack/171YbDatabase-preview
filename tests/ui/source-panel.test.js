@@ -1,10 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {CORE_TRANSITIONS,getTransitionRecord} from '../../src/data/catalog.js';
+import {CORE_LEVELS,CORE_TRANSITIONS,getTransitionRecord} from '../../src/data/catalog.js';
 import {CORE_SUMMARY_COLUMNS,sortTableRows,formatLinewidthDisplay} from '../../src/ui/data-table.js';
 import {buildSourceView,createFieldView,renderSourceDetailsHTML,renderFieldSourceHTML,renderR2BranchRowsHTML,escapeHTML,formatFrequency} from '../../src/ui/source-panel.js';
 
-const selected=id=>({transition:CORE_TRANSITIONS.find(row=>row.id===id),F_lower:.5,F_upper:.5,pol:'pi',dEff:.01,P_mW:1,w_um:50,selectedChannel:null});
+function selected(id) {
+  const transition=CORE_TRANSITIONS.find(row=>row.id===id);
+  const J=term=>CORE_LEVELS.find(level=>level.term===term).J;
+  return {transition,J_lower:J(transition.lower),J_upper:J(transition.upper),dReduced:transition.d_num,
+    F_lower:.5,F_upper:.5,pol:'pi',P_mW:1,w_um:50,selectedChannel:null};
+}
 
 test('main table keeps its five required primary columns and numeric sorting ignores formatted strings',()=>{
   assert.deepEqual(CORE_SUMMARY_COLUMNS,['id','label','wavelength_vac_nm','d_num','source']);
@@ -79,18 +84,20 @@ test('T2 adopts the located literature derivation while T3 retains its unresolve
   assert.doesNotMatch(t2,/>内部校准</);
   const t3=buildSourceView(selected('T3'));
   assert.equal(t3.convention,'有效 F 级约化量');
-  assert.match(t3.channel,/当前 F 对与偏振内最强允许通道/);
+  assert.equal(t3.channel,'F=1/2 → F′=1/2 · π');
+  assert.equal(t3.status,'needs-channel');
 });
 
 test('context distinguishes selection, unsupported model, missing data, absent channel and invalid input',()=>{
   assert.equal(buildSourceView({}).status,'unselected');
   assert.equal(buildSourceView(selected('T4')).status,'unsupported');
   assert.equal(buildSourceView({...selected('T2'),transition:{id:'unknown'}}).status,'missing-data');
-  assert.equal(buildSourceView({...selected('T2'),dEff:0}).status,'no-channel');
-  assert.equal(buildSourceView({...selected('T2'),P_mW:-1}).status,'invalid-input');
-  assert.equal(buildSourceView({...selected('T2'),w_um:0}).status,'invalid-input');
-  assert.equal(buildSourceView({...selected('T2'),calcMode:'rabi',fR_MHz:-1}).status,'invalid-input');
-  const explicit=buildSourceView({...selected('T3'),selectedChannel:{F:.5,m:.5,Fp:.5,mp:-.5,q:-1}});
+  assert.equal(buildSourceView({...selected('T2'),F_lower:2.5}).status,'no-channel');
+  const t2={...selected('T2'),selectedChannel:{F:.5,m:.5,Fp:.5,mp:.5,q:0}};
+  assert.equal(buildSourceView({...t2,P_mW:-1}).status,'invalid-input');
+  assert.equal(buildSourceView({...t2,w_um:0}).status,'invalid-input');
+  assert.equal(buildSourceView({...t2,calcMode:'rabi',fR_MHz:-1}).status,'invalid-input');
+  const explicit=buildSourceView({...selected('T3'),pol:'sigmam',selectedChannel:{F:.5,m:.5,Fp:.5,mp:-.5,q:-1}});
   assert.match(explicit.channel,/mF=\+1\/2/);
   assert.match(explicit.channel,/mF′=−1\/2/);
   assert.match(explicit.channel,/σ⁻/);

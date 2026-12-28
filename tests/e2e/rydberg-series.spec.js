@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { CORE_TRANSITIONS, RYDBERG_SERIES_TRANSITIONS } from '../../src/data/catalog.js';
 import { exportCalculationConfig } from '../../src/state/config.js';
-import { goLevelsPage, goRabiPage, openPolarizationDiagram} from './docs-sidebar.js';
+import { chooseRabiChannel, goLevelsPage, goRabiPage, openPolarizationDiagram} from './docs-sidebar.js';
 
 test.beforeEach(async ({ page }) => {
   await page.goto('./');
@@ -12,6 +12,7 @@ test.beforeEach(async ({ page }) => {
 test('This work follows the branch and the actual magnetic channel from the Rabi source link', async ({page}) => {
   await page.locator('#rydbergDiagramSelection .transition-line').press('Enter');
   await openPolarizationDiagram(page);
+  await page.locator('#hfCGTableBody [data-channel-key="0.5|-0.5|1.5|-0.5|0"]').click();
   const review = page.getByTestId('evidence-review');
   const details = page.getByTestId('evidence-calculation-record');
   const result = page.locator('#rabiResult');
@@ -436,6 +437,7 @@ test('restores legacy R2 and round-trips the new selected branch', async ({ page
   await expect(page.locator('#rydbergNu')).toHaveValue('60.561073029');
   await expect(page.locator('#rydbergLegacyContext')).toBeHidden();
   await goRabiPage(page);
+  await chooseRabiChannel(page, '0.5|-0.5|1.5|-0.5|0');
   const pending = page.waitForEvent('download');
   await page.locator('#configExport').click();
   const downloaded = await pending;

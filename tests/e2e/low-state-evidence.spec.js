@@ -141,6 +141,7 @@ test('switching transitions clears expanded records, retains T3, and keeps T4 an
     await goLevelsPage(page);
     await page.locator(`#levelDiagram .transition-line[data-id="${id}"]`).press('Enter');
     await openPolarizationDiagram(page);
+    if (id === 'NS-65-F32') await page.locator('#hfCGTableBody [data-channel-key="0.5|-0.5|1.5|-0.5|0"]').click();
     await openEvidence(page);
     await expect(page.getByTestId('evidence-comparison')).toHaveCount(0);
     await expect(page.getByTestId('evidence-xu')).toHaveCount(0);

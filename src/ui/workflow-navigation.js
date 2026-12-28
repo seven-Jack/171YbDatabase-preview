@@ -22,8 +22,6 @@ export function initWorkflowNavigation(calculator) {
     const view = buildSourceView(state);
     const object = view.transition ? `${view.transition.id} · ${view.transition.lower} → ${view.transition.upper}` : '请先选择跃迁';
     document.querySelector('[data-workflow-object="channels"]').textContent = object;
-    document.querySelector('[data-workflow-object="result"]').textContent = view.transition
-      ? `${view.transition.id} · ${view.channel}` : '请先选择跃迁与通道';
   });
   return Object.freeze({destroy() {
     searchLinks.forEach(link => link.removeEventListener('click', focusSearch));

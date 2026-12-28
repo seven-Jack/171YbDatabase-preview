@@ -1,7 +1,7 @@
-import { channelKey, computeCGChannels, computeDEff, polarizationQ } from '../physics/angular.js';
+import { channelKey } from '../physics/angular.js';
 import { getDipoleQuantity, getTransitionRecord } from '../data/catalog.js';
 import { getRecordAdoption } from './record-adoption.js';
-import { buildSourceView } from './source-panel.js';
+import { rabiChannelSelection } from './source-panel.js';
 import { renderCompactTooltip } from './compact-tooltip.js';
 import { formatZeroFieldOffset, getTransitionWavelength, wavelengthLabel } from './transition-wavelength.js';
 
@@ -19,19 +19,19 @@ export function formatChannelLabel(channel, pol) {
 export function buildSelectionContext(state={}) {
   const transition=state.transition;
   if (!transition) return {transition:null};
-  const source=buildSourceView(state);
-  const unavailable=['unsupported','missing-data','forbidden','no-channel'].includes(source.status);
-  const channels=unavailable?[]:computeCGChannels(state).filter(channel=>channel.q===polarizationQ(state.pol));
-  const explicit=state.selectedChannel&&channels.find(channel=>channelKey(channel)===channelKey(state.selectedChannel));
-  const effective=unavailable?{}:computeDEff(state);
-  const channel=explicit||channels.find(item=>item.F===state.F_lower&&item.Fp===state.F_upper&&item.m===effective.mF&&item.mp===effective.mFp);
-  const mode=channel?(explicit?'手动选定':'自动 · 最强通道'):'通道不可用';
+  const selection=rabiChannelSelection(state);
+  const {channel}=selection;
+  const pending=selection.status==='needs-channel';
+  const invalid=!!channel&&state.inputStatus==='invalid';
+  const status=invalid?'invalid-input':selection.status;
+  const statusText=invalid?'输入无效，请检查功率、束腰与目标频率':selection.statusText;
+  const mode=channel?'手动选定':pending?'待选通道':'通道不可用';
   const hiddenByFilter=!!channel&&((state.diagF_lower!==undefined&&state.diagF_lower!=='all'&&Number(state.diagF_lower)!==channel.F)||(state.diagF_upper!==undefined&&state.diagF_upper!=='all'&&Number(state.diagF_upper)!==channel.Fp));
   const record=getTransitionRecord(transition.id);
   const refs=key=>record?.quantities[key]?.sourceId?[record.quantities[key].sourceId]:[];
   const dipoleSource=getDipoleQuantity(transition.id,channel?.Fp)?.sourceId;
   const pol=polarization[state.pol]||'—';
-  const wavelengthData=getTransitionWavelength(transition.id,channel);
+  const wavelengthData=getTransitionWavelength(transition.id,channel??(pending?{F:state.F_lower,Fp:state.F_upper}:undefined));
   const wavelength=Number.isFinite(wavelengthData.value)?`${wavelengthData.value} nm`:'未记录';
   const offset=wavelengthData.zeroFieldOffset;
   const adoption=getRecordAdoption(transition.id,state.F_upper);
@@ -42,12 +42,12 @@ export function buildSelectionContext(state={}) {
     ...(wavelengthData.sourceConflict?[{label:'原表波长冲突',value:'采用频率推导值',sourceIds:refs('wavelength_vac_nm')}]:[]),
     {label:'初态',value:channel?`${transition.lower} · ${stateLabel(channel)}`:transition.lower},
     {label:'末态',value:channel?`${transition.upper} · ${stateLabel(channel,true)}`:transition.upper},
-    ...(channel?[{label:'偏振',value:`${pol} · ΔmF=${channel.q>0?'+':''}${channel.q}`},{label:'|d_eff|',value:`${number(state.dEff)} ea₀`,sourceIds:dipoleSource?[dipoleSource]:[]}]:[])
+    ...(channel?[{label:'偏振',value:`${pol} · ΔmF=${channel.q>0?'+':''}${channel.q}`},{label:'|d_eff|',value:`${number(Math.abs(channel.matEl))} ea₀`,sourceIds:dipoleSource?[dipoleSource]:[]}]:[]),
   ];
-  return {transition,channel,mode,adoption,status:source.status,hiddenByFilter,wavelength,
+  return {transition,channel,mode,adoption,status,hiddenByFilter,wavelength,
     transitionText:`${transition.id} · ${transition.lower} → ${transition.upper}`,
-    channelText:channel?formatChannelLabel(channel,state.pol):source.statusText,
-    tooltip:{id:transition.id,title:'当前计算状态',rows,footnote:[mode,source.status==='ready'?'':source.statusText,hiddenByFilter?'显示筛选未包含当前通道':''].filter(Boolean).join(' · ')}};
+    channelText:channel?formatChannelLabel(channel,state.pol):pending?`F=${fraction(state.F_lower)} → F′=${fraction(state.F_upper)} · ${pol}`:statusText,
+    tooltip:{id:transition.id,title:'当前计算状态',rows,footnote:[mode,status==='ready'?'':statusText,hiddenByFilter?'显示筛选未包含当前通道':''].filter(Boolean).join(' · ')}};
 }
 
 const activeContexts=new WeakMap();
@@ -55,6 +55,10 @@ export function initSelectionContext({calculator,host=globalThis.document?.getEl
   if (!host||!calculator?.onChange) return Object.freeze({destroy(){}});
   if (activeContexts.has(host)) return activeContexts.get(host);
   const doc=host.ownerDocument,view=doc.defaultView;
+  host.replaceChildren(doc.getElementById('selectionContextTemplate').content.cloneNode(true));
+  const section=host.closest('section');
+  const heightProperty=section.id==='secLevel'?'--selection-context-height':'--rabi-selection-context-height';
+  const heightHost=section.id==='secLevel'?doc.documentElement:section;
   const headers=[navigation,doc.querySelector('.docs-breadcrumbs')].filter(Boolean);
   const trigger=host.querySelector('[data-selection-trigger]');
   const panel=host.querySelector('[data-selection-panel]');
@@ -63,7 +67,11 @@ export function initSelectionContext({calculator,host=globalThis.document?.getEl
   const mode=host.querySelector('[data-selection-mode]');
   const details=host.querySelector('[data-selection-details]');
   const announcement=host.querySelector('[data-selection-announcement]');
-  let pinned=false,ignoreFocus=false,lastAnnouncement='';
+  const picker=host.querySelector('[data-selection-picker]');
+  const select=host.querySelector('[data-selection-channel-input]');
+  panel.id=`${host.id}Panel`;
+  trigger.setAttribute('aria-controls',panel.id);
+  let pinned=false,ignoreFocus=false,lastAnnouncement='',optionsTransition;
   const setOpen=open=>{panel.hidden=!open;trigger.setAttribute('aria-expanded',String(open));};
   const close=()=>{pinned=false;setOpen(false);};
   const focusIn=()=>{if(!ignoreFocus)setOpen(true);};
@@ -79,14 +87,18 @@ export function initSelectionContext({calculator,host=globalThis.document?.getEl
     if(host.contains(doc.activeElement)){ignoreFocus=true;trigger.focus({preventScroll:true});ignoreFocus=false;}
   };
   const follow=event=>{if(event.target.closest?.('a'))close();};
+  const choose=()=>{if(select.value)calculator.selectChannel(select.value);};
   const resize=()=>{
     const header=headers.find(element=>element.getClientRects().length&&['sticky','fixed'].includes(view.getComputedStyle(element).position));
     doc.documentElement.style.setProperty('--selection-nav-height',`${header?.getBoundingClientRect().height||0}px`);
-    doc.documentElement.style.setProperty('--selection-context-height',`${host.getBoundingClientRect().height}px`);
+    const height=`${host.getBoundingClientRect().height}px`;
+    heightHost.style.setProperty(heightProperty,height);
+    host.style.setProperty('--selection-context-height',height);
   };
-  const pageChange=event=>{if(event.detail.page!=='levels')close();resize();};
+  const pageChange=()=>{if(!host.getClientRects().length)close();resize();};
   host.addEventListener('focusin',focusIn);host.addEventListener('focusout',focusOut);
   trigger.addEventListener('click',toggle);panel.addEventListener('click',follow);
+  select.addEventListener('change',choose);
   doc.addEventListener('pointerdown',dismiss);doc.addEventListener('keydown',escape);
   view.addEventListener('resize',resize);
   view.addEventListener('docs-page-change',pageChange);
@@ -98,11 +110,20 @@ export function initSelectionContext({calculator,host=globalThis.document?.getEl
     host.hidden=!model.transition;
     if(!model.transition){close();resize();return;}
     host.dataset.selectionTransition=model.transition.id;
-    host.dataset.selectionMode=model.channel?(model.mode==='手动选定'?'explicit':'automatic'):'unavailable';
+    host.dataset.selectionMode=model.channel?'explicit':model.status==='needs-channel'?'pending':'unavailable';
     summary.textContent=model.transitionText;
     channel.textContent=model.channelText;
     mode.textContent=`${model.mode} · ${model.adoption.label}`;
     details.innerHTML=renderCompactTooltip(model.tooltip);
+    if(optionsTransition!==model.transition.id){
+      optionsTransition=model.transition.id;
+      const options=calculator.channels().filter(item=>Math.abs(item.matEl)>0).map(item=>
+        new Option(formatChannelLabel(item,item.q===0?'pi':item.q===1?'sigmap':'sigmam'),channelKey(item)));
+      select.replaceChildren(new Option('请选择通道',''),...options);
+      select.options[0].disabled=true;
+      picker.hidden=!options.length;
+    }
+    select.value=model.channel?channelKey(model.channel):'';
     const text=`当前计算：${model.transitionText}；${model.adoption.label}；${model.mode}；${model.channelText}`;
     trigger.setAttribute('aria-label',`${text}。展开状态详情`);
     if(text!==lastAnnouncement){announcement.textContent=text;lastAnnouncement=text;}
@@ -112,10 +133,12 @@ export function initSelectionContext({calculator,host=globalThis.document?.getEl
     unsubscribe?.();observer?.disconnect();
     host.removeEventListener('focusin',focusIn);host.removeEventListener('focusout',focusOut);
     trigger.removeEventListener('click',toggle);panel.removeEventListener('click',follow);
+    select.removeEventListener('change',choose);
     doc.removeEventListener('pointerdown',dismiss);doc.removeEventListener('keydown',escape);
     view.removeEventListener('resize',resize);
     view.removeEventListener('docs-page-change',pageChange);
-    doc.documentElement.style.removeProperty('--selection-nav-height');doc.documentElement.style.removeProperty('--selection-context-height');
+    heightHost.style.removeProperty(heightProperty);
+    host.style.removeProperty('--selection-context-height');
     activeContexts.delete(host);
   }});
   activeContexts.set(host,api);return api;
