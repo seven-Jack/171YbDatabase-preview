@@ -30,7 +30,7 @@
 .section-nav a[aria-current="location"]::after { box-shadow: none; }
 
 /* One type hierarchy for headings, prose, metadata, and controls. */
-:is(#sectionNav,#secLevel > .section-head,#transitionPicker,#transitionComparison,#currentContext,.object-workspace,#secLevel > .workflow-handoff,#ryd65HyperfineData,#secCalc,#secRabi,#secData,#secReference,#secBibliography,#pageFooter) {
+:is(#sectionNav,#secLevel > .section-head,#transitionPicker,#transitionComparison,#currentContext,.object-workspace,#secCalc,#secRabi,#secData,#secReference,#secBibliography,#pageFooter) {
   font-family: var(--font-ui);
 }
 :is(#secLevel,#secCalc,#secRabi,#secData,#secReference,#secBibliography) > .section-head {
@@ -153,11 +153,11 @@
 /* Text links remain lightweight; all interactive surfaces share a focus ring. */
 #explorerToolbar :is(.explorer-reset,.explorer-catalog-link),
 #secCalc .workflow-next,#secReference .reference-jump,
-#secLevel > .workflow-handoff a,#pageFooter :is(.footer-top,.footer-reference-link,.footer-bottom a) {
+#pageFooter :is(.footer-top,.footer-reference-link,.footer-bottom a) {
   min-height: var(--ui-control-height); display: inline-flex; align-items: center;
   font: 400 var(--ui-type-control)/1.5 var(--font-ui); gap: 12px;
 }
-:is(#sectionNav,#explorerToolbar,#transitionPicker,#transitionComparison,#selectedSource,#transitionKnowledge,#ryd65HyperfineData,#secCalc,#secRabi,#secData,#secReference,#secBibliography,#pageFooter) :is(button,summary,select,input,a):focus-visible {
+:is(#sectionNav,#explorerToolbar,#transitionPicker,#transitionComparison,#selectedSource,#transitionKnowledge,#secCalc,#secRabi,#secData,#secReference,#secBibliography,#pageFooter) :is(button,summary,select,input,a):focus-visible {
   outline: 2px solid var(--ui-focus); outline-offset: 3px;
 }
 :is(#explorerToolbar,#secCalc,#secRabi,#secData) :is(button,select):disabled { opacity: .45; cursor: not-allowed; }
@@ -198,7 +198,7 @@ body .selection-context-chevron::before { content: ""; width: 6px; height: 6px; 
   .rydberg-selection input,
   .rydberg-search input,
   .rydberg-table button,
-  .rydberg-details summary { min-height: 44px; box-sizing: border-box; }
+  .rydberg-details > summary { min-height: 44px; box-sizing: border-box; }
   #rabiFormulaDialog .rabi-formula-close { width: 40px; height: 40px; flex-shrink: 0; }
   #rabiFormulaDialog .rabi-formula-header,#rabiFormulaDialog .rabi-formula-content { padding: 18px; }
 }

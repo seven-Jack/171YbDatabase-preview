@@ -48,30 +48,24 @@ export function initPageControls(HYPERFINE_DATA) {
 
 
 
-(function() {
-  const dialog = document.getElementById('rabiFormulaDialog');
-  const trigger = document.getElementById('rabiFormulaOpen');
-  let savedOverflow = '';
-  trigger.addEventListener('click', function() {
-    savedOverflow = document.body.style.overflow;
-    dialog.showModal();
-    dialog.scrollTop = 0;
-    document.body.style.overflow = 'hidden';
-  });
-  document.getElementById('rabiFormulaClose').addEventListener('click', function() { dialog.close(); });
-  dialog.addEventListener('click', function(event) {
-    const rect = dialog.getBoundingClientRect();
-    if (event.target === dialog && (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom)) dialog.close();
-  });
-  dialog.addEventListener('close', function() {
-    document.body.style.overflow = savedOverflow;
-    trigger.focus({ preventScroll: true });
-  });
-})();
-(function() {
-  const hfs = HYPERFINE_DATA['65³S₁'];
-  document.getElementById('ryd65HyperfineRows').innerHTML = hfs.levels.map(l => `<tr><td>³S₁${l.F === .5 ? '关联' : ''}，F=${l.F === .5 ? '1/2' : '3/2'}</td><td>${l.nu.toFixed(10)}</td><td>${l.energyGHz.toFixed(9)}</td><td>${l.shift > 0 ? '+' : '−'}${Math.abs(l.shift).toFixed(6)}</td></tr>`).join('');
-  document.getElementById('ryd65HyperfineSummary').innerHTML = `两支间隔 ΔE/h = +${hfs.splitting.toFixed(6)} MHz；A<sub>hfs</sub><sup>eff</sup> = +${hfs.A.toFixed(6)} MHz；所选两支重心 ē = ${hfs.centroidGHz.toFixed(9)} GHz。`;
-})();
-
+  for (const trigger of document.querySelectorAll('#rabiFormulaOpen, [data-tool-formula]')) {
+    const dialog = document.getElementById(trigger.getAttribute('aria-controls'));
+    let savedOverflow = '';
+    trigger.addEventListener('click', () => {
+      savedOverflow = document.body.style.overflow;
+      dialog.showModal();
+      dialog.scrollTop = 0;
+      document.body.style.overflow = 'hidden';
+    });
+    dialog.querySelector('.rabi-formula-close').addEventListener('click', () => dialog.close());
+    dialog.addEventListener('click', event => {
+      const rect = dialog.getBoundingClientRect();
+      if (event.target === dialog && (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom)) dialog.close();
+      if (event.target.closest('a[href^="#"]')) dialog.close();
+    });
+    dialog.addEventListener('close', () => {
+      document.body.style.overflow = savedOverflow;
+      if (trigger.getClientRects().length) trigger.focus({preventScroll:true});
+    });
+  }
 }

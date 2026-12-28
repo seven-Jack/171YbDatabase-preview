@@ -111,8 +111,6 @@ button, summary, select { cursor: pointer; }
 .source-field-value { color: var(--text-0); font: 500 23px/1.35 var(--font-number); letter-spacing: -.025em; margin: 3px 0 6px; }
 .source-meta, .source-audit, .source-extra, .source-links { font-size: 12px; line-height: 1.8; color: var(--text-2); }
 .source-field summary { color: var(--accent); font-size: 11px; }
-#ryd65HyperfineData { border: 0; background: transparent; padding: 15px 0 0; border-radius: 0; box-shadow: none; }
-#ryd65HyperfineData summary { font: 500 12px/1.6 var(--font-ui); color: var(--text-1); }
 
 /* Diagram and complete channel table form one workspace; long notes sit below both. */
 .hf-calc-section { margin-top: 0; }

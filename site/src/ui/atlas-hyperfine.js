@@ -7,7 +7,7 @@ import {
 import { renderDiagramSourceMarks } from './diagram-references.js';
 import { escapeHTML, evidenceLabel, reviewLabel } from './source-panel.js';
 
-export const ATLAS_HYPERFINE_TITLE = '超精细结构';
+export const ATLAS_HYPERFINE_TITLE = '超精细与塞曼结构';
 export const ATLAS_HF_MISSING_TEXT = '该能级无超精细记录';
 
 const F_TEXT = Object.freeze({ 0.5: '1/2', 1.5: '3/2', 2.5: '5/2', 3.5: '7/2' });
@@ -326,7 +326,7 @@ function renderA(row) {
   const prefix = row.effective ? '有效 A<sub>eff</sub>' : 'A';
   return `<span class="atlas-hf-a-main">${prefix} = ${escapeHTML(row.AText)} MHz</span>
     <span class="atlas-hf-a-unc">${escapeHTML(row.AUncertaintyText)}</span>
-    ${row.effective ? '<span class="atlas-hf-a-note">混合态间隔定义；见 <a href="#ryd65HyperfineData">65S 零场超精细数据</a></span>' : ''}`;
+    ${row.effective ? '<span class="atlas-hf-a-note">混合态间隔定义</span>' : ''}`;
 }
 
 function renderHyperfineRow(row, roles) {
@@ -366,7 +366,7 @@ export function renderAtlasHyperfineTableHTML({ rows = buildAtlasHyperfineRows()
         <tbody>${rows.map(row => renderHyperfineRow(row, roles.get(row.levelId) || [])).join('')}</tbody>
       </table>
     </div>
-    <p class="atlas-hf-footnote">65³S₁ 行的 A 为有效 A<sub>eff</sub> = (2/3)ΔE/h（混合态间隔定义），只适用于零场两支，不是纯 J 模型裸常数；其独立实验验证与总模型不确定度尚未建立，零场分支能量见 <a href="#ryd65HyperfineData">65S 零场超精细数据</a>。其余 11 个态保持原记录的证据与核查状态（文献记录 / 标度估算），本表不重新拟合或升级证据等级。</p>`;
+    <p class="atlas-hf-footnote">65³S₁ 行的 A 为有效 A<sub>eff</sub> = (2/3)ΔE/h（混合态间隔定义），只适用于零场两支，不是纯 J 模型裸常数；其独立实验验证与总模型不确定度尚未建立。其余 11 个态保持原记录的证据与核查状态（文献记录 / 标度估算），本表不重新拟合或升级证据等级。</p>`;
 }
 
 /** Render the complete new atlas hyperfine section. */

@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "softwareVersion": "0.5.0",
-  "appCommit": "696421840b62f07deb051cc720338c0fd3ac8533",
+  "appCommit": "c73a07a7625f01967e41f963c5bc0a8a9db3995b",
   "worktreeDirty": false,
   "datasetVersion": "2026.11.18.2",
   "formulaVersion": "1.0.1",
-  "sourceTimestamp": "2026-12-28T12:08:23+08:00",
-  "sourceFingerprint": "a9c0e821b75a97efc5e7aa9df51c9589eca07cbd255d2fbe0b17084d7699cae3",
+  "sourceTimestamp": "2026-12-28T21:35:26+08:00",
+  "sourceFingerprint": "0549a5259a5e5f8c8a00f7f0950740b7e474cf0402c4abf5125aa10792cc2b72",
   "files": [
     {
       "path": "assets/05.21_yb171_65s_hyperfine.csv",
@@ -41,7 +41,7 @@
     {
       "path": "build-info.json",
       "bytes": 346,
-      "sha256": "87bec2a5c68558d0bd4a5004558f8bb4a2f7aa36aba954377e40b204d14e38c0"
+      "sha256": "55f8d3e98800f5787359a2b81d834ca13fa4315ce9afa86f466d9f88284f0644"
     },
     {
       "path": "data/dataset.json",
@@ -75,8 +75,8 @@
     },
     {
       "path": "data/properties.json",
-      "bytes": 12516,
-      "sha256": "71573f5dd31ab0d88978f46ec33fc34a0882c075822f8522d0c4693c6a2f2f22"
+      "bytes": 21158,
+      "sha256": "90c3c3cef70bdf430ed1ee464678048f894e5d6f04ee02298fa00fac9b908966"
     },
     {
       "path": "data/rydberg-series.json",
@@ -95,8 +95,8 @@
     },
     {
       "path": "index.html",
-      "bytes": 97689,
-      "sha256": "06ac86ded54106593cbd3444c2d26238fedd70aec840a4a7ca36456adb9a92e3"
+      "bytes": 97448,
+      "sha256": "991f10fea6a84cabea08e41f6672d24db6435410763e01dcedd7c7ff97fff902"
     },
     {
       "path": "src/bootstrap.js",
@@ -135,8 +135,13 @@
     },
     {
       "path": "src/data/generated-properties.js",
-      "bytes": 14432,
-      "sha256": "f4d1627ed13916705be2380a20cd4bd257711762608c0cc712b889da61f83ab0"
+      "bytes": 21344,
+      "sha256": "898da156e405840240efd3fa0f8f4b3d256b7641a107f51844ce0ff7602ee8a4"
+    },
+    {
+      "path": "src/data/lifetime.js",
+      "bytes": 1173,
+      "sha256": "b6222852a5d2434aa9acad9320991e7994dddcaebec1e287ded2a51cb4ee8bd5"
     },
     {
       "path": "src/data/properties.js",
@@ -154,9 +159,14 @@
       "sha256": "f45c866f7cac6d0ac830f2971bf629b6fb606d92ec73b6ad37ee660744a09d2d"
     },
     {
+      "path": "src/data/zeeman.js",
+      "bytes": 1242,
+      "sha256": "808c7f7a42b5be5601b47da08e7de73c0f6e6f30a17f04ebbb98900d2af74d87"
+    },
+    {
       "path": "src/main.js",
-      "bytes": 15018,
-      "sha256": "4c0a94fcb0e019216020186287e85a1be477c7eb9e98239ea846d3044e0589a1"
+      "bytes": 14976,
+      "sha256": "cc5276c967a13bf69e2d6fb8d7745d1aabe9b66059adfadfa9cdf9dfbefcb097"
     },
     {
       "path": "src/physics/angular.js",
@@ -179,6 +189,11 @@
       "sha256": "283dedfcae453c76414e0cc9bdf20071985d0e5769162f7fb67e61110fbafd49"
     },
     {
+      "path": "src/physics/lifetime.js",
+      "bytes": 1028,
+      "sha256": "13b4bbccdc0784cf88eee13326db972210b14b9e101323a0e7732e8fcfb0fc05"
+    },
+    {
       "path": "src/physics/rabi.js",
       "bytes": 4184,
       "sha256": "75f2caf5f32cfea44f1e86d1bbdd2d78a0a24bf7dca27ae76d67ddb59524b425"
@@ -187,6 +202,11 @@
       "path": "src/physics/units.js",
       "bytes": 1816,
       "sha256": "d63afb389b215e46e99853f91f72673fcf379018919b5f9b06e6b0068b2c7dd5"
+    },
+    {
+      "path": "src/physics/zeeman.js",
+      "bytes": 1989,
+      "sha256": "7e6c5b8b3b3443b46f90c7b6c9d83d7c84d949cc72fe27b1a784bc287206cd6b"
     },
     {
       "path": "src/state/config.js",
@@ -200,23 +220,28 @@
     },
     {
       "path": "src/styles/apple-hig.css",
-      "bytes": 37558,
-      "sha256": "4c46e7dd5181f6872a5cdcc7f35d085060abf9c5369fafb3924bab5894665ad0"
+      "bytes": 37544,
+      "sha256": "84fb24fc893b98cf4019d41161196a39f5919bcf1c1861d56912b4f40defb711"
     },
     {
       "path": "src/styles/apple.css",
-      "bytes": 25184,
-      "sha256": "94aa9c5bb25032c9248e7adba0b147d320e17dedcaf7ed62676955af2583afbd"
+      "bytes": 24980,
+      "sha256": "8bba95801a5592120666fde4656e8d2565ba4e2c070dca47ee2fd7ed575040cb"
     },
     {
       "path": "src/styles/atlas-workspace.css",
-      "bytes": 45490,
-      "sha256": "7c20a2a9ed96995491933cfd7a402c6903903b42ec3d05e830972811515c4ead"
+      "bytes": 30819,
+      "sha256": "6eae78bd04dbb6447bb6fec8fd1ba559da09d6776e036f9afa01d262a932455d"
     },
     {
       "path": "src/styles/atomic-navigation.css",
-      "bytes": 22303,
-      "sha256": "397b2834fe6691334860bae1b81f46751cbd05190ce0a3a160aebfbf1fceea58"
+      "bytes": 24934,
+      "sha256": "a9db07f40bb54458326818944eb75c16428f5cfb47fa25eef0d2f0b992aec9d3"
+    },
+    {
+      "path": "src/styles/calculation-tools.css",
+      "bytes": 5138,
+      "sha256": "1589c3e9c3986716808e87632eef28eb14add7b77d948a7e8e4185bafa025a0b"
     },
     {
       "path": "src/styles/chart-axis-controls.css",
@@ -255,8 +280,8 @@
     },
     {
       "path": "src/styles/diagram-details.css",
-      "bytes": 10451,
-      "sha256": "08521e083a9090f1822cdcf00967b1b0b6dd8167e1be92efef96729f68c86bba"
+      "bytes": 10261,
+      "sha256": "783b3773d633364ebc11670239c326db2f4e122961a9abc50b8dccbd28f3f3d4"
     },
     {
       "path": "src/styles/docs-layout.css",
@@ -320,8 +345,8 @@
     },
     {
       "path": "src/styles/selection-context.css",
-      "bytes": 3584,
-      "sha256": "999104af654a326b87bd3be1d343d44bc593b917987acd18acdff88c542cd146"
+      "bytes": 3865,
+      "sha256": "d8b704580cbc93a2164bd19ad8c9cd75a4999847ed7612ec3f9ebbd219b17e9e"
     },
     {
       "path": "src/styles/startup-status.css",
@@ -345,13 +370,13 @@
     },
     {
       "path": "src/styles/ui-consistency.css",
-      "bytes": 11600,
-      "sha256": "6855062c1450e5d3d5db937e7c4d31d33adc1b49efe258f46be27a3d8c6424ff"
+      "bytes": 11500,
+      "sha256": "989c82b60eb12377d31863fa49448a2c9f806fd5d3fba1169421448cf7e79c9b"
     },
     {
       "path": "src/styles/workbench.css",
-      "bytes": 3878,
-      "sha256": "db68896058b8d03064e04f53743bdde9c8757c5c39db975adbfa43cf287d07f4"
+      "bytes": 3484,
+      "sha256": "a38c3b1352c4003496fce8e09f56a79deff726e7f036ea1bda15df560ec2f908"
     },
     {
       "path": "src/styles/workspace-tooltips.css",
@@ -364,29 +389,19 @@
       "sha256": "9c0c72e38f4767bbfb5216df8e79bcf6d4a8e0465da51c5e8c3ad17bf5ca426d"
     },
     {
-      "path": "src/ui/atlas-evidence-legend.js",
-      "bytes": 17105,
-      "sha256": "4bcd26c15dcb699ef96a4c7ea07f13b50185fff910781a84da26bf941e4aa296"
-    },
-    {
       "path": "src/ui/atlas-hyperfine.js",
-      "bytes": 17355,
-      "sha256": "7f94811262a75c856443131b30c7e237206e3678eff2be40a85b81210588bdb4"
-    },
-    {
-      "path": "src/ui/atlas-legend-levels.js",
-      "bytes": 16867,
-      "sha256": "3a66522b2429f7978188b99ee9112b88cb8de249d5863a10efcf1b2ab58b00fe"
+      "bytes": 17214,
+      "sha256": "b76f01d1a8ebab31ac15312e0f8cfc4fd78d9496329f4d1616eb8b26b3d9847f"
     },
     {
       "path": "src/ui/atlas-rydberg-convergence.js",
-      "bytes": 38073,
-      "sha256": "20d81943ec6994140bef0f9c097dbc9d7de79c5961b8d193d5a06ede721e27ed"
+      "bytes": 37944,
+      "sha256": "47d6dd8f6dcaf28aa2b228b7b5970180045695bd33e251950c97814d815bdbe6"
     },
     {
       "path": "src/ui/atlas-selection.js",
-      "bytes": 9824,
-      "sha256": "376fc447264dbf279558058046fe866f47acf5221d1c248efb52eb55ff652ea2"
+      "bytes": 9473,
+      "sha256": "c5d6d570dc6c71004a8269c95b7de4f9ba6e813ac502e5d9fa98ad4b9ad8e0d7"
     },
     {
       "path": "src/ui/atlas-viewport.js",
@@ -395,13 +410,23 @@
     },
     {
       "path": "src/ui/calculation-record-controls.js",
-      "bytes": 6929,
-      "sha256": "f62d9c3c8f75969d2932d8f986c5e282904ac9fb00d412fe6e0db5a9bdd88bc7"
+      "bytes": 6933,
+      "sha256": "7603438cbedb86dbb643ea2171cfaa2810c5139fd3bdc801a10b822e702fb7d5"
     },
     {
       "path": "src/ui/calculation-record.js",
       "bytes": 21462,
       "sha256": "5d13e4a490ba29e7f61c774c1ce542efb644ab2513fa6a60dc1e7d3fd0f4cc83"
+    },
+    {
+      "path": "src/ui/calculation-scan.js",
+      "bytes": 3251,
+      "sha256": "8f6b554f113792ecbe003643a169af2591345884e0684c30421038eef7b779d4"
+    },
+    {
+      "path": "src/ui/calculation-tool-records.js",
+      "bytes": 8467,
+      "sha256": "f1b716ad3c93d9a8d94b72b853ec970410f2309e76a1634a745362a98f5d3e81"
     },
     {
       "path": "src/ui/catalog-export.js",
@@ -450,8 +475,8 @@
     },
     {
       "path": "src/ui/data-table.js",
-      "bytes": 25462,
-      "sha256": "507af4d465ab46f1e668c5761d0d2ccc66cc44d3443617b914c7609506ba6958"
+      "bytes": 26480,
+      "sha256": "626ada53185bece93e87d61dd9116838e6f7ac84aa567f9cbff7c9d51b43b4d4"
     },
     {
       "path": "src/ui/decay-details.js",
@@ -485,8 +510,8 @@
     },
     {
       "path": "src/ui/docs-navigation.js",
-      "bytes": 15733,
-      "sha256": "b6ecfdadbe900845e36a0a2165ccdbf053dd546795fc93cd118b5b654fd32e26"
+      "bytes": 17625,
+      "sha256": "35ec19322092a761ca0f83a7d372e94e7e423d3ed89010126ed81ecc0e8af510"
     },
     {
       "path": "src/ui/docs-pages.js",
@@ -505,8 +530,8 @@
     },
     {
       "path": "src/ui/evidence-model.js",
-      "bytes": 10462,
-      "sha256": "17d24ae18f02605c14cbfa285efcf74aae3690147b894e8a829e1c77cc892069"
+      "bytes": 10643,
+      "sha256": "ab13d47cf30fad5ec5b33c2cdd8ae4cc6b121ca88ae6e81a78710ad67bb240e1"
     },
     {
       "path": "src/ui/evidence-panel.js",
@@ -525,18 +550,23 @@
     },
     {
       "path": "src/ui/global-search.js",
-      "bytes": 20651,
-      "sha256": "53a4bd18912d39720693432a8d57efdfa0efeb9189a7da3c44af7e5739d6bb8f"
+      "bytes": 21583,
+      "sha256": "fe29e0350a19f860ad2ea8b1c5bd9c2b3aa7fb8e1dc524cbc3d9d7f75f5562b8"
     },
     {
       "path": "src/ui/hyperfine-diagram.js",
-      "bytes": 63698,
-      "sha256": "664a8da8f5a49f57def09f5cb4242996114895e582a62e6115193e019a3aae68"
+      "bytes": 57119,
+      "sha256": "866cccb51c501afd1f3ae6ebd21e36553e4ed73c9fb9d8ac67c8dbed74a2b485"
+    },
+    {
+      "path": "src/ui/lifetime-tool.js",
+      "bytes": 9084,
+      "sha256": "4106dfe4e81747a084d1bd7a9ed3b6cf61018f9ce776eb0d62b49d79c39858a8"
     },
     {
       "path": "src/ui/nav-config.js",
-      "bytes": 2699,
-      "sha256": "9c8665b79ec8fb3b7328e9706a790159366cdeee19ccf2524ec16da2f08a4b9e"
+      "bytes": 2792,
+      "sha256": "cbc24442f472235ecf6a9e27949e19e75e4192e8e0b1bd76c53d0eafacf398f8"
     },
     {
       "path": "src/ui/number-input-wheel.js",
@@ -545,13 +575,13 @@
     },
     {
       "path": "src/ui/onboarding.js",
-      "bytes": 9473,
-      "sha256": "11b7bcf3b110448eb326cb7742e448c3cf53fca38c78254fcbcb82e41c7cb3a6"
+      "bytes": 9474,
+      "sha256": "211248fbac49bb1a320d0c56b4cfd91b9c9859f2ce536703e6c4a9c98b27c0ef"
     },
     {
       "path": "src/ui/page-controls.js",
-      "bytes": 3605,
-      "sha256": "6e12aa1456d8ace79e4abd64e997204af23f92762c442e8a21d7fbdb81800de0"
+      "bytes": 3128,
+      "sha256": "5c2ddd194f15eb4d1253c511b4de9e3cd16fe93fa0d16edd8704d4f9e24f63e3"
     },
     {
       "path": "src/ui/r017-evidence.js",
@@ -565,8 +595,8 @@
     },
     {
       "path": "src/ui/rabi-chart.js",
-      "bytes": 70499,
-      "sha256": "e04376a082402920e4fc6fb07442649eb0a8bb58b2563cc149fb0b856a76edc3"
+      "bytes": 70538,
+      "sha256": "7593296f301d0159bd014526da0559800f4eafdd62b87b1ddb8b19a899167165"
     },
     {
       "path": "src/ui/record-adoption.js",
@@ -575,8 +605,8 @@
     },
     {
       "path": "src/ui/record-links.js",
-      "bytes": 10233,
-      "sha256": "82811c5e3124fd193e62e5332770043f44a38b5d93935f416aff016728fd5e24"
+      "bytes": 10363,
+      "sha256": "5d90c442aa72b72c5ff60aa40f4da33625f04033ff25e74120801545839c55a3"
     },
     {
       "path": "src/ui/result-export-controls.js",
@@ -590,18 +620,18 @@
     },
     {
       "path": "src/ui/rydberg-selection.js",
-      "bytes": 7562,
-      "sha256": "dddf4fda6e7ca83f9ec53be550cb7fc6185e03fdf950a13a40b121f12f6ba634"
+      "bytes": 6871,
+      "sha256": "78ee0eef8bb6767b2f5878ad86b9dd12c1cbad7171d6e67a46a4b18c907cbf66"
     },
     {
       "path": "src/ui/saved-record-view.js",
-      "bytes": 5894,
-      "sha256": "024695cf7df5beaed948eb59b9d3e87ea6e4a121281461c09dc113e6365bfefc"
+      "bytes": 6020,
+      "sha256": "b0d51e595a14d7af34a57c728c7d8b872ff7d20aaf768a3b5318c62aa7bc0be6"
     },
     {
       "path": "src/ui/selection-context.js",
-      "bytes": 8439,
-      "sha256": "e1b6302270aa818407f59b637cc09265f68d317b23b0c94db32a760be9f567ab"
+      "bytes": 9549,
+      "sha256": "dce7f99d97f20f461e58b2e27390dca1d612cde5485f98b115738aed390634b1"
     },
     {
       "path": "src/ui/solved-quantity.js",
@@ -610,8 +640,8 @@
     },
     {
       "path": "src/ui/source-panel.js",
-      "bytes": 27656,
-      "sha256": "6df05fb378a613f460ee8a32709173a67f1dca21ad8506f5479a0fb562b810e1"
+      "bytes": 27377,
+      "sha256": "a618aaef0d0741ea5f3144a33064ed201556d97d35e3f1c807861b8b566a61cb"
     },
     {
       "path": "src/ui/spectral-color.js",
@@ -622,11 +652,6 @@
       "path": "src/ui/spectrum-data.js",
       "bytes": 17521,
       "sha256": "fd01b0b512e52107787cf72f10418973373f11e9f9eee3b128e6add1d98f350c"
-    },
-    {
-      "path": "src/ui/tools-context.js",
-      "bytes": 3260,
-      "sha256": "26081e11bc3b09289551adf01a7769452e48d523e39aa8a776ea8afc543f5a2e"
     },
     {
       "path": "src/ui/tooltips.js",
@@ -655,13 +680,18 @@
     },
     {
       "path": "src/ui/workflow-navigation.js",
-      "bytes": 1626,
-      "sha256": "6e8b3a73264a6d9e35527c03b267ac80d710b8a76bc03b2e4fff672da0fdea28"
+      "bytes": 1001,
+      "sha256": "35138ba752b94e15560c402253a1e33dbdc13c08865e6263981e4b33234bf705"
+    },
+    {
+      "path": "src/ui/zeeman-tool.js",
+      "bytes": 8457,
+      "sha256": "092d296d49998e69e644de973b72df1b7cb13c592726a950b724b741eb27a8c3"
     },
     {
       "path": "src/version.js",
       "bytes": 216,
-      "sha256": "deb866a05b7888471852681c0699c4a5c0ed4d7fed39c20e48bcfdf7ff3ce140"
+      "sha256": "4d3b9ab3531e3e0927d4974d07c5a826f2e239a8753b7a609d58f04ff3099fc1"
     },
     {
       "path": "src/wiki/d1.js",
@@ -675,13 +705,13 @@
     },
     {
       "path": "src/wiki/gyromagnetic.js",
-      "bytes": 17486,
-      "sha256": "cb56e6aa10545a33669dff7c193a8f11ba53e694a3a78fc6bab5f51981508a25"
+      "bytes": 17491,
+      "sha256": "753df6b010daabc0230e165fb737ed8c2508003f19f2fb8bac6d1e49ccdf756d"
     },
     {
       "path": "src/wiki/lifetime.js",
-      "bytes": 93875,
-      "sha256": "7ac86cd00b23f994d0e9af17840fcc301117b2851ddc904a5bc2c6cacfa520ad"
+      "bytes": 93880,
+      "sha256": "2b84fc38563eac0a1855c89710c9d91caf748368adb7177a6884e1c6f0dba1f7"
     },
     {
       "path": "src/wiki/wiki.css",

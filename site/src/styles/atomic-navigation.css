@@ -244,56 +244,83 @@
 /* Hidden breadcrumb steps must not leave an empty separator behind. */
 .docs-breadcrumbs li[hidden] { display: none; }
 .docs-breadcrumbs li[hidden] + li::before { content: none; }
+.docs-breadcrumbs a:not([href]) { color: inherit; }
 
 /* ---- Atlas: light Apple-style canvas ----
    The Grotrian diagram keeps the same geometry, physical colour roles and
    line-style distinctions, with wavelength ink on a white plotting
    surface nested in a very light grey card. The palette is fixed so a system
    dark preference cannot turn the scientific canvas black. */
-.original-diagram-wrap {
+.atlas-merged-layout .atlas-plot-frame {
   color-scheme: light;
-  --atlas-ink: #1f2937;
-  --atlas-ink-soft: #475569;
-  --atlas-rule: #d8dee8;
-  --atlas-grid: #e2e8f0;
-  --atlas-surface: #ffffff;
-  --atlas-frame: #f6f8fa;
-  --atlas-blue: #1d4ed8;
-  --atlas-violet: #6d28d9;
+  --atlas-level-width: 4.4px;
+  --atlas-level-selected-width: 5.6px;
   color: var(--atlas-ink);
   font-family: var(--font-ui);
+  position: relative;
+  padding: 8px;
+  overflow: visible;
   background: var(--atlas-frame);
   border: 1px solid var(--atlas-rule);
   border-radius: 16px;
   box-shadow: 0 1px 2px rgba(15, 23, 42, .04), 0 12px 32px rgba(15, 23, 42, .05);
 }
-.original-diagram-wrap::before {
+#atlasMfDiagram {
+  --atlas-level-width: 3.4px;
+  --atlas-level-selected-width: 4.4px;
+  --atlas-transition-selected-width: 3.6px;
+  --atlas-transition-selected-hover-width: 4.2px;
+}
+.atlas-merged-layout .atlas-plot-frame::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 1px;
   background: linear-gradient(90deg, transparent, #93c5fd 45%, #c4b5fd 55%, transparent);
   opacity: .8;
 }
-#atlasViewport {
-  padding: 10px;
+.atlas-merged-layout .atlas-plot-viewport {
+  padding: 6px;
   border: 1px solid var(--atlas-grid);
   border-radius: 12px;
   background: var(--atlas-surface);
 }
-.original-diagram-svg { background: var(--atlas-surface); border-radius: 8px; }
-#levelDiagram text { font-family: var(--font-ui); }
+.atlas-merged-layout .atlas-plot-viewport > svg { background: var(--atlas-surface); border-radius: 8px; }
+.atlas-plot-viewport:not([data-zoomed]) > svg {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  height: auto;
+}
+.atlas-plot-viewport > svg text { font-family: var(--font-ui); }
 #levelDiagram .diagram-axis-label,
 #levelDiagram .diagram-column-parity { fill: var(--atlas-ink-soft); }
 #levelDiagram .diagram-column-rule { stroke: var(--atlas-rule); }
 #levelDiagram .diagram-column-divider { stroke: var(--atlas-grid); }
 
 /* Energy levels: dark neutral singlets, deep blue triplets, violet Rydberg. */
-#levelDiagram .core-level-stroke { stroke: var(--atlas-ink); }
-#levelDiagram .core-level-group[data-level-type="triplet"] .core-level-stroke { stroke: var(--atlas-blue); }
-#levelDiagram .core-level-group[data-level-type="rydberg"] .core-level-stroke { stroke: var(--atlas-violet); }
+.atlas-plot-viewport :is(.core-level-group, .hf-mf-group) { --atlas-level-ink: var(--atlas-ink); }
+.atlas-plot-viewport [data-level-type="triplet"] { --atlas-level-ink: var(--atlas-blue); }
+.atlas-plot-viewport [data-level-type="rydberg"] { --atlas-level-ink: var(--atlas-violet); }
+.atlas-plot-viewport :is(.core-level-stroke, .hf-mf-flevel-line, .hf-mf-level-line, .hf-mf-connector) {
+  stroke: var(--atlas-level-ink);
+}
+#levelDiagram .core-level-glow { stroke: var(--atlas-level-ink); }
 #levelDiagram .core-level-glow { opacity: .07; }
 #levelDiagram .core-level-group[data-level-type="triplet"] .core-level-glow { opacity: .08; }
-#levelDiagram .core-level-label { fill: var(--atlas-ink); }
-#levelDiagram .core-level-group[data-level-type="triplet"] .core-level-label { fill: var(--atlas-blue); }
-#levelDiagram .core-level-group[data-level-type="rydberg"] .core-level-label { fill: var(--atlas-violet); }
-#levelDiagram .core-level-config { fill: var(--atlas-ink-soft); }
+.atlas-plot-viewport :is(.core-level-label, .hf-mf-f-label) {
+  fill: var(--atlas-level-ink);
+  stroke: none;
+  font-style: italic;
+  font-weight: 600;
+}
+.atlas-plot-viewport :is(.core-level-config, .hf-mf-mlabel) {
+  fill: var(--atlas-ink-soft);
+  stroke: none;
+  font-size: 11.5px;
+  font-weight: 400;
+}
 
 /* Presentation-only type and stroke scale. The audited renderer still owns
    every coordinate and datum; these rules raise the on-screen legibility of
@@ -306,9 +333,18 @@
 #levelDiagram .core-level-group[data-term="³P₀"] .core-level-label,
 #levelDiagram .core-level-group[data-term="³P₁"] .core-level-label,
 #levelDiagram .core-level-group[data-term="³P₂"] .core-level-label,
-#levelDiagram #rydbergDiagramSelection .core-level-label { font-size: 16px; }
-#levelDiagram .core-level-config { font-size: 11.5px; }
-#levelDiagram .core-level-stroke { stroke-width: 4.4px; }
+#levelDiagram #rydbergDiagramSelection .core-level-label,
+.atlas-plot-viewport .hf-mf-f-label { font-size: 16px; }
+.atlas-plot-viewport :is(.core-level-stroke, .hf-mf-flevel-line, .hf-mf-level-line) {
+  stroke-width: var(--atlas-level-width);
+  stroke-linecap: butt;
+  opacity: 1;
+}
+.atlas-plot-viewport .hf-mf-level-line { stroke-width: calc(var(--atlas-level-width) / 2); }
+.atlas-plot-viewport .hf-mf-flevel-line { pointer-events: none; }
+.atlas-plot-viewport .hf-mf-group[role="button"] { cursor: pointer; }
+.atlas-plot-viewport .hf-mf-group.is-selected .hf-mf-connector { opacity: .55; }
+.atlas-plot-viewport .hf-mf-group.is-selected .hf-mf-level-line { stroke-width: calc(var(--atlas-level-selected-width) / 2); }
 #levelDiagram .core-level-glow { stroke-width: 9px; }
 #levelDiagram .wavelength-label { font-size: 16px; }
 /* Stagger the tightly spaced triplet labels clear of the neighbouring bars. */
@@ -316,33 +352,44 @@
 #levelDiagram .core-level-group[data-term="³P₁"] .core-level-label { transform: translateY(-8px); }
 #levelDiagram .core-level-group[data-term="³P₀"] .core-level-label { transform: translateY(14px); }
 
-/* Wavelength sets the ink. Dashes and widths keep the category and selection readable. */
+/* The main plot uses wavelength ink; mF retains its strength-based ink and solid shafts. */
 #levelDiagram .transition-line :is(.trans-main-line, .trans-arrow) { stroke: var(--atlas-wavelength-ink, var(--atlas-ink-soft)); }
 #levelDiagram .wavelength-label { fill: var(--atlas-wavelength-ink, var(--atlas-ink-soft)); }
-#levelDiagram .transition-line[data-strength="strong"] .trans-main-line { stroke-width: 3.4px; }
-#levelDiagram .transition-line[data-strength="weak"] .trans-main-line { stroke-width: 2.9px; }
-#levelDiagram .transition-line[data-strength="forbidden"] .trans-main-line { stroke-width: 1.8px; }
-#levelDiagram .transition-line[data-strength="ungraded"] .trans-main-line { stroke-width: 2.9px; }
-#levelDiagram .trans-arrow { stroke-width: 1.9px; }
-#levelDiagram .transition-line:not(.selected-trans) .trans-main-line { opacity: .88; }
-#levelDiagram .transition-line:hover .trans-main-line { opacity: 1; }
-#levelDiagram .transition-line.selected-trans .trans-main-line {
+.atlas-plot-viewport [data-strength="strong"] { --atlas-transition-width: 3.4px; --atlas-strength-ink: var(--atlas-green); }
+.atlas-plot-viewport :is([data-strength="weak"], [data-strength="ungraded"]) { --atlas-transition-width: 2.9px; }
+.atlas-plot-viewport [data-strength="weak"] { --atlas-strength-ink: var(--atlas-amber); }
+.atlas-plot-viewport [data-strength="forbidden"] { --atlas-transition-width: 1.8px; --atlas-strength-ink: var(--atlas-red); }
+.atlas-plot-viewport [data-strength="ungraded"] { --atlas-strength-ink: var(--atlas-violet); }
+.atlas-plot-viewport .atlas-mf-channel[data-strength="strong"] { --atlas-transition-width: 2.6px; }
+.atlas-plot-viewport .atlas-mf-channel:is([data-strength="weak"], [data-strength="ungraded"]) { --atlas-transition-width: 2.2px; }
+.atlas-plot-viewport .atlas-mf-channel[data-strength="forbidden"] { --atlas-transition-width: 1.4px; }
+.atlas-plot-viewport .atlas-mf-channel .hf-trans-arrow { stroke: var(--atlas-strength-ink); }
+.atlas-plot-viewport .atlas-mf-channel.selected .hf-trans-arrow { stroke: var(--atlas-blue); }
+.atlas-plot-viewport :is(.trans-main-line, .hf-trans-shaft) { stroke-width: var(--atlas-transition-width); opacity: .88; }
+.atlas-plot-viewport .trans-arrow { stroke-width: 1.9px; }
+.atlas-plot-viewport .hf-trans-chevron { stroke-width: 1.5px; }
+.atlas-plot-viewport :is(.transition-line, .atlas-mf-channel):hover :is(.trans-main-line, .hf-trans-shaft) { opacity: 1; }
+.atlas-plot-viewport .atlas-mf-channel.dimmed { opacity: .28; }
+.atlas-merged-layout :is(.selected-trans, .atlas-mf-channel.selected) :is(.trans-main-line, .hf-trans-shaft) {
   opacity: 1;
-  stroke-width: 4.6;
+  stroke-width: var(--atlas-transition-selected-width, 4.6px);
   filter: drop-shadow(0 1px 2px rgba(31, 41, 55, .32));
 }
 /* Keep the selected transition visibly thicker than a 3.4px base line, and
    let hover still add weight on top of that state. */
-#levelDiagram .transition-line.selected-trans:hover .trans-main-line { stroke-width: 5.4; }
+.atlas-plot-viewport :is(.selected-trans, .atlas-mf-channel.selected):hover :is(.trans-main-line, .hf-trans-shaft) { stroke-width: var(--atlas-transition-selected-hover-width, 5.4px); }
 #levelDiagram .wavelength-label { paint-order: stroke; stroke: rgba(255, 255, 255, .96); stroke-width: 4px; stroke-linejoin: round; }
-#levelDiagram .core-level-group:hover,
-#levelDiagram .core-level-group.selected { filter: drop-shadow(0 0 3px rgba(29, 78, 216, .35)); }
-#levelDiagram .core-level-group.selected .core-level-stroke { stroke-width: 5.6px; }
-#levelDiagram :is(.core-level-group, .transition-line)[role="button"]:focus-visible,
-#levelDiagram .core-level-group:focus-visible {
+.atlas-merged-layout :is(.core-level-group, .hf-mf-group[role="button"]):hover,
+.atlas-merged-layout :is(.core-level-group.selected, .hf-mf-group.is-selected) { filter: drop-shadow(0 0 3px rgba(29, 78, 216, .35)); }
+.atlas-plot-viewport :is(.core-level-group.selected, .hf-mf-group.is-selected) :is(.core-level-stroke, .hf-mf-flevel-line) {
+  stroke-width: var(--atlas-level-selected-width);
+}
+.atlas-merged-layout :is(.core-level-group, .transition-line[role="button"], .hf-mf-group[role="button"]):focus-visible,
+.atlas-merged-layout .atlas-mf-channel:has(> line:focus-visible) {
   outline: none;
   filter: drop-shadow(0 0 0 2px #ffffff) drop-shadow(0 0 4px #1d4ed8);
 }
+.atlas-plot-viewport .atlas-mf-channel > line:focus-visible { outline: none; }
 #secLevel .original-filter-label { color: var(--atlas-ink-soft); }
 .original-f-btn {
   border-color: #cbd5e1;
@@ -356,7 +403,7 @@
 #atlasPanHint { color: var(--atlas-ink-soft); }
 
 @media (max-width: 1023px) {
-  .original-diagram-wrap { border-radius: 18px; }
+  .atlas-merged-layout .atlas-plot-frame { border-radius: 18px; }
   #atlasZoom, #atlasFilters > summary {
     border-color: #cbd5e1;
     background: #ffffff;
@@ -366,9 +413,8 @@
   #atlasPanHint { color: var(--atlas-ink-soft); }
 }
 @media (forced-colors: active) {
-  .original-diagram-wrap, #atlasViewport, .original-diagram-svg { background: Canvas; }
-  #levelDiagram .core-level-stroke,
-  #levelDiagram .transition-line :is(.trans-main-line, .trans-arrow) { forced-color-adjust: none; }
+  .atlas-merged-layout :is(.atlas-plot-frame, .atlas-plot-viewport, .atlas-plot-viewport > svg) { background: Canvas; }
+  .atlas-plot-viewport :is(.core-level-stroke, .hf-mf-flevel-line, .hf-mf-level-line, .trans-main-line, .trans-arrow, .hf-trans-arrow) { forced-color-adjust: none; }
 }
 
 /* ---- Compact text TOC: no nested cards, short indented links ---- */

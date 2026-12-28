@@ -10,10 +10,24 @@ export { DOCS_PAGES };
 const pageIds = new Set(PAGE_IDS);
 const DEFAULT_PAGE = 'levels';
 const SCROLL_KEYS = new Set(['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' ']);
+const sectionAliases = new Map([
+  ['atlasHyperfineSection', 'atlasMfPanel'],
+  ['secCalc', 'atlasMfPanel'],
+  ['polarizationDiagram', 'atlasMfPanel'],
+  ['hfTransLines', 'atlasMfPanel'],
+  ['hfCGTable', 'atlasMfPanel'],
+  ['hfCGTableBody', 'atlasMfPanel'],
+  ['toolsContext', 'toolsContextSection'],
+  ['rabiSelectionContext', 'toolsContextSection'],
+]);
 
 /** Record and workpoint links use query-shaped fragments; they belong to the atlas page. */
 export function isRecordFragment(hash = '') {
   return /^#[^#]*=/.test(hash);
+}
+
+function recordToolHash(hash) {
+  return /^#record=/.test(hash) && new URLSearchParams(hash.slice(1)).has('workpoint') ? '#secRabi' : '';
 }
 
 function decodedId(hash = '') {
@@ -23,15 +37,14 @@ function decodedId(hash = '') {
 function targetForHash(hash, documentRef = globalThis.document) {
   if (!hash || hash === '#' || hash === '#top' || isRecordFragment(hash)) return null;
   const id = decodedId(hash);
-  return id ? documentRef?.getElementById(id) ?? null : null;
+  return id ? documentRef?.getElementById(sectionAliases.get(id) ?? id) ?? null : null;
 }
 
 /** Resolve the page for a fragment, or null when the fragment names nothing on the site. */
 export function pageForHash(hash, documentRef = globalThis.document) {
-  if (!hash || hash === '#' || hash === '#top' || isRecordFragment(hash)) return DEFAULT_PAGE;
-  const id = decodedId(hash);
-  if (!id) return null;
-  const target = documentRef?.getElementById(id);
+  if (!hash || hash === '#' || hash === '#top') return DEFAULT_PAGE;
+  if (isRecordFragment(hash)) return recordToolHash(hash) ? 'tools' : DEFAULT_PAGE;
+  const target = targetForHash(hash, documentRef);
   if (!target) return null;
   const page = target.closest?.('.docs-page[data-page]')?.dataset.page;
   return pageIds.has(page) ? page : null;
@@ -43,9 +56,9 @@ export function sectionLinkForHash(hash, documentRef = globalThis.document) {
   if (!id) return null;
   const links = [...documentRef.querySelectorAll('#docsSidebar a[data-section-link]')];
   const byId = new Map(links.map(link => [link.getAttribute('href')?.slice(1), link]));
-  let node = documentRef.getElementById(id);
+  let node = documentRef.getElementById(sectionAliases.get(id) ?? id);
   while (node) {
-    const link = node.id ? byId.get(node.id) : null;
+    const link = byId.get(sectionAliases.get(node.id) ?? node.id);
     if (link) return link;
     node = node.parentElement;
   }
@@ -67,11 +80,13 @@ export function initDocsNavigation({documentRef = document, view = window, mobil
   const overlay = documentRef.getElementById('docsOverlay');
   const pager = documentRef.getElementById('docsPager');
   const crumb = documentRef.getElementById('docsBreadcrumbCurrent');
+  const crumbLink = documentRef.getElementById('docsBreadcrumbCurrentLink');
   const pageCrumb = documentRef.getElementById('docsBreadcrumbPage');
   const pages = [...documentRef.querySelectorAll('.docs-page[data-page]')];
   const menuItems = [...sidebar.querySelectorAll('[data-menu-page]')];
   const pageLinks = [...sidebar.querySelectorAll('[data-page-link]')];
   const sectionLinks = [...sidebar.querySelectorAll('a[data-section-link]')];
+  const tools = [...documentRef.querySelectorAll('[data-calculation-tool]')];
   const mobile = view.matchMedia?.(mobileQuery);
   const baseTitle = documentRef.title;
   const scheduleFrame = callback => view.requestAnimationFrame?.(callback) ?? view.setTimeout?.(callback, 0);
@@ -91,6 +106,18 @@ export function initDocsNavigation({documentRef = document, view = window, mobil
   const pageOfNode = node => node?.closest?.('.docs-page[data-page]')?.dataset.page;
   const groupButton = item => item.querySelector('[data-group-toggle]');
   const groupItems = item => item.querySelector('[data-group-items]');
+
+  function prepareTarget(hash, target) {
+    const selectedTool = target?.closest('[data-calculation-tool]') ?? (hash === '#pageTools' ? tools[0] : null);
+    if (selectedTool) {
+      const changed = selectedTool.hidden;
+      for (const tool of tools) tool.hidden = tool !== selectedTool;
+      if (changed) view.requestAnimationFrame?.(() => view.dispatchEvent(new Event('resize')));
+    }
+    const tab = target?.closest('[data-route-database-tab]')?.dataset.routeDatabaseTab;
+    if (tab) documentRef.dispatchEvent(new CustomEvent('docs-database-tab', {detail: {tab}}));
+    return selectedTool && target === selectedTool ? documentRef.getElementById('pageTools') : target;
+  }
 
   /** Open the target <details> and every ancestor <details> before scrolling. */
   function openDetails(target) {
@@ -142,11 +169,13 @@ export function initDocsNavigation({documentRef = document, view = window, mobil
         pageCrumb.textContent = meta.title;
         pageCrumb.href = meta.href;
       }
-      crumb.textContent = matched.textContent.replace(/\s+/g, ' ').trim();
+      crumbLink.textContent = matched.textContent.replace(/\s+/g, ' ').trim();
+      crumbLink.setAttribute('href', matched.getAttribute('href'));
       crumb.setAttribute('aria-current', 'location');
     } else {
       if (pageCrumb?.parentElement) pageCrumb.parentElement.hidden = true;
-      crumb.textContent = meta.title;
+      crumbLink.textContent = meta.title;
+      crumbLink.removeAttribute('href');
       crumb.setAttribute('aria-current', 'page');
     }
   }
@@ -233,11 +262,12 @@ export function initDocsNavigation({documentRef = document, view = window, mobil
     const hash = view.location.hash;
     const scrolledByClick = clickScrollHash === hash;
     if (!scrolledByClick) clickScrollHash = null;
+    const destination = recordToolHash(hash) || hash;
     const pageId = pageForHash(hash, documentRef) ?? DEFAULT_PAGE;
     const changed = show(pageId);
-    const target = targetForHash(hash, documentRef);
+    const target = prepareTarget(destination, targetForHash(destination, documentRef));
     if (target) openDetails(target);
-    const matched = applyActiveLink(sectionLinkForHash(hash, documentRef), pageId);
+    const matched = applyActiveLink(sectionLinkForHash(destination, documentRef), pageId);
     const explicitHash = hash && hash !== '#' && hash !== '#top' && !isRecordFragment(hash);
     if (explicitHash) { pinned = true; pinnedLink = matched; }
     else { pinned = false; pinnedLink = null; }
@@ -246,7 +276,7 @@ export function initDocsNavigation({documentRef = document, view = window, mobil
       // The page is visible and target details are open; align below the sticky bars.
       // Click handling already scrolled synchronously so an in-page guide can
       // reposition afterward without this deferred hashchange moving it back.
-      if (!scrolledByClick) target.scrollIntoView({block: 'start', behavior: 'instant'});
+      if (!scrolledByClick || force) target.scrollIntoView({block: 'start', behavior: 'instant'});
     } else if (changed || force) {
       view.scrollTo({top: 0, behavior: 'instant'});
     }
@@ -261,7 +291,8 @@ export function initDocsNavigation({documentRef = document, view = window, mobil
     const pageId = pageForHash(hash, documentRef);
     if (pageId) {
       show(pageId);
-      const target = targetForHash(hash, documentRef);
+      const anchor = targetForHash(hash, documentRef);
+      const target = prepareTarget(hash, anchor);
       if (target) openDetails(target);
       const sidebarLink = sidebar.contains(link) && link.matches('a[data-section-link]');
       const matched = applyActiveLink(sidebarLink ? link : sectionLinkForHash(hash, documentRef), pageId);
@@ -270,6 +301,10 @@ export function initDocsNavigation({documentRef = document, view = window, mobil
       if (target) {
         target.scrollIntoView({block: 'start', behavior: 'instant'});
         clickScrollHash = hash;
+        if (sectionAliases.has(decodedId(hash)) || target !== anchor) {
+          event.preventDefault();
+          if (view.location.hash !== hash) view.history.pushState(view.history.state, '', hash);
+        }
       }
     }
     const tab = link.closest?.('[data-database-tab]')?.dataset.databaseTab;

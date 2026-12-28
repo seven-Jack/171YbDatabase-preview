@@ -1,5 +1,5 @@
 import {getTransitionRecord,getQuantity,getDipoleQuantity,getRydbergPair,getSourceRecord,DATASET_VERSION} from '../data/catalog.js';
-import {matrixElement_F_q,reducedFFromJJ} from '../physics/angular.js';
+import {channelKey,computeCGChannels,matrixElement_F_q,polarizationQ} from '../physics/angular.js';
 import {formatLifetime,signedScientific} from './format.js';
 import {getRecordAdoption,isZeroField} from './record-adoption.js';
 import {R2_PROVENANCE,R2_EVIDENCE_EXTENSION} from './r2-provenance.js';
@@ -143,7 +143,7 @@ export function renderR2BranchRowsHTML() {
   }).join('');
 }
 
-function renderSeriesBranchRowsHTML(pair) {
+export function renderSeriesBranchRowsHTML(pair) {
   return pair.map(({Fp,nu,d_num})=>{
     const q=Fp===0.5?-1:1;
     const mp=0.5+q;
@@ -185,21 +185,43 @@ export function renderFieldSourceHTML(field) {
   </article>`;
 }
 
+export const CHOOSE_RABI_CHANNEL = '请先在 mF 分量图或系数表中选择一个通道';
+
+export function rabiChannelSelection(state) {
+  const transition = state?.transition;
+  if (!transition) return {status:'unselected', statusText:'请先选择跃迁'};
+  const dipole = getDipoleQuantity(transition.id, state.F_upper);
+  if (transition.multipole && !String(transition.multipole).startsWith('E1')) {
+    return {status:'unsupported', statusText:`${transition.multipole} 跃迁：当前单光子 E1 计算不适用`};
+  }
+  if (!dipole || dipole.value === null) return {status:'missing-data', statusText:'缺少适用的矩阵元数据'};
+  if (dipole.value === 0) return {status:'forbidden', statusText:'当前 E1 模型下禁戒'};
+  if (!Number.isFinite(state.J_lower) || !Number.isFinite(state.J_upper)) {
+    return {status:'needs-channel', statusText:CHOOSE_RABI_CHANNEL};
+  }
+  const q = polarizationQ(state.pol);
+  const allowed = computeCGChannels(state).filter(channel =>
+    channel.F === state.F_lower && channel.Fp === state.F_upper && channel.q === q && Math.abs(channel.matEl) > 0);
+  const channel = state.selectedChannel && allowed.find(item => channelKey(item) === channelKey(state.selectedChannel));
+  if (channel) return {channel, status:'ready', statusText:'使用所选通道'};
+  if (!allowed.length) return {status:'no-channel', statusText:'所选 F → F′ 与偏振下没有允许通道'};
+  return {status:'needs-channel', statusText:CHOOSE_RABI_CHANNEL};
+}
+
 export function buildSourceView(state) {
-  const transition=state?.transition;
-  if (!transition) return {transition:null,status:'unselected',statusText:'请先选择跃迁',fields:[],channel:'未选择通道'};
+  const transition = state?.transition;
+  const selection = rabiChannelSelection(state);
+  if (!transition) return {transition:null, ...selection, fields:[], channel:'未选择通道'};
   const record=getTransitionRecord(transition.id);
-  const selected=state.selectedChannel;
-  const channel=selected?`F=${fLabel(selected.F)}, mF=${mLabel(selected.m)} → F′=${fLabel(selected.Fp)}, mF′=${mLabel(selected.mp)} · ${polLabel(selected.q===0?'pi':selected.q===1?'sigmap':'sigmam')}`:`F=${fLabel(state.F_lower)} → F′=${fLabel(state.F_upper)} · ${polLabel(state.pol)} · 默认选当前 F 对与偏振内最强允许通道`;
+  const selected=selection.channel;
+  const channel=selected?`F=${fLabel(selected.F)}, mF=${mLabel(selected.m)} → F′=${fLabel(selected.Fp)}, mF′=${mLabel(selected.mp)} · ${polLabel(state.pol)}`:`F=${fLabel(state.F_lower)} → F′=${fLabel(state.F_upper)} · ${polLabel(state.pol)}`;
   const Fp=selected?.Fp??state.F_upper;
   const dipole=getDipoleQuantity(transition.id,Fp);
-  let status='ready',statusText=selected?'使用所选通道':'使用默认最强允许通道';
-  if (String(transition.multipole).includes('M2')) {status='unsupported';statusText='M2 跃迁：当前单光子 E1 计算不适用';}
-  else if (!record||!dipole||dipole.value===null) {status='missing-data';statusText='缺少适用的矩阵元数据';}
-  else if (dipole.value===0&&!transition.hf_induced) {status='forbidden';statusText='当前 E1 模型下禁戒';}
-  else if ((Object.hasOwn(state,'P_mW')&&(!Number.isFinite(state.P_mW)||state.P_mW<0))||(Object.hasOwn(state,'w_um')&&(!Number.isFinite(state.w_um)||state.w_um<=0))||(state.calcMode==='rabi'&&(!Number.isFinite(state.fR_MHz)||state.fR_MHz<0))) {status='invalid-input';statusText='输入无效，请检查功率、束腰与目标频率';}
-  else if (!(state.dEff>0)) {status='no-channel';statusText='当前选择下没有可用通道';}
-  return {transition,status,statusText,channel,convention:dipole?conventionLabel(dipole.convention):'约定待核查',dEff:Number.isFinite(state.dEff)&&status==='ready'?`${presentNumber(state.dEff)} ea₀`:'未得到有效值',fields:record?Object.keys(record.quantities).map(key=>createFieldView(transition.id,key)):[]};
+  let {status,statusText}=selection;
+  if (selected && ((Object.hasOwn(state,'P_mW')&&(!Number.isFinite(state.P_mW)||state.P_mW<0))||(Object.hasOwn(state,'w_um')&&(!Number.isFinite(state.w_um)||state.w_um<=0))||(state.calcMode==='rabi'&&(!Number.isFinite(state.fR_MHz)||state.fR_MHz<0)))) {
+    status='invalid-input';statusText='输入无效，请检查功率、束腰与目标频率';
+  }
+  return {transition,status,statusText,channel,selectedChannel:selected,convention:dipole?conventionLabel(dipole.convention):'约定待核查',dEff:selected&&status==='ready'?`${presentNumber(Math.abs(selected.matEl))} ea₀`:'未得到有效值',fields:record?Object.keys(record.quantities).map(key=>createFieldView(transition.id,key)):[]};
 }
 
 function renderR2EvidenceExtensionHTML() {
@@ -260,31 +282,6 @@ export function initSourcePanel(calculator,decoratedCoreTransitions=[]) {
   const context=document.getElementById('currentContext');
   if (!panel||!context) return Object.freeze({destroy(){}});
   if (activePanels.has(panel)) return activePanels.get(panel);
-  const rydbergNote=document.getElementById('ryd65CalcNote');
-  const rydbergRows=document.getElementById('ryd65BranchRows');
-  const rydbergTitle=document.getElementById('rydbergDipoleTitle');
-  const electronicNote=document.getElementById('ryd65ElectronicDipole');
-  let displayedSeries;
-  function renderRydbergNote(transition) {
-    const legacy=transition?.id==='R2';
-    const n=legacy?65:transition?.n;
-    rydbergNote.hidden=n===undefined;
-    if (n===undefined) return;
-    const series=legacy?'R2':n;
-    if (series===displayedSeries) return;
-    displayedSeries=series;
-    const pair=getRydbergPair(n);
-    rydbergTitle.textContent=`${n}S`;
-    rydbergNote.setAttribute('aria-label',`${n}S 零场跃迁矩阵元`);
-    rydbergRows.closest('[role="region"]').setAttribute('aria-label',`${n}S 矩阵元表`);
-    rydbergRows.innerHTML=legacy?renderR2BranchRowsHTML():renderSeriesBranchRowsHTML(pair);
-    const dJ=legacy?getQuantity('R2','d_J_from_F32').value
-      :pair.find(branch=>branch.Fp===1.5).d_num/reducedFFromJJ(1,0,1.5,0.5,1);
-    const valueText=legacy?String(dJ).replace('-','−'):signedScientific(dJ);
-    const magnitude=legacy?String(Math.abs(dJ)):signedScientific(Math.abs(dJ)).slice(1);
-    electronicNote.textContent=`电子态 J 约化矩阵元由零场 F′ = 3/2 的分量折算。D_J = (√3/2) D_F = ${valueText} ea₀，|D_J| = ${magnitude} ea₀。符号沿用 RydCalc 态相位，物理误差尚未评估。`;
-    electronicNote.hidden=false;
-  }
   const details=document.getElementById('selectedSource');
   const evidence=document.createElement('section');
   evidence.id='evidenceReview';
@@ -319,13 +316,15 @@ export function initSourcePanel(calculator,decoratedCoreTransitions=[]) {
         : '未记录';
       const offset=formatZeroFieldOffset(wavelength.zeroFieldOffset);
       const waveText=[wavelengthLabel(wavelength),value,wavelength.sourceConflict?'频率推导，原表有冲突':''].filter(Boolean).join(' · ');
-      context.innerHTML=`<strong>${escapeHTML(transition.id)} · ${escapeHTML(transition.lower)} → ${escapeHTML(transition.upper)}</strong>
+      const sourceId=getDipoleQuantity(transition.id,state.F_upper)?.sourceId ?? getQuantity(transition.id,'wavelength_vac_nm')?.sourceId;
+      const source=sourceId && getSourceRecord(sourceId);
+      context.innerHTML=`<strong data-selection-transition>${escapeHTML(transition.id)} · ${escapeHTML(transition.lower)} → ${escapeHTML(transition.upper)}</strong>
         <span data-wavelength-reference="${escapeHTML(wavelength.reference)}">${escapeHTML(waveText)}</span>
         ${offset?`<span data-zero-field-offset>零场频移（相对重心） ${escapeHTML(offset)}</span>`:''}
-        <span>${escapeHTML(view.channel)}</span><span>${escapeHTML(view.convention)} · d_eff=${escapeHTML(view.dEff)}</span><span class="context-status">${escapeHTML(view.statusText)}</span>`;
+        <span class="selection-context-channel" data-selection-channel>${escapeHTML(view.channel)}</span><span class="context-status">${escapeHTML(view.statusText)}</span>
+        ${source?`<a href="#selectedSource">来源 · ${escapeHTML(source.title)}</a>`:''}`;
     }
     if (lastTransitionId!==view.transition?.id) {
-      renderRydbergNote(view.transition);
       panel.innerHTML=renderSourceDetailsHTML(view);
       const summary=details?.querySelector(':scope > summary');
       if (summary) summary.textContent=view.transition?`${view.transition.id} · 数值与来源`:'当前跃迁 · 数值与来源';

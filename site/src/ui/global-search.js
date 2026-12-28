@@ -6,6 +6,7 @@ import { DECAY } from '../data/decay.js';
 import { PROPERTIES } from '../data/properties.js';
 import { rydbergLevelRows } from '../data/rydberg-series.js';
 import { buildAtlasHyperfineRows } from './atlas-hyperfine.js';
+import { NAV_GROUPS } from './nav-config.js';
 
 const GROUP_DEFINITIONS = Object.freeze([
   Object.freeze({id:'database', label:'数据库记录', limit:8}),
@@ -35,6 +36,11 @@ export function buildSearchIndex() {
   const entries = [];
   const database = (title, meta, href, options) => entries.push(entry('database', 'properties', title, meta, href, options));
 
+  const atlas = NAV_GROUPS.find(group => group.id === 'levels');
+  for (const {label, href} of atlas.items) {
+    entries.push(entry('database', atlas.id, label, atlas.title, href));
+  }
+
   for (const level of CORE_LEVELS) {
     entries.push(entry('database', 'levels', `${level.term} · ${level.config}`,
       `E = ${number(level.energy_cm, 10)} cm⁻¹ · ${level.role || '核心能级'}`,
@@ -61,7 +67,7 @@ export function buildSearchIndex() {
       '#secData', {keywords:`量子缺陷 ${defect.series} ${defect.term} ${defect.source}`, tab:'defects', rowId:`defect-${index}`});
   });
   for (const row of buildAtlasHyperfineRows()) {
-    entries.push(entry('database', 'levels', `超精细结构 · ${row.term}`,
+    entries.push(entry('database', 'levels', `超精细参数 · ${row.term}`,
       `${row.effective ? '有效 A_eff' : 'A'} = ${row.AText} MHz · ${row.levelsText} · ${row.evidenceText}`,
       `#atlas-hyperfine-${row.levelId}`,
       {keywords:`超精细 hyperfine 结构 A 常数 F 能级 劈裂 位移 ${row.term} ${row.config} ${row.sourceId || ''} ${row.evidenceKind || ''}`}));
@@ -100,15 +106,20 @@ export function buildSearchIndex() {
   wiki('¹⁷¹Yb 计算与实验', '寿命与分支比的 ¹⁷¹Yb 计算和实验对照（文章内目录）。', '#wikiApplication', '171Yb 实验 计算 寿命 分支比');
 
   const tool = (title, meta, href, keywords) => entries.push(entry('tools', 'tools', title, meta, href, {keywords}));
-  tool('偏振与 mF 通道', '选择 F、mF 与偏振，查看选择定则、CG 矩阵和当前通道。', '#secCalc',
-    '偏振 mF 超精细 通道 CG Clebsch Gordan 矩阵 选择定则 π σ');
+  entries.push(entry('database', 'levels', '偏振与 mF 通道', '在原子图谱选择偏振与磁子态通道，查看分量图和角向因子。', '#atlasMfPanel',
+    {keywords:'偏振 mF 超精细 通道 CG Clebsch Gordan 矩阵 选择定则 π σ'}));
+  database('65S · R017 零场通道表', '末态分量、有效主量子数、磁子态矩阵元及 F 级约化矩阵元。', '#ryd65CalcNote', {keywords:'R017 65S 零场 M_fi D_F'});
+  tool('塞曼位移与旋磁比', '计算各能级的 g 因子、磁子态位移和所选通道的频移。', '#secZeeman',
+    '塞曼 Zeeman 旋磁比 Breit 磁场 gJ gI gF');
   tool('Rabi 计算', '由矩阵元、功率与束腰求解 Rabi 频率，并绘制功率曲线与二维参数图。', '#secRabi',
     'Rabi 拉比 频率 功率 束腰 计算 求解 热图 曲线');
-  tool('里德堡 nS 选择', '按主量子数 n 或有效主量子数 ν 定位 R017 零场分支；末态 F′ 在 mF 分量模块切换。', '#rydbergSelection',
-    '里德堡 nS 选择 n nu 末态 F′ R017 零场');
+  tool('寿命与分支比', '用现有低能态数据计算总衰减率、支路 A、自然线宽、饱和强度和散射率。', '#secLifetimeTool',
+    '寿命 分支比 线宽 衰变 tau 饱和强度 散射率');
+  entries.push(entry('database', 'levels', '里德堡 nS 选择', '按主量子数 n 或有效主量子数 ν 定位 R017 零场分支；末态 F′ 在 mF 分量模块切换。', '#rydbergSelection',
+    {keywords:'里德堡 nS 选择 n nu 末态 F′ R017 零场'}));
 
   const method = (title, meta, href, keywords) => entries.push(entry('reference', 'reference', title, meta, href, {keywords}));
-  method('方法与约定', '态名称、选择定则、超精细常数和里德堡建模约定。', '#secReference',
+  method('方法与约定', '态名称、选择定则、角向因子、钟跃迁和里德堡建模约定。', '#secReference',
     '方法 约定 选择定则 超精细常数 E1 M1 M2 E2');
   method('使用条件与不确定度', '各类数据的适用条件、证据和不确定度。', '#pageScope',
     '适用范围 不确定度 证据 边界 数据来源');

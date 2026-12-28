@@ -21,8 +21,6 @@ import { initDataTables } from './ui/data-table.js';
 import { initDataBrowser } from './ui/data-browser.js';
 import { initSourcePanel, createDipoleFieldView, createFieldView } from './ui/source-panel.js';
 import { initAtlasSelection } from './ui/atlas-selection.js';
-import { initAtlasLegendLevels } from './ui/atlas-legend-levels.js';
-import { initAtlasEvidenceLegend } from './ui/atlas-evidence-legend.js';
 import { initAtlasHyperfine } from './ui/atlas-hyperfine.js';
 import { initAtlasRydbergConvergence } from './ui/atlas-rydberg-convergence.js';
 import { initPageControls } from './ui/page-controls.js';
@@ -41,7 +39,8 @@ import { initLifetimeArticle } from './wiki/lifetime.js';
 import { initGyromagneticArticle } from './wiki/gyromagnetic.js';
 import { initDocsPages } from './ui/docs-pages.js';
 import { initGlobalSearch } from './ui/global-search.js';
-import { initToolsContext } from './ui/tools-context.js';
+import { initZeemanTool } from './ui/zeeman-tool.js';
+import { initLifetimeTool } from './ui/lifetime-tool.js';
 
 export function start() {
   // Reveal the page that owns the initial fragment before modules measure layout.
@@ -69,23 +68,20 @@ export function start() {
     if (onboarding?.handleChannelSelection(origin === 'atlas-table' ? 'table' : origin)) return;
     // The atlas panel keeps the selected channel beside the main diagram; the
     // calculation workspace still enters the Rabi result as before.
-    if (origin === 'atlas-diagram' || origin === 'atlas-table') return;
+    if (origin === 'atlas-diagram' || origin === 'atlas-table' || origin === 'selection-context') return;
     enterRabiResult();
   }, chooseFp(Fp){ chooseRydbergFp?.(Fp); }});
   const charts=initRabiCharts(calculator,tooltips);
-  preventNumberInputWheelChanges(document.getElementById('secRabi'));
+  preventNumberInputWheelChanges(document.querySelector('[data-page="tools"]'));
   preventNumberInputWheelChanges(document.getElementById('rydbergSelection'));
   const tables=initDataTables(data,tooltips);
   initSourcePanel(calculator,CORE_TRANSITIONS);
   initAtlasSelection({calculator});
-  initAtlasLegendLevels();
-  initAtlasEvidenceLegend();
   initAtlasHyperfine({ calculator });
   initPageControls(catalog.HYPERFINE_DATA);
   initTransitionKnowledge({transitions:CORE_TRANSITIONS,calculator});
-  initWorkflowNavigation(calculator);
+  initWorkflowNavigation();
   initSelectionContext({calculator});
-  initToolsContext({calculator});
   const closeLevelDetails=()=>{
     document.getElementById('hfsPanel').classList.remove('active');
     document.querySelectorAll('.core-level-group').forEach(g=>g.classList.remove('selected'));
@@ -96,7 +92,7 @@ export function start() {
     tooltips.hideTooltip();
   });
   levelDiagram.setAttribute('tabindex','-1');
-  const enterChannels=createChannelNavigation({destination:document.getElementById('secCalc'),hideTooltip:tooltips.hideTooltip});
+  const enterChannels=createChannelNavigation({destination:document.getElementById('atlasMfPanel'),hideTooltip:tooltips.hideTooltip});
   let diagramNavigation;
   const selectionId=initRydbergSelection({transitions:catalog.RYDBERG_SERIES_TRANSITIONS,calculator,
     draw:drawRydbergSelection,onDraw:()=>diagramNavigation?.refresh(),
@@ -216,10 +212,12 @@ export function start() {
   versionState.dataset.dirty=String(WORKTREE_DIRTY);
   initDocsPages(versions);
   initGlobalSearch({navigation:docs});
-  if(initialHash.length>1&&(!initialTarget||initialTarget.closest('#pageLevels'))){
-    // The restored anchor needs the rendered atlas and the measured sticky bars.
+  if(initialHash.length>1&&(!initialTarget||initialTarget.closest('#pageLevels, #secRabi'))){
+    // The restored anchor needs the rendered content and the measured sticky bars.
     requestAnimationFrame(()=>{if(location.hash===initialHash)docs.route({force:true});});
   }
+  initZeemanTool({calculator,versions});
+  initLifetimeTool({calculator,versions});
   initRecordLinks({host:document.getElementById('recordLinks'),calculator,charts,versions});
   onboarding=initOnboarding({calculator});
   document.documentElement.dataset.appReady='true';
