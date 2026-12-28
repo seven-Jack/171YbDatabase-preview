@@ -267,11 +267,58 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
   const NS_SVG = 'http://www.w3.org/2000/svg';
   const ATLAS_VIEWBOX_GUTTER = 40;
   const ATLAS_MF_MANIFOLD_SPACING = { subSpacing: 16, manifoldGap: 12 };
-  const ATLAS_MF_OUTER_PAD = 12;
-  const ATLAS_MF_SIDE_GAP = 32;
+  const ATLAS_MF_TOP_PAD = 31;
+  const ATLAS_MF_BOTTOM_PAD = 37;
+  const ATLAS_MF_SIDE_GAP = 67;
+  const ATLAS_MF_EXTRA_PAD_SHARE = 0.075;
   const ATLAS_F_LINE_X1 = 66;
   const ATLAS_F_LINE_X2 = 114;
   const ATLAS_F_LABEL_X = ATLAS_F_LINE_X1 - 6;
+
+  function atlasMfFitRatio(root) {
+    const style = getComputedStyle(root);
+    if (style.getPropertyValue('--atlas-mf-fit-height').trim() !== '1') return 0;
+    const { width, height } = root.getBoundingClientRect();
+    const horizontalInset = [style.paddingLeft, style.paddingRight, style.borderLeftWidth, style.borderRightWidth];
+    const verticalInset = [style.paddingTop, style.paddingBottom, style.borderTopWidth, style.borderBottomWidth];
+    const contentWidth = width - horizontalInset.reduce((sum, value) => sum + parseFloat(value), 0);
+    const contentHeight = height - verticalInset.reduce((sum, value) => sum + parseFloat(value), 0);
+    return contentWidth > 0 && contentHeight > 0 ? contentHeight / contentWidth : 0;
+  }
+
+  function layoutAtlasMf(view, viewBoxWidth, model, upperFs, lowerFs) {
+    const planSide = (Fs, side) => layoutHyperfineManifolds(
+      Fs, side && !side.missing ? side.levels : [], ATLAS_MF_MANIFOLD_SPACING,
+    );
+    const upperPlan = planSide(upperFs, model?.upper);
+    const lowerPlan = planSide(lowerFs, model?.lower);
+    const minimumHeight = ATLAS_MF_TOP_PAD + upperPlan.contentH + ATLAS_MF_SIDE_GAP
+      + lowerPlan.contentH + ATLAS_MF_BOTTOM_PAD;
+    view.fitRatio = atlasMfFitRatio(view.root);
+    const height = Math.max(minimumHeight, viewBoxWidth * view.fitRatio);
+    // Give most of the height available beside long tables to the transition shafts.
+    const extra = height - minimumHeight;
+    const extraPad = extra * ATLAS_MF_EXTRA_PAD_SHARE;
+    const upperTop = ATLAS_MF_TOP_PAD + extraPad;
+    const lowerTop = height - ATLAS_MF_BOTTOM_PAD - extraPad - lowerPlan.contentH;
+    const placeSide = (plan, top, side) => ({
+      side,
+      items: plan.items.map(item => {
+        const relativeCenter = plan.mode === 'proportional' ? plan.zeroOffset + item.relY : item.centerRel;
+        const centerY = top + relativeCenter;
+        const levels = Array.from({ length: item.n }, (_, index) => ({
+          m: item.F - index,
+          y: centerY - item.halfH + index * ATLAS_MF_MANIFOLD_SPACING.subSpacing,
+        }));
+        return { ...item, centerY, levels };
+      }),
+    });
+    return {
+      height,
+      upper: placeSide(upperPlan, upperTop, model?.upper),
+      lower: placeSide(lowerPlan, lowerTop, model?.lower),
+    };
+  }
 
   function appendFLabel(parent, label, x, levelY, centered) {
     const text = document.createElementNS(NS_SVG, 'text');
@@ -532,7 +579,8 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
     const hfOverlay = view.key === 'atlas';
     const hfModel = hfOverlay ? buildAtlasHyperfineDiagramModel(state.transition) : null;
     const W = compact ? 360 : 560;
-    const subSpacing = hfOverlay ? ATLAS_MF_MANIFOLD_SPACING.subSpacing : 22;
+    const gutter = hfOverlay ? ATLAS_VIEWBOX_GUTTER : 0;
+    const viewBoxWidth = W + 2 * gutter;
     const labelX = hfOverlay ? ATLAS_F_LABEL_X : (compact ? 58 : 108);
     const lineX1 = compact ? (hfOverlay ? 120 : 68) : 124;
     const lineX2 = compact ? (hfOverlay ? 294 : 292) : 430;
@@ -543,33 +591,14 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
     let upperOverlay = null;
     let lowerOverlay = null;
     if (hfOverlay) {
-      const upperSide = hfModel?.upper || null;
-      const lowerSide = hfModel?.lower || null;
-      const upperPlan = layoutHyperfineManifolds([0.5], upperSide && !upperSide.missing ? upperSide.levels : [], ATLAS_MF_MANIFOLD_SPACING);
-      const lowerPlan = layoutHyperfineManifolds([0.5], lowerSide && !lowerSide.missing ? lowerSide.levels : [], ATLAS_MF_MANIFOLD_SPACING);
-      const upperTop = ATLAS_MF_OUTER_PAD;
-      const lowerTop = upperTop + upperPlan.contentH + ATLAS_MF_SIDE_GAP;
-      H = Math.round(lowerTop + lowerPlan.contentH + ATLAS_MF_OUTER_PAD);
-      const placePlan = (plan, contentTop, side) => {
-        const zeroY = plan.mode === 'proportional' ? contentTop + plan.zeroOffset : null;
-        const items = plan.items.map(it => {
-          const centerY = plan.mode === 'proportional'
-            ? zeroY + it.relY
-            : contentTop + it.centerRel;
-          const startY = centerY - (it.n - 1) * subSpacing / 2;
-          const levels = [];
-          for (let i = 0; i < it.n; i++) {
-            levels.push({ m: it.F - i, y: startY + i * subSpacing });
-          }
-          return { ...it, centerY, levels };
-        });
-        return { side, items };
-      };
-      upperOverlay = placePlan(upperPlan, upperTop, upperSide);
-      lowerOverlay = placePlan(lowerPlan, lowerTop, lowerSide);
+      const layout = layoutAtlasMf(view, viewBoxWidth, hfModel, [0.5], [0.5]);
+      H = layout.height;
+      upperOverlay = layout.upper;
+      lowerOverlay = layout.lower;
       upperLevels = upperOverlay.items[0]?.levels || [];
       lowerLevels = lowerOverlay.items[0]?.levels || [];
     } else {
+      const subSpacing = 22;
       upperLevels = [{ m: 0.5, y: 50 }, { m: -0.5, y: 50 + subSpacing }];
       lowerLevels = [{ m: 0.5, y: 180 }, { m: -0.5, y: 180 + subSpacing }];
       H = 180 + subSpacing + 20;
@@ -577,9 +606,8 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
 
     const svg = document.createElementNS(NS, 'svg');
     svg.setAttribute('class', 'hf-trans-svg');
-    const gutter = hfOverlay ? ATLAS_VIEWBOX_GUTTER : 0;
-    svg.setAttribute('viewBox', `${-gutter} 0 ${W + 2 * gutter} ${H}`);
-    svg.setAttribute('preserveAspectRatio', hfOverlay ? 'xMidYMin meet' : 'xMidYMid meet');
+    svg.setAttribute('viewBox', `${-gutter} 0 ${viewBoxWidth} ${H}`);
+    svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
 
     // F-labels and F-levels for upper F'=1/2
     const upColor = '#6d28d9';
@@ -793,7 +821,9 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
     const hfOverlay = view.key === 'atlas';
     const hfModel = hfOverlay ? buildAtlasHyperfineDiagramModel(state.transition) : null;
     const W = compact ? 360 : 560;
-    const subSpacing = hfOverlay ? ATLAS_MF_MANIFOLD_SPACING.subSpacing : 20;
+    const gutter = hfOverlay ? ATLAS_VIEWBOX_GUTTER : 0;
+    const viewBoxWidth = W + 2 * gutter;
+    const subSpacing = 20;
     const manifoldGap = 26;
     const labelX = hfOverlay ? ATLAS_F_LABEL_X : (compact ? 58 : 108);
     const lineX1 = compact ? (hfOverlay ? 120 : 68) : 124;
@@ -833,26 +863,10 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
     let upperOverlay = null;
     let lowerOverlay = null;
     if (hfOverlay) {
-      const upperSide = hfModel?.upper || null;
-      const lowerSide = hfModel?.lower || null;
-      const upperPlan = layoutHyperfineManifolds(upperFs, upperSide && !upperSide.missing ? upperSide.levels : [], ATLAS_MF_MANIFOLD_SPACING);
-      const lowerPlan = layoutHyperfineManifolds(lowerFs, lowerSide && !lowerSide.missing ? lowerSide.levels : [], ATLAS_MF_MANIFOLD_SPACING);
-      const upperTop = ATLAS_MF_OUTER_PAD;
-      const lowerTop = upperTop + upperPlan.contentH + ATLAS_MF_SIDE_GAP;
-      H = Math.round(lowerTop + lowerPlan.contentH + ATLAS_MF_OUTER_PAD);
-      const placePlan = (plan, contentTop, side) => {
-        const zeroY = plan.mode === 'proportional' ? contentTop + plan.zeroOffset : null;
-        const items = plan.items.map(it => {
-          const centerY = plan.mode === 'proportional'
-            ? zeroY + it.relY
-            : contentTop + it.centerRel;
-          const startY = centerY - (it.n - 1) * subSpacing / 2;
-          return { ...it, centerY, levels: sublevels(it.F, startY) };
-        });
-        return { side, items };
-      };
-      upperOverlay = placePlan(upperPlan, upperTop, upperSide);
-      lowerOverlay = placePlan(lowerPlan, lowerTop, lowerSide);
+      const layout = layoutAtlasMf(view, viewBoxWidth, hfModel, upperFs, lowerFs);
+      H = layout.height;
+      upperOverlay = layout.upper;
+      lowerOverlay = layout.lower;
       upperLayout2 = upperOverlay;
       lowerLayout2 = lowerOverlay;
     } else {
@@ -871,9 +885,8 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
 
     const svg = document.createElementNS(NS, 'svg');
     svg.setAttribute('class', 'hf-trans-svg');
-    const gutter = hfOverlay ? ATLAS_VIEWBOX_GUTTER : 0;
-    svg.setAttribute('viewBox', `${-gutter} 0 ${W + 2 * gutter} ${H}`);
-    svg.setAttribute('preserveAspectRatio', hfOverlay ? 'xMidYMin meet' : 'xMidYMid meet');
+    svg.setAttribute('viewBox', `${-gutter} 0 ${viewBoxWidth} ${H}`);
+    svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
 
     const branchPair = selectedRydbergPair();
     const fpSelectable = view.key === 'atlas' && branchPair.length > 1 && typeof chooseFp === 'function';
@@ -1241,6 +1254,22 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
       const Fp = Number(btn.dataset.fp);
       if (state.F_upper !== Fp) chooseFp(Fp);
     });
+  }
+
+  const atlasView = diagramViews.find(view => view.key === 'atlas');
+  if (atlasView && typeof ResizeObserver === 'function') {
+    const observer = new ResizeObserver(([entry]) => {
+      const { root } = atlasView;
+      if (!entry.contentRect.width || !root.querySelector('svg') || atlasMfFitRatio(root) === atlasView.fitRatio) return;
+      const active = document.activeElement;
+      const focusedName = root.contains(active) ? active.getAttribute('aria-label') : null;
+      renderTransitionLinesFor(atlasView);
+      if (focusedName) {
+        [...root.querySelectorAll('[role="button"]')]
+          .find(button => button.getAttribute('aria-label') === focusedName)?.focus({ preventScroll: true });
+      }
+    });
+    observer.observe(atlasView.root);
   }
 
   // Polarization segment (shared between input panel and diagram toolbar)

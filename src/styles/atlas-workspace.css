@@ -292,6 +292,9 @@
     display: grid;
     grid-template-rows: minmax(0, 1fr);
   }
+  #atlasMfDiagram .atlas-plot-viewport {
+    --atlas-mf-fit-height: 1;
+  }
   #atlasMfDiagram .atlas-plot-viewport > svg {
     height: 100%;
   }

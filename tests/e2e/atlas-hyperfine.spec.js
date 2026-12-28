@@ -485,6 +485,18 @@ test('atlas ΔmF rule follows the polarization controls and each mF arrow joins 
         const diagram = box('#atlasMfDiagram');
         const coefficientTable = document.querySelector('.atlas-cg-table');
         const table = coefficientTable.getBoundingClientRect();
+        const svgBox = svg.getBoundingClientRect();
+        const scale = svg.getScreenCTM();
+        const screenY = y => new DOMPoint(0, y).matrixTransform(scale).y;
+        const upperEdge = Math.min(...manifolds.upper.map(group => group.top));
+        const lowerEdge = Math.max(...manifolds.lower.map(group => group.bottom));
+        const sideGap = Math.min(...manifolds.lower.map(group => group.top))
+          - Math.max(...manifolds.upper.map(group => group.bottom));
+        const verticalSpace = {
+          gapPx: sideGap * scale.d,
+          topPx: screenY(upperEdge) - svgBox.top,
+          bottomPx: svgBox.bottom - screenY(lowerEdge),
+        };
         const manifoldGaps = Object.values(manifolds).flatMap(groups =>
           groups.slice(1).map((group, index) => group.top - groups[index].bottom));
         return {
@@ -509,6 +521,10 @@ test('atlas ΔmF rule follows the polarization controls and each mF arrow joins 
           bottomDelta: diagram.bottom - table.bottom,
           gapBelowDiagram: table.top - diagram.bottom,
           mFSpacings, manifoldGaps,
+          verticalSpace,
+          gapUnits: sideGap,
+          topPadUnits: verticalSpace.topPx / scale.d,
+          bottomPadUnits: verticalSpace.bottomPx / scale.d,
           headerRule: getComputedStyle(coefficientTable.tHead.rows[0].cells[0]).borderTop,
           bottomRules: Array.from(coefficientTable.querySelector('tbody tr:last-child').cells,
             cell => getComputedStyle(cell).borderBottom),
@@ -519,6 +535,18 @@ test('atlas ΔmF rule follows the polarization controls and each mF arrow joins 
         expect(Math.abs(report.topDelta)).toBeLessThanOrEqual(1);
         expect(Math.abs(report.bottomDelta)).toBeLessThanOrEqual(2);
         expect(Math.abs(report.diagramHeight - report.tableHeight)).toBeLessThanOrEqual(2);
+        const { gapPx, topPx, bottomPx } = report.verticalSpace;
+        if (transition === 'T2') expect(gapPx).toBeGreaterThan(100);
+        if (transition === 'T3') {
+          // The shortest table still has more room than the previous 66/27/36 px.
+          expect(gapPx).toBeGreaterThan(70);
+          expect(topPx).toBeGreaterThan(32);
+          expect(bottomPx).toBeGreaterThan(38);
+        }
+        if (transition === 'T7') {
+          expect(gapPx).toBeGreaterThan(400);
+          expect(bottomPx).toBeLessThan(120);
+        }
       } else {
         expect(report.gapBelowDiagram).toBeGreaterThan(0);
       }
@@ -532,6 +560,9 @@ test('atlas ΔmF rule follows the polarization controls and each mF arrow joins 
       expect(Math.abs(report.polCenterY - report.ruleCenterY)).toBeLessThanOrEqual(tolerance);
       expect(report.ruleRightInset).toBeGreaterThanOrEqual(0);
       expect(report.labelCenterError).toBeLessThanOrEqual(tolerance);
+      expect(report.gapUnits).toBeGreaterThanOrEqual(67 - tolerance);
+      expect(report.topPadUnits).toBeGreaterThanOrEqual(31 - tolerance);
+      expect(report.bottomPadUnits).toBeGreaterThanOrEqual(37 - tolerance);
       expect(report.mFSpacings.length).toBeGreaterThan(0);
       for (const spacing of report.mFSpacings) expect(spacing).toBeCloseTo(16, 3);
       for (const gap of report.manifoldGaps) expect(gap).toBeGreaterThanOrEqual(12 - tolerance);
@@ -552,6 +583,19 @@ test('atlas ΔmF rule follows the polarization controls and each mF arrow joins 
         await testInfo.attach(`mf-${width}`, { path, contentType: 'image/png' });
       }
     }
+  }
+  if (width === 1440) {
+    await pick(page, 'T7');
+    const svg = panel.locator('svg.hf-trans-svg');
+    const channel = svg.locator('line[data-channel-key]').first();
+    const wideHeight = await svg.evaluate(element => element.viewBox.baseVal.height);
+    await channel.focus();
+    await page.setViewportSize({ width: 1024, height: page.viewportSize().height });
+    await expect.poll(() => svg.evaluate(element => element.viewBox.baseVal.height)).toBeLessThan(wideHeight);
+    await expect(channel).toBeFocused();
+    await page.setViewportSize({ width, height: page.viewportSize().height });
+    await expect.poll(() => svg.evaluate(element => element.viewBox.baseVal.height)).toBeCloseTo(wideHeight, 0);
+    await expect(channel).toBeFocused();
   }
   expect(errors).toEqual([]);
   await testInfo.attach('mf-geometry', {
