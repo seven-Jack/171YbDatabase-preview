@@ -208,21 +208,7 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
   function rabiToDisplay(fR_MHz) { return displayRabi(fR_MHz,state.rabiUnit); }
 
   // ---- DOM refs ----
-  // The same state drives two renderings: the calculation workspace and the
-  // in-place atlas view. Both refresh together so a transition or channel
-  // selected in either place stays consistent.
   const diagramViews = [
-    {
-      key: 'tools',
-      origin: 'diagram',
-      root: document.getElementById('hfTransLines'),
-      lower: document.getElementById('hfDiagFLower'),
-      upper: document.getElementById('hfDiagFUpper'),
-      pol: document.getElementById('hfTransPolSeg'),
-      rule: document.getElementById('hfTransRule'),
-      controls: 'rabiResult',
-      actionLabel: '选择跃迁线进入 Rabi 计算',
-    },
     {
       key: 'atlas',
       origin: 'atlas-diagram',
@@ -238,7 +224,6 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
       compact: true,
     },
   ].filter(view => view.root);
-  const elCGTableBody = document.getElementById('hfCGTableBody');
   const atlasCGTableBody = document.getElementById('atlasMfCoefficientRows');
   let lastRevealedChannelKey = null;
 
@@ -1067,75 +1052,50 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
     elTL.appendChild(svg);
   }
 
-  // Both tables use the same signed angular factor as the tools diagram.
-  // The atlas table is complete: it groups every F → F′ branch and every
-  // π / σ⁺ / σ⁻ channel of the selected transition instead of filtering to the
-  // active polarization or a single F pair.
-  function renderCGTable(body, channels, atlas = false) {
+  function renderCGTable(body, channels) {
     const focusedChannel = body.querySelector('button:focus')?.dataset.channelKey;
-    const countEl = atlas ? document.getElementById('atlasMfCoefficientCount') : null;
+    const countEl = document.getElementById('atlasMfCoefficientCount');
     if (!channels.length) {
-      const reason = state.transition?.id === 'T4' ? T4_E1_UNAVAILABLE
-        : atlas ? '当前跃迁的 F → F′ 无可用角向因子。' : 'E1 禁戒 (J=0 ↔ J′=0 或约化矩阵元为零)';
-      body.innerHTML = atlas ? `<tr><td colspan="4" class="coefficient-empty">${reason}</td></tr>`
-        : `<tr><td colspan="5" style="padding:16px;color:var(--text-2)">${reason}</td></tr>`;
+      const reason = state.transition?.id === 'T4' ? T4_E1_UNAVAILABLE : '当前跃迁的 F → F′ 无可用角向因子。';
+      body.innerHTML = `<tr><td colspan="4" class="coefficient-empty">${reason}</td></tr>`;
       if (countEl) countEl.textContent = '';
       return;
     }
     const selKey = state.selectedChannel ? channelKey(state.selectedChannel) : null;
-    const hfMode = isHfInduced();
-    const branchMode = !!state.transition.fReducedDipoles;
-    const controls = atlas ? 'atlasMfDiagram atlasSelectionDetails' : 'rabiResult';
-    const action = atlas ? '选择此分量' : '查看此通道的 Rabi 结果';
-    const rowHtml = ch => {
+    function rowHtml(ch) {
       const key = channelKey(ch);
       const cls = key === selKey ? 'selected-cg' : '';
-      const lower = atlas ? mStr(ch.m) : `|F=${fStr(ch.F)}, m<sub>F</sub>=${mStr(ch.m)}⟩`;
-      const upper = atlas ? mStr(ch.mp) : `|F′=${fStr(ch.Fp)}, m<sub>F</sub>′=${mStr(ch.mp)}⟩`;
-      const polClass = atlas ? ` class="${ch.q === 0 ? 'pi' : 'sigma'}"` : '';
-      let html = `<tr class="${cls}" data-key="${key}">
-        <td><button type="button" class="channel-select" data-channel-key="${key}" aria-label="从 F=${fraction(ch.F)}，mF=${magnetic(ch.m)} 到 F′=${fraction(ch.Fp)}，mF′=${magnetic(ch.mp)}，${polLabel(ch.q)}" aria-pressed="${key === selKey}" aria-controls="${controls}" title="${action}">${lower}</button></td>
-        <td>${upper}</td>
-        <td${polClass}>${polLabel(ch.q)}</td>
-        <td style="font-family:var(--mono)">${formatCG(ch.angFactor)}</td>`;
-      if (!atlas) {
-        const matCell = hfMode || branchMode
-          ? '<span style="font-family:var(--mono);color:var(--accent)">' + (ch.matEl >= 0 ? '+' : '−') + Math.abs(ch.matEl).toExponential(branchMode ? 6 : 2) + '</span>'
-          : '<span style="font-family:var(--mono)">' + (ch.matEl >= 0 ? '+' : '−') + Math.abs(ch.matEl).toFixed(4) + '</span>';
-        html += `<td>${matCell} <span style="color:var(--text-2);font-size:12px">ea₀</span></td>`;
-      }
-      html += '</tr>';
-      return html;
-    };
-    let html = '';
-    if (atlas) {
-      for (const group of buildAtlasCoefficientGroups(channels)) {
-        const current = group.F === state.F_lower && group.Fp === state.F_upper;
-        const polarizations = [...new Set(group.rows.map(ch => polLabel(ch.q)))].join(' / ');
-        html += `<tr class="atlas-cg-group${current ? ' is-current' : ''}" data-group-key="${group.F}|${group.Fp}">
-          <th scope="rowgroup" colspan="4">
-            <span class="atlas-cg-group-inner">
-              <span class="atlas-cg-group-pair">F = ${fStr(group.F)} → F′ = ${fStr(group.Fp)}</span>
-              <span class="atlas-cg-group-meta">${group.rows.length} 条 · ${polarizations}${current ? ' · 当前 F→F′' : ''}</span>
-            </span>
-          </th>
-        </tr>`;
-        for (const ch of group.rows) html += rowHtml(ch);
-      }
-      if (countEl) countEl.textContent = `全部偏振 · ${channels.length} 条允许通道`;
-    } else {
-      for (const ch of channels) html += rowHtml(ch);
+      return `<tr class="${cls}" data-key="${key}">
+        <td><button type="button" class="channel-select" data-channel-key="${key}" aria-label="从 F=${fraction(ch.F)}，mF=${magnetic(ch.m)} 到 F′=${fraction(ch.Fp)}，mF′=${magnetic(ch.mp)}，${polLabel(ch.q)}" aria-pressed="${key === selKey}" aria-controls="atlasMfDiagram atlasSelectionDetails" title="选择此分量">${mStr(ch.m)}</button></td>
+        <td>${mStr(ch.mp)}</td>
+        <td class="${ch.q === 0 ? 'pi' : 'sigma'}">${polLabel(ch.q)}</td>
+        <td style="font-family:var(--mono)">${formatCG(ch.angFactor)}</td>
+      </tr>`;
     }
+    let html = '';
+    for (const group of buildAtlasCoefficientGroups(channels)) {
+      const current = group.F === state.F_lower && group.Fp === state.F_upper;
+      const polarizations = [...new Set(group.rows.map(ch => polLabel(ch.q)))].join(' / ');
+      html += `<tr class="atlas-cg-group${current ? ' is-current' : ''}" data-group-key="${group.F}|${group.Fp}">
+        <th scope="rowgroup" colspan="4">
+          <span class="atlas-cg-group-inner">
+            <span class="atlas-cg-group-pair">F = ${fStr(group.F)} → F′ = ${fStr(group.Fp)}</span>
+            <span class="atlas-cg-group-meta">${group.rows.length} 条 · ${polarizations}${current ? ' · 当前 F→F′' : ''}</span>
+          </span>
+        </th>
+      </tr>`;
+      for (const ch of group.rows) html += rowHtml(ch);
+    }
+    if (countEl) countEl.textContent = `全部偏振 · ${channels.length} 条允许通道`;
     body.innerHTML = html;
     const channelsByKey = new Map(channels.map(ch => [channelKey(ch), ch]));
     Array.from(body.querySelectorAll('tr[data-key]')).forEach(row => {
       const channel = channelsByKey.get(row.dataset.key);
       if (!channel) return;
       row.addEventListener('click', event => {
-        // Let researchers select and copy cell text without activating the row.
         const selection = window.getSelection();
         if (!event.target.closest('button') && selection && !selection.isCollapsed && selection.containsNode(row, true)) return;
-        selectHFChannel(channel, atlas ? 'atlas-table' : 'table');
+        selectHFChannel(channel, 'atlas-table');
       });
       if (row.dataset.key === focusedChannel) row.querySelector('button')?.focus({preventScroll:true});
     });
@@ -1169,13 +1129,8 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
     const { channel } = rabiChannelSelection(state);
     state.dEff = Math.abs(channel?.matEl ?? 0);
 
-    const channels = computeCGChannels();
-    renderCGTable(elCGTableBody, channels);
     if (atlasCGTableBody) {
-      // Complete table for the selected transition: every F → F′ branch (both
-      // saved Rydberg F′ branches included) and every π / σ⁺ / σ⁻ channel,
-      // matching the full CG matrix in #secCalc row for row.
-      renderCGTable(atlasCGTableBody, channels, true);
+      renderCGTable(atlasCGTableBody, computeCGChannels());
       revealSelectedAtlasRow();
     }
     // Transition lines (π / σ⁺ / σ⁻)
@@ -1311,7 +1266,6 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
     },
     setPolarization,
   });
-  elCGTableBody.setAttribute('aria-label','全部允许偏振分量，选择通道查看 Rabi 结果');
   const defaultT=CORE_TRANSITIONS.find(t=>t.id==='T2');
   api.loadTransition(defaultT);
   return api;

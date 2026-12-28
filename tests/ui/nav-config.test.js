@@ -46,7 +46,6 @@ test('each sidebar group lists only its own unique section links', () => {
     ['里德堡 nS 系列', '#rydbergSeriesTable'],
   ]);
   assert.deepEqual(tools.items.map(item => [item.label, item.href]), [
-    ['mF 通道', '#secCalc'],
     ['Rabi 计算', '#secRabi'],
   ]);
   const hrefs = NAV_GROUPS.flatMap(group => group.items.map(item => item.href));

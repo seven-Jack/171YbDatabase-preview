@@ -289,14 +289,13 @@ export function initSourcePanel(calculator,decoratedCoreTransitions=[]) {
   let displayedSeries;
   function renderRydbergNote(transition) {
     const legacy=transition?.id==='R2';
-    const n=legacy?65:transition?.n;
-    rydbergNote.hidden=n===undefined;
-    if (n===undefined) return;
+    const n=legacy?65:transition?.n??65;
     const series=legacy?'R2':n;
     if (series===displayedSeries) return;
     displayedSeries=series;
     const pair=getRydbergPair(n);
-    rydbergTitle.textContent=`${n}S`;
+    rydbergTitle.textContent=legacy?`${n}S · 历史 R2 零场通道表`:`${n}S · R017 零场通道表`;
+    rydbergNote.querySelector('[data-r017-description]').hidden=legacy;
     rydbergNote.setAttribute('aria-label',`${n}S 零场跃迁矩阵元`);
     rydbergRows.closest('[role="region"]').setAttribute('aria-label',`${n}S 矩阵元表`);
     rydbergRows.innerHTML=legacy?renderR2BranchRowsHTML():renderSeriesBranchRowsHTML(pair);
@@ -341,10 +340,13 @@ export function initSourcePanel(calculator,decoratedCoreTransitions=[]) {
         : '未记录';
       const offset=formatZeroFieldOffset(wavelength.zeroFieldOffset);
       const waveText=[wavelengthLabel(wavelength),value,wavelength.sourceConflict?'频率推导，原表有冲突':''].filter(Boolean).join(' · ');
-      context.innerHTML=`<strong>${escapeHTML(transition.id)} · ${escapeHTML(transition.lower)} → ${escapeHTML(transition.upper)}</strong>
+      const sourceId=getDipoleQuantity(transition.id,state.F_upper)?.sourceId ?? getQuantity(transition.id,'wavelength_vac_nm')?.sourceId;
+      const source=sourceId && getSourceRecord(sourceId);
+      context.innerHTML=`<strong data-selection-transition>${escapeHTML(transition.id)} · ${escapeHTML(transition.lower)} → ${escapeHTML(transition.upper)}</strong>
         <span data-wavelength-reference="${escapeHTML(wavelength.reference)}">${escapeHTML(waveText)}</span>
         ${offset?`<span data-zero-field-offset>零场频移（相对重心） ${escapeHTML(offset)}</span>`:''}
-        <span>${escapeHTML(view.channel)}</span><span>${escapeHTML(view.convention)} · d_eff=${escapeHTML(view.dEff)}</span><span class="context-status">${escapeHTML(view.statusText)}</span>`;
+        <span class="selection-context-channel" data-selection-channel>${escapeHTML(view.channel)}</span><span class="context-status">${escapeHTML(view.statusText)}</span>
+        ${source?`<a href="#selectedSource">来源 · ${escapeHTML(source.title)}</a>`:''}`;
     }
     if (lastTransitionId!==view.transition?.id) {
       renderRydbergNote(view.transition);

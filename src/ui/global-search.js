@@ -106,15 +106,16 @@ export function buildSearchIndex() {
   wiki('¹⁷¹Yb 计算与实验', '寿命与分支比的 ¹⁷¹Yb 计算和实验对照（文章内目录）。', '#wikiApplication', '171Yb 实验 计算 寿命 分支比');
 
   const tool = (title, meta, href, keywords) => entries.push(entry('tools', 'tools', title, meta, href, {keywords}));
-  tool('偏振与 mF 通道', '选择 F、mF 与偏振，查看选择定则、CG 矩阵和当前通道。', '#secCalc',
-    '偏振 mF 超精细 通道 CG Clebsch Gordan 矩阵 选择定则 π σ');
+  entries.push(entry('database', 'levels', '偏振与 mF 通道', '在原子图谱选择偏振与磁子态通道，查看分量图和角向因子。', '#atlasMfPanel',
+    {keywords:'偏振 mF 超精细 通道 CG Clebsch Gordan 矩阵 选择定则 π σ'}));
+  database('65S · R017 零场通道表', '末态分量、有效主量子数、磁子态矩阵元及 F 级约化矩阵元。', '#ryd65CalcNote', {keywords:'R017 65S 零场 M_fi D_F'});
   tool('Rabi 计算', '由矩阵元、功率与束腰求解 Rabi 频率，并绘制功率曲线与二维参数图。', '#secRabi',
     'Rabi 拉比 频率 功率 束腰 计算 求解 热图 曲线');
-  tool('里德堡 nS 选择', '按主量子数 n 或有效主量子数 ν 定位 R017 零场分支；末态 F′ 在 mF 分量模块切换。', '#rydbergSelection',
-    '里德堡 nS 选择 n nu 末态 F′ R017 零场');
+  entries.push(entry('database', 'levels', '里德堡 nS 选择', '按主量子数 n 或有效主量子数 ν 定位 R017 零场分支；末态 F′ 在 mF 分量模块切换。', '#rydbergSelection',
+    {keywords:'里德堡 nS 选择 n nu 末态 F′ R017 零场'}));
 
   const method = (title, meta, href, keywords) => entries.push(entry('reference', 'reference', title, meta, href, {keywords}));
-  method('方法与约定', '态名称、选择定则、超精细常数和里德堡建模约定。', '#secReference',
+  method('方法与约定', '态名称、选择定则、角向因子、钟跃迁和里德堡建模约定。', '#secReference',
     '方法 约定 选择定则 超精细常数 E1 M1 M2 E2');
   method('使用条件与不确定度', '各类数据的适用条件、证据和不确定度。', '#pageScope',
     '适用范围 不确定度 证据 边界 数据来源');

@@ -169,7 +169,7 @@ const article = String.raw`
 </section>
 </section>
 <nav class="wiki-links wiki-related" aria-label="旋磁比相关页面">
-<a href="#secCalc">查看磁子态与偏振通道</a>
+<a href="#atlasMfPanel">查看磁子态与偏振通道</a>
 <a href="#secReference">查看超精细常数</a>
 <a href="#wikiLifetime">阅读寿命与分支比</a>
 </nav>

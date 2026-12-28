@@ -10,12 +10,24 @@ export { DOCS_PAGES };
 const pageIds = new Set(PAGE_IDS);
 const DEFAULT_PAGE = 'levels';
 const SCROLL_KEYS = new Set(['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' ']);
-// The section moved up to the mF controls. Table row fragments keep their own targets.
-const sectionAliases = new Map([['atlasHyperfineSection', 'atlasMfPanel']]);
+const sectionAliases = new Map([
+  ['atlasHyperfineSection', 'atlasMfPanel'],
+  ['secCalc', 'atlasMfPanel'],
+  ['polarizationDiagram', 'atlasMfPanel'],
+  ['hfTransLines', 'atlasMfPanel'],
+  ['hfCGTable', 'atlasMfPanel'],
+  ['hfCGTableBody', 'atlasMfPanel'],
+  ['toolsContext', 'toolsContextSection'],
+  ['rabiSelectionContext', 'toolsContextSection'],
+]);
 
 /** Record and workpoint links use query-shaped fragments; they belong to the atlas page. */
 export function isRecordFragment(hash = '') {
   return /^#[^#]*=/.test(hash);
+}
+
+function recordToolHash(hash) {
+  return /^#record=/.test(hash) && new URLSearchParams(hash.slice(1)).has('workpoint') ? '#secRabi' : '';
 }
 
 function decodedId(hash = '') {
@@ -30,7 +42,8 @@ function targetForHash(hash, documentRef = globalThis.document) {
 
 /** Resolve the page for a fragment, or null when the fragment names nothing on the site. */
 export function pageForHash(hash, documentRef = globalThis.document) {
-  if (!hash || hash === '#' || hash === '#top' || isRecordFragment(hash)) return DEFAULT_PAGE;
+  if (!hash || hash === '#' || hash === '#top') return DEFAULT_PAGE;
+  if (isRecordFragment(hash)) return recordToolHash(hash) ? 'tools' : DEFAULT_PAGE;
   const target = targetForHash(hash, documentRef);
   if (!target) return null;
   const page = target.closest?.('.docs-page[data-page]')?.dataset.page;
@@ -73,6 +86,7 @@ export function initDocsNavigation({documentRef = document, view = window, mobil
   const menuItems = [...sidebar.querySelectorAll('[data-menu-page]')];
   const pageLinks = [...sidebar.querySelectorAll('[data-page-link]')];
   const sectionLinks = [...sidebar.querySelectorAll('a[data-section-link]')];
+  const tools = [...documentRef.querySelectorAll('[data-calculation-tool]')];
   const mobile = view.matchMedia?.(mobileQuery);
   const baseTitle = documentRef.title;
   const scheduleFrame = callback => view.requestAnimationFrame?.(callback) ?? view.setTimeout?.(callback, 0);
@@ -92,6 +106,18 @@ export function initDocsNavigation({documentRef = document, view = window, mobil
   const pageOfNode = node => node?.closest?.('.docs-page[data-page]')?.dataset.page;
   const groupButton = item => item.querySelector('[data-group-toggle]');
   const groupItems = item => item.querySelector('[data-group-items]');
+
+  function prepareTarget(hash, target) {
+    const selectedTool = target?.closest('[data-calculation-tool]') ?? (hash === '#pageTools' ? tools[0] : null);
+    if (selectedTool) {
+      const changed = selectedTool.hidden;
+      for (const tool of tools) tool.hidden = tool !== selectedTool;
+      if (changed) view.requestAnimationFrame?.(() => view.dispatchEvent(new Event('resize')));
+    }
+    const tab = target?.closest('[data-route-database-tab]')?.dataset.routeDatabaseTab;
+    if (tab) documentRef.dispatchEvent(new CustomEvent('docs-database-tab', {detail: {tab}}));
+    return selectedTool && target === selectedTool ? documentRef.getElementById('pageTools') : target;
+  }
 
   /** Open the target <details> and every ancestor <details> before scrolling. */
   function openDetails(target) {
@@ -236,11 +262,12 @@ export function initDocsNavigation({documentRef = document, view = window, mobil
     const hash = view.location.hash;
     const scrolledByClick = clickScrollHash === hash;
     if (!scrolledByClick) clickScrollHash = null;
+    const destination = recordToolHash(hash) || hash;
     const pageId = pageForHash(hash, documentRef) ?? DEFAULT_PAGE;
     const changed = show(pageId);
-    const target = targetForHash(hash, documentRef);
+    const target = prepareTarget(destination, targetForHash(destination, documentRef));
     if (target) openDetails(target);
-    const matched = applyActiveLink(sectionLinkForHash(hash, documentRef), pageId);
+    const matched = applyActiveLink(sectionLinkForHash(destination, documentRef), pageId);
     const explicitHash = hash && hash !== '#' && hash !== '#top' && !isRecordFragment(hash);
     if (explicitHash) { pinned = true; pinnedLink = matched; }
     else { pinned = false; pinnedLink = null; }
@@ -264,7 +291,8 @@ export function initDocsNavigation({documentRef = document, view = window, mobil
     const pageId = pageForHash(hash, documentRef);
     if (pageId) {
       show(pageId);
-      const target = targetForHash(hash, documentRef);
+      const anchor = targetForHash(hash, documentRef);
+      const target = prepareTarget(hash, anchor);
       if (target) openDetails(target);
       const sidebarLink = sidebar.contains(link) && link.matches('a[data-section-link]');
       const matched = applyActiveLink(sidebarLink ? link : sectionLinkForHash(hash, documentRef), pageId);
@@ -273,8 +301,7 @@ export function initDocsNavigation({documentRef = document, view = window, mobil
       if (target) {
         target.scrollIntoView({block: 'start', behavior: 'instant'});
         clickScrollHash = hash;
-        // The legacy id still identifies the table in the DOM, so bypass the native scroll for its alias.
-        if (sectionAliases.has(decodedId(hash))) {
+        if (sectionAliases.has(decodedId(hash)) || target !== anchor) {
           event.preventDefault();
           if (view.location.hash !== hash) view.history.pushState(view.history.state, '', hash);
         }

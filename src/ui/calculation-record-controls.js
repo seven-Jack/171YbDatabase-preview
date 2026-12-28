@@ -10,7 +10,7 @@ const canExport=canExportCurrentResult;
 /** Download a current, read-only research record without changing configuration controls. */
 export function initCalculationRecordExport({
   calculator, versions = {},
-  toolbar = globalThis.document?.querySelector('#secRabi .calculation-toolbar'),
+  toolbar = globalThis.document?.querySelector('#rabiRecords .rabi-record-actions'),
   status = globalThis.document?.getElementById('configStatus'),
 } = {}) {
   if (!toolbar || !calculator?.getState || !calculator?.onChange) return Object.freeze({destroy(){}});

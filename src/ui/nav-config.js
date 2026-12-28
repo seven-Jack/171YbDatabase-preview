@@ -16,7 +16,6 @@ export const NAV_GROUPS = Object.freeze([
   Object.freeze({
     id:'tools', title:'计算工具', href:'#pageTools',
     items:Object.freeze([
-      Object.freeze({label:'mF 通道', href:'#secCalc'}),
       Object.freeze({label:'Rabi 计算', href:'#secRabi'}),
     ]),
   }),

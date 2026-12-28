@@ -39,7 +39,6 @@ import { initLifetimeArticle } from './wiki/lifetime.js';
 import { initGyromagneticArticle } from './wiki/gyromagnetic.js';
 import { initDocsPages } from './ui/docs-pages.js';
 import { initGlobalSearch } from './ui/global-search.js';
-import { initToolsContext } from './ui/tools-context.js';
 
 export function start() {
   // Reveal the page that owns the initial fragment before modules measure layout.
@@ -79,10 +78,8 @@ export function start() {
   initAtlasHyperfine({ calculator });
   initPageControls(catalog.HYPERFINE_DATA);
   initTransitionKnowledge({transitions:CORE_TRANSITIONS,calculator});
-  initWorkflowNavigation(calculator);
+  initWorkflowNavigation();
   initSelectionContext({calculator});
-  initSelectionContext({calculator,host:document.getElementById('rabiSelectionContext')});
-  initToolsContext({calculator});
   const closeLevelDetails=()=>{
     document.getElementById('hfsPanel').classList.remove('active');
     document.querySelectorAll('.core-level-group').forEach(g=>g.classList.remove('selected'));
@@ -93,7 +90,7 @@ export function start() {
     tooltips.hideTooltip();
   });
   levelDiagram.setAttribute('tabindex','-1');
-  const enterChannels=createChannelNavigation({destination:document.getElementById('secCalc'),hideTooltip:tooltips.hideTooltip});
+  const enterChannels=createChannelNavigation({destination:document.getElementById('atlasMfPanel'),hideTooltip:tooltips.hideTooltip});
   let diagramNavigation;
   const selectionId=initRydbergSelection({transitions:catalog.RYDBERG_SERIES_TRANSITIONS,calculator,
     draw:drawRydbergSelection,onDraw:()=>diagramNavigation?.refresh(),

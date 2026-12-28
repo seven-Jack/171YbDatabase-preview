@@ -267,6 +267,8 @@ export function initDataTables({CORE_TRANSITIONS,RYDBERG_TRANSITIONS,RYDBERG_STA
     const button=tabButtons.find(tab=>tab.dataset.tab===event.detail?.tab);
     if(button&&button.getAttribute('aria-selected')!=='true')button.click();
   });
+  const initialTab=document.getElementById(location.hash.slice(1))?.closest('[data-route-database-tab]')?.dataset.routeDatabaseTab;
+  if (initialTab) tabButtons.find(tab=>tab.dataset.tab===initialTab)?.click();
   const counts={core:CORE_TRANSITIONS.length,rydberg:rydbergRows.length,states:rydbergLevelRows.length,defects:QUANTUM_DEFECTS.length};
   tabButtons.forEach(button=>{const count=button.querySelector('.count');if(count)count.textContent=counts[button.dataset.tab];});
   const list=document.getElementById('refList');

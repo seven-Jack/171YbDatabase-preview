@@ -1,0 +1,49 @@
+.tools-context-section #currentContext {
+  position: static;
+  margin: 0;
+}
+
+.tools-context-section #currentContext .selection-context-channel {
+  color: inherit;
+}
+
+.tools-context-section .object-workspace {
+  margin-top: 12px;
+  padding-block: 0;
+}
+
+#pageTools ~ .calculation-tool {
+  margin-top: 30px;
+}
+
+.calculation-block {
+  margin-top: 24px;
+}
+
+.calculation-block + .calculation-block {
+  margin-top: 36px;
+}
+
+.calculation-block > h3,
+.calculation-block > .rabi-title-row {
+  margin: 0 0 14px;
+}
+
+.calculation-block .rabi-title-row h3,
+.calculation-block .workspace-panel-head h4 {
+  margin: 0;
+}
+
+#ryd65CalcNote {
+  margin-top: 20px;
+}
+
+#ryd65CalcNote .table-scroll {
+  overflow-x: auto;
+}
+
+#secReference .technical-notes {
+  display: grid;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}

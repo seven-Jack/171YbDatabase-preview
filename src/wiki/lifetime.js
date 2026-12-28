@@ -442,7 +442,7 @@ if G &gt; 0:
 </section>
 <nav class="wiki-links wiki-related" aria-label="相关数据与来源">
 <a href="#pageLifetime">查看寿命与衰变数据</a>
-<a href="#secCalc">查看磁子态通道</a>
+<a href="#atlasMfPanel">查看磁子态通道</a>
 <a href="https://github.com/ThompsonLabPrinceton/rydcalc/blob/d17b981af24b0ef7132819d53504bc84c42f95b2/rydcalc/hydrogen.py#L632-L732">RydCalc 源码 d17b981</a>
 </nav>
 `;

@@ -1,7 +1,7 @@
 const exampleChannel = '0.5|0.5|1.5|1.5|1';
 const lineSelector = '#levelDiagram .transition-line[data-id="T2"]';
-const channelHitSelector = `#hfTransLines [data-channel-key="${exampleChannel}"]`;
-const channelArrowSelector = `#hfTransLines .hf-trans-arrow[data-key="${exampleChannel}"]`;
+const channelHitSelector = `#atlasMfDiagram [data-channel-key="${exampleChannel}"]`;
+const channelArrowSelector = `#atlasMfDiagram .hf-trans-arrow[data-key="${exampleChannel}"]`;
 
 function matchesChannel(state) {
   const channel = state.selectedChannel;
@@ -58,12 +58,8 @@ export function initOnboarding({ calculator }) {
 
   function diagramStep(state) {
     if (state.pol !== 'sigmap') return {
-      target: find('#hfTransPolSeg [data-pol="sigmap"]'),
+      target: find('#atlasMfPolSeg [data-pol="sigmap"]'),
       instruction: '在偏振分量图上方点 σ⁺，显示这个偏振允许的跃迁线。',
-    };
-    if (state.diagF_upper !== 'all' && Number(state.diagF_upper) !== 1.5) return {
-      target: find('#hfDiagFUpper'),
-      instruction: '将图上方的「上能级 F′」设为 3/2 或「全部」，显示示例跃迁线。',
     };
     return {
       target: find(channelHitSelector),
@@ -204,7 +200,8 @@ export function initOnboarding({ calculator }) {
       step = 3;
       feedback = '';
       render();
-      return false;
+      locate();
+      return true;
     }
     feedback = '刚选了另一条跃迁线。';
     render();
@@ -220,11 +217,8 @@ export function initOnboarding({ calculator }) {
 
   document.addEventListener('click', event => {
     if (step === 1 && event.target.closest?.('#atlasFilters [data-fstrength]')) render();
-    else if (step === 2 && event.target.closest?.('#hfTransPolSeg button')) locateInDiagram();
+    else if (step === 2 && event.target.closest?.('#atlasMfPolSeg button')) locateInDiagram();
     else activateTransition(event);
-  });
-  document.addEventListener('change', event => {
-    if (step === 2 && event.target.matches('#hfDiagFLower, #hfDiagFUpper')) locateInDiagram();
   });
   document.addEventListener('keydown', event => {
     if (event.key === 'Escape' && step && !document.querySelector('dialog[open]')) {
