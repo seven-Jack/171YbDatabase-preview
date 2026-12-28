@@ -228,11 +228,11 @@ test('wide merged module keeps the coefficient table page-scrolled and level wit
     const probe = await page.evaluate(() => {
       const cg = document.querySelector('.atlas-cg-scroll');
       const plot = document.querySelector('#atlasMfDiagram').getBoundingClientRect();
-      const firstGroup = document.querySelector('.atlas-cg-table .atlas-cg-group').getBoundingClientRect();
+      const table = cg.querySelector('table').getBoundingClientRect();
       const grid = document.querySelector('.atlas-merged-grid').getBoundingClientRect();
       const hyper = document.querySelector('#atlasHyperfineSection').getBoundingClientRect();
       return {
-        deviation: Math.abs(firstGroup.top - plot.top),
+        deviation: Math.abs(table.top - plot.top),
         overflowY: getComputedStyle(cg).overflowY,
         scrollHeight: cg.scrollHeight,
         clientHeight: cg.clientHeight,

@@ -282,18 +282,6 @@
     align-items: start;
     row-gap: 0;
   }
-  /* Lift the coefficient table one header row so its first F→F′ group lines up
-     with the mF diagram frame; the whole table flows with the page. */
-  .atlas-merged-layout .atlas-mf-coefficients {
-    --atlas-cg-header-height: 48px;
-  }
-  .atlas-merged-layout .atlas-mf-coefficients .workspace-panel-head {
-    padding-bottom: var(--atlas-cg-header-height);
-  }
-  .atlas-merged-layout .atlas-cg-scroll {
-    position: relative;
-    top: calc(-1 * var(--atlas-cg-header-height) - 1px);
-  }
   /* The table is no longer a scroll container, so keep its header in flow
      instead of letting it stick to the viewport across the page. */
   .atlas-merged-layout .atlas-cg-scroll .atlas-cg-table thead th {

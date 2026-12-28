@@ -371,7 +371,7 @@ test('convergence figure fits every viewport and keeps wide mF alignment and coe
     const tickFont = tickLabels.length ? parseFloat(getComputedStyle(tickLabels[0]).fontSize) : null;
     const cg = document.querySelector('.atlas-cg-scroll');
     const plot = document.querySelector('#atlasMfDiagram')?.getBoundingClientRect();
-    const firstGroup = document.querySelector('.atlas-cg-table .atlas-cg-group')?.getBoundingClientRect();
+    const coefficientTable = document.querySelector('.atlas-cg-table')?.getBoundingClientRect();
     const mergedGrid = document.querySelector('.atlas-merged-grid');
     return {
       innerWidth: window.innerWidth,
@@ -394,7 +394,7 @@ test('convergence figure fits every viewport and keeps wide mF alignment and coe
       tickFont,
       wide: mergedGrid ? getComputedStyle(mergedGrid).gridTemplateColumns.trim().split(/\s+/).length >= 2 : false,
       plotTop: plot?.top ?? null,
-      firstGroupTop: firstGroup?.top ?? null,
+      coefficientTableTop: coefficientTable?.top ?? null,
       cg: cg ? {
         overflowY: getComputedStyle(cg).overflowY,
         scrollHeight: cg.scrollHeight,
@@ -436,11 +436,11 @@ test('convergence figure fits every viewport and keeps wide mF alignment and coe
   });
 
   if (report.wide) {
-    // Regression: the first mF coefficient group stays aligned with the mF diagram,
+    // The top of the mF coefficient table stays aligned with the mF diagram,
     // and the coefficient table keeps scrolling with the page (no internal scroll box).
-    expect(report.firstGroupTop).not.toBeNull();
+    expect(report.coefficientTableTop).not.toBeNull();
     expect(report.plotTop).not.toBeNull();
-    expect(Math.abs(report.firstGroupTop - report.plotTop)).toBeLessThanOrEqual(1);
+    expect(Math.abs(report.coefficientTableTop - report.plotTop)).toBeLessThanOrEqual(1);
     expect(report.cg.overflowY).not.toBe('auto');
     expect(report.cg.overflowY).not.toBe('scroll');
     expect(report.cg.scrollHeight).toBeLessThanOrEqual(report.cg.clientHeight + 1);

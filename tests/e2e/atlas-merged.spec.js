@@ -720,9 +720,10 @@ test('wide desktop aligns the main diagram with data and the mF diagram with its
   const coeff = await page.locator('#atlasMfCoefficients').boundingBox();
   const plot = await page.locator('#atlasMfDiagram').boundingBox();
   const title = await page.locator('#atlasMfCoefficientTitle').boundingBox();
+  const table = await page.locator('.atlas-cg-table').boundingBox();
   const header = await page.locator('.atlas-cg-table thead').boundingBox();
   const firstGroup = await page.locator('.atlas-cg-table .atlas-cg-group').first().boundingBox();
-  expect(main && mf && details && coeff && plot && title && header && firstGroup).toBeTruthy();
+  expect(main && mf && details && coeff && plot && title && table && header && firstGroup).toBeTruthy();
   expect(mf.y).toBeGreaterThanOrEqual(main.y + main.height + 16);
   expect(Math.abs(mf.x - main.x)).toBeLessThanOrEqual(1);
   expect(Math.abs(mf.width - main.width)).toBeLessThanOrEqual(1);
@@ -730,12 +731,9 @@ test('wide desktop aligns the main diagram with data and the mF diagram with its
   expect(Math.abs(details.y - main.y)).toBeLessThanOrEqual(1);
   expect(Math.abs(coeff.x - details.x)).toBeLessThanOrEqual(1);
   expect(Math.abs(coeff.y - mf.y)).toBeLessThanOrEqual(1);
-  // The table is lifted by its header row so the header clears the panel title
-  // and the first F→F′ group starts level with the mF diagram frame; the header
-  // stays in flow with the table instead of sticking to the viewport.
   expect(header.y).toBeGreaterThanOrEqual(title.y + title.height);
   expect(header.y + header.height).toBeLessThanOrEqual(firstGroup.y + 1);
-  expect(Math.abs(firstGroup.y - plot.y)).toBeLessThanOrEqual(1);
+  expect(Math.abs(table.y - plot.y)).toBeLessThanOrEqual(1);
   await expect(page.locator('.atlas-cg-table thead th').first()).toHaveCSS('position', 'static');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
   expect(await page.evaluate(() => {
@@ -831,7 +829,7 @@ test('long multi-branch tables expand with the page and keep the selected row re
     const head = sc.querySelector('thead th');
     const firstGroup = sc.querySelector('tr.atlas-cg-group');
     const plot = document.querySelector('#atlasMfDiagram');
-    const alignment = firstGroup.getBoundingClientRect().top - plot.getBoundingClientRect().top;
+    const alignment = table.getBoundingClientRect().top - plot.getBoundingClientRect().top;
     const headerTop = window.scrollY + head.getBoundingClientRect().top;
     window.scrollTo({top: Math.max(0, headerTop - 60), behavior: 'instant'});
     await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));

@@ -467,7 +467,8 @@ test('atlas ΔmF rule follows the polarization controls and each mF arrow joins 
             insideLevels: start.x >= lower.left && start.x <= lower.right && end.x >= upper.left && end.x <= upper.right,
           };
         });
-        const firstGroup = document.querySelector('.atlas-cg-table .atlas-cg-group').getBoundingClientRect();
+        const diagram = box('#atlasMfDiagram');
+        const table = document.querySelector('.atlas-cg-table').getBoundingClientRect();
         return {
           polLabelLeft: polLabel.left - panel.left,
           polLabelRight: polLabel.right - panel.left,
@@ -481,9 +482,19 @@ test('atlas ΔmF rule follows the polarization controls and each mF arrow joins 
           ruleCenterY: centerY(rule) - panel.top,
           ruleRightInset: panel.right - rule.right,
           labelCenterError: Math.max(...labels), channels,
-          coefficientAlignment: Math.abs(firstGroup.top - box('#atlasMfDiagram').top),
+          sideBySide: table.left >= diagram.right,
+          diagramTop: diagram.top + scrollY,
+          tableTop: table.top + scrollY,
+          topDelta: diagram.top - table.top,
+          gapBelowDiagram: table.top - diagram.bottom,
         };
       });
+      expect(report.sideBySide).toBe(width === 1440);
+      if (report.sideBySide) {
+        expect(Math.abs(report.topDelta)).toBeLessThanOrEqual(1);
+      } else {
+        expect(report.gapBelowDiagram).toBeGreaterThan(0);
+      }
       expect(report.polLabelLeft).toBeGreaterThanOrEqual(0);
       expect(report.polLabelGap).toBeGreaterThan(0);
       expect(Math.abs(report.polLabelCenterY - report.polCenterY)).toBeLessThanOrEqual(tolerance);
@@ -626,7 +637,7 @@ test('hyperfine section and table fit each viewport without overflow and keep wi
     const splitRemnants = document.querySelectorAll('#atlasHyperfineSplit, .atlas-hf-split, .atlas-hf-level-card').length;
     const cg = document.querySelector('.atlas-cg-scroll');
     const plot = document.querySelector('#atlasMfDiagram')?.getBoundingClientRect();
-    const firstGroup = document.querySelector('.atlas-cg-table .atlas-cg-group')?.getBoundingClientRect();
+    const coefficientTable = document.querySelector('.atlas-cg-table')?.getBoundingClientRect();
     return {
       innerWidth: window.innerWidth,
       docScrollWidth: document.documentElement.scrollWidth,
@@ -658,7 +669,7 @@ test('hyperfine section and table fit each viewport without overflow and keep wi
       labelCount: labelHeights.length,
       wide: getComputedStyle(document.querySelector('.atlas-merged-grid')).gridTemplateColumns.trim().split(/\s+/).length >= 2,
       plotTop: plot?.top ?? null,
-      firstGroupTop: firstGroup?.top ?? null,
+      coefficientTableTop: coefficientTable?.top ?? null,
       cg: cg ? {
         overflowY: getComputedStyle(cg).overflowY,
         scrollHeight: cg.scrollHeight,
@@ -701,9 +712,9 @@ test('hyperfine section and table fit each viewport without overflow and keep wi
   expect(report.labelCount).toBeGreaterThanOrEqual(6);
   expect(report.labelMinHeight).toBeGreaterThanOrEqual(9);
   if (report.wide) {
-    expect(report.firstGroupTop).not.toBeNull();
+    expect(report.coefficientTableTop).not.toBeNull();
     expect(report.plotTop).not.toBeNull();
-    expect(Math.abs(report.firstGroupTop - report.plotTop)).toBeLessThanOrEqual(1);
+    expect(Math.abs(report.coefficientTableTop - report.plotTop)).toBeLessThanOrEqual(1);
     expect(report.cg.overflowY).not.toBe('auto');
     expect(report.cg.overflowY).not.toBe('scroll');
     expect(report.cg.scrollHeight).toBeLessThanOrEqual(report.cg.clientHeight + 1);
@@ -715,7 +726,7 @@ test('hyperfine section and table fit each viewport without overflow and keep wi
   testInfo.annotations.push({ type: 'layout', description: JSON.stringify({
     project: testInfo.project.name,
     wide: report.wide,
-    alignmentDeviation: report.firstGroupTop === null || report.plotTop === null ? null : Math.abs(report.firstGroupTop - report.plotTop),
+    alignmentDeviation: report.coefficientTableTop === null || report.plotTop === null ? null : Math.abs(report.coefficientTableTop - report.plotTop),
     cgOverflowY: report.cg?.overflowY ?? null,
     cgScrollHeight: report.cg?.scrollHeight ?? null,
     cgClientHeight: report.cg?.clientHeight ?? null,
