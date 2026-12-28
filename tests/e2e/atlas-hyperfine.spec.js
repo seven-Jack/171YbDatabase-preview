@@ -422,7 +422,7 @@ test('atlas ΔmF rule follows the polarization controls and each mF arrow joins 
   const measurements = [];
   const width = page.viewportSize().width;
 
-  for (const transition of ['T2', 'T3', 'NS-70-F32']) {
+  for (const transition of ['T2', 'T3', 'T7', 'NS-70-F32']) {
     if (transition === 'NS-70-F32') {
       await pick(page, 'NS-65-F32');
       await page.locator('#rydbergN').fill('70');
@@ -445,12 +445,20 @@ test('atlas ΔmF rule follows the polarization controls and each mF arrow joins 
         const rule = box('#atlasMfRule');
         const svg = root.querySelector('#atlasMfDiagram svg');
         const levels = { lower: new Map(), upper: new Map() };
+        const manifolds = { lower: [], upper: [] };
+        const mFSpacings = [];
         const labels = Array.from(svg.querySelectorAll('.hf-mf-group'), group => {
           const label = group.querySelector('.hf-mf-f-label');
           const side = label.textContent.startsWith('F′') ? 'upper' : 'lower';
           const f = Number(group.dataset.f);
-          group.querySelectorAll('.hf-mf-level-line').forEach((line, index) => {
+          const levelLines = [...group.querySelectorAll('.hf-mf-level-line')];
+          manifolds[side].push({
+            top: levelLines[0].y1.baseVal.value,
+            bottom: levelLines.at(-1).y1.baseVal.value,
+          });
+          levelLines.forEach((line, index) => {
             levels[side].set(`${f}|${f - index}`, line.getBoundingClientRect());
+            if (index > 0) mFSpacings.push(line.y1.baseVal.value - levelLines[index - 1].y1.baseVal.value);
           });
           const manifold = group.querySelector('.hf-mf-flevel-line').getBoundingClientRect();
           return Math.abs(centerY(label.getBoundingClientRect()) - centerY(manifold));
@@ -477,6 +485,8 @@ test('atlas ΔmF rule follows the polarization controls and each mF arrow joins 
         const diagram = box('#atlasMfDiagram');
         const coefficientTable = document.querySelector('.atlas-cg-table');
         const table = coefficientTable.getBoundingClientRect();
+        const manifoldGaps = Object.values(manifolds).flatMap(groups =>
+          groups.slice(1).map((group, index) => group.top - groups[index].bottom));
         return {
           polLabelLeft: polLabel.left - panel.left,
           polLabelRight: polLabel.right - panel.left,
@@ -494,7 +504,11 @@ test('atlas ΔmF rule follows the polarization controls and each mF arrow joins 
           diagramTop: diagram.top + scrollY,
           tableTop: table.top + scrollY,
           topDelta: diagram.top - table.top,
+          diagramHeight: diagram.height,
+          tableHeight: table.height,
+          bottomDelta: diagram.bottom - table.bottom,
           gapBelowDiagram: table.top - diagram.bottom,
+          mFSpacings, manifoldGaps,
           headerRule: getComputedStyle(coefficientTable.tHead.rows[0].cells[0]).borderTop,
           bottomRules: Array.from(coefficientTable.querySelector('tbody tr:last-child').cells,
             cell => getComputedStyle(cell).borderBottom),
@@ -503,6 +517,8 @@ test('atlas ΔmF rule follows the polarization controls and each mF arrow joins 
       expect(report.sideBySide).toBe(width === 1440);
       if (report.sideBySide) {
         expect(Math.abs(report.topDelta)).toBeLessThanOrEqual(1);
+        expect(Math.abs(report.bottomDelta)).toBeLessThanOrEqual(2);
+        expect(Math.abs(report.diagramHeight - report.tableHeight)).toBeLessThanOrEqual(2);
       } else {
         expect(report.gapBelowDiagram).toBeGreaterThan(0);
       }
@@ -516,6 +532,10 @@ test('atlas ΔmF rule follows the polarization controls and each mF arrow joins 
       expect(Math.abs(report.polCenterY - report.ruleCenterY)).toBeLessThanOrEqual(tolerance);
       expect(report.ruleRightInset).toBeGreaterThanOrEqual(0);
       expect(report.labelCenterError).toBeLessThanOrEqual(tolerance);
+      expect(report.mFSpacings.length).toBeGreaterThan(0);
+      for (const spacing of report.mFSpacings) expect(spacing).toBeCloseTo(16, 3);
+      for (const gap of report.manifoldGaps) expect(gap).toBeGreaterThanOrEqual(12 - tolerance);
+      if (transition === 'NS-70-F32') expect(Math.min(...report.manifoldGaps)).toBeCloseTo(12, 3);
       expect(report.channels.length).toBeGreaterThan(0);
       for (const channel of report.channels) {
         expect(channel.segments, channel.key).toBe(1);
@@ -539,7 +559,7 @@ test('atlas ΔmF rule follows the polarization controls and each mF arrow joins 
   });
 });
 
-test('the main and mF diagrams share plot, level, and transition styles', async ({ page }) => {
+test('the main and mF diagrams share frames and ink, with thinner mF lines', async ({ page }) => {
   await open(page);
   await pick(page, 'T2');
   const report = await page.evaluate(() => {
@@ -574,13 +594,17 @@ test('the main and mF diagrams share plot, level, and transition styles', async 
   expect(report.mfViewport).toEqual(report.mainViewport);
   expect(report.mfLevelLabel).toEqual(report.mainLevelLabel);
   expect(report.mfSecondaryLabel).toEqual(report.mainSecondaryLabel);
-  expect(report.mfLevel).toEqual(report.mainLevel);
-  expect(report.mfChevron).toEqual(report.mainChevron);
-  expect(report.mfTransitionWidth).toBe(report.mainTransitionWidth);
+  expect(report.mainLevel[0]).toBe('4.4px');
+  expect(report.mfLevel[0]).toBe('3.4px');
+  expect(report.mfLevel.slice(1)).toEqual(report.mainLevel.slice(1));
+  expect(report.mainChevron[0]).toBe('1.9px');
+  expect(report.mfChevron).toEqual(['1.5px', report.mainChevron[1]]);
+  expect(report.mainTransitionWidth).toBe('2.9px');
+  expect(report.mfTransitionWidth).toBe('2.2px');
   expect(report.mfTransitionInk).toBe('rgb(138, 90, 0)');
   await page.locator('#atlasMfDiagram line[data-channel-key]').first().evaluate(line => line.dispatchEvent(new MouseEvent('click', { bubbles: true })));
   const selectedShaft = page.locator('#atlasMfDiagram .atlas-mf-channel.selected .hf-trans-shaft');
-  await expect(selectedShaft).toHaveCSS('stroke-width', await lineFor(page, 'T2').locator('.trans-main-line').first().evaluate(line => getComputedStyle(line).strokeWidth));
+  await expect(selectedShaft).toHaveCSS('stroke-width', '3.6px');
 });
 
 test('hyperfine source marks open real bibliography entries and the sidebar points at the new section', async ({ page }) => {

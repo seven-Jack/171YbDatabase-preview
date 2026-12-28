@@ -282,6 +282,19 @@
     align-items: start;
     row-gap: 0;
   }
+  /* Let the table size the shared row, then fit the plot to that row. */
+  #atlasMfDiagram {
+    align-self: stretch;
+    contain: size;
+  }
+  #atlasMfDiagram,
+  #atlasMfDiagram .atlas-plot-viewport {
+    display: grid;
+    grid-template-rows: minmax(0, 1fr);
+  }
+  #atlasMfDiagram .atlas-plot-viewport > svg {
+    height: 100%;
+  }
   /* The table is no longer a scroll container, so keep its header in flow
      instead of letting it stick to the viewport across the page. */
   .atlas-merged-layout .atlas-cg-scroll .atlas-cg-table thead th {
