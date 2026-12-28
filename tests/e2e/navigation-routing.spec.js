@@ -41,6 +41,9 @@ test('every atlas and tools sidebar item routes, opens details, and owns the uni
       expect(new URL(page.url()).hash).toBe(item.href);
 
       const target = page.locator(item.href);
+      if (group.id === 'levels') {
+        await expect(target.locator('h1, h2, summary').first()).toHaveText(item.label);
+      }
       await expect(target).toBeVisible();
       await expect(target).toBeInViewport();
       expect(await detailsOpen(target)).toBe(true);
@@ -59,9 +62,9 @@ test('every atlas and tools sidebar item routes, opens details, and owns the uni
 
 test('direct URLs for collapsed details open them and keep the first rows clear of sticky bars', async ({page}) => {
   for (const {hash, rowSelector, breadcrumb, collapsible} of [
-    {hash: '#atlasHyperfineSection', rowSelector: '.atlas-hf-table tbody tr', breadcrumb: '超精细结构'},
-    {hash: '#ryd65HyperfineData', rowSelector: '#ryd65HyperfineRows tr', breadcrumb: '选跃迁', collapsible: true},
-    {hash: '#rydbergSeriesTable', rowSelector: '#rydbergAllRows tr', breadcrumb: '里德堡 nS 光谱全表', collapsible: true},
+    {hash: '#atlasHyperfineSection', rowSelector: '.atlas-hf-table tbody tr', breadcrumb: '超精细与塞曼结构'},
+    {hash: '#ryd65HyperfineData', rowSelector: '#ryd65HyperfineRows tr', breadcrumb: '能级与跃迁', collapsible: true},
+    {hash: '#rydbergSeriesTable', rowSelector: '#rydbergAllRows tr', breadcrumb: '里德堡 nS 系列', collapsible: true},
   ]) {
     await page.goto(`./${hash}`);
     await ready(page);
@@ -86,7 +89,7 @@ test('browser history restores the detail route and highlight, and the tools con
   await ready(page);
   await sidebarLink(page, '[data-menu-page="levels"] a[href="#rydbergSeriesTable"]').click();
   await expect(page.locator('#rydbergSeriesTable')).toHaveAttribute('open', '');
-  await expect(page.locator('#docsBreadcrumbCurrent')).toHaveText('里德堡 nS 光谱全表');
+  await expect(page.locator('#docsBreadcrumbCurrent')).toHaveText('里德堡 nS 系列');
 
   await sidebarLink(page, '[data-page-link="about"]').click();
   await expect(page.locator('.docs-page[data-page="about"]')).toBeVisible();
@@ -95,7 +98,7 @@ test('browser history restores the detail route and highlight, and the tools con
   expect(new URL(page.url()).hash).toBe('#rydbergSeriesTable');
   await expect(page.locator('#rydbergSeriesTable')).toHaveAttribute('open', '');
   await expect(page.locator('#docsSidebar [data-menu-page="levels"] a[href="#rydbergSeriesTable"]')).toHaveAttribute('aria-current', 'location');
-  await expect(page.locator('#docsBreadcrumbCurrent')).toHaveText('里德堡 nS 光谱全表');
+  await expect(page.locator('#docsBreadcrumbCurrent')).toHaveText('里德堡 nS 系列');
   await page.goForward();
   await expect(page.locator('.docs-page[data-page="about"]')).toBeVisible();
 
@@ -112,7 +115,7 @@ test('scrolling updates the sidebar highlight and the two-part breadcrumb', asyn
   await page.goto('./#secLevel');
   await ready(page);
   const breadcrumbs = page.getByRole('navigation', {name: '页面位置'}).locator('li:visible');
-  await expect(breadcrumbs).toHaveText(['原子图谱', '选跃迁']);
+  await expect(breadcrumbs).toHaveText(['原子图谱', '能级与跃迁']);
 
   const distance = await page.locator('#atlasHyperfineSection').evaluate(target => {
     const padding = Number.parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
@@ -123,6 +126,6 @@ test('scrolling updates the sidebar highlight and the two-part breadcrumb', asyn
   await page.mouse.wheel(0, distance);
   const current = page.locator('#docsSidebar a[data-section-link][aria-current="location"]');
   await expect(current).toHaveAttribute('href', '#atlasHyperfineSection');
-  await expect(breadcrumbs).toHaveText(['原子图谱', '超精细结构']);
+  await expect(breadcrumbs).toHaveText(['原子图谱', '超精细与塞曼结构']);
   expect(new URL(page.url()).hash).toBe('#secLevel');
 });

@@ -6,6 +6,7 @@ import { DECAY } from '../data/decay.js';
 import { PROPERTIES } from '../data/properties.js';
 import { rydbergLevelRows } from '../data/rydberg-series.js';
 import { buildAtlasHyperfineRows } from './atlas-hyperfine.js';
+import { NAV_GROUPS } from './nav-config.js';
 
 const GROUP_DEFINITIONS = Object.freeze([
   Object.freeze({id:'database', label:'数据库记录', limit:8}),
@@ -35,6 +36,11 @@ export function buildSearchIndex() {
   const entries = [];
   const database = (title, meta, href, options) => entries.push(entry('database', 'properties', title, meta, href, options));
 
+  const atlas = NAV_GROUPS.find(group => group.id === 'levels');
+  for (const {label, href} of atlas.items) {
+    entries.push(entry('database', atlas.id, label, atlas.title, href));
+  }
+
   for (const level of CORE_LEVELS) {
     entries.push(entry('database', 'levels', `${level.term} · ${level.config}`,
       `E = ${number(level.energy_cm, 10)} cm⁻¹ · ${level.role || '核心能级'}`,
@@ -61,7 +67,7 @@ export function buildSearchIndex() {
       '#secData', {keywords:`量子缺陷 ${defect.series} ${defect.term} ${defect.source}`, tab:'defects', rowId:`defect-${index}`});
   });
   for (const row of buildAtlasHyperfineRows()) {
-    entries.push(entry('database', 'levels', `超精细结构 · ${row.term}`,
+    entries.push(entry('database', 'levels', `超精细参数 · ${row.term}`,
       `${row.effective ? '有效 A_eff' : 'A'} = ${row.AText} MHz · ${row.levelsText} · ${row.evidenceText}`,
       `#atlas-hyperfine-${row.levelId}`,
       {keywords:`超精细 hyperfine 结构 A 常数 F 能级 劈裂 位移 ${row.term} ${row.config} ${row.sourceId || ''} ${row.evidenceKind || ''}`}));

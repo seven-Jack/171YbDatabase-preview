@@ -7,7 +7,7 @@ import {
 import { renderDiagramSourceMarks } from './diagram-references.js';
 import { escapeHTML, evidenceLabel, reviewLabel } from './source-panel.js';
 
-export const ATLAS_HYPERFINE_TITLE = '超精细结构';
+export const ATLAS_HYPERFINE_TITLE = '超精细与塞曼结构';
 export const ATLAS_HF_MISSING_TEXT = '该能级无超精细记录';
 
 const F_TEXT = Object.freeze({ 0.5: '1/2', 1.5: '3/2', 2.5: '5/2', 3.5: '7/2' });

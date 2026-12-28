@@ -41,9 +41,9 @@ test('each sidebar group lists only its own unique section links', () => {
   const levels = NAV_GROUPS.find(group => group.id === 'levels');
   const tools = NAV_GROUPS.find(group => group.id === 'tools');
   assert.deepEqual(levels.items.map(item => [item.label, item.href]), [
-    ['选跃迁', '#secLevel'],
-    ['超精细结构', '#atlasHyperfineSection'],
-    ['里德堡 nS 光谱全表', '#rydbergSeriesTable'],
+    ['能级与跃迁', '#secLevel'],
+    ['超精细与塞曼结构', '#atlasHyperfineSection'],
+    ['里德堡 nS 系列', '#rydbergSeriesTable'],
   ]);
   assert.deepEqual(tools.items.map(item => [item.label, item.href]), [
     ['mF 通道', '#secCalc'],
@@ -55,8 +55,9 @@ test('each sidebar group lists only its own unique section links', () => {
     for (const item of group.items) assert.equal(item.page ?? group.id, group.id, `${group.id}: ${item.href}`);
   }
   const levelsHtml = html.match(/data-menu-page="levels"[\s\S]*?<\/ul>\s*<\/li>/)?.[0] ?? '';
-  assert.match(levelsHtml, /href="#secLevel"/);
-  assert.match(levelsHtml, /href="#atlasHyperfineSection"/);
+  const staticLinks = [...levelsHtml.matchAll(/href="([^"]+)" data-section-link>([^<]+)</g)];
+  assert.deepEqual(staticLinks.map(([, href, label]) => [label, href]),
+    levels.items.map(({label, href}) => [label, href]));
   assert.doesNotMatch(levelsHtml, /href="#secCalc"|href="#secRabi"/);
   assert.match(html, /id="ryd65HyperfineData"/, 'the legacy 65S hyperfine anchor remains available');
 });

@@ -47,7 +47,7 @@
   <link rel="stylesheet" href="src/wiki/wiki.css">
 </head>
 <body id="top">
-<a href="#secLevel" class="skip-to-atlas">跳到能级图谱</a>
+<a href="#secLevel" class="skip-to-atlas">跳到能级与跃迁</a>
 <nav id="docsSidebar" class="docs-sidebar" aria-label="站点导航">
   <div class="docs-sidebar-head">
     <a class="docs-brand" href="#secLevel" data-page-home><sup>171</sup>Yb 原子物理数据库</a>
@@ -68,9 +68,9 @@
         <button type="button" class="docs-group-toggle" data-group-toggle aria-expanded="true" aria-controls="docsGroupLevels" aria-label="收起原子图谱"><span aria-hidden="true"></span></button>
       </div>
       <ul class="docs-menu-items" id="docsGroupLevels" data-group-items>
-        <li><a href="#secLevel" data-section-link>选跃迁</a></li>
-        <li><a href="#atlasHyperfineSection" data-section-link>超精细结构</a></li>
-        <li><a href="#rydbergSeriesTable" data-section-link>里德堡 nS 光谱全表</a></li>
+        <li><a href="#secLevel" data-section-link>能级与跃迁</a></li>
+        <li><a href="#atlasHyperfineSection" data-section-link>超精细与塞曼结构</a></li>
+        <li><a href="#rydbergSeriesTable" data-section-link>里德堡 nS 系列</a></li>
       </ul>
     </li>
     <li class="docs-menu-group" data-menu-page="tools" data-expanded="true">
@@ -225,7 +225,7 @@
         </div>
     </section>
     <header class="atlas-hf-mf-module-head" id="atlasHyperfineMfModule" aria-labelledby="atlasHyperfineMfTitle">
-      <h2 id="atlasHyperfineMfTitle" class="atlas-hf-mf-module-title">超精细结构与 m<sub>F</sub> 分量</h2>
+      <h2 id="atlasHyperfineMfTitle" class="atlas-hf-mf-module-title">m<sub>F</sub> 分量与超精细参数</h2>
       <p class="atlas-hf-mf-module-intro">由同一所选跃迁驱动：m<sub>F</sub> 分量图（含初/末态 F 能级超精细劈裂）、m<sub>F</sub> 分量系数表与超精细参数总表在此模块内同步更新。</p>
     </header>
     <section class="hf-calc-panel atlas-mf-panel" id="atlasMfPanel" aria-labelledby="atlasMfTitle">
@@ -273,7 +273,7 @@
       </div>
     </section>
     <section class="atlas-hyperfine-section" id="atlasHyperfineSection" aria-labelledby="atlasHyperfineTitle">
-      <p class="atlas-hyperfine-fallback">正在加载超精细结构…</p>
+      <p class="atlas-hyperfine-fallback">正在加载超精细与塞曼结构…</p>
     </section>
     <nav class="atlas-merged-sources" id="atlasSourceIndex" aria-label="当前跃迁的来源索引" hidden></nav>
     </div>
@@ -299,11 +299,11 @@
         </table>
       </div>
       <details id="rydbergSeriesTable">
-        <summary>查看 29S–100S 全表</summary>
+        <summary>里德堡 nS 系列</summary>
         <label class="rydberg-search">搜索光谱 <input id="rydbergSearch" type="search" placeholder="n、频率 / THz、波长 / nm"></label>
         <span id="rydbergSearchCount" role="status"></span>
-        <div class="rydberg-table-scroll rydberg-table-scroll-full" role="region" tabindex="0" aria-label="可滚动的里德堡光谱全表">
-          <table class="rydberg-table" aria-label="29S–100S 零场光谱">
+        <div class="rydberg-table-scroll rydberg-table-scroll-full" role="region" tabindex="0" aria-label="可滚动的里德堡 nS 系列表">
+          <table class="rydberg-table" aria-label="里德堡 nS 系列（29S–100S，零场）">
             <thead><tr><th scope="col">末态</th><th scope="col">有效主量子数 ν</th><th scope="col">频率 / THz</th><th scope="col">真空波长 / nm</th><th scope="col">D<sub>F</sub> / ea₀</th></tr></thead>
             <tbody id="rydbergAllRows"></tbody>
           </table>
@@ -867,7 +867,7 @@
       </article>
     </div>
     <nav class="docs-related" aria-label="相关里德堡数据">
-      <a href="#rydbergSeriesTable">里德堡 nS 光谱全表</a>
+      <a href="#rydbergSeriesTable">里德堡 nS 系列</a>
       <a href="#pageInteraction">里德堡相互作用（C₆）</a>
     </nav>
   </section>

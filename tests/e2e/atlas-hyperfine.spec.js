@@ -99,7 +99,7 @@ test('hyperfine summary table mirrors hyperfine.json and keeps the 65S zero-fiel
   const errors = [];
   await open(page, errors);
   const section = page.locator('#atlasHyperfineSection');
-  await expect(section.getByRole('heading', { level: 2, name: '超精细结构' })).toBeVisible();
+  await expect(section.getByRole('heading', { level: 2, name: '超精细与塞曼结构' })).toBeVisible();
   await expect(section.locator('.atlas-hf-intro')).toHaveText('图中用 F/F′ 标出超精细能级，用 mF 标出对应的磁子能级。超精细常数和能级位移见下表。');
   await expect(section.locator('#atlasHyperfineSplit, .atlas-hf-split, .atlas-hf-level-card')).toHaveCount(0);
 
@@ -430,10 +430,10 @@ test('hyperfine source marks open real bibliography entries and the sidebar poin
   await expect(saved).toHaveAttribute('href', '#diagram-source-this-work-hyperfine-65s');
 
   const link = page.locator('#docsSidebar [data-menu-page="levels"] a[data-section-link][href="#atlasHyperfineSection"]');
-  await expect(link).toHaveText('超精细结构');
+  await expect(link).toHaveText('超精细与塞曼结构');
   await sidebarLink(page, '[data-menu-page="levels"] a[href="#atlasHyperfineSection"]').click();
   await expect(page.locator('#atlasHyperfineSection')).toBeInViewport();
-  await expect(page.locator('#docsBreadcrumbCurrent')).toHaveText('超精细结构');
+  await expect(page.locator('#docsBreadcrumbCurrent')).toHaveText('超精细与塞曼结构');
   await expect(page.locator('#docsSidebar a[data-section-link][aria-current]')).toHaveCount(1);
 
   await mark.click();
@@ -539,7 +539,7 @@ test('hyperfine section and table fit each viewport without overflow and keep wi
   expect(report.sectionInsideMergedGrid).toBe(true);
   expect(Math.abs(report.section.left - report.grid.left)).toBeLessThanOrEqual(1);
   expect(Math.abs(report.section.width - report.grid.width)).toBeLessThanOrEqual(1);
-  expect(report.moduleTitle).toBe('超精细结构与 mF 分量');
+  expect(report.moduleTitle).toBe('mF 分量与超精细参数');
   expect(report.module.top).toBeGreaterThanOrEqual(report.data.bottom + 16);
   expect(report.mf.top).toBeGreaterThanOrEqual(report.module.bottom + 16);
   expect(report.section.top).toBeGreaterThanOrEqual(Math.max(report.mf.bottom, report.coeff.bottom) + 16);

@@ -53,6 +53,19 @@ test('normalized searches find transition ids, Rydberg states and topics', () =>
   assert.equal(t1.tab, 'core');
 });
 
+test('atlas section names are searchable and keep their original anchors', () => {
+  for (const [title, href] of [
+    ['能级与跃迁', '#secLevel'],
+    ['超精细与塞曼结构', '#atlasHyperfineSection'],
+    ['里德堡 nS 系列', '#rydbergSeriesTable'],
+  ]) {
+    const first = groups(searchIndex(index, title)).database.items[0];
+    assert.equal(first.title, title);
+    assert.equal(first.href, href);
+    assert.equal(first.page, 'levels');
+  }
+});
+
 test('atlas hyperfine records are searchable and route to their table rows', () => {
   const result = searchIndex(index, '超精细');
   const database = groups(result).database;

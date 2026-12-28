@@ -30,7 +30,7 @@ test('hyperfine and mF panels form one module in reading order at every viewport
   await ready(page);
   await pick(page, 'T2');
 
-  await expect(page.locator('#atlasHyperfineMfTitle')).toHaveText('超精细结构与 mF 分量');
+  await expect(page.locator('#atlasHyperfineMfTitle')).toHaveText('mF 分量与超精细参数');
   await expect(page.locator('#atlasHyperfineMfModule')).toContainText('由同一所选跃迁驱动');
   await expect(page.locator('#atlasHyperfineSection')).toBeAttached();
   await expect(page.locator('#atlasMfPanel')).toBeVisible();
@@ -74,7 +74,7 @@ test('hyperfine and mF panels form one module in reading order at every viewport
   expect(report.ids.length).toBeGreaterThan(50);
   expect(report.domOrder).toEqual([...report.domOrder].sort((left, right) => left - right));
   expect(report.insideGrid).toEqual([true, true, true, true, true, true, true]);
-  expect(report.broadHeading).toBe('超精细结构');
+  expect(report.broadHeading).toBe('超精细与塞曼结构');
   expect(report.sectionsAfterMerged).toEqual(['atlasLegendLevels', 'atlasEvidenceSection']);
   expect(report.docScrollWidth).toBeLessThanOrEqual(report.innerWidth + 1);
   expect(report.bodyScrollWidth).toBeLessThanOrEqual(report.innerWidth + 1);
@@ -122,10 +122,10 @@ test('sidebar, section and table deep links still land on the merged module', as
 
   // Sidebar entry still points at #atlasHyperfineSection and owns highlight + breadcrumb.
   const link = page.locator('#docsSidebar [data-menu-page="levels"] a[data-section-link][href="#atlasHyperfineSection"]');
-  await expect(link).toHaveText('超精细结构');
+  await expect(link).toHaveText('超精细与塞曼结构');
   await sidebarLink(page, '[data-menu-page="levels"] a[href="#atlasHyperfineSection"]').click();
   await expect(page.locator('#atlasHyperfineSection')).toBeInViewport();
-  await expect(page.locator('#docsBreadcrumbCurrent')).toHaveText('超精细结构');
+  await expect(page.locator('#docsBreadcrumbCurrent')).toHaveText('超精细与塞曼结构');
   await expect(page.locator('#docsSidebar a[data-section-link][aria-current]')).toHaveCount(1);
   expect(new URL(page.url()).hash).toBe('#atlasHyperfineSection');
   expect(await page.evaluate(() => document.querySelector('.atlas-merged-grid').contains(document.querySelector('#atlasHyperfineSection')))).toBe(true);
