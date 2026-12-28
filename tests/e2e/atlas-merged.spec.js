@@ -180,6 +180,7 @@ test('two selected transitions refresh the mF diagram and the data panel in plac
   await channel.scrollIntoViewIfNeeded();
   const channelBox = await channel.boundingBox();
   await page.mouse.click(channelBox.x + channelBox.width / 2, channelBox.y + channelBox.height / 2);
+  await expect(page.locator('#atlasMfRule')).toHaveText('ΔmF = +1');
   await expect(page.locator('#atlasSelectionDetails')).toContainText('当前通道');
   await expect(page.locator('#atlasSelectionDetails')).toContainText('mF=');
   await expect(page.locator('.docs-page[data-page="levels"]')).toBeVisible();

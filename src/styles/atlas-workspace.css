@@ -301,9 +301,15 @@
   }
   /* Lift the coefficient table one header row so its first F→F′ group lines up
      with the mF diagram frame; the whole table flows with the page. */
+  .atlas-merged-layout .atlas-mf-coefficients {
+    --atlas-cg-header-height: 48px;
+  }
+  .atlas-merged-layout .atlas-mf-coefficients .workspace-panel-head {
+    padding-bottom: var(--atlas-cg-header-height);
+  }
   .atlas-merged-layout .atlas-cg-scroll {
     position: relative;
-    top: -48px;
+    top: calc(-1 * var(--atlas-cg-header-height));
   }
   /* The table is no longer a scroll container, so keep its header in flow
      instead of letting it stick to the viewport across the page. */
@@ -311,7 +317,6 @@
     position: static;
   }
 }
-.atlas-mf-panel .workspace-panel-head,
 .atlas-mf-coefficients .workspace-panel-head,
 .atlas-selection-panel .workspace-panel-head {
   display: flex;
@@ -319,30 +324,24 @@
   justify-content: space-between;
   gap: 10px;
 }
-.atlas-mf-panel .workspace-panel-head {
-  align-items: center;
-  justify-content: flex-start;
-  flex-wrap: wrap;
-  margin-bottom: 6px;
-}
-.atlas-mf-panel .workspace-panel-head h3 { margin: 0; }
-.atlas-mf-polarization {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-.atlas-mf-panel .hf-trans-toolbar {
-  gap: 6px;
+.atlas-mf-controls {
   margin-bottom: 10px;
 }
-.atlas-mf-panel .hf-fp-field {
-  display: inline-flex;
+.atlas-mf-polarization {
+  display: flex;
   align-items: center;
   gap: 6px;
+}
+.atlas-mf-panel .hf-fp-field {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
 }
 .atlas-mf-panel .hf-fp-field[hidden] { display: none; }
 .atlas-mf-panel .hf-trans-rule {
   margin-left: 0;
+  white-space: nowrap;
 }
 /* Keep the level labels in view without internal scrolling. */
 .atlas-mf-panel .trans-lines-wrap {

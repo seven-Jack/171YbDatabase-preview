@@ -405,11 +405,13 @@ test('every F/F′ manifold draws its level line left of the mF sublevels and ma
   expect(errors).toEqual([]);
 });
 
-test('atlas polarization sits beside the title and each mF arrow joins its labeled levels', async ({ page }, testInfo) => {
+test('atlas ΔmF rule follows the polarization controls and each mF arrow joins its labeled levels', async ({ page }, testInfo) => {
   const errors = [];
   await open(page, errors);
   await page.evaluate(() => document.fonts.ready);
   const panel = page.locator('#atlasMfPanel');
+  await expect(panel).toHaveAccessibleName(/所选跃迁.*m\s*F 分量/);
+  await expect(panel.getByRole('group', { name: '偏振选择' })).toBeVisible();
   // Allow subpixel SVG and CSS layout rounding, with every offset measured in CSS pixels.
   const tolerance = 0.5;
   const measurements = [];
@@ -423,13 +425,15 @@ test('atlas polarization sits beside the title and each mF arrow joins its label
     } else {
       await pick(page, transition);
     }
-    for (const pol of ['pi', 'sigmap', 'sigmam']) {
+    for (const [pol, delta] of Object.entries({ pi: '0', sigmap: '+1', sigmam: '−1' })) {
       await panel.locator(`#atlasMfPolSeg [data-pol="${pol}"]`).click();
+      await expect(panel.locator('.atlas-mf-polarization')).toHaveText(`π σ⁺ σ⁻ ΔmF = ${delta}`);
       const report = await panel.evaluate(root => {
         const box = selector => root.querySelector(selector).getBoundingClientRect();
         const centerY = rect => (rect.top + rect.bottom) / 2;
-        const title = box('#atlasMfTitle');
+        const panel = root.getBoundingClientRect();
         const pol = box('#atlasMfPolSeg');
+        const rule = box('#atlasMfRule');
         const svg = root.querySelector('#atlasMfDiagram svg');
         const levels = { lower: new Map(), upper: new Map() };
         const labels = Array.from(svg.querySelectorAll('.hf-mf-group'), group => {
@@ -463,13 +467,20 @@ test('atlas polarization sits beside the title and each mF arrow joins its label
         });
         const firstGroup = document.querySelector('.atlas-cg-table .atlas-cg-group').getBoundingClientRect();
         return {
-          titleGap: pol.left - title.right, titleCenterError: Math.abs(centerY(pol) - centerY(title)),
+          polRight: pol.right - panel.left,
+          ruleLeft: rule.left - panel.left,
+          ruleGap: rule.left - pol.right,
+          polCenterY: centerY(pol) - panel.top,
+          ruleCenterY: centerY(rule) - panel.top,
+          ruleRightInset: panel.right - rule.right,
           labelCenterError: Math.max(...labels), channels,
           coefficientAlignment: Math.abs(firstGroup.top - box('#atlasMfDiagram').top),
         };
       });
-      expect(report.titleGap).toBeGreaterThanOrEqual(0);
-      expect(report.titleCenterError).toBeLessThanOrEqual(tolerance);
+      expect(report.ruleGap).toBeGreaterThan(0);
+      expect(report.ruleGap).toBeLessThanOrEqual(12);
+      expect(Math.abs(report.polCenterY - report.ruleCenterY)).toBeLessThanOrEqual(tolerance);
+      expect(report.ruleRightInset).toBeGreaterThanOrEqual(0);
       expect(report.labelCenterError).toBeLessThanOrEqual(tolerance);
       expect(report.channels.length).toBeGreaterThan(0);
       for (const channel of report.channels) {
