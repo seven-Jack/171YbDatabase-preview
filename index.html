@@ -669,7 +669,8 @@
         <div class="tool-input-card">
           <label>真空波长 λ（nm）<input id="polarizabilityWavelength" data-parameter="wavelengthNm" value="759.3560633" min="0.000001" type="number" step="any" required></label>
           <label>普通频率 ν（THz）<input id="polarizabilityFrequency" min="0" type="number" step="any" required></label>
-          <label>局域光强 I（W/cm²）<input id="polarizabilityIntensity" data-parameter="intensityWcm2" value="1" min="0" type="number" step="any" required></label>
+          <div class="tool-unit-input"><label for="polarizabilityIntensity">局域光强 I</label><input id="polarizabilityIntensity" data-parameter="intensityWcm2" value="1" min="0" type="number" step="any" required>
+            <select data-unit-for="polarizabilityIntensity" data-parameter="intensityUnit" aria-label="光强单位"><option data-factor="1">W/cm²</option><option data-factor="0.0001">W/m²</option></select></div>
           <label>线偏振角 θ（°）<input id="polarizabilityAngle" data-parameter="angleDeg" value="0" min="0" max="90" type="number" step="any" required></label>
           <p>波长与频率可任选一项修改。θ 是光电场与量子化轴的夹角，0° 为平行，90° 为垂直。</p>
         </div>
