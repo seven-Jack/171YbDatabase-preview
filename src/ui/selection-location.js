@@ -65,4 +65,7 @@ export function initSelectionLocation({ calculator, restoreRecord, restoreTools,
   view.addEventListener('hashchange', restore);
   view.addEventListener('popstate', restore);
   view.addEventListener('docs-location-change', restore);
+  view.document?.addEventListener('click', event => {
+    if (event.target.closest?.('a[data-selection-link]')) write(encodeSelection(calculator.getState()));
+  }, true);
 }

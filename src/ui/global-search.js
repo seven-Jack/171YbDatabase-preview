@@ -7,6 +7,7 @@ import { PROPERTIES } from '../data/properties.js';
 import { rydbergLevelRows } from '../data/rydberg-series.js';
 import { buildAtlasHyperfineRows } from './atlas-hyperfine.js';
 import { NAV_GROUPS } from './nav-config.js';
+import { PHYSICS_TOPICS, wikiSections } from '../wiki/physics-topics.js';
 
 const GROUP_DEFINITIONS = Object.freeze([
   Object.freeze({id:'database', label:'数据库记录', limit:8}),
@@ -104,6 +105,12 @@ export function buildSearchIndex() {
   wiki('概率与速率方程', '自发辐射概率与速率方程（文章内目录）。', '#wikiTheory', '概率 速率方程 自发辐射 Einstein A');
   wiki('量子力学基础', '跃迁概率的量子力学基础（文章内目录）。', '#wikiQuantum', '量子力学 跃迁 矩阵元 费米黄金规则');
   wiki('¹⁷¹Yb 计算与实验', '寿命与分支比的 ¹⁷¹Yb 计算和实验对照（文章内目录）。', '#wikiApplication', '171Yb 实验 计算 寿命 分支比');
+  for (const topic of PHYSICS_TOPICS) {
+    wiki(topic.title, topic.description, `#${topic.id}`, topic.keywords);
+    for (const section of wikiSections(topic)) {
+      wiki(section.title, topic.title, `#${section.id}`, topic.keywords);
+    }
+  }
 
   const tool = (title, meta, href, keywords) => entries.push(entry('tools', 'tools', title, meta, href, {keywords}));
   entries.push(entry('database', 'levels', '偏振与 mF 通道', '在原子图谱选择偏振与磁子态通道，查看分量图和角向因子。', '#atlasMfPanel',

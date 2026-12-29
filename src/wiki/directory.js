@@ -1,4 +1,5 @@
 import { WIKI_CATEGORIES } from '../ui/nav-config.js';
+import { PHYSICS_TOPICS } from './physics-topics.js';
 
 const topics = {
   wikiAtomicStructure: [
@@ -34,8 +35,8 @@ const topics = {
 
 const readingSteps = [
   ['核自旋量子比特', '#wikiTopicNuclearQubit'],
-  ['超精细与 mF', '#wikiAtomicStructure'],
-  ['Rabi 振荡', '#wikiLightAndAtoms'],
+  ['超精细与 mF', '#wikiHyperfine'],
+  ['Rabi 振荡', '#wikiRabi'],
   ['里德堡相互作用', '#wikiTopicBlockade'],
   ['CZ 门', '#wikiTopicCz'],
   ['擦除错误转换', '#wikiTopicErasure'],
@@ -48,7 +49,10 @@ export function initWikiDirectory(documentRef = document) {
     const id = href.slice(1);
     const grid = documentRef.createElement('div');
     grid.className = 'docs-directory-grid wiki-topic-grid';
-    grid.innerHTML = topics[id].map(topic => `<article class="docs-directory-card wiki-topic-card" id="${topic.id}">
+    const articles = PHYSICS_TOPICS.filter(topic => topic.category === id)
+      .map(topic => ({...topic, id: `${topic.id}Card`, href: `#${topic.id}`}));
+    const cards = [...topics[id].filter(topic => topic.href), ...articles, ...topics[id].filter(topic => !topic.href)];
+    grid.innerHTML = cards.map(topic => `<article class="docs-directory-card wiki-topic-card" id="${topic.id}">
       <h3>${topic.href ? `<a href="${topic.href}">${topic.title}</a>` : topic.title}</h3>
       ${topic.href ? `<p>${topic.description}</p>` : '<p class="wiki-topic-status">待补充</p>'}
     </article>`).join('');

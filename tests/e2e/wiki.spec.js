@@ -15,6 +15,10 @@ test('Wiki sidebar lists the five directory groups in site order', async ({page}
   await expect(page.locator('#wikiTopics .wiki-topic-nav, #wikiTopics .wiki-contents')).toHaveCount(0);
   await expect(page.locator('#wikiAtomicStructure #wikiTopicGyromagnetic')).toBeVisible();
   await expect(page.locator('#wikiLightAndAtoms #wikiTopicLifetime')).toBeVisible();
+  await expect(page.locator('#wikiAtomicStructure #wikiHyperfineCard a')).toHaveText('超精细结构与 mF 通道');
+  await expect(page.locator('#wikiLightAndAtoms :is(#wikiRabiCard, #wikiClockCard) a')).toHaveText([
+    'Rabi 振荡与光场耦合', '钟跃迁与超精细混合',
+  ]);
   const link = await sidebarLink(page, '#docsGroupWiki a[href="#wikiRydbergPhysics"]');
   await link.click();
   await expect(page).toHaveURL(/#wikiRydbergPhysics$/);
@@ -43,7 +47,6 @@ test('Wiki articles support direct links, illustrate branching, and link back to
   await sidebarLink(page, 'a[href="#wikiLightAndAtoms"]').click();
   await page.locator('#wikiTopicLifetime a').click();
   await expect(page.locator('#wikiLifetimeTitle')).toBeVisible();
-  await expect(page.locator('#wikiTopics, #wikiGyromagnetic')).toHaveCount(2);
   await expect(page.locator('#wikiTopics')).toBeHidden();
   await expect(page.locator('#wikiGyromagnetic')).toBeHidden();
   await expect(page.locator('#docsMenuToggle')).toHaveAttribute('aria-expanded', 'false');
@@ -65,6 +68,57 @@ test('Wiki articles support direct links, illustrate branching, and link back to
   await page.getByRole('link', {name: '在 Wiki 查看寿命与分支比推导'}).click();
   await expect(article).toBeVisible();
 });
+
+const topics = [
+  {id:'wikiRabi', title:'Rabi 振荡与光场耦合', tool:'secRabi', dialog:'rabiFormulaDialog', query:'光场耦合'},
+  {id:'wikiHyperfine', title:'超精细结构与 mF 通道', tool:'atlasMfPanel', dialog:'hyperfineFormula', query:'mF 通道'},
+  {id:'wikiClock', title:'钟跃迁与超精细混合', tool:'secRabi', dialog:'rabiFormulaDialog', query:'超精细混合'},
+];
+
+for (const topic of topics) {
+  test(`${topic.title}的文章目录、双向链接与检索`, async ({page}) => {
+    await page.goto(`./#${topic.id}`);
+    const article = page.locator(`#${topic.id}`);
+    await expect(article.getByRole('heading', {level:1})).toHaveText(topic.title);
+    await expect(page.locator('#wikiTopics')).toBeHidden();
+    const toc = article.getByRole('navigation', {name:`${topic.title}的文章内目录`});
+    await expect(toc.getByRole('link')).toHaveText([
+      '物理图像', '理论推导', '量子力学基础', '¹⁷¹Yb 计算与实验', '适用范围',
+    ]);
+    await toc.getByRole('link', {name:'理论推导'}).click();
+    await expect(article.locator(`#${topic.id}Theory h2`)).toBeInViewport();
+    expect(await article.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
+
+    await article.getByRole('link', {name:'用这个工具计算'}).click();
+    await expect(page).toHaveURL(new RegExp(`#${topic.tool}$`));
+    await page.goto('./#secRabi');
+    await page.locator('#toolsTransition').selectOption('T3');
+    if (topic.tool === 'atlasMfPanel') await page.evaluate(() => { location.hash = 'atlasMfPanel'; });
+    const selection = () => new URL(page.url()).searchParams.get('selection');
+    await expect.poll(() => JSON.parse(selection() || '[]')[0]).toBe('T3');
+    const selected = selection();
+    await page.locator(`button[aria-controls="${topic.dialog}"]`).click();
+    const modal = page.locator(`#${topic.dialog}`);
+    await modal.locator(`a[href="#${topic.id}"]`).click();
+    await expect(modal).not.toBeVisible();
+    await expect(article).toBeVisible();
+    expect(selection()).toBe(selected);
+    await article.getByRole('link', {name:'用这个工具计算'}).click();
+    await expect(page).toHaveURL(new RegExp(`#${topic.tool}$`));
+    expect(selection()).toBe(selected);
+
+    const toggle = page.locator('#docsMenuToggle');
+    if (await toggle.isVisible()) await toggle.click();
+    const search = page.locator('#docsSearch');
+    await search.fill(topic.title);
+    const wiki = page.getByRole('group', {name:'Wiki 专题'});
+    await expect(wiki.getByRole('option').filter({hasText:topic.title}).first()).toBeVisible();
+    await search.fill(`${topic.query} 理论推导`);
+    await wiki.getByRole('option').filter({hasText:'理论推导'}).click();
+    await expect(page).toHaveURL(new RegExp(`#${topic.id}Theory$`));
+    await expect(article.locator(`#${topic.id}Theory h2`)).toBeInViewport();
+  });
+}
 
 test('D1 waiting time, predicted rates and cascade remain distinct', async ({page}) => {
   await page.goto('./#wikiD1Example');

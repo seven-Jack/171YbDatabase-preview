@@ -228,7 +228,7 @@ export function renderDatabaseOverview(host=document) {
     ['里德堡态参数',`${rydbergLevelRows.length} 个态（n = ${rydbergNRange}）· ${QUANTUM_DEFECTS.length} 条量子缺陷档案`],
     ['原子物性',`${DECAY.records.length} 条寿命/衰变记录 · ${PROPERTIES.staticPolarizabilities.length} 条静态极化率 · ${PROPERTIES.magicWavelengths.length} 条魔幻波长 · ${PROPERTIES.interactionAnchors.length} 条 C₆ 锚点`],
     ['计算工具','偏振与 mF 通道、CG 矩阵、Rabi 三向求解、功率曲线与二维参数图'],
-    ['Wiki','2 个专题：原子寿命与分支比、旋磁比与 Zeeman 劈裂'],
+    ['Wiki','5 个专题：原子寿命与分支比、旋磁比与 Zeeman 劈裂、Rabi 振荡与光场耦合、超精细结构与 mF 通道、钟跃迁与超精细混合'],
     ['方法与文献',`${REFERENCES.length} 项参考文献与数据来源`]
   ].map(([area,detail])=>`<tr><th scope="row">${esc(area)}</th><td>${esc(detail)}</td></tr>`).join('');
 

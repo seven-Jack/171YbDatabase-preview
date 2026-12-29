@@ -91,6 +91,15 @@
 .wiki-topic-nav { display: flex; flex-wrap: wrap; gap: 8px; padding: 14px 0 20px; border-block: 1px solid var(--apple-separator); }
 .wiki-topic-nav a { display: inline-flex; align-items: center; min-height: 32px; padding: 2px 10px; border-radius: 999px; background: var(--apple-fill); color: var(--apple-label); font-size: 14px; text-decoration: none; }
 .wiki-topic-nav a:hover { background: var(--apple-fill-hover); color: var(--apple-blue); }
+.wiki-formula {
+  margin-block: 14px;
+  padding: 10px 14px;
+  border-inline-start: 2px solid var(--apple-blue);
+  background: var(--apple-surface-2);
+  overflow-wrap: anywhere;
+}
+.wiki-formula p:first-child { color: var(--apple-label); font-variant-numeric: lining-nums; }
+.wiki-formula .wiki-formula-source { margin-top: 4px; font-size: 13px; }
 .wiki-quantity-table th:first-child { width: 27%; }
 .wiki-steps, .wiki-checklist { margin: 12px 0 0; padding-left: 1.5em; color: var(--apple-label-2); }
 .wiki-steps li + li, .wiki-checklist li + li { margin-top: 8px; }

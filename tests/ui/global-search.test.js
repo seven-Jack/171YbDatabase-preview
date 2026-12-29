@@ -31,9 +31,10 @@ test('queries return grouped records in the documented group order', () => {
   assert.equal(lifetime.groups[2].items[0].href, '#secLifetimeTool');
 
   const rabi = searchIndex(index, '  rabi  ');
-  assert.deepEqual(rabi.groups.map(group => group.id), ['database', 'tools']);
-  assert.equal(rabi.groups[1].items[0].href, '#secRabi');
-  assert.equal(rabi.groups[1].items[0].page, 'tools');
+  assert.deepEqual(rabi.groups.map(group => group.id), ['database', 'wiki', 'tools']);
+  assert.equal(groups(rabi).wiki.items[0].href, '#wikiRabi');
+  assert.equal(groups(rabi).tools.items[0].href, '#secRabi');
+  assert.equal(groups(rabi).tools.items[0].page, 'tools');
 });
 
 test('normalized searches find transition ids, Rydberg states and topics', () => {

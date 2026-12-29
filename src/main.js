@@ -39,6 +39,7 @@ import { initDocsNavigation } from './ui/docs-navigation.js';
 import { initLifetimeArticle } from './wiki/lifetime.js';
 import { initGyromagneticArticle } from './wiki/gyromagnetic.js';
 import { initWikiDirectory } from './wiki/directory.js';
+import { initPhysicsTopics, initWikiRabiWorkpoint } from './wiki/physics-topics.js';
 import { initDocsPages } from './ui/docs-pages.js';
 import { initGlobalSearch } from './ui/global-search.js';
 import { initZeemanTool } from './ui/zeeman-tool.js';
@@ -51,6 +52,7 @@ export function start() {
   initWikiDirectory();
   initLifetimeArticle(document.getElementById('wikiLifetime'));
   initGyromagneticArticle(document.getElementById('wikiGyromagnetic'));
+  initPhysicsTopics();
   const docs=initDocsNavigation();
   const initialHash=location.hash;
   const initialTarget=initialHash.length>1&&document.getElementById(initialHash.slice(1));
@@ -77,6 +79,7 @@ export function start() {
     enterRabiResult();
   }, chooseFp(Fp){ chooseRydbergFp?.(Fp); }});
   const charts=initRabiCharts(calculator,tooltips);
+  initWikiRabiWorkpoint(calculator);
   preventNumberInputWheelChanges(document.querySelector('[data-page="tools"]'));
   preventNumberInputWheelChanges(document.getElementById('rydbergSelection'));
   const tables=initDataTables(data,tooltips);

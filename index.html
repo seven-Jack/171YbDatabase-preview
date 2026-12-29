@@ -252,8 +252,21 @@
         <div class="workspace-panel-head">
           <h3 id="atlasMfCoefficientTitle"><span>m<sub>F</sub> 分量系数</span></h3>
           <span class="atlas-mf-count" id="atlasMfCoefficientCount"></span>
+          <button type="button" class="rabi-formula-open" data-tool-formula aria-haspopup="dialog" aria-controls="hyperfineFormula">计算公式 ⓘ</button>
         </div>
       </div>
+      <dialog class="rabi-formula-panel" id="hyperfineFormula" aria-labelledby="hyperfineFormulaTitle">
+        <div class="rabi-formula-header">
+          <h4 id="hyperfineFormulaTitle">m<sub>F</sub> 分量系数 · 计算公式</h4>
+          <button type="button" class="rabi-formula-close" aria-label="关闭计算公式" autofocus>×</button>
+        </div>
+        <div class="rabi-formula-content">
+          <div class="rabi-formula-body">
+            <p>CG = ⟨F m<sub>F</sub>; 1 q | F′ m<sub>F</sub>′⟩。F 级输入的角向因子为 CG / √(2F′+1)。J 级输入乘以 Wigner 6-j 给出的 J → F 换算系数。</p>
+            <p><a href="#wikiHyperfine" data-selection-link>在 Wiki 查看推导</a></p>
+          </div>
+        </div>
+      </dialog>
       <div class="atlas-cg-scroll" role="region" aria-label="所选跃迁全部偏振的 mF 分量系数表" tabindex="0">
         <table class="cg-table atlas-cg-table" aria-labelledby="atlasMfCoefficientTitle">
           <thead>
@@ -334,6 +347,7 @@
         <div class="rabi-formula-header"><h4 id="zeemanFormulaTitle">塞曼位移 · 计算公式</h4><button type="button" class="rabi-formula-close" aria-label="关闭计算公式" autofocus>×</button></div>
         <div class="rabi-formula-content calculation-formulas">
           <p>弱场下 ΔE = g<sub>F</sub> μ<sub>B</sub> m<sub>F</sub> B，γ<sub>F</sub> = g<sub>F</sub> μ<sub>B</sub>/ℏ。g<sub>F</sub> 由电子和核角动量投影给出，见 <a href="#wikiGyroEq3">Wiki 式 (G3)</a>。理论 g<sub>J</sub> 采用 <a href="#wikiGyroEq2">LS 耦合式 (G2)</a>。</p>
+          <p><a href="#wikiGyromagnetic" data-selection-link>在 Wiki 查看推导</a></p>
           <p>J 非零时使用 I = 1/2 的 Breit–Rabi 解析解。以频率为单位，固定 m = m<sub>F</sub> 的两态能量为</p>
           <p class="tool-equation">E<sub>±</sub>/h = −a/4 + g<sub>J</sub> b m ± ½ √[(am − d)² + a²((J + ½)² − m²)]</p>
           <p>其中 a = A/h，b = μ<sub>B</sub>B/h，d = (g<sub>J</sub> − g<sub>I</sub><sup>(B)</sup>)b。拉伸态只有一个基态分量，ΔE/h = ±(g<sub>J</sub>J + g<sub>I</sub><sup>(B)</sup>/2)b。F 按各支在 B = 0 的标签连续追踪，位移取各支相对于零场的差值。</p>
@@ -472,6 +486,8 @@
           </dl>
           <p><strong>矩阵元选择：</strong>选中具体跃迁通道时使用该通道的 |d|；请在原子图谱选择具体的 m<sub>F</sub> 通道。有效矩阵元已包含角向因子，无需再次乘 CG 系数。</p>
           <p><strong>适用条件：</strong>圆对称高斯光束腰部中心、单光子电偶极耦合。曲线给出耦合强度，未加入失谐、原子偏离光束中心或退相干修正。</p>
+          <p>Rabi 振荡 <a href="#wikiRabi" data-selection-link aria-label="在 Wiki 查看推导：Rabi 振荡与光场耦合">在 Wiki 查看推导</a></p>
+          <p>钟跃迁 <a href="#wikiClock" data-selection-link aria-label="在 Wiki 查看推导：钟跃迁与超精细混合">在 Wiki 查看推导</a></p>
           <details class="rabi-formula-derivation">
             <summary>查看推导</summary>
             <p>所选偏振分量的高斯强度分布为 <span class="rabi-formula-inline">I(r)=I<sub>0</sub>exp(−2r<sup>2</sup>/w<sub>0</sub><sup>2</sup>)</span>。</p>
@@ -593,7 +609,7 @@
           <p class="tool-equation">R = (Γ/2) · s/(1 + s + 4Δ²/Γ²)，I<sub>sat</sub> = cε₀ℏ²Γ²/(4|d<sub>eff</sub>|²)</p>
           <p>输入为普通频率失谐 Δ/2π，代入散射率公式前换成角频率 Δ（rad/s）。饱和参数 s = I/I<sub>sat</sub> = 2Ω²/Γ²，I 为原子处所选偏振分量强度，Ω 取角频率，d<sub>eff</sub> 为含角向因子的所选通道偶极矩阵元。</p>
           <p>稳态散射率适用于连续驱动的孤立近共振通道。二能级近似，未计入衰减到其他能级的泄漏、额外退相干或其他能级的驱动。表中 β 对末态磁子态求和，饱和强度使用通道矩阵元。</p>
-          <p><a href="#wikiLifetime">查看寿命与分支比的推导</a></p>
+          <p><a href="#wikiLifetime" data-selection-link>在 Wiki 查看推导</a></p>
         </div>
       </dialog>
       <div class="tool-parameter-grid">
@@ -1058,6 +1074,9 @@
   </div>
   <article id="wikiLifetime" class="wiki-article" data-wiki-category="wikiLightAndAtoms" data-wiki-label="寿命与分支比" aria-labelledby="wikiLifetimeTitle" hidden></article>
   <article id="wikiGyromagnetic" class="wiki-article" data-wiki-category="wikiAtomicStructure" data-wiki-label="旋磁比" aria-labelledby="wikiGyromagneticTitle" hidden></article>
+  <article id="wikiRabi" class="wiki-article" data-wiki-category="wikiLightAndAtoms" data-wiki-label="Rabi 振荡与光场耦合" aria-labelledby="wikiRabiTitle" hidden></article>
+  <article id="wikiHyperfine" class="wiki-article" data-wiki-category="wikiAtomicStructure" data-wiki-label="超精细结构与 mF 通道" aria-labelledby="wikiHyperfineTitle" hidden></article>
+  <article id="wikiClock" class="wiki-article" data-wiki-category="wikiLightAndAtoms" data-wiki-label="钟跃迁与超精细混合" aria-labelledby="wikiClockTitle" hidden></article>
   </div><!-- wiki -->
 
   <div class="docs-page" data-page="reference" id="pageDevelopment" hidden>
