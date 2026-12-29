@@ -123,14 +123,15 @@ export function initCalculationRecordExport({
     summary.focus({preventScroll:true});
   };
   control.addEventListener('click', download);
-  doc.addEventListener('pointerdown', dismiss);
+  // On narrow layouts an open menu can move neighbouring record actions.
+  doc.addEventListener('click', dismiss);
   control.addEventListener('keydown', escape);
   render(calculator.getState());
   const unsubscribe = calculator.onChange(render);
   const api = Object.freeze({destroy(){
     unsubscribe?.();
     control.removeEventListener('click', download);
-    doc.removeEventListener('pointerdown', dismiss);
+    doc.removeEventListener('click', dismiss);
     control.removeEventListener('keydown', escape);
     control.remove();
     activeExports.delete(toolbar);
