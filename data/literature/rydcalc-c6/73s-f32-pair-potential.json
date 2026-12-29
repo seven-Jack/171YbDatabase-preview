@@ -1,0 +1,1574 @@
+{
+  "schemaVersion": 1,
+  "isotope": 171,
+  "stateId": "NS-73-F32",
+  "n": 73,
+  "Fp": 1.5,
+  "mF": 1.5,
+  "B_T": 0,
+  "E_V_m": 0,
+  "theta_rad": 0,
+  "nu": 68.561065199,
+  "sourceStateId": "171Yb:n73:nu68.561065199:S:F1.5:F32_6sns_single_channel",
+  "model": "Ytterbium171 / MQDT / C Numerov / projected full E1xE1 / L<=2",
+  "rydcalcCommit": "d17b981af24b0ef7132819d53504bc84c42f95b2",
+  "calculationDate": "2026-12-29",
+  "evidenceStatus": "本项目计算（RydCalc）",
+  "energyConvention": "V/h = (E_pair(R) - E_bare_target)/h",
+  "branchRule": "Largest squared bare-target overlap at each R, evaluated from large to small R",
+  "referenceC6_over_h_GHz_um6": 172709.40394035002,
+  "referenceRc_um": 33.033292648486054,
+  "referenceClosestForsterChannel": {
+    "delta_GHz": -0.0001329244267578125,
+    "pair": [
+      {
+        "nu_fc1": 68.05742716079413,
+        "l": 1,
+        "f": 1.5,
+        "mf": 0.5
+      },
+      {
+        "nu_fc1": 69.07604571000589,
+        "l": 1,
+        "f": 2.5,
+        "mf": 2.5
+      }
+    ],
+    "coupling_GHz_um3": 1.8486581377166218
+  },
+  "tierComparisons": [
+    {
+      "R_um": 5,
+      "coarseV_over_h_MHz": -61.104159206799636,
+      "fineV_over_h_MHz": -64.62669195631588,
+      "change_MHz": -3.5225327495162446,
+      "relativeChange": 0.05450584956285995
+    },
+    {
+      "R_um": 10,
+      "coarseV_over_h_MHz": -5.701640132148753,
+      "fineV_over_h_MHz": -5.756639663834765,
+      "change_MHz": -0.054999531686012126,
+      "relativeChange": 0.009554103591291033
+    },
+    {
+      "R_um": 20,
+      "coarseV_over_h_MHz": 0.522111662215681,
+      "fineV_over_h_MHz": 0.5212194365404198,
+      "change_MHz": -0.000892225675261149,
+      "relativeChange": 0.0017118043048879245
+    },
+    {
+      "R_um": 33,
+      "coarseV_over_h_MHz": 0.08211872237953187,
+      "fineV_over_h_MHz": 0.0820483694487096,
+      "change_MHz": -7.035293082227612e-05,
+      "relativeChange": 0.000857456781834713
+    }
+  ],
+  "tiers": [
+    {
+      "cutoff": {
+        "deltaNuFc1": 4,
+        "pairWindowGHz": 3,
+        "maximumL": 2,
+        "totalM": 3,
+        "pairParity": "even",
+        "exchangeSymmetry": "symmetric"
+      },
+      "basisDimension": 374,
+      "pairCounts": {
+        "D+D": 152,
+        "P+P": 182,
+        "S+D": 38,
+        "S+S": 2
+      },
+      "cachedSingleAtomDipoleEvaluations": 16590,
+      "gridPointCount": 71,
+      "projectedC6_over_h_GHz_um6": 172822.5182367521,
+      "projectedC6RelativeDeviation": 0.0006549399964413684,
+      "tenPercentDeviationCrossing": {
+        "bracket_um": [
+          46,
+          47
+        ],
+        "linearEstimate_um": 46.868713333390374
+      },
+      "points": [
+        {
+          "R_um": 2,
+          "V_over_h_MHz": -1508.328033439329,
+          "C6_over_h_R6_MHz": 2698584.436567969,
+          "relativeDeviation": 1.0005589330513436,
+          "targetOverlap": 0.18031708842346497,
+          "belowHalf": true,
+          "eigenvalueRank": 147,
+          "overlapWithPreviousR": 0.0007111915647629185
+        },
+        {
+          "R_um": 2.5,
+          "V_over_h_MHz": 1111.9667469525616,
+          "C6_over_h_R6_MHz": 707417.7185396737,
+          "relativeDeviation": 0.9984281327456033,
+          "targetOverlap": 0.22811864559741446,
+          "belowHalf": true,
+          "eigenvalueRank": 233,
+          "overlapWithPreviousR": 0.0008155456377016688
+        },
+        {
+          "R_um": 3,
+          "V_over_h_MHz": -314.43603792857283,
+          "C6_over_h_R6_MHz": 236912.76260679014,
+          "relativeDeviation": 1.0013272228750734,
+          "targetOverlap": 0.495777901950644,
+          "belowHalf": true,
+          "eigenvalueRank": 168,
+          "overlapWithPreviousR": 0.8513216620804543
+        },
+        {
+          "R_um": 4,
+          "V_over_h_MHz": -132.51172016655775,
+          "C6_over_h_R6_MHz": 42165.38182137452,
+          "relativeDeviation": 1.0031426661977807,
+          "targetOverlap": 0.6062773734968353,
+          "belowHalf": false,
+          "eigenvalueRank": 172,
+          "overlapWithPreviousR": 0.8835109069817495
+        },
+        {
+          "R_um": 5,
+          "V_over_h_MHz": -61.104159206799636,
+          "C6_over_h_R6_MHz": 11053.401852182402,
+          "relativeDeviation": 1.005528086287276,
+          "targetOverlap": 0.5587051589916224,
+          "belowHalf": false,
+          "eigenvalueRank": 173,
+          "overlapWithPreviousR": 0.934332298359997
+        },
+        {
+          "R_um": 6,
+          "V_over_h_MHz": -32.64668807120604,
+          "C6_over_h_R6_MHz": 3701.761915731096,
+          "relativeDeviation": 1.0088192295491696,
+          "targetOverlap": 0.5872194860663497,
+          "belowHalf": false,
+          "eigenvalueRank": 173,
+          "overlapWithPreviousR": 0.9949950910421073
+        },
+        {
+          "R_um": 7,
+          "V_over_h_MHz": -19.158359542238177,
+          "C6_over_h_R6_MHz": 1468.005711398737,
+          "relativeDeviation": 1.0130506028644697,
+          "targetOverlap": 0.5804729585209372,
+          "belowHalf": false,
+          "eigenvalueRank": 173,
+          "overlapWithPreviousR": 0.9957334905261562
+        },
+        {
+          "R_um": 8,
+          "V_over_h_MHz": -12.106589875784898,
+          "C6_over_h_R6_MHz": 658.8340909589768,
+          "relativeDeviation": 1.018375779337956,
+          "targetOverlap": 0.5734774747237986,
+          "belowHalf": false,
+          "eigenvalueRank": 173,
+          "overlapWithPreviousR": 0.9965669586942976
+        },
+        {
+          "R_um": 9,
+          "V_over_h_MHz": -8.11191077698035,
+          "C6_over_h_R6_MHz": 324.9832134523871,
+          "relativeDeviation": 1.0249610147269002,
+          "targetOverlap": 0.5645332974031185,
+          "belowHalf": false,
+          "eigenvalueRank": 173,
+          "overlapWithPreviousR": 0.9975398258496909
+        },
+        {
+          "R_um": 10,
+          "V_over_h_MHz": -5.701640132148753,
+          "C6_over_h_R6_MHz": 172.70940394035003,
+          "relativeDeviation": 1.0330129107163033,
+          "targetOverlap": 0.5540563367428729,
+          "belowHalf": false,
+          "eigenvalueRank": 173,
+          "overlapWithPreviousR": 0.9983706374677437
+        },
+        {
+          "R_um": 11,
+          "V_over_h_MHz": -4.169002086212263,
+          "C6_over_h_R6_MHz": 97.48995599945474,
+          "relativeDeviation": 1.0427634010444684,
+          "targetOverlap": 0.5430739813864125,
+          "belowHalf": false,
+          "eigenvalueRank": 173,
+          "overlapWithPreviousR": 0.998959314321584
+        },
+        {
+          "R_um": 12,
+          "V_over_h_MHz": -3.149928630306305,
+          "C6_over_h_R6_MHz": 57.840029933298375,
+          "relativeDeviation": 1.0544593188132654,
+          "targetOverlap": 0.5323238321364991,
+          "belowHalf": false,
+          "eigenvalueRank": 173,
+          "overlapWithPreviousR": 0.9993372690972413
+        },
+        {
+          "R_um": 13,
+          "V_over_h_MHz": -2.446033126089519,
+          "C6_over_h_R6_MHz": 35.78127991813018,
+          "relativeDeviation": 1.06836069396305,
+          "targetOverlap": 0.5221114701523591,
+          "belowHalf": false,
+          "eigenvalueRank": 173,
+          "overlapWithPreviousR": 0.9995686618832396
+        },
+        {
+          "R_um": 14,
+          "V_over_h_MHz": -1.9438284061398547,
+          "C6_over_h_R6_MHz": 22.937589240605266,
+          "relativeDeviation": 1.0847442329597041,
+          "targetOverlap": 0.5124499499019943,
+          "belowHalf": false,
+          "eigenvalueRank": 173,
+          "overlapWithPreviousR": 0.9997074106081064
+        },
+        {
+          "R_um": 15,
+          "V_over_h_MHz": -1.5755097784617837,
+          "C6_over_h_R6_MHz": 15.16241680683457,
+          "relativeDeviation": 1.103908881976626,
+          "targetOverlap": 0.5032091880289189,
+          "belowHalf": false,
+          "eigenvalueRank": 173,
+          "overlapWithPreviousR": 0.00010605419076140445
+        },
+        {
+          "R_um": 16,
+          "V_over_h_MHz": 1.0470446268658729,
+          "C6_over_h_R6_MHz": 10.294282671234013,
+          "relativeDeviation": 0.8982887239154898,
+          "targetOverlap": 0.49917677255960274,
+          "belowHalf": true,
+          "eigenvalueRank": 175,
+          "overlapWithPreviousR": 0.9997839579519527
+        },
+        {
+          "R_um": 17,
+          "V_over_h_MHz": 0.871400109660944,
+          "C6_over_h_R6_MHz": 7.155211195474989,
+          "relativeDeviation": 0.8782146206652818,
+          "targetOverlap": 0.5101194251536879,
+          "belowHalf": false,
+          "eigenvalueRank": 175,
+          "overlapWithPreviousR": 0.9998337382130142
+        },
+        {
+          "R_um": 18,
+          "V_over_h_MHz": 0.7302129739292039,
+          "C6_over_h_R6_MHz": 5.077862710193548,
+          "relativeDeviation": 0.8561967867970635,
+          "targetOverlap": 0.520498341505892,
+          "belowHalf": false,
+          "eigenvalueRank": 175,
+          "overlapWithPreviousR": 0.9998592940852612
+        },
+        {
+          "R_um": 19,
+          "V_over_h_MHz": 0.6157283765383196,
+          "C6_over_h_R6_MHz": 3.671084487510182,
+          "relativeDeviation": 0.8322761629068577,
+          "targetOverlap": 0.5306987770829379,
+          "belowHalf": false,
+          "eigenvalueRank": 175,
+          "overlapWithPreviousR": 0.999870420616861
+        },
+        {
+          "R_um": 20,
+          "V_over_h_MHz": 0.522111662215681,
+          "C6_over_h_R6_MHz": 2.698584436567969,
+          "relativeDeviation": 0.8065238740946358,
+          "targetOverlap": 0.5409877966227463,
+          "belowHalf": false,
+          "eigenvalueRank": 175,
+          "overlapWithPreviousR": 0.9994813416514559
+        },
+        {
+          "R_um": 22,
+          "V_over_h_MHz": 0.38087765696694303,
+          "C6_over_h_R6_MHz": 1.5232805624914803,
+          "relativeDeviation": 0.7499622417921628,
+          "targetOverlap": 0.5625344014288653,
+          "belowHalf": false,
+          "eigenvalueRank": 175,
+          "overlapWithPreviousR": 0.9994106831053714
+        },
+        {
+          "R_um": 24,
+          "V_over_h_MHz": 0.28225291392819396,
+          "C6_over_h_R6_MHz": 0.9037504677077871,
+          "relativeDeviation": 0.6876871171706482,
+          "targetOverlap": 0.586084898441625,
+          "belowHalf": false,
+          "eigenvalueRank": 175,
+          "overlapWithPreviousR": 0.9992871853110012
+        },
+        {
+          "R_um": 26,
+          "V_over_h_MHz": 0.21171765171076704,
+          "C6_over_h_R6_MHz": 0.5590824987207841,
+          "relativeDeviation": 0.6213123247549507,
+          "targetOverlap": 0.6120614304641009,
+          "belowHalf": false,
+          "eigenvalueRank": 175,
+          "overlapWithPreviousR": 0.9991305499133142
+        },
+        {
+          "R_um": 28,
+          "V_over_h_MHz": 0.16028053752321922,
+          "C6_over_h_R6_MHz": 0.3583998318844573,
+          "relativeDeviation": 0.5527884690110814,
+          "targetOverlap": 0.640507396241687,
+          "belowHalf": false,
+          "eigenvalueRank": 175,
+          "overlapWithPreviousR": 0.9989582884552036
+        },
+        {
+          "R_um": 30,
+          "V_over_h_MHz": 0.12218907424256192,
+          "C6_over_h_R6_MHz": 0.23691276260679014,
+          "relativeDeviation": 0.4842444412952033,
+          "targetOverlap": 0.6711364639318032,
+          "belowHalf": false,
+          "eigenvalueRank": 175,
+          "overlapWithPreviousR": 0.9997073665824635
+        },
+        {
+          "R_um": 31.0,
+          "V_over_h_MHz": 0.10690812989729521,
+          "C6_over_h_R6_MHz": 0.19460133815529496,
+          "relativeDeviation": 0.45063003723036665,
+          "targetOverlap": 0.6870969825062855,
+          "belowHalf": false,
+          "eigenvalueRank": 175,
+          "overlapWithPreviousR": 0.999980916360782
+        },
+        {
+          "R_um": 31.25,
+          "V_over_h_MHz": 0.10341583900557112,
+          "C6_over_h_R6_MHz": 0.18544531040886422,
+          "relativeDeviation": 0.44233780418839924,
+          "targetOverlap": 0.6911388927211537,
+          "belowHalf": false,
+          "eigenvalueRank": 175,
+          "overlapWithPreviousR": 0.999980613043
+        },
+        {
+          "R_um": 31.5,
+          "V_over_h_MHz": 0.10004473193418893,
+          "C6_over_h_R6_MHz": 0.17678795111690512,
+          "relativeDeviation": 0.4340975654611663,
+          "targetOverlap": 0.6951982418726574,
+          "belowHalf": false,
+          "eigenvalueRank": 175,
+          "overlapWithPreviousR": 0.9999803173935738
+        },
+        {
+          "R_um": 31.75,
+          "V_over_h_MHz": 0.09679020254440208,
+          "C6_over_h_R6_MHz": 0.16859846161286984,
+          "relativeDeviation": 0.4259128961292155,
+          "targetOverlap": 0.6992733046607548,
+          "belowHalf": false,
+          "eigenvalueRank": 175,
+          "overlapWithPreviousR": 0.9999800301009705
+        },
+        {
+          "R_um": 32.0,
+          "V_over_h_MHz": 0.09364784906111644,
+          "C6_over_h_R6_MHz": 0.16084816673803146,
+          "relativeDeviation": 0.41778727752839195,
+          "targetOverlap": 0.7033623101557205,
+          "belowHalf": false,
+          "eigenvalueRank": 175,
+          "overlapWithPreviousR": 0.9999797518422411
+        },
+        {
+          "R_um": 32.25,
+          "V_over_h_MHz": 0.09061346323546234,
+          "C6_over_h_R6_MHz": 0.15351035340248695,
+          "relativeDeviation": 0.4097240920429387,
+          "targetOverlap": 0.7074634452184141,
+          "belowHalf": false,
+          "eigenvalueRank": 175,
+          "overlapWithPreviousR": 0.9999794832802013
+        },
+        {
+          "R_um": 32.5,
+          "V_over_h_MHz": 0.0876830201567506,
+          "C6_over_h_R6_MHz": 0.14656012254466122,
+          "relativeDeviation": 0.40172661816633665,
+          "targetOverlap": 0.711574858097503,
+          "belowHalf": false,
+          "eigenvalueRank": 175,
+          "overlapWithPreviousR": 0.9999792250606269
+        },
+        {
+          "R_um": 32.75,
+          "V_over_h_MHz": 0.08485266867276141,
+          "C6_over_h_R6_MHz": 0.13997425328533525,
+          "relativeDeviation": 0.39379802584271956,
+          "targetOverlap": 0.7156946621923441,
+          "belowHalf": false,
+          "eigenvalueRank": 175,
+          "overlapWithPreviousR": 0.9999789778094432
+        },
+        {
+          "R_um": 33.0,
+          "V_over_h_MHz": 0.08211872237953187,
+          "C6_over_h_R6_MHz": 0.13373107818855245,
+          "relativeDeviation": 0.38594137210387536,
+          "targetOverlap": 0.7198209399691853,
+          "belowHalf": false,
+          "eigenvalueRank": 175,
+          "overlapWithPreviousR": 0.9999787421298498
+        },
+        {
+          "R_um": 33.25,
+          "V_over_h_MHz": 0.07947765114234684,
+          "C6_over_h_R6_MHz": 0.12781036864607184,
+          "relativeDeviation": 0.3781595970321182,
+          "targetOverlap": 0.7239517470280057,
+          "belowHalf": false,
+          "eigenvalueRank": 175,
+          "overlapWithPreviousR": 0.9999785185996427
+        },
+        {
+          "R_um": 33.5,
+          "V_over_h_MHz": 0.07692607311777469,
+          "C6_over_h_R6_MHz": 0.1221932294956563,
+          "relativeDeviation": 0.37045552003755455,
+          "targetOverlap": 0.7280851162900193,
+          "belowHalf": false,
+          "eigenvalueRank": 175,
+          "overlapWithPreviousR": 0.9999783077684707
+        },
+        {
+          "R_um": 33.75,
+          "V_over_h_MHz": 0.07446074724251295,
+          "C6_over_h_R6_MHz": 0.11686200206757552,
+          "relativeDeviation": 0.36283183648132283,
+          "targetOverlap": 0.7322190623029465,
+          "belowHalf": false,
+          "eigenvalueRank": 175,
+          "overlapWithPreviousR": 0.9999781101552236
+        },
+        {
+          "R_um": 34.0,
+          "V_over_h_MHz": 0.07207856616019004,
+          "C6_over_h_R6_MHz": 0.1118001749292967,
+          "relativeDeviation": 0.35529111465368374,
+          "targetOverlap": 0.7363515856454231,
+          "belowHalf": false,
+          "eigenvalueRank": 175,
+          "overlapWithPreviousR": 0.999977926245501
+        },
+        {
+          "R_um": 34.25,
+          "V_over_h_MHz": 0.06977654955871011,
+          "C6_over_h_R6_MHz": 0.10699230166634602,
+          "relativeDeviation": 0.34783579311801993,
+          "targetOverlap": 0.7404806774139289,
+          "belowHalf": false,
+          "eigenvalueRank": 175,
+          "overlapWithPreviousR": 0.9999777564893242
+        },
+        {
+          "R_um": 34.5,
+          "V_over_h_MHz": 0.06755183789434278,
+          "C6_over_h_R6_MHz": 0.10242392509855884,
+          "relativeDeviation": 0.34046817841300175,
+          "targetOverlap": 0.7446043237646107,
+          "belowHalf": false,
+          "eigenvalueRank": 175,
+          "overlapWithPreviousR": 0.9999776012989668
+        },
+        {
+          "R_um": 34.75,
+          "V_over_h_MHz": 0.0654016864776007,
+          "C6_over_h_R6_MHz": 0.0980815073861155,
+          "relativeDeviation": 0.3331904431267029,
+          "targetOverlap": 0.7487205104942329,
+          "belowHalf": false,
+          "eigenvalueRank": 175,
+          "overlapWithPreviousR": 0.999977461046791
+        },
+        {
+          "R_um": 35.0,
+          "V_over_h_MHz": 0.063323459896233,
+          "C6_over_h_R6_MHz": 0.09395236552951917,
+          "relativeDeviation": 0.32600462437172795,
+          "targetOverlap": 0.7528272276553749,
+          "belowHalf": false,
+          "eigenvalueRank": 175,
+          "overlapWithPreviousR": 0.9999773360636569
+        },
+        {
+          "R_um": 35.25,
+          "V_over_h_MHz": 0.06131462676023685,
+          "C6_over_h_R6_MHz": 0.09002461181257773,
+          "relativeDeviation": 0.31891262260716224,
+          "targetOverlap": 0.7569224741509116,
+          "belowHalf": false,
+          "eigenvalueRank": 175,
+          "overlapWithPreviousR": 0.9999772266372061
+        },
+        {
+          "R_um": 35.5,
+          "V_over_h_MHz": 0.05937275474394888,
+          "C6_over_h_R6_MHz": 0.0862870987780096,
+          "relativeDeviation": 0.31191620085991206,
+          "targetOverlap": 0.7610042623181579,
+          "belowHalf": false,
+          "eigenvalueRank": 175,
+          "overlapWithPreviousR": 0.9999771330104956
+        },
+        {
+          "R_um": 35.75,
+          "V_over_h_MHz": 0.05749550590882827,
+          "C6_over_h_R6_MHz": 0.08272936836194815,
+          "relativeDeviation": 0.3050169843279783,
+          "targetOverlap": 0.7650706224704229,
+          "belowHalf": false,
+          "eigenvalueRank": 175,
+          "overlapWithPreviousR": 0.9999770553810088
+        },
+        {
+          "R_um": 36.0,
+          "V_over_h_MHz": 0.055680632291846194,
+          "C6_over_h_R6_MHz": 0.07934160484677419,
+          "relativeDeviation": 0.2982164603378322,
+          "targetOverlap": 0.7691196073618147,
+          "belowHalf": false,
+          "eigenvalueRank": 175,
+          "overlapWithPreviousR": 0.9999769938997771
+        },
+        {
+          "R_um": 36.25,
+          "V_over_h_MHz": 0.05392597174105386,
+          "C6_over_h_R6_MHz": 0.07611459132171301,
+          "relativeDeviation": 0.29151597867581885,
+          "targetOverlap": 0.773149296568527,
+          "belowHalf": false,
+          "eigenvalueRank": 175,
+          "overlapWithPreviousR": 0.9999769486707247
+        },
+        {
+          "R_um": 36.5,
+          "V_over_h_MHz": 0.05222944398274478,
+          "C6_over_h_R6_MHz": 0.07303966936781331,
+          "relativeDeviation": 0.28491675229624,
+          "targetOverlap": 0.77715780076911,
+          "belowHalf": false,
+          "eigenvalueRank": 175,
+          "overlapWithPreviousR": 0.9999769197505558
+        },
+        {
+          "R_um": 36.75,
+          "V_over_h_MHz": 0.050589046910030036,
+          "C6_over_h_R6_MHz": 0.07010870170855957,
+          "relativeDeviation": 0.27841985834614846,
+          "targetOverlap": 0.7811432658796572,
+          "belowHalf": false,
+          "eigenvalueRank": 175,
+          "overlapWithPreviousR": 0.9999769071485919
+        },
+        {
+          "R_um": 37.0,
+          "V_over_h_MHz": 0.049002853074684605,
+          "C6_over_h_R6_MHz": 0.06731403758971481,
+          "relativeDeviation": 0.2720262395585085,
+          "targetOverlap": 0.7851038770529088,
+          "belowHalf": false,
+          "eigenvalueRank": 175,
+          "overlapWithPreviousR": 0.9996313494749176
+        },
+        {
+          "R_um": 38,
+          "V_over_h_MHz": 0.043163993613585895,
+          "C6_over_h_R6_MHz": 0.057360695117346594,
+          "relativeDeviation": 0.2474987702767124,
+          "targetOverlap": 0.8006630676264211,
+          "belowHalf": false,
+          "eigenvalueRank": 175,
+          "overlapWithPreviousR": 0.9996356499617237
+        },
+        {
+          "R_um": 39,
+          "V_over_h_MHz": 0.03805549719631678,
+          "C6_over_h_R6_MHz": 0.04908268850223619,
+          "relativeDeviation": 0.22466559274594358,
+          "targetOverlap": 0.8156920379962314,
+          "belowHalf": false,
+          "eigenvalueRank": 175,
+          "overlapWithPreviousR": 0.9996437605305785
+        },
+        {
+          "R_um": 40,
+          "V_over_h_MHz": 0.033583557948247085,
+          "C6_over_h_R6_MHz": 0.04216538182137452,
+          "relativeDeviation": 0.2035277163973676,
+          "targetOverlap": 0.8301006219142185,
+          "belowHalf": false,
+          "eigenvalueRank": 175,
+          "overlapWithPreviousR": 0.9986504623533813
+        },
+        {
+          "R_um": 42,
+          "V_over_h_MHz": 0.026234695282189163,
+          "C6_over_h_R6_MHz": 0.03146445712017184,
+          "relativeDeviation": 0.16621172957183733,
+          "targetOverlap": 0.8567826702526967,
+          "belowHalf": false,
+          "eigenvalueRank": 175,
+          "overlapWithPreviousR": 0.9987826783521979
+        },
+        {
+          "R_um": 44,
+          "V_over_h_MHz": 0.020585730853071145,
+          "C6_over_h_R6_MHz": 0.02380125878892938,
+          "relativeDeviation": 0.1350990703631971,
+          "targetOverlap": 0.8803425923508762,
+          "belowHalf": false,
+          "eigenvalueRank": 175,
+          "overlapWithPreviousR": 0.9997241181585946
+        },
+        {
+          "R_um": 45,
+          "V_over_h_MHz": 0.018268448329470405,
+          "C6_over_h_R6_MHz": 0.02079892566095277,
+          "relativeDeviation": 0.12166384806273921,
+          "targetOverlap": 0.89091288800282,
+          "belowHalf": false,
+          "eigenvalueRank": 175,
+          "overlapWithPreviousR": 0.9997440858753593
+        },
+        {
+          "R_um": 46,
+          "V_over_h_MHz": 0.016232838429486827,
+          "C6_over_h_R6_MHz": 0.018229258153527682,
+          "relativeDeviation": 0.10951733236903623,
+          "targetOverlap": 0.900685769559584,
+          "belowHalf": false,
+          "eigenvalueRank": 175,
+          "overlapWithPreviousR": 0.999764106531426
+        },
+        {
+          "R_um": 47,
+          "V_over_h_MHz": 0.014443247712119679,
+          "C6_over_h_R6_MHz": 0.016022446780119427,
+          "relativeDeviation": 0.09856166724543046,
+          "targetOverlap": 0.9096827599024234,
+          "belowHalf": false,
+          "eigenvalueRank": 175,
+          "overlapWithPreviousR": 0.9997837794262008
+        },
+        {
+          "R_um": 48,
+          "V_over_h_MHz": 0.012868569993036982,
+          "C6_over_h_R6_MHz": 0.014121101057934174,
+          "relativeDeviation": 0.0886992494252731,
+          "targetOverlap": 0.9179343010570741,
+          "belowHalf": false,
+          "eigenvalueRank": 175,
+          "overlapWithPreviousR": 0.9998027872545926
+        },
+        {
+          "R_um": 49,
+          "V_over_h_MHz": 0.011481676302636174,
+          "C6_over_h_R6_MHz": 0.012477842662485335,
+          "relativeDeviation": 0.07983482295734798,
+          "targetOverlap": 0.9254774359134873,
+          "belowHalf": false,
+          "eigenvalueRank": 175,
+          "overlapWithPreviousR": 0.999820893272931
+        },
+        {
+          "R_um": 50,
+          "V_over_h_MHz": 0.010258916054664058,
+          "C6_over_h_R6_MHz": 0.011053401852182402,
+          "relativeDeviation": 0.07187703913628006,
+          "targetOverlap": 0.9323536958010704,
+          "belowHalf": false,
+          "eigenvalueRank": 175,
+          "overlapWithPreviousR": 0.9998379340263601
+        },
+        {
+          "R_um": 51,
+          "V_over_h_MHz": 0.00917967913124791,
+          "C6_over_h_R6_MHz": 0.009815104520541821,
+          "relativeDeviation": 0.06473954382900805,
+          "targetOverlap": 0.9386072617373145,
+          "belowHalf": false,
+          "eigenvalueRank": 175,
+          "overlapWithPreviousR": 0.9998538094842515
+        },
+        {
+          "R_um": 52,
+          "V_over_h_MHz": 0.008226010858966607,
+          "C6_over_h_R6_MHz": 0.008735664042512251,
+          "relativeDeviation": 0.05834166481968724,
+          "targetOverlap": 0.9442834293064988,
+          "belowHalf": false,
+          "eigenvalueRank": 175,
+          "overlapWithPreviousR": 0.9995012006354791
+        },
+        {
+          "R_um": 54,
+          "V_over_h_MHz": 0.006634848297174526,
+          "C6_over_h_R6_MHz": 0.006965518120978804,
+          "relativeDeviation": 0.04747239445237586,
+          "targetOverlap": 0.9540832257321086,
+          "belowHalf": false,
+          "eigenvalueRank": 175,
+          "overlapWithPreviousR": 0.9995992267773629
+        },
+        {
+          "R_um": 56,
+          "V_over_h_MHz": 0.005383023298407913,
+          "C6_over_h_R6_MHz": 0.005599997373194645,
+          "relativeDeviation": 0.03874538867202262,
+          "targetOverlap": 0.962097847266108,
+          "belowHalf": false,
+          "eigenvalueRank": 175,
+          "overlapWithPreviousR": 0.9988515880822374
+        },
+        {
+          "R_um": 60,
+          "V_over_h_MHz": 0.003605232339886325,
+          "C6_over_h_R6_MHz": 0.003701761915731096,
+          "relativeDeviation": 0.02607665701960913,
+          "targetOverlap": 0.9739716201701353,
+          "belowHalf": false,
+          "eigenvalueRank": 175,
+          "overlapWithPreviousR": 0.9916202293930495
+        },
+        {
+          "R_um": 80,
+          "V_over_h_MHz": 0.0006559903072278477,
+          "C6_over_h_R6_MHz": 0.0006588340909589769,
+          "relativeDeviation": 0.004316388253361145,
+          "targetOverlap": 0.9950559629046253,
+          "belowHalf": false,
+          "eigenvalueRank": 175,
+          "overlapWithPreviousR": 0.9988330928046673
+        },
+        {
+          "R_um": 100,
+          "V_over_h_MHz": 0.00017259579526101025,
+          "C6_over_h_R6_MHz": 0.00017270940394035003,
+          "relativeDeviation": 0.000657802509578548,
+          "targetOverlap": 0.9986897528806874,
+          "belowHalf": false,
+          "eigenvalueRank": 175,
+          "overlapWithPreviousR": 0.9993518886639882
+        },
+        {
+          "R_um": 150,
+          "V_over_h_MHz": 1.5170595682459499e-05,
+          "C6_over_h_R6_MHz": 1.516241680683457e-05,
+          "relativeDeviation": 0.0005394176752377068,
+          "targetOverlap": 0.9998845609479652,
+          "belowHalf": false,
+          "eigenvalueRank": 175,
+          "overlapWithPreviousR": 0.9999614230515779
+        },
+        {
+          "R_um": 200,
+          "V_over_h_MHz": 2.700296352754392e-06,
+          "C6_over_h_R6_MHz": 2.6985844365679692e-06,
+          "relativeDeviation": 0.0006343756242068168,
+          "targetOverlap": 0.9999794485241883,
+          "belowHalf": false,
+          "eigenvalueRank": 175,
+          "overlapWithPreviousR": 0.999995105969625
+        },
+        {
+          "R_um": 250,
+          "V_over_h_MHz": 7.078772210180726e-07,
+          "C6_over_h_R6_MHz": 7.074177185396737e-07,
+          "relativeDeviation": 0.000649549009526332,
+          "targetOverlap": 0.9999946123107419,
+          "belowHalf": false,
+          "eigenvalueRank": 175,
+          "overlapWithPreviousR": null
+        }
+      ],
+      "resources": {
+        "basisSeconds": 9.086996719241142,
+        "couplingSeconds": 32.089760878589004,
+        "diagonalizationSeconds": 0.7908257273957133,
+        "wallSeconds": 41.96758332522586,
+        "peakRssHighWaterKiBAtTierEnd": 2592848
+      }
+    },
+    {
+      "cutoff": {
+        "deltaNuFc1": 8,
+        "pairWindowGHz": 8,
+        "maximumL": 2,
+        "totalM": 3,
+        "pairParity": "even",
+        "exchangeSymmetry": "symmetric"
+      },
+      "basisDimension": 1820,
+      "pairCounts": {
+        "D+D": 713,
+        "P+P": 858,
+        "S+D": 244,
+        "S+S": 5
+      },
+      "cachedSingleAtomDipoleEvaluations": 108307,
+      "gridPointCount": 71,
+      "projectedC6_over_h_GHz_um6": 172678.04943108928,
+      "projectedC6RelativeDeviation": 0.0001815448872232077,
+      "tenPercentDeviationCrossing": {
+        "bracket_um": [
+          46,
+          47
+        ],
+        "linearEstimate_um": 46.93586724541456
+      },
+      "points": [
+        {
+          "R_um": 2,
+          "V_over_h_MHz": -1108.188340872882,
+          "C6_over_h_R6_MHz": 2698584.436567969,
+          "relativeDeviation": 1.0004106554258063,
+          "targetOverlap": 0.08983856553000473,
+          "belowHalf": true,
+          "eigenvalueRank": 813,
+          "overlapWithPreviousR": 0.22838270382388698
+        },
+        {
+          "R_um": 2.5,
+          "V_over_h_MHz": -581.7334789236011,
+          "C6_over_h_R6_MHz": 707417.7185396737,
+          "relativeDeviation": 1.0008223337692537,
+          "targetOverlap": 0.4582262888645895,
+          "belowHalf": true,
+          "eigenvalueRank": 849,
+          "overlapWithPreviousR": 0.8200958600649447
+        },
+        {
+          "R_um": 3,
+          "V_over_h_MHz": -384.9613538248244,
+          "C6_over_h_R6_MHz": 236912.76260679014,
+          "relativeDeviation": 1.0016249076224895,
+          "targetOverlap": 0.6170123780620379,
+          "belowHalf": false,
+          "eigenvalueRank": 870,
+          "overlapWithPreviousR": 0.7736999425057658
+        },
+        {
+          "R_um": 4,
+          "V_over_h_MHz": -145.05207606667938,
+          "C6_over_h_R6_MHz": 42165.38182137452,
+          "relativeDeviation": 1.0034400750046841,
+          "targetOverlap": 0.6769462531470659,
+          "belowHalf": false,
+          "eigenvalueRank": 886,
+          "overlapWithPreviousR": 0.8082367026039744
+        },
+        {
+          "R_um": 5,
+          "V_over_h_MHz": -64.62669195631588,
+          "C6_over_h_R6_MHz": 11053.401852182402,
+          "relativeDeviation": 1.0058467694218098,
+          "targetOverlap": 0.5602466194782207,
+          "belowHalf": false,
+          "eigenvalueRank": 897,
+          "overlapWithPreviousR": 0.8659028334982422
+        },
+        {
+          "R_um": 6,
+          "V_over_h_MHz": -33.87285081256387,
+          "C6_over_h_R6_MHz": 3701.761915731096,
+          "relativeDeviation": 1.0091504671514981,
+          "targetOverlap": 0.6195649194262316,
+          "belowHalf": false,
+          "eigenvalueRank": 897,
+          "overlapWithPreviousR": 0.9946372752915372
+        },
+        {
+          "R_um": 7,
+          "V_over_h_MHz": -19.643908733300922,
+          "C6_over_h_R6_MHz": 1468.005711398737,
+          "relativeDeviation": 1.0133813571573804,
+          "targetOverlap": 0.6024830982797971,
+          "belowHalf": false,
+          "eigenvalueRank": 899,
+          "overlapWithPreviousR": 0.9955828461434246
+        },
+        {
+          "R_um": 8,
+          "V_over_h_MHz": -12.323485691129463,
+          "C6_over_h_R6_MHz": 658.8340909589768,
+          "relativeDeviation": 1.018704990922968,
+          "targetOverlap": 0.5892752507494765,
+          "belowHalf": false,
+          "eigenvalueRank": 899,
+          "overlapWithPreviousR": 0.9964393974964345
+        },
+        {
+          "R_um": 9,
+          "V_over_h_MHz": -8.217539609930153,
+          "C6_over_h_R6_MHz": 324.9832134523871,
+          "relativeDeviation": 1.0252860433086157,
+          "targetOverlap": 0.5763225777418836,
+          "belowHalf": false,
+          "eigenvalueRank": 899,
+          "overlapWithPreviousR": 0.9974344333363083
+        },
+        {
+          "R_um": 10,
+          "V_over_h_MHz": -5.756639663834765,
+          "C6_over_h_R6_MHz": 172.70940394035003,
+          "relativeDeviation": 1.0333313620017066,
+          "targetOverlap": 0.5630711408106452,
+          "belowHalf": false,
+          "eigenvalueRank": 899,
+          "overlapWithPreviousR": 0.9982947799796524
+        },
+        {
+          "R_um": 11,
+          "V_over_h_MHz": -4.199271300893866,
+          "C6_over_h_R6_MHz": 97.48995599945474,
+          "relativeDeviation": 1.0430738865131641,
+          "targetOverlap": 0.5500827997656724,
+          "belowHalf": false,
+          "eigenvalueRank": 899,
+          "overlapWithPreviousR": 0.99890875690384
+        },
+        {
+          "R_um": 12,
+          "V_over_h_MHz": -3.167394754137032,
+          "C6_over_h_R6_MHz": 57.840029933298375,
+          "relativeDeviation": 1.054761291752264,
+          "targetOverlap": 0.5378487496217116,
+          "belowHalf": false,
+          "eigenvalueRank": 899,
+          "overlapWithPreviousR": 0.999304274094556
+        },
+        {
+          "R_um": 13,
+          "V_over_h_MHz": -2.4565299733055035,
+          "C6_over_h_R6_MHz": 35.78127991813018,
+          "relativeDeviation": 1.068654055386677,
+          "targetOverlap": 0.526523022547485,
+          "belowHalf": false,
+          "eigenvalueRank": 899,
+          "overlapWithPreviousR": 0.9995468101129827
+        },
+        {
+          "R_um": 14,
+          "V_over_h_MHz": -1.9503609221245874,
+          "C6_over_h_R6_MHz": 22.937589240605266,
+          "relativeDeviation": 1.0850290281888892,
+          "targetOverlap": 0.5160159634027881,
+          "belowHalf": false,
+          "eigenvalueRank": 899,
+          "overlapWithPreviousR": 0.9996924301204455
+        },
+        {
+          "R_um": 15,
+          "V_over_h_MHz": -1.5796983870865113,
+          "C6_over_h_R6_MHz": 15.16241680683457,
+          "relativeDeviation": 1.1041851313818554,
+          "targetOverlap": 0.5061252009459436,
+          "belowHalf": false,
+          "eigenvalueRank": 899,
+          "overlapWithPreviousR": 0.00011686501639912454
+        },
+        {
+          "R_um": 16,
+          "V_over_h_MHz": 1.044077212315603,
+          "C6_over_h_R6_MHz": 10.294282671234013,
+          "relativeDeviation": 0.8985769824221811,
+          "targetOverlap": 0.4967734845370472,
+          "belowHalf": true,
+          "eigenvalueRank": 901,
+          "overlapWithPreviousR": 0.9997763361169205
+        },
+        {
+          "R_um": 17,
+          "V_over_h_MHz": 0.8692606925811946,
+          "C6_over_h_R6_MHz": 7.155211195474989,
+          "relativeDeviation": 0.878513621913645,
+          "targetOverlap": 0.5081108778736716,
+          "belowHalf": false,
+          "eigenvalueRank": 901,
+          "overlapWithPreviousR": 0.9998276696582177
+        },
+        {
+          "R_um": 18,
+          "V_over_h_MHz": 0.7286417223330017,
+          "C6_over_h_R6_MHz": 5.077862710193548,
+          "relativeDeviation": 0.8565062184784376,
+          "targetOverlap": 0.5188061307723215,
+          "belowHalf": false,
+          "eigenvalueRank": 901,
+          "overlapWithPreviousR": 0.9998543271561898
+        },
+        {
+          "R_um": 19,
+          "V_over_h_MHz": 0.6145540179530042,
+          "C6_over_h_R6_MHz": 3.671084487510182,
+          "relativeDeviation": 0.8325960570932516,
+          "targetOverlap": 0.5292625132257234,
+          "belowHalf": false,
+          "eigenvalueRank": 901,
+          "overlapWithPreviousR": 0.9998662523905089
+        },
+        {
+          "R_um": 20,
+          "V_over_h_MHz": 0.5212194365404198,
+          "C6_over_h_R6_MHz": 2.698584436567969,
+          "relativeDeviation": 0.8068545013906251,
+          "targetOverlap": 0.53976070166817,
+          "belowHalf": false,
+          "eigenvalueRank": 901,
+          "overlapWithPreviousR": 0.9994679386976174
+        },
+        {
+          "R_um": 22,
+          "V_over_h_MHz": 0.38033912811743587,
+          "C6_over_h_R6_MHz": 1.5232805624914803,
+          "relativeDeviation": 0.7503157740716178,
+          "targetOverlap": 0.5616238342820886,
+          "belowHalf": false,
+          "eigenvalueRank": 901,
+          "overlapWithPreviousR": 0.9994002279595474
+        },
+        {
+          "R_um": 24,
+          "V_over_h_MHz": 0.2819104062219129,
+          "C6_over_h_R6_MHz": 0.9037504677077871,
+          "relativeDeviation": 0.688066101988382,
+          "targetOverlap": 0.5853980293730023,
+          "belowHalf": false,
+          "eigenvalueRank": 901,
+          "overlapWithPreviousR": 0.9992786999389378
+        },
+        {
+          "R_um": 26,
+          "V_over_h_MHz": 0.21148991767336572,
+          "C6_over_h_R6_MHz": 0.5590824987207841,
+          "relativeDeviation": 0.6217196600550582,
+          "targetOverlap": 0.6115381170698536,
+          "belowHalf": false,
+          "eigenvalueRank": 901,
+          "overlapWithPreviousR": 0.99912349825094
+        },
+        {
+          "R_um": 28,
+          "V_over_h_MHz": 0.1601233568459371,
+          "C6_over_h_R6_MHz": 0.3583998318844573,
+          "relativeDeviation": 0.553227031374394,
+          "targetOverlap": 0.6401071973330931,
+          "belowHalf": false,
+          "eigenvalueRank": 901,
+          "overlapWithPreviousR": 0.9989523589662966
+        },
+        {
+          "R_um": 30,
+          "V_over_h_MHz": 0.12207717910405738,
+          "C6_over_h_R6_MHz": 0.23691276260679014,
+          "relativeDeviation": 0.4847167465322591,
+          "targetOverlap": 0.6708310744431927,
+          "belowHalf": false,
+          "eigenvalueRank": 901,
+          "overlapWithPreviousR": 0.9997060645592082
+        },
+        {
+          "R_um": 31.0,
+          "V_over_h_MHz": 0.10681279092972934,
+          "C6_over_h_R6_MHz": 0.19460133815529496,
+          "relativeDeviation": 0.4511199566136023,
+          "targetOverlap": 0.6868308788771842,
+          "belowHalf": false,
+          "eigenvalueRank": 901,
+          "overlapWithPreviousR": 0.9999808392932351
+        },
+        {
+          "R_um": 31.25,
+          "V_over_h_MHz": 0.1033241580697374,
+          "C6_over_h_R6_MHz": 0.18544531040886422,
+          "relativeDeviation": 0.44283218679441716,
+          "targetOverlap": 0.6908818884522573,
+          "belowHalf": false,
+          "eigenvalueRank": 901,
+          "overlapWithPreviousR": 0.999980537640533
+        },
+        {
+          "R_um": 31.5,
+          "V_over_h_MHz": 0.09995653843571452,
+          "C6_over_h_R6_MHz": 0.17678795111690512,
+          "relativeDeviation": 0.43459643146372606,
+          "targetOverlap": 0.6949500667537056,
+          "belowHalf": false,
+          "eigenvalueRank": 901,
+          "overlapWithPreviousR": 0.9999802436321785
+        },
+        {
+          "R_um": 31.75,
+          "V_over_h_MHz": 0.09670533553788084,
+          "C6_over_h_R6_MHz": 0.16859846161286984,
+          "relativeDeviation": 0.4264162637501853,
+          "targetOverlap": 0.6990336969343972,
+          "belowHalf": false,
+          "eigenvalueRank": 901,
+          "overlapWithPreviousR": 0.9999799579579463
+        },
+        {
+          "R_um": 32.0,
+          "V_over_h_MHz": 0.09356615661533099,
+          "C6_over_h_R6_MHz": 0.16084816673803146,
+          "relativeDeviation": 0.41829516299231834,
+          "targetOverlap": 0.7031310160802626,
+          "belowHalf": false,
+          "eigenvalueRank": 901,
+          "overlapWithPreviousR": 0.9999796812961053
+        },
+        {
+          "R_um": 32.25,
+          "V_over_h_MHz": 0.09053480184576422,
+          "C6_over_h_R6_MHz": 0.15351035340248695,
+          "relativeDeviation": 0.4102365095311056,
+          "targetOverlap": 0.7072402186555921,
+          "belowHalf": false,
+          "eigenvalueRank": 901,
+          "overlapWithPreviousR": 0.9999794143105325
+        },
+        {
+          "R_um": 32.5,
+          "V_over_h_MHz": 0.08760725419917256,
+          "C6_over_h_R6_MHz": 0.14656012254466122,
+          "relativeDeviation": 0.40224357978087777,
+          "targetOverlap": 0.711359460132548,
+          "belowHalf": false,
+          "eigenvalueRank": 901,
+          "overlapWithPreviousR": 0.9999791576480419
+        },
+        {
+          "R_um": 32.75,
+          "V_over_h_MHz": 0.08477966989936854,
+          "C6_over_h_R6_MHz": 0.13997425328533525,
+          "relativeDeviation": 0.39431954156207166,
+          "targetOverlap": 0.7154868607710196,
+          "belowHalf": false,
+          "eigenvalueRank": 901,
+          "overlapWithPreviousR": 0.9999789119354308
+        },
+        {
+          "R_um": 33.0,
+          "V_over_h_MHz": 0.0820483694487096,
+          "C6_over_h_R6_MHz": 0.13373107818855245,
+          "relativeDeviation": 0.38646744974996367,
+          "targetOverlap": 0.719620509565107,
+          "belowHalf": false,
+          "eigenvalueRank": 901,
+          "overlapWithPreviousR": 0.999978677776649
+        },
+        {
+          "R_um": 33.25,
+          "V_over_h_MHz": 0.07940982918203002,
+          "C6_over_h_R6_MHz": 0.12781036864607184,
+          "relativeDeviation": 0.37869024224529835,
+          "targetOverlap": 0.7237584683354802,
+          "belowHalf": false,
+          "eigenvalueRank": 901,
+          "overlapWithPreviousR": 0.9999784557501351
+        },
+        {
+          "R_um": 33.5,
+          "V_over_h_MHz": 0.07686067331963109,
+          "C6_over_h_R6_MHz": 0.1221932294956563,
+          "relativeDeviation": 0.37099073625545415,
+          "targetOverlap": 0.7278987759388319,
+          "belowHalf": false,
+          "eigenvalueRank": 901,
+          "overlapWithPreviousR": 0.9999782464062024
+        },
+        {
+          "R_um": 33.75,
+          "V_over_h_MHz": 0.0743976664866935,
+          "C6_over_h_R6_MHz": 0.11686200206757552,
+          "relativeDeviation": 0.3633716249044491,
+          "targetOverlap": 0.7320394525828289,
+          "belowHalf": false,
+          "eigenvalueRank": 901,
+          "overlapWithPreviousR": 0.9999780502640755
+        },
+        {
+          "R_um": 34.0,
+          "V_over_h_MHz": 0.07201770666186487,
+          "C6_over_h_R6_MHz": 0.1118001749292967,
+          "relativeDeviation": 0.35583547425208023,
+          "targetOverlap": 0.7361785042732905,
+          "belowHalf": false,
+          "eigenvalueRank": 901,
+          "overlapWithPreviousR": 0.9999778678098403
+        },
+        {
+          "R_um": 34.25,
+          "V_over_h_MHz": 0.06971781854354188,
+          "C6_over_h_R6_MHz": 0.10699230166634602,
+          "relativeDeviation": 0.3483847206039561,
+          "targetOverlap": 0.7403139272964617,
+          "belowHalf": false,
+          "eigenvalueRank": 901,
+          "overlapWithPreviousR": 0.9999776994937629
+        },
+        {
+          "R_um": 34.5,
+          "V_over_h_MHz": 0.06749514729333522,
+          "C6_over_h_R6_MHz": 0.10242392509855884,
+          "relativeDeviation": 0.3410216682441424,
+          "targetOverlap": 0.7444437127935972,
+          "belowHalf": false,
+          "eigenvalueRank": 901,
+          "overlapWithPreviousR": 0.9999775457282668
+        },
+        {
+          "R_um": 34.75,
+          "V_over_h_MHz": 0.06534695264278712,
+          "C6_over_h_R6_MHz": 0.0980815073861155,
+          "relativeDeviation": 0.33374848751521446,
+          "targetOverlap": 0.748565851359581,
+          "belowHalf": false,
+          "eigenvalueRank": 901,
+          "overlapWithPreviousR": 0.999977406885963
+        },
+        {
+          "R_um": 35.0,
+          "V_over_h_MHz": 0.0632706033384975,
+          "C6_over_h_R6_MHz": 0.09395236552951917,
+          "relativeDeviation": 0.3265672132691719,
+          "targetOverlap": 0.7526783376569004,
+          "belowHalf": false,
+          "eigenvalueRank": 901,
+          "overlapWithPreviousR": 0.9999772832976651
+        },
+        {
+          "R_um": 35.25,
+          "V_over_h_MHz": 0.0612635719013229,
+          "C6_over_h_R6_MHz": 0.09002461181257773,
+          "relativeDeviation": 0.3194797437297753,
+          "targetOverlap": 0.7567791750454333,
+          "belowHalf": false,
+          "eigenvalueRank": 901,
+          "overlapWithPreviousR": 0.9999771752509685
+        },
+        {
+          "R_um": 35.5,
+          "V_over_h_MHz": 0.05932342968614808,
+          "C6_over_h_R6_MHz": 0.0862870987780096,
+          "relativeDeviation": 0.3124878397085852,
+          "targetOverlap": 0.7608663801743156,
+          "belowHalf": false,
+          "eigenvalueRank": 901,
+          "overlapWithPreviousR": 0.999977082988957
+        },
+        {
+          "R_um": 35.75,
+          "V_over_h_MHz": 0.05744784222211394,
+          "C6_over_h_R6_MHz": 0.08272936836194815,
+          "relativeDeviation": 0.3055931241880797,
+          "targetOverlap": 0.7649379875227462,
+          "belowHalf": false,
+          "eigenvalueRank": 901,
+          "overlapWithPreviousR": 0.9999770067088302
+        },
+        {
+          "R_um": 36.0,
+          "V_over_h_MHz": 0.055634564811439864,
+          "C6_over_h_R6_MHz": 0.07934160484677419,
+          "relativeDeviation": 0.298797082326703,
+          "targetOverlap": 0.7689920539001347,
+          "belowHalf": false,
+          "eigenvalueRank": 901,
+          "overlapWithPreviousR": 0.9999769465614448
+        },
+        {
+          "R_um": 36.25,
+          "V_over_h_MHz": 0.05388143838051151,
+          "C6_over_h_R6_MHz": 0.07611459132171301,
+          "relativeDeviation": 0.29210106176920525,
+          "targetOverlap": 0.7730266628239552,
+          "belowHalf": false,
+          "eigenvalueRank": 901,
+          "overlapWithPreviousR": 0.9999769026505702
+        },
+        {
+          "R_um": 36.5,
+          "V_over_h_MHz": 0.05218638556038448,
+          "C6_over_h_R6_MHz": 0.07303966936781331,
+          "relativeDeviation": 0.28550627334326806,
+          "targetOverlap": 0.7770399288032627,
+          "belowHalf": false,
+          "eigenvalueRank": 901,
+          "overlapWithPreviousR": 0.9999768750324771
+        },
+        {
+          "R_um": 36.75,
+          "V_over_h_MHz": 0.05054740698333134,
+          "C6_over_h_R6_MHz": 0.07010870170855957,
+          "relativeDeviation": 0.2790137921330241,
+          "targetOverlap": 0.7810300015042116,
+          "belowHalf": false,
+          "eigenvalueRank": 901,
+          "overlapWithPreviousR": 0.9999768637161551
+        },
+        {
+          "R_um": 37.0,
+          "V_over_h_MHz": 0.048962577787412316,
+          "C6_over_h_R6_MHz": 0.06731403758971481,
+          "relativeDeviation": 0.2726245588499135,
+          "targetOverlap": 0.7849950697452376,
+          "belowHalf": false,
+          "eigenvalueRank": 901,
+          "overlapWithPreviousR": 0.9996307047837151
+        },
+        {
+          "R_um": 38,
+          "V_over_h_MHz": 0.04312868523102129,
+          "C6_over_h_R6_MHz": 0.057360695117346594,
+          "relativeDeviation": 0.24811432039325773,
+          "targetOverlap": 0.8005706540818778,
+          "belowHalf": false,
+          "eigenvalueRank": 901,
+          "overlapWithPreviousR": 0.9996350818870877
+        },
+        {
+          "R_um": 39,
+          "V_over_h_MHz": 0.03802446726583114,
+          "C6_over_h_R6_MHz": 0.04908268850223619,
+          "relativeDeviation": 0.2252977897879664,
+          "targetOverlap": 0.8156138857545195,
+          "belowHalf": false,
+          "eigenvalueRank": 901,
+          "overlapWithPreviousR": 0.9996432640421486
+        },
+        {
+          "R_um": 40,
+          "V_over_h_MHz": 0.03355622806057894,
+          "C6_over_h_R6_MHz": 0.04216538182137452,
+          "relativeDeviation": 0.204175875775692,
+          "targetOverlap": 0.8300348057025956,
+          "belowHalf": false,
+          "eigenvalueRank": 901,
+          "overlapWithPreviousR": 0.9986488638185635
+        },
+        {
+          "R_um": 42,
+          "V_over_h_MHz": 0.026213371057580266,
+          "C6_over_h_R6_MHz": 0.03146445712017184,
+          "relativeDeviation": 0.16688945379022935,
+          "targetOverlap": 0.8567365301408615,
+          "belowHalf": false,
+          "eigenvalueRank": 901,
+          "overlapWithPreviousR": 0.9987815145901894
+        },
+        {
+          "R_um": 44,
+          "V_over_h_MHz": 0.02056897870809856,
+          "C6_over_h_R6_MHz": 0.02380125878892938,
+          "relativeDeviation": 0.1358029047746937,
+          "targetOverlap": 0.8803106729537622,
+          "belowHalf": false,
+          "eigenvalueRank": 901,
+          "overlapWithPreviousR": 0.9997238934918224
+        },
+        {
+          "R_um": 45,
+          "V_over_h_MHz": 0.01825356565650075,
+          "C6_over_h_R6_MHz": 0.02079892566095277,
+          "relativeDeviation": 0.12237939814509746,
+          "targetOverlap": 0.8908864455869258,
+          "belowHalf": false,
+          "eigenvalueRank": 901,
+          "overlapWithPreviousR": 0.9997438981837189
+        },
+        {
+          "R_um": 46,
+          "V_over_h_MHz": 0.016219597015101873,
+          "C6_over_h_R6_MHz": 0.018229258153527682,
+          "relativeDeviation": 0.11024371488408069,
+          "targetOverlap": 0.9006639105904882,
+          "belowHalf": false,
+          "eigenvalueRank": 901,
+          "overlapWithPreviousR": 0.9997639506265389
+        },
+        {
+          "R_um": 47,
+          "V_over_h_MHz": 0.01443144949758886,
+          "C6_over_h_R6_MHz": 0.016022446780119427,
+          "relativeDeviation": 0.09929802260318135,
+          "targetOverlap": 0.9096647204069381,
+          "belowHalf": false,
+          "eigenvalueRank": 901,
+          "overlapWithPreviousR": 0.9997836505786429
+        },
+        {
+          "R_um": 48,
+          "V_over_h_MHz": 0.012858042680616398,
+          "C6_over_h_R6_MHz": 0.014121101057934174,
+          "relativeDeviation": 0.08944475166177676,
+          "targetOverlap": 0.9179194326330388,
+          "belowHalf": false,
+          "eigenvalueRank": 901,
+          "overlapWithPreviousR": 0.999802681234665
+        },
+        {
+          "R_um": 49,
+          "V_over_h_MHz": 0.011472269705046665,
+          "C6_over_h_R6_MHz": 0.012477842662485335,
+          "relativeDeviation": 0.08058868705420752,
+          "targetOverlap": 0.9254651919097073,
+          "belowHalf": false,
+          "eigenvalueRank": 901,
+          "overlapWithPreviousR": 0.9998208063603481
+        },
+        {
+          "R_um": 50,
+          "V_over_h_MHz": 0.010250499034065698,
+          "C6_over_h_R6_MHz": 0.011053401852182402,
+          "relativeDeviation": 0.07263852602610092,
+          "targetOverlap": 0.9323436180919603,
+          "belowHalf": false,
+          "eigenvalueRank": 901,
+          "overlapWithPreviousR": 0.9998378629966139
+        },
+        {
+          "R_um": 51,
+          "V_over_h_MHz": 0.009172137013117747,
+          "C6_over_h_R6_MHz": 0.009815104520541821,
+          "relativeDeviation": 0.06550796337200719,
+          "targetOverlap": 0.9385989683906177,
+          "belowHalf": false,
+          "eigenvalueRank": 901,
+          "overlapWithPreviousR": 0.9998537515784766
+        },
+        {
+          "R_um": 52,
+          "V_over_h_MHz": 0.008219243233400496,
+          "C6_over_h_R6_MHz": 0.008735664042512251,
+          "relativeDeviation": 0.05911637702624379,
+          "targetOverlap": 0.9442766033362219,
+          "belowHalf": false,
+          "eigenvalueRank": 901,
+          "overlapWithPreviousR": 0.9995010302291621
+        },
+        {
+          "R_um": 54,
+          "V_over_h_MHz": 0.006629376348890451,
+          "C6_over_h_R6_MHz": 0.006965518120978804,
+          "relativeDeviation": 0.04825797108702628,
+          "targetOverlap": 0.9540785943227053,
+          "belowHalf": false,
+          "eigenvalueRank": 901,
+          "overlapWithPreviousR": 0.9995991144488691
+        },
+        {
+          "R_um": 56,
+          "V_over_h_MHz": 0.005378574312537712,
+          "C6_over_h_R6_MHz": 0.005599997373194645,
+          "relativeDeviation": 0.03953985080721869,
+          "targetOverlap": 0.9620946934441541,
+          "belowHalf": false,
+          "eigenvalueRank": 901,
+          "overlapWithPreviousR": 0.9988513449169256
+        },
+        {
+          "R_um": 60,
+          "V_over_h_MHz": 0.0036022426990188153,
+          "C6_over_h_R6_MHz": 0.003701761915731096,
+          "relativeDeviation": 0.026884283478459718,
+          "targetOverlap": 0.9739701336665716,
+          "belowHalf": false,
+          "eigenvalueRank": 901,
+          "overlapWithPreviousR": 0.9916194481346255
+        },
+        {
+          "R_um": 80,
+          "V_over_h_MHz": 0.0006554428140000072,
+          "C6_over_h_R6_MHz": 0.0006588340909589769,
+          "relativeDeviation": 0.005147391438159261,
+          "targetOverlap": 0.9950559091946553,
+          "belowHalf": false,
+          "eigenvalueRank": 901,
+          "overlapWithPreviousR": 0.9988330702446959
+        },
+        {
+          "R_um": 100,
+          "V_over_h_MHz": 0.00017245157735843296,
+          "C6_over_h_R6_MHz": 0.00017270940394035003,
+          "relativeDeviation": 0.0014928346461441908,
+          "targetOverlap": 0.9986897490842022,
+          "belowHalf": false,
+          "eigenvalueRank": 901,
+          "overlapWithPreviousR": 0.9993518860690588
+        },
+        {
+          "R_um": 150,
+          "V_over_h_MHz": 1.5157914490745642e-05,
+          "C6_over_h_R6_MHz": 1.516241680683457e-05,
+          "relativeDeviation": 0.0002969392113596978,
+          "targetOverlap": 0.999884560915851,
+          "belowHalf": false,
+          "eigenvalueRank": 901,
+          "overlapWithPreviousR": 0.9999614230349875
+        },
+        {
+          "R_um": 200,
+          "V_over_h_MHz": 2.698039089187466e-06,
+          "C6_over_h_R6_MHz": 2.6985844365679692e-06,
+          "relativeDeviation": 0.00020208646174405508,
+          "targetOverlap": 0.999979448522745,
+          "belowHalf": false,
+          "eigenvalueRank": 901,
+          "overlapWithPreviousR": 0.9999951059691095
+        },
+        {
+          "R_um": 250,
+          "V_over_h_MHz": 7.072854810150471e-07,
+          "C6_over_h_R6_MHz": 7.074177185396737e-07,
+          "relativeDeviation": 0.00018692990175544902,
+          "targetOverlap": 0.9999946123105425,
+          "belowHalf": false,
+          "eigenvalueRank": 901,
+          "overlapWithPreviousR": null
+        }
+      ],
+      "resources": {
+        "basisSeconds": 18.586743887979537,
+        "couplingSeconds": 135.23361857421696,
+        "diagonalizationSeconds": 62.41356087103486,
+        "wallSeconds": 216.23392333323136,
+        "peakRssHighWaterKiBAtTierEnd": 6376764
+      }
+    }
+  ],
+  "resources": {
+    "wallSeconds": 258.93222767999396,
+    "cpuSeconds": 257.738557,
+    "peakRssKiB": 6376764,
+    "initialMemAvailableKiB": 800692024,
+    "processes": 1,
+    "threads": 1,
+    "timeoutSeconds": 3600
+  }
+}
