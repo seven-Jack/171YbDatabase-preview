@@ -46,8 +46,12 @@ export function savedSolvedQuantity(config) {
     ok ? config.result.frequency_Hz : null);
 }
 
+export function formatCalculationNumber(value, digits = 6) {
+  return String(Number(value.toPrecision(digits)));
+}
+
 export function displayQuantityNumber(quantity, digits = 6) {
-  return quantity.value === null ? '—' : String(Number(quantity.value.toPrecision(digits)));
+  return quantity.value === null ? '—' : formatCalculationNumber(quantity.value, digits);
 }
 
 export function displayQuantity(quantity, digits = 6) {

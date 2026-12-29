@@ -1,8 +1,8 @@
 import { channelKey } from '../physics/angular.js';
-import { getDipoleQuantity, getTransitionRecord } from '../data/catalog.js';
+import { getDipoleQuantity, getLevelRecord, getTransitionRecord } from '../data/catalog.js';
 import { getRecordAdoption } from './record-adoption.js';
 import { selectionTransitions } from '../state/selection.js';
-import { rabiChannelSelection } from './source-panel.js';
+import { escapeHTML, rabiChannelSelection } from './source-panel.js';
 import { renderCompactTooltip } from './compact-tooltip.js';
 import { formatZeroFieldOffset, getTransitionWavelength, wavelengthLabel } from './transition-wavelength.js';
 
@@ -23,6 +23,15 @@ function channelOptions(calculator) {
 
 export function initToolSelection({calculator, host = document.getElementById('toolsSelection')}) {
   const [transition, channel] = host.querySelectorAll('select');
+  const levelChoice = document.getElementById('toolsLevelChoice');
+  if (levelChoice) {
+    levelChoice.querySelector('button').addEventListener('click', () => calculator.patchInputs({toolLevelId:null}));
+    calculator.onChange(state => {
+      const level = getLevelRecord(state.toolLevelId);
+      levelChoice.hidden = !level || toolTransitionUnavailable(state);
+      levelChoice.querySelector('span').textContent = level ? `图谱已选能级 · ${level.attributes.config} ${level.attributes.term}` : '';
+    });
+  }
   for (const [label, matches] of [
     ['目录跃迁', row => row.n === undefined],
     ['里德堡 nS 系列', row => row.n !== undefined],
@@ -57,6 +66,20 @@ export function initToolSelection({calculator, host = document.getElementById('t
     }
     channel.value = state.selectedChannel ? channelKey(state.selectedChannel) : '';
   });
+}
+
+export function toolTransitionUnavailable({selectionIssue, transition}) {
+  return !transition || Boolean(selectionIssue && selectionIssue.requested?.transitionId !== transition.id);
+}
+
+export function renderToolSelectionStatus(state) {
+  const unavailable = toolTransitionUnavailable(state);
+  const selection = rabiChannelSelection(state);
+  const status = unavailable && !state.selectionIssue ? 'unselected' : selection.status;
+  const target = unavailable ? 'toolsTransition' : status === 'needs-channel' || status === 'forbidden' ? 'toolsChannel' : '';
+  const action = target === 'toolsTransition' ? '选择跃迁' : '选择 mF 通道';
+  return `<p class="tool-status" data-tool-selection-status="${status}">${escapeHTML(selection.statusText)}${target
+    ? ` <button type="button" data-tool-focus="${target}">${action}</button>` : ''}</p>`;
 }
 
 /** A read-only description of the channel actually used by the calculator. */
