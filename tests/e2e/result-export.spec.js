@@ -142,7 +142,7 @@ test('copying summary reports clipboard success honestly and provides a selected
 
 test('curve SVG reflects log axes, shared units, hidden series and a pinned model reading with a coloured legend',async({page})=>{
   await page.locator('#rpCurveXUnit').selectOption('W');await page.locator('#rpCurveYUnit').selectOption('kHz');await page.locator('#rpScaleLog').click();
-  await page.locator('#rpLegend .lg-unit[data-idx="0"]').click();await page.locator('#rpFocusWorkpoint').click();
+  await page.locator('#rpLegend .lg-visibility[data-idx="0"]').click();await page.locator('#rpFocusWorkpoint').click();
   const reference=await record(page),canvas=page.locator('#rpCurveCanvas'),box=await canvas.boundingBox();
   const g=await canvas.evaluate(el=>({...el.dataset}));
   const P=reference.configuration.parameters.power_W*1000*Number(g.xFactor),x=Number(g.plotLeft)+(Math.log10(P)-Math.log10(Number(g.xMin)))/(Math.log10(Number(g.xMax))-Math.log10(Number(g.xMin)))*Number(g.plotWidth);

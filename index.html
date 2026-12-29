@@ -517,9 +517,10 @@
       <!-- Rabi vs Power multi-curve chart -->
       <div class="rabi-chart-card">
         <div class="rabi-chart-heading">
-          <h3>功率与耦合强度</h3>
+          <div class="chart-title-row"><h3>功率与耦合强度</h3><div class="compact-axis-selectors"></div></div>
           <div class="chart-sub">每条曲线对应一个束腰 w₀ (1/e² 强度半径)</div>
-          <div class="chart-toolbar">
+          <div class="chart-toolbar" role="group" aria-label="功率轴：线性／对数">
+            <span>功率轴</span>
             <button class="active" data-scale="lin" id="rpScaleLin">线性</button>
             <button data-scale="log" id="rpScaleLog">对数</button>
           </div>
@@ -547,7 +548,7 @@
       <!-- Power-Waist heatmap -->
       <div class="rabi-chart-card">
         <div class="rabi-chart-heading">
-          <h3>功率 × 束腰</h3>
+          <div class="chart-title-row"><h3>功率 × 束腰</h3><div class="compact-axis-selectors"></div></div>
           <p class="heat-scale-summary"><span id="heatColorQuantity">颜色 = Ω/2π；单位见色标</span><span class="chart-scale-note" id="heatScaleNote">色标：当前网格 2%–98% 分位；≤/≥ 饱和，数值不变；悬浮读数。</span></p>
         </div>
         <div class="chart-frame">
@@ -560,6 +561,10 @@
               <label class="chart-axis-title chart-axis-title-y" data-axis-title="y"><span>束腰 w₀</span><span>(</span><select id="rpHeatYUnit" aria-label="热图纵轴束腰单位" title="点击切换束腰单位"><option value="nm">nm</option><option value="µm" selected>µm</option><option value="mm">mm</option></select><span>)</span></label>
             </div>
             <div class="chart-tooltip" id="rpHeatTip"></div>
+          </div>
+          <div id="heatColorBar" class="heat-color-bar" hidden>
+            <div class="heat-color-gradient" aria-hidden="true"></div>
+            <div class="heat-color-range"><span id="heatColorBarLow"></span><span id="heatColorBarHigh"></span></div>
           </div>
           <div class="chart-axis-feedback" aria-live="polite"></div>
         </div>

@@ -453,14 +453,15 @@ test('chart controls live on the axes without duplicate transition strips or sep
     await expect(input).toHaveCount(1);
     await expect(input).toHaveAttribute('data-axis-mode','auto');
     await expect.poll(async()=>Number(await input.inputValue())).toBeGreaterThan(0);
-    const unitSelect=page.locator(`#${wrap} #${unit}`);
+    const unitSelect=page.locator(`#${unit}`);
     await expect(unitSelect).toHaveCount(1);
     const title=await unitSelect.evaluate(el=>{
       const title=el.closest('[data-axis-title]');
-      return {axis:title?.dataset.axisTitle,text:title?.textContent};
+      return {axis:title?.dataset.axisTitle,text:title?.textContent,compact:!!title?.closest(".compact-axis-selectors")};
     });
     expect(title.axis).toBe(axis);
     expect(title.text).toMatch(/\([^]*\)/);
+    expect(title.compact).toBe(await page.locator(".rabi-viz-grid").getAttribute("data-compact") === "true");
   }
   await expect(page.locator('#selectionContext')).toHaveAttribute('data-selection-transition','T2');
 });

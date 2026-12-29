@@ -1,4 +1,4 @@
-import { rabiHz } from '../physics/rabi.js';
+import { powerFromRabiHz, rabiHz } from '../physics/rabi.js';
 import { evaluateRabiWorkpoint, solveRabiPower, solveRabiWaist } from '../physics/rabi-workpoint.js';
 import { checkedMagnitude, convert, fromSI, toSI } from '../physics/units.js';
 import { frequencyUnit } from './solved-quantity.js';
@@ -12,7 +12,7 @@ import {createChartPresentation, PAPER_SERIES, PAPER_THEME, PAPER_DASHES} from '
 
 // A supplied waist identifies a model point on a curve; legacy coordinate-only
 // consumers remain explicitly labelled. Citations always belong to the input d.
-export function buildRabiProbeTooltip({state,kind,powerText,waistText,rabiText}) {
+export function buildRabiProbeTooltip({state,kind,powerText,waistText,rabiText,workpoint}) {
   const transition=state?.transition;
   const Fp=state?.selectedChannel?.Fp??state?.F_upper;
   const quantity=transition&&getDipoleQuantity(transition.id,Fp);
@@ -27,7 +27,7 @@ export function buildRabiProbeTooltip({state,kind,powerText,waistText,rabiText})
     sourceIds:[quantity.sourceId],
     note:[field.branch,field.convention,field.kind].filter(Boolean).join(' · ')
   });
-  return {id:transition?.id||'RABI',title:kind==='heat'?'参数图读数':modelPoint?'曲线吸附读数':'曲线坐标',rows,
+  return {id:transition?.id||'RABI',title:workpoint?'当前工作点':kind==='heat'?'参数图读数':modelPoint?'曲线吸附读数':'曲线坐标',rows,
     footnote:modelPoint?'模型换算 · 未独立验证':'图轴坐标 · 非曲线上取值'};
 }
 
@@ -45,7 +45,7 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
   const presentation=createChartPresentation();
   const chartGrid=document.querySelector('#secRabi .rabi-viz-grid');
   let chartTheme=darkTheme;
-  const seriesDash=(i,mode=presentation.theme.value)=>mode==='paper'?PAPER_DASHES[i%PAPER_DASHES.length]:[];
+  const seriesDash=i=>PAPER_DASHES[i%PAPER_DASHES.length];
   let fixedColor=null;
   let lockedAxes=null;
   // ---- Display helpers: read from HFCalc state ----
@@ -99,7 +99,7 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
   const darkSeries = ['#0066cc', '#147d50', '#b45f06', '#7844ba', '#c53635', '#087f91']
     .map((fallback,index)=>token(`--chart-series-${index+1}`,fallback));
   let curveColors=darkSeries;
-  // 每条曲线的显隐状态（点击图例 "µm" 单位切换），默认全部可见
+  // 每条束腰曲线默认可见。
   var curveVisible = waistSeries.map(function() { return true; });
   // 标记每条束腰线是否为默认预设（true=默认 25/50/75/100/150/200µm，false=用户修改或新增）
   var waistIsDefault = waistSeries.map(function() { return true; });
@@ -122,6 +122,11 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
   }
   function workingPointKey(state){return JSON.stringify([state.transition?.id,state.F_lower,state.F_upper,state.pol,
     state.dEff,state.selectedChannel,state.beamDefinition,state.P_mW,state.w_um,state.fR_MHz,state.inputStatus]);}
+  function getWorkpoint(){
+    const state=calculator.getState();
+    return state.inputStatus==='valid'&&state.rabiWorkpoint
+      ?{power_mW:state.P_mW,waist_um:state.w_um,rabi_Hz:state.rabiWorkpoint.fR}:null;
+  }
   function focusRangeFor(state,scale=curveScale){
     const range=state.inputStatus==='valid'&&buildFocusRanges({power:state.P_mW,rabi:state.fR_MHz,waist:state.w_um,scale});
     if(!range)return null;
@@ -180,7 +185,7 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
         Wmin:focusedView.waistMin*wf,Wmax:focusedView.waistMax*wf};
     }
     var defaultPmax_mW = curveScale === 'lin' ? 1000 : 5000;
-    var Pmin_mW = curveScale === 'log' ? 0.1 : 0;
+    var Pmin_mW = 0;
     var Pmax, Pmin;
     // Heatmap X: heatAxis override first, then curve chart, then default
     if (heatAxis.xMax !== null && isFinite(heatAxis.xMax) && heatAxis.xMax > 0) {
@@ -234,7 +239,7 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
   // plotted data rectangles match as well as their outer canvases.
   var pad = { left: 60, right: 116, top: 20, bottom: 60 };
   // Heatmap labels include saturation signs and units; reserve their full width.
-  var heatPad = { ...pad };
+  let compactCharts=false;
 
   function pwrFactor(unit) { return convert(1,'power','mW',unit); }
   function rabiFactor(unit) { return convert(1,'frequency','MHz',unit); }
@@ -286,7 +291,7 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
       yMin:kind==='curve'?0:g.Wmin,yMax:kind==='curve'?g.yMax:g.Wmax,yFactor:kind==='curve'?g.rf:g.wf});
   }
 
-  function drawCurveChart(d_ea0, curP_mW, curW_um) {
+  function drawCurveChart(d_ea0, workpoint) {
     var dim = resizeCanvas(curveCanvas);
     var W = dim.w, H = dim.h;
     var ctx = curveCtx;
@@ -428,37 +433,26 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
     });
 
     // Working point: highlight current waist curve
-    var curIdx = waistSeries.indexOf(curW_um);
+    var curIdx = waistSeries.indexOf(workpoint?.waist_um);
     if (curIdx >= 0 && curveVisible[curIdx]) {
       ctx.beginPath();
       ctx.strokeStyle = curveColors[curIdx % curveColors.length];
       ctx.setLineDash(seriesDash(curIdx));
       ctx.lineWidth = 3;
-      for (var j = 0; j <= nPts; j++) {
-        var P2;
-        if (curveScale === 'log') {
-          P2 = Math.pow(10, Math.log10(Pmin) + j / nPts * (Math.log10(Pmax) - Math.log10(Pmin)));
-        } else {
-          P2 = Pmin + (j / nPts)**2 * (Pmax - Pmin);
-        }
-        var P2_mW = P2 / pf;
-        var fR2 = rabiHz(d_ea0, P2_mW, curW_um) / 1e6 * rf;
-        var x2 = xScale(P2);
-        var y2 = yScale(fR2);
-        if (j === 0) ctx.moveTo(x2, y2);
-        else ctx.lineTo(x2, y2);
+      for (const {x,y} of probeCurves[curIdx].points) {
+        ctx.lineTo(x,y);
       }
       ctx.stroke();
     }
 
     ctx.setLineDash([]);
     // Working point marker
-    if (curP_mW !== null && curP_mW >= 0 && (curveScale !== 'log' || curP_mW > 0) && curW_um > 0) {
-      var fR_cur_Hz = rabiHz(d_ea0, curP_mW, curW_um);
-      var fR_cur = fR_cur_Hz / 1e6 * rf;
-      var px = xScale(curP_mW * pf);
-      var py = yScale(fR_cur);
-      exportWorkPoint={x:px,y:py,power_mW:curP_mW,waist_um:curW_um,rabi_Hz:fR_cur_Hz};
+    const workpointPower=workpoint?.power_mW*pf;
+    const workpointFrequency=workpoint?.rabi_Hz/1e6*rf;
+    if (workpointPower>=Pmin&&workpointPower<=Pmax&&workpointFrequency<=yMax) {
+      var px = xScale(workpointPower);
+      var py = yScale(workpointFrequency);
+      exportWorkPoint={...workpoint,x:px,y:py};
 
       ctx.beginPath();
       ctx.arc(px, py, 6, 0, Math.PI * 2);
@@ -500,27 +494,18 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
       var item = document.createElement('div');
       item.className = 'lg-item' + (curveVisible[i] ? '' : ' lg-hidden');
       item.innerHTML =
+        '<input class="lg-visibility" type="checkbox" data-idx="' + i + '"' + (curveVisible[i] ? ' checked' : '') +
+        ' aria-label="显示束腰 ' + w + ' 微米曲线">' +
         '<svg width="25" height="8" viewBox="0 0 25 8" class="lg-line" aria-hidden="true"><line x1="0" y1="4" x2="25" y2="4" stroke-width="2" stroke-dasharray="'+(seriesDash(i).join(' ')||'none')+'" stroke="' + curveColors[i % curveColors.length] + '"/></svg>' +
         '<input class="lg-winput" type="number" min="0" step="any" value="' + w + '" data-idx="' + i + '" aria-label="束腰 w' + (i + 1) + '，单位微米">' +
-        '<button type="button" class="lg-unit" data-idx="' + i + '" aria-label="显示束腰 ' + w + ' 微米曲线" aria-pressed="' + curveVisible[i] + '">µm</button>';
+        '<span class="lg-unit">µm</span>';
       legend.appendChild(item);
     });
-    // 点击 "µm" 单位文本：切换该束腰曲线的显隐
-    legend.querySelectorAll('.lg-unit').forEach(function(u) {
-      u.addEventListener('mouseenter', function(e) {
+    legend.querySelectorAll('.lg-visibility').forEach(function(u) {
+      u.addEventListener('change', function() {
         var idx = parseInt(u.getAttribute('data-idx'), 10);
-        showCompactTooltip?.(e,{title:'束腰曲线',rows:[
-          {label:'w₀',value:waistSeries[idx]+' µm'},
-          {label:'状态',value:curveVisible[idx]?'显示':'隐藏'}
-        ],footnote:'点击切换曲线显隐'},{target:u,plot:curveCanvas});
-      });
-      u.addEventListener('mouseleave',function(){scheduleTooltipHide?.();});
-      u.addEventListener('click', function() {
-        var idx = parseInt(u.getAttribute('data-idx'), 10);
-        curveVisible[idx] = !curveVisible[idx];
-        var item = u.closest('.lg-item');
-        if (item) item.classList.toggle('lg-hidden', !curveVisible[idx]);
-        u.setAttribute('aria-pressed',String(curveVisible[idx]));
+        curveVisible[idx] = u.checked;
+        updateLegendVisibility();
         autoAdjustAxes();
         redrawAll();
         hideTooltip?.();
@@ -590,8 +575,9 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
     var items = legend.querySelectorAll('.lg-item');
     items.forEach(function(item, i) {
       item.classList.toggle('lg-hidden', !curveVisible[i]);
-      item.querySelector('.lg-unit').setAttribute('aria-pressed',String(curveVisible[i]));
-      item.querySelector('.lg-unit').setAttribute('aria-label','显示束腰 '+waistSeries[i]+' 微米曲线');
+      const toggle=item.querySelector('.lg-visibility');
+      toggle.checked=curveVisible[i];
+      toggle.setAttribute('aria-label','显示束腰 '+waistSeries[i]+' 微米曲线');
     });
   }
 
@@ -719,8 +705,7 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
 
   function updatePowerAxisLabels(isSigma) {
     document.querySelectorAll('[data-power-axis-label]').forEach(label=>{
-      label.textContent=isSigma?'2P':'P';
-      label.title=isSigma?'σ 偏振换算视图：图轴显示 2P':'所选偏振分量功率';
+      label.textContent=isSigma?'2Pq':'Pq';
     });
   }
 
@@ -780,7 +765,8 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
       if(key==='curveX'||key==='heatX')return focusedView.powerMin*getPFactor()*pwrFactor(curveAxis.x.unit);
       if(key==='heatY')return focusedView.waistMin*waistFactor(heatAxis.yUnit);
     }
-    if (key === 'curveX' || key === 'heatX') return (curveScale === 'log' ? 0.1 : 0) * getPFactor() * pwrFactor(curveAxis.x.unit);
+    if (key === 'curveX') return (curveScale === 'log' ? 0.1 : 0) * getPFactor() * pwrFactor(curveAxis.x.unit);
+    if (key === 'heatX') return 0;
     if (key === 'curveY') return 0;
     const visible = waistSeries.filter((_, index) => curveVisible[index]);
     return (visible.length ? Math.max(1, Math.min(...visible) * 0.5) : 10)*waistFactor(heatAxis.yUnit);
@@ -890,8 +876,7 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
   var heatCtx = heatCanvas.getContext('2d');
   var heatTip = document.getElementById('rpHeatTip');
 
-  function drawHeatmap(d_ea0, curP_mW, curW_um) {
-    var pad = heatPad;
+  function drawHeatmap(d_ea0, workpoint) {
     var dim = resizeCanvas(heatCanvas);
     var W = dim.w, H = dim.h;
     var ctx = heatCtx;
@@ -994,10 +979,13 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
     offCanvas.getContext('2d').putImageData(imgData, 0, 0);
     ctx.drawImage(offCanvas, pad.left, pad.top, plotW, plotH);
 
-    var curW_disp = curW_um * wf;
-    if (curP_mW !== null && curP_mW >= 0 && curW_um > 0 && (curP_mW * pf) >= Pmin && (curP_mW * pf) <= Pmax && curW_disp >= Wmin && curW_disp <= Wmax) {
-      var px = xScale(curP_mW * pf);
+    var curW_disp = workpoint?.waist_um * wf;
+    const workpointPower=workpoint?.power_mW*pf;
+    let exportWorkPoint=null;
+    if (workpointPower>=Pmin&&workpointPower<=Pmax&&curW_disp>=Wmin&&curW_disp<=Wmax) {
+      var px = xScale(workpointPower);
       var py = yScale(curW_disp);
+      exportWorkPoint={...workpoint,x:px,y:py};
       ctx.beginPath();
       ctx.arc(px, py, 7, 0, Math.PI * 2);
       ctx.fillStyle = 'rgba(10, 14, 22, 0.9)';
@@ -1032,7 +1020,10 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
       cbImg.data[ci2 + 3] = 255;
     }
     cbCtx.putImageData(cbImg, 0, 0);
-    ctx.drawImage(cbCanvas, cbX, cbTop, cbW, cbH);
+    if(!compactCharts)ctx.drawImage(cbCanvas, cbX, cbTop, cbW, cbH);
+    document.getElementById('heatColorBar').hidden=!compactCharts;
+    document.getElementById('heatColorBarLow').textContent=`≤ ${formatPlotTick(colorLo*rf)} ${rUnit}`;
+    document.getElementById('heatColorBarHigh').textContent=`≥ ${formatPlotTick(colorHi*rf)} ${rUnit}`;
 
     ctx.fillStyle = chartTheme.text;
     ctx.strokeStyle = chartTheme.text;
@@ -1041,7 +1032,7 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
     ctx.textBaseline = 'middle';
     ctx.lineWidth = 1;
     var cbTicks = [0, 0.25, 0.5, 0.75, 1.0];
-    cbTicks.forEach(function(fraction) {
+    if(!compactCharts)cbTicks.forEach(function(fraction) {
       var y = cbTop + cbH * (1 - fraction);
       var v = (colorLo + fraction * colorRange) * rf;
       ctx.beginPath();
@@ -1062,7 +1053,7 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
     ctx.font = chartTheme.font;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'bottom';
-    ctx.fillText('Ω/2π', cbX + cbW / 2, cbTop - 3);
+    if(!compactCharts)ctx.fillText('Ω/2π', cbX + cbW / 2, cbTop - 3);
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = chartTheme.text;
@@ -1070,7 +1061,7 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
     heatExport={kind:'heat',width:W,height:H,geometry:heatGeom,theme:{...chartTheme},
       grid:{nx,ny,values_MHz:grid,colorLo_MHz:colorLo,colorHi_MHz:colorHi,colorMode:fixedColor?'fixed':'quantile'},
       powerConvention:isSigma?'2Pq':'Pq',xTitle:`功率 ${isSigma?'2Pq':'Pq'} (${pUnit})`,yTitle:`束腰 w₀ (${wUnit})`,
-      workPoint:curP_mW!==null&&curP_mW>=0&&curW_um>0?{x:xScale(curP_mW*pf),y:yScale(curW_um*wf),power_mW:curP_mW,waist_um:curW_um}:null};
+      workPoint:exportWorkPoint};
   }
 
   function drawHeatAxes(ctx, plotW, plotH, pad, xScale, yScale, Pmin, Pmax, Wmin, Wmax, W, H, pUnit, wUnit, isSigma) {
@@ -1137,10 +1128,22 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
         :rabiChannelSelection(state).statusText;
       updateTopLegends();chartProbes?.sync();return;
     }
+    const compact=chartGrid.clientWidth<460;
+    if(compact!==compactCharts){
+      compactCharts=compact;
+      chartGrid.dataset.compact=String(compact);
+      pad.right=compact?32:116;
+      for(const card of chartGrid.querySelectorAll('.rabi-chart-card')){
+        const previous=card.querySelector(compact?'.chart-axis-layer':'.compact-axis-selectors');
+        const next=card.querySelector(compact?'.compact-axis-selectors':'.chart-axis-layer');
+        next.append(...previous.querySelectorAll('[data-axis-title]'));
+      }
+    }
     document.querySelectorAll('[data-chart-axis-controls]').forEach(controls=>{controls.hidden=false;});
     autoAdjustAxes();
-    drawCurveChart(d, state.P_mW, state.w_um);
-    drawHeatmap(d, state.P_mW, state.w_um);
+    const workpoint=getWorkpoint();
+    drawCurveChart(d, workpoint);
+    drawHeatmap(d, workpoint);
     updateTopLegends();
     updateAxisUI();
     updateHeatAxisUI();
@@ -1149,6 +1152,11 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
   }
 
   window.addEventListener('resize', () => requestAnimationFrame(redrawAll));
+  let chartWidth;
+  new ResizeObserver(([entry])=>{
+    const width=entry.contentRect.width;
+    if(width>0&&width!==chartWidth){chartWidth=width;redrawAll();}
+  }).observe(chartGrid);
   // A selected solve direction makes the two independent inputs explicit.
   const calcP=document.getElementById('rpCalcP');
   const calcR=document.getElementById('rpCalcR');
@@ -1367,7 +1375,6 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
       if(normalized.w_um>0&&!waistSeries.some(w=>Math.abs(w-normalized.w_um)<.01)){
         waistSeries.push(normalized.w_um);curveVisible.push(true);waistIsDefault.push(false);rebuildLegend();
       }
-      redrawAll();
     }catch(error){
       fieldValues[target]=null;
       calcFields[target].value='';
@@ -1378,7 +1385,7 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
       errorElement.hidden=!(current.dEff>0);
       const control=definitionControls[error.field];
       if(control)control.setAttribute('aria-invalid','true');
-      normalizedSummary.hidden=!(current.dEff>0);
+      normalizedSummary.hidden=true;
       normalizedSummary.dataset.status=inputStatus;
       for(const key of ['powerMw','waistUm','powerFactor'])delete normalizedSummary.dataset[key];
       normalizedSummary.textContent='';
@@ -1387,8 +1394,8 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
         inputStatus,inputError:message,solveFor:target,
         calculatorUnits:reuseRecord(current.calculatorUnits,calcUnits)});
       // Keep the physical curves available, but remove the invalid work point.
-      redrawAll();
     }finally{refreshing=false;}
+    redrawAll();
   }
   for(const [key,input] of Object.entries(calcFields)){
     input.addEventListener('input',()=>{
@@ -1442,7 +1449,7 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
   direction.addEventListener('change',()=>calculate());
   document.getElementById('powerAxisConvention').addEventListener('change',redrawAll);
   chartProbes=initChartProbes({calculator,getGeometry:kind=>kind==='curve'?curveGeom:heatGeom,
-    buildTooltip:buildRabiProbeTooltip,showCompactTooltip,scheduleTooltipHide,hideTooltip,
+    buildTooltip:buildRabiProbeTooltip,showCompactTooltip,scheduleTooltipHide,hideTooltip,getWorkpoint,
     canFocusWorkpoint:()=>!lockedAxes&&!!focusRangeFor(calculator.getState()),
     isFocused:()=>!lockedAxes&&!!focusedView,
     focusWorkpoint(){
@@ -1534,7 +1541,7 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
         if(kind==='curve')snapshot.geometry.curves.forEach((curve,i)=>{
           const palette=background==='paper'?PAPER_SERIES:darkSeries;
           curve.color=palette[i%palette.length];
-          curve.dash=seriesDash(i,background);
+          curve.dash=seriesDash(i);
         });
       }
       snapshot.context={transitionId:state.transition.id,P_mW:state.P_mW,w_um:state.w_um,dEff_ea0:state.dEff,pol:state.pol,F:state.F_lower,Fp:state.F_upper,

@@ -58,7 +58,9 @@ function tickLabel(value){return num(value);}
 /** Curves, axes and text are vector; only the sampled heat field/colour strip are embedded rasters. */
 export function renderChartSVG(snapshot,record) {
   validateChartSnapshot(snapshot,record);
-  const g=snapshot.geometry,width=Math.max(320,Math.ceil(snapshot.width)),offset=(width-snapshot.width)/2;
+  const g=snapshot.geometry;
+  const width=Math.ceil(Math.max(320,snapshot.width,snapshot.kind==='heat'?g.left+g.plotW+116:0));
+  const offset=snapshot.kind==='heat'?0:(width-snapshot.width)/2;
   const c=record.configuration;
   const title=snapshot.kind==='curve'?'功率与耦合强度':'功率 × 束腰参数图';
   const visible=g.curves?.filter(curve=>curve.visible)||[];

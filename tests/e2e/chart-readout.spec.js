@@ -156,17 +156,17 @@ test('click or touch pins a curve readout until replaced, cleared or dismissed w
 
 test('hidden or edited waist curves cannot retain or invent pinned readings',async({page},testInfo)=>{
   await pinnedCurve(page,testInfo);
-  await page.locator('#rpLegend .lg-unit[data-idx="1"]').click();
+  await page.locator('#rpLegend .lg-visibility[data-idx="1"]').click();
   await expect(page.locator('#rpLegend .lg-item').nth(1)).toHaveClass(/lg-hidden/);
   await expect(readoutFor(page)).toHaveAttribute('data-mode','empty');
   // Remove every remaining visible curve: a canvas probe must not read hidden data.
-  const visibleIndices=await page.locator('#rpLegend .lg-item:not(.lg-hidden) .lg-unit')
+  const visibleIndices=await page.locator('#rpLegend .lg-item:not(.lg-hidden) .lg-visibility')
     .evaluateAll(toggles=>toggles.map(toggle=>toggle.dataset.idx));
-  for(const index of visibleIndices)await page.locator(`#rpLegend .lg-unit[data-idx="${index}"]`).click();
+  for(const index of visibleIndices)await page.locator(`#rpLegend .lg-visibility[data-idx="${index}"]`).click();
   const g=await geometry(page);
   await canvasFor(page).click({position:{x:g.plotLeft+g.plotWidth*.5,y:g.plotTop+g.plotHeight*.5}});
   await expect(readoutFor(page)).toHaveAttribute('data-mode','empty');
-  await page.locator('#rpLegend .lg-unit[data-idx="1"]').click();
+  await page.locator('#rpLegend .lg-visibility[data-idx="1"]').click();
   await pinnedCurve(page,testInfo);
   const waistInput=page.locator('#rpLegend .lg-winput[data-idx="1"]');
   await waistInput.fill('60');
