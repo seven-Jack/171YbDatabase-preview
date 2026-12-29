@@ -296,6 +296,8 @@
   background: var(--apple-surface);
 }
 #secRabi #rabiResult > strong { color: var(--apple-label); }
+#rabiResult .result-derived:not([hidden]) { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+#rabiResult .result-dipole-line { display: block; overflow-wrap: anywhere; }
 #secRabi .tool-block-heading .rabi-formula-open {
   color: var(--apple-blue);
   border-color: transparent;

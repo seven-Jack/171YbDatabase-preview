@@ -1,5 +1,5 @@
 import {parseCalculationRecordOrConfig, readSavedCalculation} from './calculation-record.js';
-import {currentSolvedQuantity, displayQuantity, savedSolvedQuantity} from './solved-quantity.js';
+import {currentSolvedQuantity, displayQuantity, rabiDerivedReadings, savedSolvedQuantity} from './solved-quantity.js';
 import {getRecordAdoption} from './record-adoption.js';
 import {EVIDENCE_VERSION} from '../data/evidence.js';
 
@@ -31,14 +31,17 @@ export function initSavedRecordView({calculator, charts, versions, status}) {
     field(list, '保存版本', versionText(config, record?.evidence.evidenceVersion));
     const adoption=record?.transition.adoption;
     field(list, '保存的采用状态', adoption ? [adoption.label,adoption.scope,adoption.batchId].filter(Boolean).join(' · ') : '文件未记录');
-    field(list, '文件中的主结果', `${quantity.label} · ${displayQuantity(quantity, 12)}`);
-    field(list, '规范化条件', `Pq = ${config.parameters.power_W} W · w₀ = ${config.parameters.waist_m} m · 高斯光束中心`);
+    field(list, '文件中的主结果', `${quantity.label} · ${displayQuantity(quantity)}`);
+    const {power_W,waist_m}=config.parameters;
+    field(list, '规范化条件', `Pq = ${displayQuantity({value:power_W/1e-3,unit:'mW'})} · w₀ = ${displayQuantity({value:waist_m/1e-6,unit:'µm'})} · 高斯光束中心`);
     const channel = record?.resolvedChannel ?? config.selection.channel;
     field(list, '文件中的通道', channel ? `F=${channel.F}, mF=${channel.m} → F′=${channel.Fp}, mF′=${channel.mp} · q=${channel.q}`
       : `F=${config.selection.F_lower} → F′=${config.selection.F_upper} · ${config.selection.pol} · 自动选择`);
     field(list, '文件中的矩阵元', `${config.matrixElement.reduced_ea0 ?? '未知'} ea₀ · ${config.matrixElement.convention} · ${config.matrixElement.sourceId ?? '未记录来源'}`);
-    if (config.result.status==='ok' && config.result.frequency_Hz===0 && config.result.piTime_s===null) {
-      field(list, '文件中的 π 脉冲时间', '∞（零耦合）');
+    if (config.result.status==='ok') {
+      const {piTime,intensity}=rabiDerivedReadings({...config.result,power_W,waist_m});
+      field(list, '文件中的 π 脉冲时间 tπ', piTime);
+      field(list, '文件中的原子处分量峰值光强 I₀,q', intensity);
     }
     if (record?.evidence.summary) field(list, '文件中的核查说明', record.evidence.summary);
     if (recalculated) {
@@ -47,10 +50,10 @@ export function initSavedRecordView({calculator, charts, versions, status}) {
       const currentAdoption=getRecordAdoption(recalculated.transition.id,recalculated.F_upper);
       field(list, '当前采用状态', [currentAdoption.label,currentAdoption.batchId].filter(Boolean).join(' · '));
       if (config.datasetHash!==versions.datasetHash) field(list,'数据 SHA-256',`保存 ${config.datasetHash} · 当前 ${versions.datasetHash}`);
-      field(list, '此次重算主结果', `${current.label} · ${displayQuantity(current, 12)}`);
+      field(list, '此次重算主结果', `${current.label} · ${displayQuantity(current)}`);
       if (current.key === quantity.key && current.valueSI !== null && quantity.valueSI !== null) {
         const difference = current.valueSI - quantity.valueSI;
-        field(list, '重算减保存', `${difference > 0 ? '+' : ''}${difference} ${quantity.siUnit}`);
+        field(list, '重算减保存', `${difference > 0 ? '+' : ''}${displayQuantity({value:difference,unit:quantity.siUnit})}`);
       }
     }
     const raw = document.createElement('details');

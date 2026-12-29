@@ -5,7 +5,7 @@ import { rabiToDisplay } from './physics/units.js';
 import { generateRydbergStates, buildRydbergTransitions } from './physics/estimates.js';
 import { exportCalculationConfig } from './state/config.js';
 import { initSavedRecordView } from './ui/saved-record-view.js';
-import { currentSolvedQuantity, displayQuantity, displayQuantityNumber } from './ui/solved-quantity.js';
+import { currentSolvedQuantity, displayQuantity, displayQuantityNumber, rabiDerivedReadings } from './ui/solved-quantity.js';
 import { getRecordAdoption, isZeroField } from './ui/record-adoption.js';
 import { initCalculationRecordExport } from './ui/calculation-record-controls.js';
 import { initResultExportControls } from './ui/result-export-controls.js';
@@ -155,6 +155,11 @@ export function start() {
   chooseChannel.addEventListener('click',()=>document.getElementById('toolsChannel').focus());
   const power=result.querySelector('[data-result-power]'), waist=result.querySelector('[data-result-waist]');
   const dipoleValue=result.querySelector('[data-result-dipole]'), target=result.querySelector('[data-result-target]');
+  const dipoleFactor=result.querySelector('[data-result-dipole-factor]');
+  const dipoleSource=result.querySelector('[data-result-dipole-source]');
+  const derived=result.querySelector('.result-derived');
+  const piTime=derived.querySelector('[data-result-pi-time]');
+  const intensity=derived.querySelector('[data-result-intensity]');
   const evidence=result.querySelector('.result-evidence');
   let evidenceKey;
   calculator.onChange(state=>{
@@ -184,9 +189,20 @@ export function start() {
     target.parentElement.hidden=!hasTarget;
     const frequencyUnit=state.calculatorUnits?.rabi ?? 'MHz';
     target.textContent=hasTarget?displayQuantity({value:rabiToDisplay(state.fR_MHz,frequencyUnit),unit:frequencyUnit}):'';
-    power.textContent=valid?`${Number(state.P_mW.toPrecision(6))} mW`:'';
-    waist.textContent=valid?`${Number(state.w_um.toPrecision(6))} µm`:'';
-    dipoleValue.textContent=valid?`${Number(state.dEff.toPrecision(6))} ea₀`:'';
+    power.textContent=valid?displayQuantity({value:state.P_mW,unit:'mW'}):'';
+    waist.textContent=valid?displayQuantity({value:state.w_um,unit:'µm'}):'';
+    const adoptedDipole=valid?catalog.getDipoleQuantity(state.transition.id,state.F_upper):null;
+    dipoleValue.textContent=valid?displayQuantity({value:state.dEff,unit:'ea₀'}):'';
+    dipoleFactor.textContent=adoptedDipole?displayQuantityNumber({value:state.dEff/Math.abs(adoptedDipole.value)}):'';
+    dipoleSource.textContent=adoptedDipole?.sourceId??'';
+    dipoleSource.title=catalog.getSourceRecord(adoptedDipole?.sourceId)?.title??'';
+    derived.hidden=!valid||!state.rabiWorkpoint;
+    if(!derived.hidden){
+      const metrics=rabiDerivedReadings({piTime_s:state.rabiWorkpoint.tPi,frequency_Hz:state.rabiWorkpoint.fR,
+        intensity_W_m2:state.rabiWorkpoint.I0});
+      piTime.textContent=metrics.piTime;
+      intensity.textContent=metrics.intensity;
+    }
     const review=buildEvidenceView(state);
     const key=JSON.stringify([review.contextKey,issue]);
     if(evidenceKey===key)return;
@@ -200,7 +216,7 @@ export function start() {
       validation.textContent=review.summary;
       const basis=document.createElement('p');basis.className='result-basis';
       const adoption=getRecordAdoption(state.transition.id,state.F_upper);
-      basis.textContent=dipole?`矩阵元 ${dipole.valueText} · ${adoption.label} · ${dipole.kind} · ${dipole.convention||'约定待核查'}`:'矩阵元：当前记录缺失';
+      basis.textContent=dipole?`d_red 采用 ${dipole.valueText}（${dipole.convention||'约定待核查'}） · ${adoption.label}`:'矩阵元：当前记录缺失';
       evidence.append(validation,basis);
       if(dipole?.missingArtifact){const artifact=document.createElement('p');artifact.className='evidence-missing';artifact.textContent='计算原始证据：Notebook / Run 及版本定位待补充。';evidence.append(artifact);}
       if(isZeroField(adoption.conditions)){

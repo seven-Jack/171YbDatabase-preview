@@ -443,6 +443,10 @@
     <div id="rabiResult" class="rabi-result" role="region" tabindex="-1" aria-label="当前工作点的 Rabi 结果" aria-live="polite">
       <span class="result-heading"><span class="result-title"></span><span class="result-channel-mode"></span></span>
       <strong><span class="result-number"></span><span class="result-unit"></span></strong>
+      <div class="result-derived" hidden>
+        <span>π 脉冲时间 tπ <b data-result-pi-time></b></span>
+        <span>原子处分量峰值光强 I₀,q <b data-result-intensity></b></span>
+      </div>
       <small class="result-context">
         <span class="result-channel"></span>
         <span class="result-error" hidden></span>
@@ -454,7 +458,7 @@
           <span class="result-field" hidden><span>目标 Ω/2π</span><span class="result-equals">=</span><b data-result-target></b></span>
           <span class="result-field"><span>原子处 Pq</span><span class="result-equals">=</span><b data-result-power></b></span>
           <span class="result-field"><span>w₀</span><span class="result-equals">=</span><b data-result-waist></b></span>
-          <span class="result-field"><span>d_eff</span><span class="result-equals">=</span><b data-result-dipole></b></span>
+          <span class="result-dipole-line">|d_eff| = <b data-result-dipole></b> = <span data-result-dipole-factor></span> × |d_red| · <a href="#selectedSource" data-result-dipole-source></a></span>
         </span>
       </small>
       <div class="result-evidence"></div>
