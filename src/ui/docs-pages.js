@@ -208,7 +208,7 @@ export function renderDatabaseOverview(host=document) {
     ['超精细末态',`F′ = 1/2（${branchesPerFp.get(0.5)||0} 个态）、F′ = 3/2（${branchesPerFp.get(1.5)||0} 个态）`],
     ['跃迁记录',`${RYDBERG_SERIES_TRANSITIONS.length} 条分支，含真空波长、频率与约化矩阵元`],
     ['量子缺陷',`${QUANTUM_DEFECTS.length} 条档案；174Yb 对照参数与 171Yb 待核验定义分别标注`],
-    ['建模边界','高 n 态需要多通道 MQDT；当前表是 R017 零场模型，不生成逐态 C₆、阻塞半径或寿命']
+    ['建模边界','R017 零场光谱表给出单原子参数。计算工具另提供 n = 50–80 同态拉伸对的 MQDT C₆ 与阻塞半径。']
   ]);
 
   const scope=host.getElementById('databaseScopeFacts');
@@ -218,7 +218,7 @@ export function renderDatabaseOverview(host=document) {
     ['不确定度',`逐量记录；原文未给出时明确写“未给出”，不以估计值补位。当前性质数据版本 ${PROPERTIES_VERSION}。`],
     ['证据等级','文献原值、汇编、理论、推导与标度估算分别标注；审查状态保留在每条记录中。'],
     ['来源定位','每条量记录来源编号与 locator；参考文献与数据来源分开编号。'],
-    ['未覆盖','逐态里德堡寿命、MQDT 逐态 C₆、阻塞半径与阻塞误差尚未形成可发布记录。']
+    ['里德堡相互作用','RydCalc C₆ 覆盖 n = 50–80 的同态拉伸对，73S F = 3/2 另有对角化对态势能。逐态里德堡寿命与阻塞误差尚未收录。']
   ]);
 
   const coverage=host.getElementById('aboutCoverageRows');

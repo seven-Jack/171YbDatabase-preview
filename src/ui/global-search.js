@@ -117,6 +117,8 @@ export function buildSearchIndex() {
     '寿命 分支比 线宽 衰变 tau 饱和强度 散射率');
   tool('动态极化率与魔幻波长', '查询所选跃迁的静态极化率、魔幻波长文献参考点并保存工作点。', '#secPolarizabilityTool',
     '极化率 光频移 魔幻波长 偏振 polarizability magic wavelength AMBiT');
+  tool('里德堡相互作用 C₃/C₆', '查询同态 nS 对的 C₆，计算距离相关的频移与阻塞半径。', '#secRydbergInteraction',
+    '里德堡 RydCalc MQDT C3 C6 范德瓦耳斯 Förster 阻塞半径 对态');
   entries.push(entry('database', 'levels', '里德堡 nS 选择', '按主量子数 n 或有效主量子数 ν 定位 R017 零场分支；末态 F′ 在 mF 分量模块切换。', '#rydbergSelection',
     {keywords:'里德堡 nS 选择 n nu 末态 F′ R017 零场'}));
 

@@ -229,3 +229,38 @@
   .calculation-scan-card .magic-reference-list { grid-template-columns: 1fr; }
   .polarizability-scan svg text { font-size: 16px; }
 }
+
+.rydberg-c3-note { margin: 12px 0 0; color: var(--apple-label-2); }
+.rydberg-metrics { grid-template-columns: repeat(auto-fit, minmax(min(100%, 125px), 1fr)); }
+.tool-result-card .rydberg-warning { color: var(--apple-orange); font-weight: 650; }
+.tool-result-card [data-warning-level="invalid"] { color: var(--apple-red); }
+.rydberg-metrics .rydberg-warning { font-size: 0.85em; }
+.rydberg-provenance code { overflow-wrap: anywhere; }
+.rydberg-interaction-scan svg { max-height: 340px; }
+.rydberg-interaction-scan p { margin: 7px 0 0; color: var(--apple-label-2); font-size: 0.83em; }
+.rydberg-invalid-band { fill: color-mix(in srgb, var(--apple-red) 12%, var(--apple-surface)); }
+.rydberg-caution-band { fill: color-mix(in srgb, var(--apple-orange) 11%, var(--apple-surface)); }
+.rydberg-interaction-curve { fill: none; stroke: var(--apple-blue); stroke-width: 2; }
+.rydberg-interaction-scan { --rydberg-pair: #684198; }
+.rydberg-pair-curve { stroke: var(--rydberg-pair); stroke-width: 1.6; fill: none; }
+.rydberg-pair-point { fill: var(--rydberg-pair); }
+.rydberg-pair-point[data-low-overlap] { stroke: var(--rydberg-pair); stroke-width: 1.5; fill: var(--apple-surface); }
+.rydberg-scan-distance { --rydberg-marker: var(--apple-label); --rydberg-dash: 2 3; }
+.rydberg-scan-blockade { --rydberg-marker: var(--apple-orange); --rydberg-dash: 7 3; }
+.rydberg-interaction-scan [data-rydberg-marker] path { stroke: var(--rydberg-marker); stroke-dasharray: var(--rydberg-dash); }
+.rydberg-interaction-scan [data-rydberg-marker] circle { fill: var(--apple-surface); stroke: var(--rydberg-marker); stroke-width: 1.5; }
+.rydberg-interaction-scan li i { border-top: 2px dashed var(--rydberg-marker); }
+.rydberg-interaction-scan li i.rydberg-c6-key { border-top: 2px solid var(--apple-blue); }
+.rydberg-interaction-scan li i.rydberg-pair-key { border-top: 2px solid var(--rydberg-pair); }
+.rydberg-interaction-scan li i:is(.rydberg-invalid-band, .rydberg-caution-band) {
+  height: 9px;
+  border: 0;
+}
+.rydberg-interaction-scan li i.rydberg-invalid-band { background: color-mix(in srgb, var(--apple-red) 12%, var(--apple-surface)); }
+.rydberg-interaction-scan li i.rydberg-caution-band { background: color-mix(in srgb, var(--apple-orange) 11%, var(--apple-surface)); }
+.rydberg-pair-notes { margin-top: 12px; padding-top: 6px; border-top: 1px solid var(--apple-separator); }
+
+@media (max-width: 650px) {
+  .rydberg-metrics .rydberg-warning { font-size: 0.79em; }
+  .rydberg-interaction-scan svg text { font-size: 13px; }
+}

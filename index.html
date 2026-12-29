@@ -84,6 +84,7 @@
         <li><a href="#secRabi" data-section-link>Rabi 计算</a></li>
         <li><a href="#secLifetimeTool" data-section-link>寿命与分支比</a></li>
         <li><a href="#secPolarizabilityTool" data-section-link>动态极化率与魔幻波长</a></li>
+        <li><a href="#secRydbergInteraction" data-section-link>里德堡相互作用 C₃/C₆</a></li>
       </ul>
     </li>
     <li class="docs-menu-group" data-menu-page="properties" data-expanded="true">
@@ -638,6 +639,30 @@
     </section>
     <section class="calculation-block" aria-labelledby="polarizabilityRecordsTitle">
       <h3 id="polarizabilityRecordsTitle">记录与复现</h3>
+      <div data-tool-records></div>
+    </section>
+  </section>
+
+  <section class="section calculation-tool" id="secRydbergInteraction" data-calculation-tool aria-labelledby="rydbergInteractionTitle" hidden>
+    <h2 class="section-title" id="rydbergInteractionTitle">里德堡相互作用 C₃/C₆</h2>
+    <section class="calculation-block" aria-labelledby="rydbergInteractionParametersTitle">
+      <h3 id="rydbergInteractionParametersTitle">参数与结果</h3>
+      <div class="tool-parameter-grid">
+        <div class="tool-input-card">
+          <label>原子间距 R（µm）<input id="rydbergPairDistance" data-parameter="distanceUm" value="20" min="5e-324" type="number" step="any" required></label>
+          <label>Rabi 频率 Ω/2π（MHz，可选）<input id="rydbergPairRabi" data-parameter="rabiMHz" min="5e-324" type="number" step="any"></label>
+          <p>两个原子均取所选跃迁末态的同一 nS 拉伸态 m<sub>F</sub> = +F。磁场和电场均为零，量子化轴沿原子连线。</p>
+        </div>
+        <div class="tool-result-card" data-tool-result aria-live="polite"></div>
+      </div>
+      <p class="rydberg-c3-note"><strong>C₃</strong> 同种 nS 对态的一阶电偶极相互作用为零。近共振偶极耦合由对态模型描述。<span data-pair-potential-missing>对态势能曲线尚未收录。</span></p>
+    </section>
+    <section class="calculation-block" aria-labelledby="rydbergInteractionScanTitle">
+      <h3 id="rydbergInteractionScanTitle">参数扫描</h3>
+      <div data-rydberg-scan></div>
+    </section>
+    <section class="calculation-block" aria-labelledby="rydbergInteractionRecordsTitle">
+      <h3 id="rydbergInteractionRecordsTitle">记录与复现</h3>
       <div data-tool-records></div>
     </section>
   </section>
@@ -1259,7 +1284,7 @@
       </section>
       <section aria-labelledby="footerScopeTitle">
         <h2 id="footerScopeTitle">使用范围</h2>
-        <p>里德堡态参数表采用 R017 零场 S 态模型。单通道估算保留在历史对照中。寿命、C₆ 和阻塞半径暂缺逐态结果。</p>
+        <p>里德堡态参数表采用 R017 零场 S 态模型。<a href="#secRydbergInteraction">里德堡相互作用工具</a>收录 n = 50–80 的同态拉伸对 C₆。逐态寿命尚未收录。</p>
       </section>
     </div>
 

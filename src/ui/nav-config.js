@@ -20,6 +20,7 @@ export const NAV_GROUPS = Object.freeze([
       Object.freeze({label:'Rabi 计算', href:'#secRabi'}),
       Object.freeze({label:'寿命与分支比', href:'#secLifetimeTool'}),
       Object.freeze({label:'动态极化率与魔幻波长', href:'#secPolarizabilityTool'}),
+      Object.freeze({label:'里德堡相互作用 C₃/C₆', href:'#secRydbergInteraction'}),
     ]),
   }),
   Object.freeze({

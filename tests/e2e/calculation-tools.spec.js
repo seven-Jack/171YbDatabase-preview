@@ -83,6 +83,10 @@ for (const [transition, channel, frequencyHz] of [
 ]) {
   test(`${transition} 在 1 mW、50 µm 下的 Rabi 参考值`, async ({ page }) => {
     await selectChannel(page, transition, channel);
+    await page.evaluate(() => { location.hash = '#secRydbergInteraction'; });
+    await expect(page.locator('#secRydbergInteraction')).toBeVisible();
+    await expect(page.locator('#toolsTransition')).toHaveValue(transition);
+    await expect(page.locator('#currentContext [data-selection-transition]')).toContainText(transition);
     await goRabiPage(page);
     await expect(page.locator('#currentContext [data-selection-transition]')).toContainText(transition);
     await page.locator('#rpCalcP').fill('1');

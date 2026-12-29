@@ -36,6 +36,7 @@ export function initCalculationToolRecords({host, calculator, tool, versions, in
     }
     for (const [id, input] of Object.entries(fieldById)) {
       const number = record.parameters[id];
+      if (number === null && !input.required) continue;
       if (!Number.isFinite(number) || (input.min !== '' && number < Number(input.min)) || (input.max !== '' && number > Number(input.max))) {
         throw Error('配置中的计算参数超出有效范围。');
       }
@@ -45,14 +46,14 @@ export function initCalculationToolRecords({host, calculator, tool, versions, in
 
   function currentRecord() {
     const state = calculator.getState();
-    if (!state.transition || inputs.some(input => !input.checkValidity() || !Number.isFinite(input.valueAsNumber))) {
+    if (!state.transition || inputs.some(input => !input.checkValidity())) {
       throw Error('请选择跃迁并填写有效的参数。');
     }
     const result = getResult();
     return {
       schemaVersion:1, tool, versions,
       selection:saveSelection(state),
-      parameters:Object.fromEntries(Object.entries(fieldById).map(([id, input]) => [id, input.valueAsNumber])),
+      parameters:Object.fromEntries(Object.entries(fieldById).map(([id, input]) => [id, input.value === '' ? null : input.valueAsNumber])),
       snapshot:result.snapshot, citations:result.citations,
     };
   }
@@ -73,7 +74,7 @@ export function initCalculationToolRecords({host, calculator, tool, versions, in
   }
 
   function recompute({record, selection}) {
-    for (const [id, input] of Object.entries(fieldById)) input.value = record.parameters[id];
+    for (const [id, input] of Object.entries(fieldById)) input.value = record.parameters[id] ?? '';
     calculator.restore(selection);
     render();
     const changed = Object.keys(versions).some(key => versions[key] !== record.versions[key]);
