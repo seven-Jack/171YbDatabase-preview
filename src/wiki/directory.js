@@ -10,13 +10,9 @@ const topics = {
   wikiLightAndAtoms: [
     {id:'wikiTopicLifetime', title:'原子寿命与分支比', href:'#wikiLifetime',
       description:'从自发辐射的等待时间推导寿命和分支比，并与 ¹⁷¹Yb 的荧光及级联测量对照。'},
-    {id:'wikiTopicScattering', title:'散射率与饱和'},
-    {id:'wikiTopicPolarizability', title:'动态极化率与魔幻波长'},
     {id:'wikiTopicBlackbody', title:'黑体辐射频移'},
   ],
   wikiRydbergPhysics: [
-    {id:'wikiTopicQuantumDefect', title:'里德堡态与量子亏损'},
-    {id:'wikiTopicBlockade', title:'里德堡相互作用与阻塞'},
     {id:'wikiTopicRydbergDecay', title:'里德堡态衰减通道'},
   ],
   wikiQuantumComputing: [
@@ -37,7 +33,7 @@ const readingSteps = [
   ['核自旋量子比特', '#wikiTopicNuclearQubit'],
   ['超精细与 mF', '#wikiHyperfine'],
   ['Rabi 振荡', '#wikiRabi'],
-  ['里德堡相互作用', '#wikiTopicBlockade'],
+  ['里德堡相互作用', '#wikiBlockade'],
   ['CZ 门', '#wikiTopicCz'],
   ['擦除错误转换', '#wikiTopicErasure'],
 ];
@@ -50,7 +46,7 @@ export function initWikiDirectory(documentRef = document) {
     const grid = documentRef.createElement('div');
     grid.className = 'docs-directory-grid wiki-topic-grid';
     const articles = PHYSICS_TOPICS.filter(topic => topic.category === id)
-      .map(topic => ({...topic, id: `${topic.id}Card`, href: `#${topic.id}`}));
+      .map(topic => ({...topic, id: topic.cardId ?? `${topic.id}Card`, href: `#${topic.id}`}));
     const cards = [...topics[id].filter(topic => topic.href), ...articles, ...topics[id].filter(topic => !topic.href)];
     grid.innerHTML = cards.map(topic => `<article class="docs-directory-card wiki-topic-card" id="${topic.id}">
       <h3>${topic.href ? `<a href="${topic.href}">${topic.title}</a>` : topic.title}</h3>

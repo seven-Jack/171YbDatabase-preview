@@ -11,6 +11,15 @@ export function wavelengthFrequency(value) {
   return Number.isFinite(converted) && converted > 0 ? converted : null;
 }
 
+export function compareMagicWavelengths(model, references) {
+  return references.map(record => {
+    const known = record.wavelength.value;
+    const { roots } = model.scan(known - 2, known + 2);
+    const [root] = roots.toSorted((a, b) => Math.abs(a.wavelength - known) - Math.abs(b.wavelength - known));
+    return { record, root, difference: root?.wavelength - known };
+  });
+}
+
 function scalarEvaluator({ lines, offsetHzPerWcm2 }) {
   const offset = -(offsetHzPerWcm2 ?? 0) / lightShiftFactor;
   const terms = lines.map(({frequencyTHz, dipoleEa0}) => {

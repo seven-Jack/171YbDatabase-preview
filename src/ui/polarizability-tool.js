@@ -1,6 +1,6 @@
 import { getTransitionRecord } from '../data/catalog.js';
-import { PROPERTIES, PROPERTIES_VERSION, getDynamicPolarizabilityModel, getPropertySource, getStaticPolarizability } from '../data/properties.js';
-import { createScalarPolarizabilityModel, wavelengthFrequency } from '../physics/polarizability.js';
+import { CLOCK_MAGIC_REFERENCES, PROPERTIES, PROPERTIES_VERSION, getDynamicPolarizabilityModel, getPropertySource, getStaticPolarizability } from '../data/properties.js';
+import { compareMagicWavelengths, createScalarPolarizabilityModel, wavelengthFrequency } from '../physics/polarizability.js';
 import { initCalculationToolRecords } from './calculation-tool-records.js';
 import { toolNumber } from './calculation-scan.js';
 import { renderPolarizabilityScan } from './polarizability-scan.js';
@@ -15,16 +15,9 @@ const axisMin = 400;
 const axisMax = 1100;
 const wavelengthPosition = wavelength => 100 * (wavelength - axisMin) / (axisMax - axisMin);
 const inAxis = wavelength => wavelength >= axisMin && wavelength <= axisMax;
-const clockReferences = PROPERTIES.magicWavelengths.filter(record =>
-  ['magic-clock-459', 'triple-magic-759'].includes(record.id));
 const modelRecord = getDynamicPolarizabilityModel('T3');
 const clockModel = modelRecord && createScalarPolarizabilityModel(modelRecord);
-const comparisonValues = clockModel && clockReferences.map(record => {
-  const known = record.wavelength.value;
-  const { roots } = clockModel.scan(known - 2, known + 2);
-  const [root] = roots.toSorted((a, b) => Math.abs(a.wavelength - known) - Math.abs(b.wavelength - known));
-  return { record, root, difference: root?.wavelength - known };
-});
+const comparisonValues = clockModel && compareMagicWavelengths(clockModel, CLOCK_MAGIC_REFERENCES);
 
 function measurement(quantity) {
   if (!Number.isFinite(quantity?.value)) return quantity?.missingReason ?? '未收录';
@@ -190,7 +183,7 @@ export function initPolarizabilityTool({ calculator, versions }) {
           scanKey = `${min}|${max}`;
         }
         chart.innerHTML = renderPolarizabilityScan({
-          min, max, scan, references: clockReferences, current: { wavelength: nm, ...evaluated },
+          min, max, scan, references: CLOCK_MAGIC_REFERENCES, current: { wavelength: nm, ...evaluated },
           source: modelSource, comparisons,
         });
       } else chart.innerHTML = '<p>请输入有效的扫描区间，终止波长须大于起始波长。</p>';

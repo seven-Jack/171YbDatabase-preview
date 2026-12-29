@@ -12,3 +12,25 @@ export function getRydbergPairPotential(transitionId, tier = 'fine') {
   if (tier === 'extended' && transitionId === rydbergPairPotentialExtended.stateId) return rydbergPairPotentialExtended;
   return fineByTransition.get(transitionId) ?? null;
 }
+
+export function getRydbergPairCoverage() {
+  const ratios = [];
+  const unbracketed = [];
+  for (const curve of rydbergPairPotentialFine) {
+    const row = getRydbergC6(curve.stateId);
+    const crossing = curve.tenPercentDeviationCrossing;
+    if (crossing) ratios.push(crossing.linearEstimate_um / row.rc_um);
+    else unbracketed.push({ n: row.n, outerRadius: curve.points.at(-1).R_um, deviation: curve.outerRelativeDeviation });
+  }
+  ratios.sort((a, b) => a - b);
+  const middle = Math.floor(ratios.length / 2);
+  return {
+    c6Count: rydbergC6Rows.length,
+    curveCount: rydbergPairPotentialFine.length,
+    bracketedCount: ratios.length,
+    minRatio: ratios.at(0),
+    medianRatio: ratios.length % 2 ? ratios[middle] : (ratios[middle - 1] + ratios[middle]) / 2,
+    maxRatio: ratios.at(-1),
+    unbracketed,
+  };
+}

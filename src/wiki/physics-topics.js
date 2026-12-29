@@ -2,6 +2,7 @@ import { CATALOG, getDipoleQuantity, getLevelRecord, getQuantity, getTransitionR
 import { cg, getFs, matrixElement_F_q, reducedFFromJJ } from '../physics/angular.js';
 import { I } from '../physics/constants.js';
 import { spRabi } from '../physics/rabi.js';
+import { initWikiBlockadeData, SECOND_BATCH_TOPICS } from './second-batch-topics.js';
 
 const compilation = '<a href="#diagram-source-ref-01">Kroeze 等的 ¹⁷¹Yb 数据汇编</a>';
 const rules = '<a href="https://physics.nist.gov/Pubs/AtSpec/node17.html">NIST 原子光谱选择定则</a>';
@@ -106,6 +107,7 @@ export const PHYSICS_TOPICS = [
       () => `<p>这里的混合图像适用于弱超精细微扰，磁子态通道采用弱场 F 基底。强场混合、光晶格的运动耦合和失谐对实验布居的影响需要单独处理。数据库当前提供的是理想单光子工作点。<a href="#evidenceReview">钟线工作点的核查边界</a></p>`,
     ],
   },
+  ...SECOND_BATCH_TOPICS,
 ];
 
 export function wikiSections(topic) {
@@ -132,6 +134,7 @@ export function initPhysicsTopics(documentRef = document) {
         <a href="#${topic.category}">返回专题分类</a>
       </nav>`;
   }
+  initWikiBlockadeData(documentRef.getElementById('wikiBlockadeData'));
 }
 
 export function initWikiRabiWorkpoint(calculator, output = document.getElementById('wikiRabiWorkpoint')) {

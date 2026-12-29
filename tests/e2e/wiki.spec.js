@@ -1,6 +1,19 @@
 import { test, expect } from '@playwright/test';
 import { sidebarLink } from './docs-sidebar.js';
 
+const newTopics = [
+  {id:'wikiPolarizability', card:'wikiTopicPolarizability', title:'动态极化率、光频移与魔幻波长', group:'wikiLightAndAtoms',
+    tool:'secPolarizabilityTool', dialog:'polarizabilityFormula', transition:'T3', channel:'0.5|0.5|0.5|0.5|0'},
+  {id:'wikiScattering', card:'wikiTopicScattering', title:'散射率与饱和', group:'wikiLightAndAtoms',
+    tool:'secLifetimeTool', dialog:'lifetimeFormula', transition:'T2', channel:'0.5|0.5|1.5|1.5|1'},
+  {id:'wikiBlockade', card:'wikiTopicBlockade', title:'里德堡相互作用与阻塞', group:'wikiRydbergPhysics',
+    tool:'secRydbergInteraction', dialog:'rydbergInteractionFormula', transition:'NS-73-F32', channel:'0.5|0.5|1.5|1.5|1'},
+  {id:'wikiQuantumDefect', card:'wikiTopicQuantumDefect', title:'里德堡态与量子亏损', group:'wikiRydbergPhysics',
+    tool:'atlasRydbergConvergence', dialog:'rydbergSeriesFormula', transition:'NS-73-F32', channel:'0.5|0.5|1.5|1.5|1'},
+];
+const chapterTitles = ['物理图像', '理论推导', '量子力学基础', '¹⁷¹Yb 计算与实验', '适用范围'];
+const chapterSuffixes = ['Picture', 'Theory', 'Quantum', 'Yb', 'Limits'];
+
 test('Wiki sidebar lists the five directory groups in site order', async ({page}) => {
   await page.goto('./#pageWiki');
   const categories = ['原子结构', '光与原子', '里德堡物理', '量子计算应用', '计算方法与数据'];
@@ -10,7 +23,7 @@ test('Wiki sidebar lists the five directory groups in site order', async ({page}
   await expect(page.locator('#wikiReadingSteps a')).toHaveText([
     '核自旋量子比特', '超精细与 mF', 'Rabi 振荡', '里德堡相互作用', 'CZ 门', '擦除错误转换',
   ]);
-  await expect(page.locator('#wikiTopics .wiki-topic-status')).toHaveCount(15);
+  await expect(page.locator('#wikiTopics .wiki-topic-status')).toHaveCount(11);
   await expect(page.locator('#wikiTopics .wiki-topic-card:has(.wiki-topic-status) a')).toHaveCount(0);
   await expect(page.locator('#wikiTopics .wiki-topic-nav, #wikiTopics .wiki-contents')).toHaveCount(0);
   await expect(page.locator('#wikiAtomicStructure #wikiTopicGyromagnetic')).toBeVisible();
@@ -19,6 +32,12 @@ test('Wiki sidebar lists the five directory groups in site order', async ({page}
   await expect(page.locator('#wikiLightAndAtoms :is(#wikiRabiCard, #wikiClockCard) a')).toHaveText([
     'Rabi 振荡与光场耦合', '钟跃迁与超精细混合',
   ]);
+  for (const {id, card, title, group} of newTopics) {
+    const entry = page.locator(`#${group} #${card}`);
+    await expect(entry.getByRole('link', {name: title, exact: true})).toHaveAttribute('href', `#${id}`);
+    await expect(entry.locator('.wiki-topic-status')).toHaveCount(0);
+  }
+  await expect(page.locator('#wikiReadingSteps').getByRole('link', {name:'里德堡相互作用', exact:true})).toHaveAttribute('href', '#wikiBlockade');
   const link = await sidebarLink(page, '#docsGroupWiki a[href="#wikiRydbergPhysics"]');
   await link.click();
   await expect(page).toHaveURL(/#wikiRydbergPhysics$/);
@@ -82,9 +101,7 @@ for (const topic of topics) {
     await expect(article.getByRole('heading', {level:1})).toHaveText(topic.title);
     await expect(page.locator('#wikiTopics')).toBeHidden();
     const toc = article.getByRole('navigation', {name:`${topic.title}的文章内目录`});
-    await expect(toc.getByRole('link')).toHaveText([
-      '物理图像', '理论推导', '量子力学基础', '¹⁷¹Yb 计算与实验', '适用范围',
-    ]);
+    await expect(toc.getByRole('link')).toHaveText(chapterTitles);
     await toc.getByRole('link', {name:'理论推导'}).click();
     await expect(article.locator(`#${topic.id}Theory h2`)).toBeInViewport();
     expect(await article.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
@@ -119,6 +136,69 @@ for (const topic of topics) {
     await expect(article.locator(`#${topic.id}Theory h2`)).toBeInViewport();
   });
 }
+
+for (const topic of newTopics) {
+  test(`${topic.title}的目录、双向链接、当前选择与检索`, async ({page}) => {
+    await page.goto('./#secRabi');
+    await expect(page.locator('html')).toHaveAttribute('data-app-ready', 'true');
+    await page.locator('#toolsTransition').selectOption(topic.transition);
+    await page.locator('#toolsChannel').selectOption(topic.channel);
+    const selection = () => new URL(page.url()).searchParams.get('selection');
+    await expect.poll(() => JSON.parse(selection() || '[]')[0]).toBe(topic.transition);
+    const selected = selection();
+    await page.evaluate(tool => { location.hash = tool; }, topic.tool);
+
+    const tool = page.locator(`#${topic.tool}`);
+    const dialog = tool.locator(`#${topic.dialog}`);
+    await tool.locator(`button[aria-controls="${topic.dialog}"]`).click();
+    await expect(dialog).toBeVisible();
+    const reverseLink = dialog.getByRole('link', {name:/^在 Wiki 查看推导/}).and(dialog.locator(`a[href="#${topic.id}"]`));
+    await reverseLink.click();
+    await expect(dialog).toBeHidden();
+    await expect(page).toHaveURL(new RegExp(`#${topic.id}$`));
+    const article = page.locator(`#${topic.id}`);
+    await expect(article.getByRole('heading', {level:1})).toHaveText(topic.title);
+    expect(selection()).toBe(selected);
+    const toc = article.getByRole('navigation', {name:`${topic.title}的文章内目录`});
+    await expect(toc.getByRole('link')).toHaveText(chapterTitles);
+    for (const [index, title] of chapterTitles.entries()) {
+      const chapter = `${topic.id}${chapterSuffixes[index]}`;
+      const link = toc.getByRole('link', {name:title, exact:true});
+      await expect(link).toHaveAttribute('href', `#${chapter}`);
+      await link.click();
+      await expect(article.locator(`#${chapter} h2`)).toBeInViewport();
+    }
+    expect(await article.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
+    await article.getByRole('link', {name:'用这个工具计算', exact:true}).click();
+    await expect(page).toHaveURL(new RegExp(`#${topic.tool}$`));
+    await expect(tool).toBeVisible();
+    expect(selection()).toBe(selected);
+
+    const toggle = page.locator('#docsMenuToggle');
+    const search = page.locator('#docsSearch');
+    const wiki = page.getByRole('group', {name:'Wiki 专题'});
+    if (await toggle.isVisible()) await toggle.click();
+    await search.fill(topic.title);
+    await wiki.getByRole('option').and(wiki.locator(`a[href="#${topic.id}"]`)).click();
+    await expect(page).toHaveURL(new RegExp(`#${topic.id}$`));
+    for (const [index, title] of chapterTitles.entries()) {
+      if (await toggle.isVisible()) await toggle.click();
+      await search.fill(title);
+      await wiki.getByRole('option', {name:`${title} ${topic.title}`, exact:true}).click();
+      await expect(page).toHaveURL(new RegExp(`#${topic.id}${chapterSuffixes[index]}$`));
+    }
+  });
+}
+
+test('新专题的模型交点和对态势能数值可在计算与实验一节核对', async ({page}) => {
+  await page.goto('./#wikiPolarizabilityYb');
+  await expect(page.locator('[data-wiki-magic="triple-magic-759"] strong')).toHaveText('+0.222 nm');
+  await expect(page.locator('[data-wiki-magic="magic-clock-459"] strong')).toHaveText('+0.0142 nm');
+  await page.goto('./#wikiBlockadeYb');
+  await expect(page.locator('[data-wiki-pair-example] strong')).toHaveText(['33.03 µm', '46.94 µm', '46.93 µm']);
+  await expect(page.locator('[data-wiki-pair-coverage]')).toContainText('30 项的交点被网格夹住');
+  await expect(page.locator('#wikiBlockadeData')).toContainText(/78S 曲线到网格最远端.*未取得/);
+});
 
 test('D1 waiting time, predicted rates and cascade remain distinct', async ({page}) => {
   await page.goto('./#wikiD1Example');

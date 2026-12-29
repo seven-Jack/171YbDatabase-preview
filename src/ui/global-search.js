@@ -11,7 +11,7 @@ import { PHYSICS_TOPICS, wikiSections } from '../wiki/physics-topics.js';
 
 const GROUP_DEFINITIONS = Object.freeze([
   Object.freeze({id:'database', label:'数据库记录', limit:8}),
-  Object.freeze({id:'wiki', label:'Wiki 专题', limit:6}),
+  Object.freeze({id:'wiki', label:'Wiki 专题', limit:10}),
   Object.freeze({id:'tools', label:'计算工具', limit:5}),
   Object.freeze({id:'reference', label:'方法与文献', limit:6}),
   Object.freeze({id:'about', label:'关于项目', limit:4}),

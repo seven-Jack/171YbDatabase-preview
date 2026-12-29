@@ -487,8 +487,17 @@ export function renderAtlasRydbergConvergenceSectionHTML({
   const bio = points.length;
   return `<div class="atlas-rc-head">
       <h2 id="atlasRydbergConvergenceTitle" class="atlas-rc-title">${escapeHTML(ATLAS_RYDBERG_CONVERGENCE_TITLE)}</h2>
-      <p class="atlas-rc-intro">${layout.minN}S–${layout.maxN}S 零场光谱的 ${bio} 个态，按 F′ = 1/2（蓝）与 F′ = 3/2（琥珀）两个分支同时绘出；束缚能随 n 增大收敛到电离极限 0，并与上方 n / ν 输入及 mF 面板的 F′ 选择联动。</p>
+      <button type="button" class="rabi-formula-open" data-tool-formula aria-haspopup="dialog" aria-controls="rydbergSeriesFormula">计算公式 ⓘ</button>
+      <p class="atlas-rc-intro">${layout.minN}S–${layout.maxN}S 零场光谱共 ${bio} 个态，绘出 F′ = 1/2（蓝）与 F′ = 3/2（琥珀）两支随 n 向电离区收敛的趋势。曲线与上方 n / ν 输入及 mF 面板的 F′ 选择联动。</p>
     </div>
+    <dialog class="rabi-formula-panel" id="rydbergSeriesFormula" aria-labelledby="rydbergSeriesFormulaTitle">
+      <div class="rabi-formula-header"><h4 id="rydbergSeriesFormulaTitle">里德堡光谱 · 计算公式</h4><button type="button" class="rabi-formula-close" aria-label="关闭计算公式" autofocus>×</button></div>
+      <div class="rabi-formula-content calculation-formulas">
+        <p>R017 光谱采用 E<sub>n</sub>/h = E<sub>F=1 离子阈</sub>/h − ℛ<sub>Yb</sub>/ν²。有效主量子数 ν 取 MQDT 根，以离子芯 F<sub>core</sub> = 1 为参照。</p>
+        <p>主图以离子芯重心为统一零点，取 (E<sub>重心</sub> − E<sub>n</sub>)/h。副图用同一 n 下两支的能级频率直接相减。</p>
+        <p><a href="#wikiQuantumDefect" data-selection-link>在 Wiki 查看推导</a></p>
+      </div>
+    </dialog>
     ${renderLegendHTML()}
     <div class="atlas-rc-layout">
       <div class="atlas-rc-chart" id="atlasRcChart">${renderAtlasRydbergConvergenceSVG({points, pairs, selected: selection, inspectedN, layout, series})}</div>
@@ -496,7 +505,7 @@ export function renderAtlasRydbergConvergenceSectionHTML({
     </div>
     <div class="atlas-rc-caption">
       <p><strong>数据范围与来源：</strong>data/rydberg-series.json 的 ${layout.minN}S–${layout.maxN}S 零场光谱（n = ${layout.minN}–${layout.maxN}，B_T = ${escapeHTML(formatRaw(series.B_T))}，E_V_m = ${escapeHTML(formatRaw(series.E_V_m))}，ν 参考：${escapeHTML(series.nuReference)}），F′ = 1/2 与 F′ = 3/2 两支共 ${bio} 个态；来源 ${sourceMark} <code>${escapeHTML(series.sourceId)}</code>。物理不确定度：${escapeHTML(physicalText)}。</p>
-      <p><strong>纵轴与电离极限：</strong>主图纵轴取相对电离阈的束缚能 (E_ion − E_n)/h =（spectroscopy.ionCentroid_Hz − level_Hz）/h，单位 GHz，线性刻度 0–${escapeHTML(formatRaw(layout.bindingMax))} GHz；n 增大时趋于 0，故 0 即里德堡极限。阈值取 rydberg-series.json 的 spectroscopy.ionCentroid_Hz = ${escapeHTML(formatRaw(ionHz))} Hz（E_ion/h = ${escapeHTML(formatRaw(ionGHz))} GHz，${escapeHTML(series.nuReference)}）。</p>
+      <p><strong>纵轴与电离基准：</strong>主图绘出相对离子芯重心的束缚能 (E_ion − E_n)/h。用两条频率 spectroscopy.ionCentroid_Hz 与 level_Hz 相减并换算为 GHz，线性刻度 0–${escapeHTML(formatRaw(layout.bindingMax))} GHz。图中零点取 spectroscopy.ionCentroid_Hz = ${escapeHTML(formatRaw(ionHz))} Hz（E_ion/h = ${escapeHTML(formatRaw(ionGHz))} GHz）。</p>
       <p><strong>两支差异与副图：</strong>在 0–${escapeHTML(formatRaw(layout.bindingMax))} GHz 的线性纵轴上，两支束缚能仅相差 ${minPct.toFixed(1)}%–${maxPct.toFixed(1)}%（ΔE/h = ${deltaMin.toFixed(1)}–${deltaMax.toFixed(1)} GHz），主图中两条曲线几乎重合；因此主图用不同颜色、线型与标记同时绘出 144 个点，副图用成对 level_Hz 直接相减给出 ΔE/h =（E(F′=3/2) − E(F′=1/2)）/h（线性刻度 0–${escapeHTML(formatRaw(layout.deltaMax))} GHz）。全部数值直接来自数据接口，未绘制拟合曲线、未推算额外参数，因此不绘制残差。</p>
     </div>`;
 }

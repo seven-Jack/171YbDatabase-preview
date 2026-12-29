@@ -621,7 +621,8 @@
           <p class="tool-equation">R = (Γ/2) · s/(1 + s + 4Δ²/Γ²)，I<sub>sat</sub> = cε₀ℏ²Γ²/(4|d<sub>eff</sub>|²)</p>
           <p>输入为普通频率失谐 Δ/2π，代入散射率公式前换成角频率 Δ（rad/s）。饱和参数 s = I/I<sub>sat</sub> = 2Ω²/Γ²，I 为原子处所选偏振分量强度，Ω 取角频率，d<sub>eff</sub> 为含角向因子的所选通道偶极矩阵元。</p>
           <p>稳态散射率适用于连续驱动的孤立近共振通道。二能级近似，未计入衰减到其他能级的泄漏、额外退相干或其他能级的驱动。表中 β 对末态磁子态求和，饱和强度使用通道矩阵元。</p>
-          <p><a href="#wikiLifetime" data-selection-link>在 Wiki 查看推导</a></p>
+          <p>寿命与分支比 <a href="#wikiLifetime" data-selection-link aria-label="在 Wiki 查看推导：寿命与分支比">在 Wiki 查看推导</a></p>
+          <p>散射率与饱和 <a href="#wikiScattering" data-selection-link aria-label="在 Wiki 查看推导：散射率与饱和">在 Wiki 查看推导</a></p>
         </div>
       </dialog>
       <div class="tool-parameter-grid">
@@ -646,7 +647,18 @@
   <section class="section calculation-tool" id="secPolarizabilityTool" data-calculation-tool aria-labelledby="polarizabilityToolTitle" hidden>
     <h2 class="section-title" id="polarizabilityToolTitle">动态极化率与魔幻波长</h2>
     <section class="calculation-block" aria-labelledby="polarizabilityParametersTitle">
-      <h3 id="polarizabilityParametersTitle">参数与结果</h3>
+      <div class="tool-block-heading">
+        <h3 id="polarizabilityParametersTitle">参数与结果</h3>
+        <button type="button" class="rabi-formula-open" data-tool-formula aria-haspopup="dialog" aria-controls="polarizabilityFormula">计算公式 ⓘ</button>
+      </div>
+      <dialog class="rabi-formula-panel" id="polarizabilityFormula" aria-labelledby="polarizabilityFormulaTitle">
+        <div class="rabi-formula-header"><h4 id="polarizabilityFormulaTitle">动态极化率与光频移 · 计算公式</h4><button type="button" class="rabi-formula-close" aria-label="关闭计算公式" autofocus>×</button></div>
+        <div class="rabi-formula-content calculation-formulas">
+          <p>以普通频率 ν 表示，J = 0 的动态标量极化率为 α₀(ν) = α<sub>余项</sub> + (2/3h) Σ<sub>k</sub> ν<sub>kg</sub>|⟨k∥d∥g⟩|²/(ν<sub>kg</sub>² − ν²)。模型采用 Höhn 等补充材料表 I 的 ¹⁷⁴Yb 钟态输入。</p>
+          <p>差分 Δα = α<sub>上</sub> − α<sub>下</sub>。用 SI 单位代入 Δν = −IΔα/(2hcε₀)。魔幻波长满足 Δα = 0。</p>
+          <p><a href="#wikiPolarizability" data-selection-link>在 Wiki 查看推导</a></p>
+        </div>
+      </dialog>
       <div class="tool-parameter-grid">
         <div class="tool-input-card">
           <label>真空波长 λ（nm）<input id="polarizabilityWavelength" data-parameter="wavelengthNm" value="759.3560633" min="0.000001" type="number" step="any" required></label>
@@ -676,7 +688,18 @@
   <section class="section calculation-tool" id="secRydbergInteraction" data-calculation-tool aria-labelledby="rydbergInteractionTitle" hidden>
     <h2 class="section-title" id="rydbergInteractionTitle">里德堡相互作用 C₃/C₆</h2>
     <section class="calculation-block" aria-labelledby="rydbergInteractionParametersTitle">
-      <h3 id="rydbergInteractionParametersTitle">参数与结果</h3>
+      <div class="tool-block-heading">
+        <h3 id="rydbergInteractionParametersTitle">参数与结果</h3>
+        <button type="button" class="rabi-formula-open" data-tool-formula aria-haspopup="dialog" aria-controls="rydbergInteractionFormula">计算公式 ⓘ</button>
+      </div>
+      <dialog class="rabi-formula-panel" id="rydbergInteractionFormula" aria-labelledby="rydbergInteractionFormulaTitle">
+        <div class="rabi-formula-header"><h4 id="rydbergInteractionFormulaTitle">相互作用与阻塞 · 计算公式</h4><button type="button" class="rabi-formula-close" aria-label="关闭计算公式" autofocus>×</button></div>
+        <div class="rabi-formula-content calculation-formulas">
+          <p>远距离近似为 V/h = (C₆/h)/R⁶。对角化模型的 V/h = [E<sub>pair</sub>(R) − E<sub>裸目标态</sub>]/h。</p>
+          <p>定义 |V(R<sub>b</sub>)|/h = Ω/2π。二阶近似取 R<sub>b</sub> = [(|C₆|/h)/(Ω/2π)]<sup>1/6</sup>，两边用同一普通频率单位。对角化结果取已算网格中可判定的最外侧交点。</p>
+          <p><a href="#wikiBlockade" data-selection-link>在 Wiki 查看推导</a></p>
+        </div>
+      </dialog>
       <div class="tool-parameter-grid">
         <div class="tool-input-card">
           <label>原子间距 R（µm）<input id="rydbergPairDistance" data-parameter="distanceUm" value="20" min="5e-324" type="number" step="any" required></label>
@@ -1097,6 +1120,10 @@
   <article id="wikiRabi" class="wiki-article" data-wiki-category="wikiLightAndAtoms" data-wiki-label="Rabi 振荡与光场耦合" aria-labelledby="wikiRabiTitle" hidden></article>
   <article id="wikiHyperfine" class="wiki-article" data-wiki-category="wikiAtomicStructure" data-wiki-label="超精细结构与 mF 通道" aria-labelledby="wikiHyperfineTitle" hidden></article>
   <article id="wikiClock" class="wiki-article" data-wiki-category="wikiLightAndAtoms" data-wiki-label="钟跃迁与超精细混合" aria-labelledby="wikiClockTitle" hidden></article>
+  <article id="wikiPolarizability" class="wiki-article" data-wiki-category="wikiLightAndAtoms" data-wiki-label="动态极化率、光频移与魔幻波长" aria-labelledby="wikiPolarizabilityTitle" hidden></article>
+  <article id="wikiScattering" class="wiki-article" data-wiki-category="wikiLightAndAtoms" data-wiki-label="散射率与饱和" aria-labelledby="wikiScatteringTitle" hidden></article>
+  <article id="wikiBlockade" class="wiki-article" data-wiki-category="wikiRydbergPhysics" data-wiki-label="里德堡相互作用与阻塞" aria-labelledby="wikiBlockadeTitle" hidden></article>
+  <article id="wikiQuantumDefect" class="wiki-article" data-wiki-category="wikiRydbergPhysics" data-wiki-label="里德堡态与量子亏损" aria-labelledby="wikiQuantumDefectTitle" hidden></article>
   </div><!-- wiki -->
 
   <div class="docs-page" data-page="reference" id="pageDevelopment" hidden>

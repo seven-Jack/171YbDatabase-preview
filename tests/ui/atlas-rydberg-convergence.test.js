@@ -321,7 +321,9 @@ test('section shell carries legend, caption, source and threshold basis without 
   assert.ok(html.includes('副图用成对 level_Hz 直接相减'));
   assert.ok(html.includes('未绘制拟合曲线、未推算额外参数，因此不绘制残差'));
 
-  const combined = `${html}\n${moduleSource}`;
+  const wikiDerivationLink = 'href="#wikiQuantumDefect" data-selection-link';
+  assert.ok(html.includes(wikiDerivationLink));
+  const combined = `${html.replace(wikiDerivationLink, '')}\n${moduleSource.replace(wikiDerivationLink, '')}`;
   assert.ok(!combined.includes('δ'));
   assert.ok(!/量子亏损/.test(combined));
   assert.ok(!/quantum.?defect/i.test(combined));

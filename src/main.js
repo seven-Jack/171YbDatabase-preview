@@ -86,7 +86,6 @@ export function start() {
   initSourcePanel(calculator,CORE_TRANSITIONS);
   initAtlasSelection({calculator});
   initAtlasHyperfine({ calculator });
-  initPageControls(catalog.HYPERFINE_DATA);
   initTransitionKnowledge({transitions:CORE_TRANSITIONS,calculator});
   initWorkflowNavigation();
   initSelectionContext({calculator});
@@ -107,6 +106,7 @@ export function start() {
     draw:drawRydbergSelection,onDraw:()=>diagramNavigation?.refresh(),
     setFpChooser(chooser){ chooseRydbergFp=chooser; }});
   initAtlasRydbergConvergence({calculator});
+  initPageControls(catalog.HYPERFINE_DATA);
   diagramNavigation=initDiagramNavigation({svg:levelDiagram,transitions:atlasTransitions,calculator,selectionId,
     destination:document.getElementById('atlasMfPanel'),navigate:false,
     groupLabel:'¹⁷¹Yb 能级与跃迁图，选择跃迁线，同步查看 mF 分量图、系数、数据与性质。',
