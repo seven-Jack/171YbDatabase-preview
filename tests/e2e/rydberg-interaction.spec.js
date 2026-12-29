@@ -19,7 +19,7 @@ test('里德堡相互作用核对三个归档系数，并给出距离、阻塞�
   const tool = await openTool(page);
   const selection = page.locator('#toolsTransition');
   const coefficient = tool.locator('[data-rydberg-c6]');
-  await expect(tool.locator('[data-rydberg-unavailable]')).toContainText('未收录');
+  await expect(tool.locator('[data-rydberg-unavailable]')).toContainText('不适用');
   await expect(coefficient).toHaveCount(0);
   for (const id of ['NS-50-F12', 'NS-65-F32', 'NS-73-F32']) {
     const row = archived.states.find(state => state.id === id);
@@ -72,11 +72,13 @@ test('三个 F=3/2 态的细档曲线和 73S 扩展档逐点匹配归档', async
     if (id === 'NS-73-F32') await expect(tier).toBeVisible();
     else await expect(tier).toBeHidden();
   }
-  await expect(tool.getByText('对态势能曲线（RydCalc 对角化，细档 L≤2；不确定度 5 µm 约 1%、10 µm 约 0.2%，依据 73S 扩展档对照）', { exact: true })).toBeVisible();
+  await expect(tool.getByText('RydCalc 对角化 · 细档 L ≤ 2', { exact: true })).toBeVisible();
   await tier.selectOption('extended');
   await expectArchivedCurve(tool, extended);
-  await expect(tool.getByText('对态势能曲线（RydCalc 对角化，73S 扩展档 L≤4）', { exact: true })).toBeVisible();
+  await expect(tool.getByText('RydCalc 对角化 · 73S 扩展档 L ≤ 4', { exact: true })).toBeVisible();
   await expect(tool.locator('[data-rydberg-r10]')).toHaveAttribute('data-rydberg-r10', String(extended.tenPercentDeviationCrossing.linearEstimate_um));
+  await expect(tool.locator('[data-rydberg-r10]')).toHaveText('46.93 µm');
+  await expect(tool.locator('[data-rydberg-r10] + dd')).toHaveText('扩展档对角化网格');
   await tier.selectOption('fine');
   await expectArchivedCurve(tool, fine.states.find(state => state.stateId === 'NS-73-F32'));
 });
@@ -112,6 +114,9 @@ test('R_10% 使用所选档的计算结果，78S 显示未跨过阈值，F=1/2 �
   await distance.fill('250');
   await expect(tool.locator('[data-rydberg-r10]')).toHaveAttribute('data-rydberg-r10', '');
   await expect(tool.locator('[data-rydberg-validity]')).toHaveText('到 250 µm 仍偏差 14.8%，C₆ 近似在整个范围内不可靠');
+  await expect(distanceWarning).toHaveAttribute('data-warning-level', 'caution');
+  await distance.fill('250.01');
+  await expect(distanceWarning).toHaveText('超出对态势能网格，未与对角化结果比较');
   const f12 = archived.states.find(state => state.id === 'NS-73-F12');
   await selection.selectOption(f12.id);
   await distance.fill(String(1.2 * f12.rc_um));
@@ -181,6 +186,7 @@ test('里德堡工作点支持链接、引用、配置和可选 Rabi 频率的�
   const rabi = tool.locator('#rydbergPairRabi');
   await distance.fill('30');
   await expect(tool.locator('[data-rydberg-c6]')).toBeVisible();
+  await tool.getByText('保存记录', {exact:true}).click();
   await tool.getByRole('button', { name: '复制数据引用' }).click();
   await expect(tool.locator('[data-tool-status]')).toHaveText('已复制数据引用。');
   const citation = await page.evaluate(() => window.copiedText);
@@ -188,6 +194,7 @@ test('里德堡工作点支持链接、引用、配置和可选 Rabi 频率的�
   expect(citation).toContain('本项目计算（RydCalc）');
   expect(citation).toContain('通道 D+D、P+P、S+D、S+S');
   expect(citation).toContain('截断参数 Δν 半宽 ±8 · 对态能窗半宽 ±8 GHz · L ≤ 2');
+  await tool.getByText('保存记录', {exact:true}).click();
   const [download] = await Promise.all([page.waitForEvent('download'), tool.getByRole('button', { name: '导出计算配置' }).click()]);
   const saved = JSON.parse(readFileSync(await download.path(), 'utf8'));
   expect(saved.parameters).toEqual({ distanceUm: 30, rabiMHz: null });
@@ -204,7 +211,7 @@ test('里德堡工作点支持链接、引用、配置和可选 Rabi 频率的�
   await expect(distance).toHaveValue('30');
   await expect(rabi).toHaveValue('');
   await expect(tool.locator('[data-tool-status]')).toHaveText('已使用当前版本重算。');
-  await tool.getByRole('button', { name: '复制工作点链接' }).click();
+  await tool.getByRole('button', { name: '分享计算工作点' }).click();
   const copiedLink = await page.evaluate(() => window.copiedText);
   const other = await context.newPage();
   await other.goto(copiedLink);
@@ -215,7 +222,7 @@ test('里德堡工作点支持链接、引用、配置和可选 Rabi 频率的�
 
   await page.locator('#toolsTransition').selectOption('NS-73-F32');
   await tool.getByLabel('对角化网格').selectOption('extended');
-  await tool.getByRole('button', { name: '复制工作点链接' }).click();
+  await tool.getByRole('button', { name: '分享计算工作点' }).click();
   await other.goto(await page.evaluate(() => window.copiedText));
   await expect(other.locator('#toolsTransition')).toHaveValue('NS-73-F32');
   await expect(other.locator(toolHash).getByLabel('对角化网格')).toHaveValue('extended');
@@ -242,4 +249,32 @@ test('Rabi frequency transfers only from an applicable stretched end state', asy
   await useRabi.click();
   await expect(status).toContainText('末态与归档的 nS 对态不一致');
   await expect(input).toHaveValue(accepted);
+});
+
+test('paired workpoint and Rabi transfer preserve actual readings across display units', async ({page}) => {
+  const tool = await openTool(page);
+  await page.locator('#toolsTransition').selectOption('NS-65-F32');
+  await page.locator('#toolsChannel').selectOption('0.5|0.5|1.5|1.5|1');
+  const distance = tool.locator('#rydbergPairDistance');
+  const frequency = tool.locator('#rydbergPairRabi');
+  await distance.fill('20.5');
+  const paired = tool.locator('[data-rydberg-pair-shift]');
+  await expect(paired).toHaveText('−0.0947312 MHz');
+  const shift = await paired.getAttribute('data-rydberg-pair-shift');
+  await expect(tool.locator('[data-rydberg-pair-workpoint]')).toHaveAttribute('data-rydberg-pair-workpoint', shift);
+  await tool.getByLabel('原子间距单位').selectOption('nm');
+  await expect(distance).toHaveValue('20500');
+  await expect(paired).toHaveAttribute('data-rydberg-pair-shift', shift);
+  await tool.getByLabel('Rabi 频率单位').selectOption('kHz');
+  await tool.getByRole('button', {name:'使用当前 Rabi 频率'}).click();
+  await expect(tool.locator('#rydbergRabiTransferStatus')).toContainText('已带入');
+  expect(Number(await frequency.inputValue())).toBeCloseTo(309.302, 3);
+  await frequency.fill('10');
+  await expect(tool.locator('#rydbergRabiTransferStatus')).toBeHidden();
+  await expect(tool.locator('[data-rydberg-blockade]')).toHaveText('29.964 µm');
+  await expect(tool.locator('[data-rydberg-pair-blockade]')).toHaveText('29.9462 µm');
+  await distance.fill('1e300');
+  await expect(tool.locator('[data-rydberg-shift]')).toHaveText('超出数值范围');
+  await expect(tool.locator('[data-rydberg-blockade]')).toHaveText('29.964 µm');
+  await expect(tool.locator('[data-rydberg-scan-status]')).toContainText('超出对态势能网格');
 });

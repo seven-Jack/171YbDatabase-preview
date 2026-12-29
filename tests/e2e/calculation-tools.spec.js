@@ -120,6 +120,7 @@ test('塞曼工具保留跃迁通道并复现钟跃迁工作点', async ({ page 
   await tool.getByRole('button', {name:'计算公式 ⓘ'}).click();
   await expect(tool.getByRole('dialog')).toBeVisible();
   await tool.getByRole('button', {name:'关闭计算公式'}).click();
+  await tool.getByText('保存记录', {exact:true}).click();
   const [download] = await Promise.all([page.waitForEvent('download'), tool.getByRole('button', {name:'导出计算配置'}).click()]);
   expect(download.suggestedFilename()).toBe('171yb-T3-zeeman.json');
   await expect(tool.locator('[data-tool-snapshot]')).toContainText('−2394.6 Hz');
@@ -197,7 +198,7 @@ test('寿命工作点链接可在新页面恢复两个输入和同一个通道',
   const tool = page.locator('#secLifetimeTool');
   await tool.locator('#lifetimeDetuning').fill('19');
   await tool.locator('#lifetimeSaturation').fill('3');
-  await tool.getByRole('button', {name:'复制工作点链接'}).click();
+  await tool.getByRole('button', {name:'分享计算工作点'}).click();
   await expect(tool.locator('[data-tool-status]')).toHaveText('已复制工作点链接。');
   const link = await page.evaluate(() => window.copiedToolRecord);
   const restored = await context.newPage();
@@ -252,7 +253,7 @@ test('极化率工具给出 T3 原文模型及偏差，并可复现工作点；T
   await expect(tool.locator('[data-polarizability-value="upper"]')).toHaveText('176.49017 a.u.');
   await tool.locator('#polarizabilityIntensity').fill('12');
   await tool.locator('#polarizabilityAngle').fill('17');
-  await tool.getByRole('button', {name:'复制工作点链接'}).click();
+  await tool.getByRole('button', {name:'分享计算工作点'}).click();
   await expect(tool.locator('[data-tool-status]')).toHaveText('已复制工作点链接。');
   const link = await page.evaluate(() => window.copiedPolarizability);
   const restored = await context.newPage();
@@ -264,4 +265,151 @@ test('极化率工具给出 T3 原文模型及偏差，并可复现工作点；T
   await expect(restored.locator('#polarizabilityAngle')).toHaveValue('17');
   await restored.evaluate(() => { location.hash = '#secLevel'; });
   await expect(restored.locator('#atlasMfCoefficientRows button[aria-pressed="true"]')).toHaveAttribute('data-channel-key', '0.5|0.5|0.5|0.5|0');
+});
+
+const clockSelection = ['T3', .5, .5, 'pi', '0.5|0.5|0.5|0.5|0', null];
+const selectedUrl = (hash, selection = clockSelection) => `./?${new URLSearchParams({selection:JSON.stringify(selection)})}#${hash}`;
+
+test('unresolvable shared transitions cannot silently calculate for the fallback object', async ({page}) => {
+  const requested = clockSelection.with(0, 'T-legacy');
+  for (const [id, result] of [
+    ['secZeeman', '[data-transition-shift-hz]'], ['secLifetimeTool', '[data-scattering-rate]'],
+    ['secPolarizabilityTool', '[data-polarizability-level]'], ['secRydbergInteraction', '[data-rydberg-c6]'],
+  ]) {
+    await page.goto(selectedUrl(id, requested));
+    const tool = page.locator(`#${id}`);
+    await expect(page.locator('#currentContext [data-selection-transition]')).toHaveText('T-legacy');
+    await expect(tool.locator('[data-tool-selection-status]')).toHaveAttribute('data-tool-selection-status', 'mismatch');
+    await expect(tool.locator(result)).toHaveCount(0);
+    await tool.getByRole('button', {name:'选择跃迁'}).click();
+    await expect(page.locator('#toolsTransition')).toBeFocused();
+    expect(new URL(page.url()).searchParams.get('selection')).toBe(JSON.stringify(requested));
+  }
+});
+
+test('Zeeman retains both reviewed clock slopes and separates the field from the scan range', async ({page, context}) => {
+  await context.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', {value:{writeText:async text => {window.toolLink = text;}}});
+  });
+  await page.goto(selectedUrl('secZeeman'));
+  const tool = page.locator('#secZeeman');
+  const result = tool.locator('[data-transition-shift-hz]');
+  await expect(result).toHaveText('−0.19955 kHz');
+  await page.locator('#toolsChannel').selectOption('0.5|-0.5|0.5|-0.5|0');
+  await expect(result).toHaveText('0.19955 kHz');
+  const provenance = tool.locator('[data-zeeman-nuclear]');
+  await provenance.locator('summary').click();
+  await expect(provenance).toContainText('无量纲，以 μB');
+  await expect(provenance.getByRole('link')).toContainText('表 5');
+  await expect(tool.locator('thead').first()).toContainText('弱场');
+  await tool.getByLabel('磁场单位').selectOption('mT');
+  await expect(tool.locator('#zeemanField')).toHaveValue('0.1');
+  await expect(result).toHaveText('0.19955 kHz');
+  await tool.getByLabel('扫描半宽单位').selectOption('mT');
+  await tool.locator('#zeemanScanWidth').fill('0.05');
+  await expect(tool.locator('[data-tool-scan-status]')).toContainText('超出扫描区间');
+  await expect(tool.locator('[data-workpoint]')).toHaveCount(0);
+  await tool.getByRole('button', {name:'分享计算工作点'}).click();
+  await expect(tool.locator('[data-tool-status]')).toContainText('已复制工作点');
+  const restored = await context.newPage();
+  await restored.goto(await page.evaluate(() => window.toolLink));
+  await expect(restored.locator('#zeemanField')).toHaveValue('0.1');
+  await expect(restored.getByLabel('磁场单位')).toHaveValue('mT');
+  await expect(restored.locator('#zeemanScanWidth')).toHaveValue('0.05');
+  await expect(restored.locator('[data-transition-shift-hz]')).toHaveText('0.19955 kHz');
+  await tool.getByRole('button', {name:'仅分享通道'}).click();
+  await expect(tool.locator('[data-tool-status]')).toContainText('已复制通道');
+  const link = new URL(await page.evaluate(() => window.toolLink));
+  expect(link.searchParams.has('calculation')).toBe(false);
+  expect(JSON.parse(link.searchParams.get('selection'))[4]).toBe('0.5|-0.5|0.5|-0.5|0');
+  await page.evaluate(() => { location.hash = '#secLevel'; });
+  await page.locator('#levelDiagram .core-level-group[data-term="¹P₁"]').press('Enter');
+  await page.evaluate(() => { location.hash = '#secZeeman'; });
+  await page.getByRole('button', {name:'恢复跃迁默认能级'}).click();
+  await expect(tool.locator('[data-zeeman-level]')).toHaveCount(2);
+  await expect(page.locator('#toolsLevelChoice')).toBeHidden();
+});
+
+test('lifetime separates channel status, transition sources, and an unknown return branch', async ({page}) => {
+  const t2 = ['T2', .5, 1.5, 'sigmap', '0.5|0.5|1.5|1.5|1', null];
+  const tool = page.locator('#secLifetimeTool');
+  await page.goto(selectedUrl('secLifetimeTool', t2.with(4, null)));
+  await expect(tool.locator('[data-tool-selection-status]')).toHaveAttribute('data-tool-selection-status', 'needs-channel');
+  await page.goto(selectedUrl('secLifetimeTool', t2.with(4, '0.5|0.5|1.5|0.5|1')));
+  await expect(tool.locator('[data-tool-selection-status]')).toHaveAttribute('data-tool-selection-status', 'forbidden');
+  await page.goto(selectedUrl('secLifetimeTool', t2.with(5, 'yb171-6s2-1s0')));
+  await expect(tool.locator('[data-lifetime-ns]')).toHaveText('不适用（电子基态）');
+  await expect(tool.locator('[data-scattering-assumption]')).toContainText('上能级只回到所选下能级');
+  await expect(tool.locator('[data-tool-result]')).toContainText('返回支路 A 未收录');
+  const rate = tool.locator('[data-scattering-rate]');
+  await expect(rate).toHaveText('286500 s⁻¹');
+  await expect(tool.locator('[data-saturation-intensity]')).toHaveText('1.38824 W/m²');
+  await tool.locator('[data-source-scope="scattering"] summary').click();
+  await expect(tool.locator('[data-source-scope="scattering"]')).toContainText('跃迁上能级 τ = 872.60 ns');
+  const detuning = tool.locator('#lifetimeDetuning');
+  await detuning.fill('19');
+  const before = await rate.getAttribute('data-scattering-rate');
+  await tool.getByLabel('失谐单位').selectOption('Hz');
+  await expect(detuning).toHaveValue('19000');
+  await expect(rate).toHaveAttribute('data-scattering-rate', before);
+  await tool.locator('#lifetimeSaturation').fill('1e-400');
+  await expect(rate).toHaveText('—');
+  await expect(tool.locator('[data-workpoint]')).toHaveCount(0);
+});
+
+test('polarizability distinguishes static comparison, resonance and invalid scan or light shift', async ({page}) => {
+  await page.goto(selectedUrl('secPolarizabilityTool'));
+  const tool = page.locator('#secPolarizabilityTool');
+  await expect(tool.locator('[data-tool-result]')).toContainText('偏差 Δλ = 模型交点 − 实验参考波长');
+  await tool.locator('[data-polarizability-static] summary').click();
+  await expect(tool.locator('[data-static-model-alpha]').first()).toHaveText('141.326 a.u.');
+  await expect(tool.locator('[data-static-model-alpha]').last()).toHaveText('278.918 a.u.');
+  const nm = tool.locator('#polarizabilityWavelength');
+  await nm.fill('555.80236');
+  await expect(tool.locator('[data-polarizability-status]')).toContainText('发散发生在模型极点');
+  await expect(tool.locator('.polarizability-workpoint')).toHaveCount(0);
+  await nm.fill('555.2');
+  const intensity = tool.locator('#polarizabilityIntensity');
+  const shift = tool.locator('[data-polarizability-value="shift"]');
+  const before = await shift.getAttribute('data-value');
+  await tool.getByLabel('光强单位').selectOption('W/m²');
+  await expect(intensity).toHaveValue('10000');
+  await expect(shift).toHaveAttribute('data-value', before);
+  await tool.getByLabel('光强单位').selectOption('W/cm²');
+  await intensity.fill('1e308');
+  await expect(tool.locator('[data-intensity-error]')).toContainText('超出可表示');
+  await tool.getByRole('button', {name:'分享计算工作点'}).click();
+  await expect(tool.locator('[data-tool-status]')).toContainText('超出可表示');
+  await intensity.fill('1');
+  const min = tool.locator('[data-parameter="scanMinNm"]');
+  const max = tool.locator('[data-parameter="scanMaxNm"]');
+  await min.fill('900');
+  await tool.getByRole('button', {name:'分享计算工作点'}).click();
+  await expect(tool.locator('[data-tool-status]')).toHaveText('终止波长须大于起始波长。');
+  await min.fill('759.35');
+  await max.fill('759.37');
+  await expect(tool.locator('[data-experimental-wavelength]')).toBeVisible();
+  await page.locator('#toolsTransition').selectOption('T2');
+  await expect(tool.locator('[data-tool-selection-status]')).toContainText('移动工作点不会生成动态曲线或光频移');
+  await expect(tool.locator('[data-magic-reference="magic-intercombination-486"] .magic-related')).toBeVisible();
+  await expect(tool.locator('[data-magic-reference="magic-clock-459"] .magic-related')).toBeHidden();
+  await expect(tool.locator('[data-polarizability-scan]')).toBeHidden();
+});
+
+test('four calculation tools keep their cards, formula navigation and record actions within the viewport', async ({page}) => {
+  for (const [id, wiki] of [['secZeeman','wikiGyromagnetic'], ['secLifetimeTool','wikiScattering'], ['secPolarizabilityTool','wikiPolarizability'], ['secRydbergInteraction','wikiBlockade']]) {
+    await page.goto(selectedUrl(id));
+    const tool = page.locator(`#${id}`);
+    const layout = await tool.evaluate(node => ({
+      documentWidth: document.documentElement.scrollWidth, viewport: innerWidth,
+      oneColumn: getComputedStyle(node.querySelector('.tool-parameter-grid')).gridTemplateColumns.split(' ').length === 1,
+    }));
+    expect(layout.documentWidth).toBe(layout.viewport);
+    expect(layout.oneColumn).toBe(layout.viewport <= 1024);
+    await expect(tool.locator('[data-tool-records] .calculation-toolbar > :is(button, details)')).toHaveCount(4);
+    await tool.getByRole('button', {name:'计算公式 ⓘ'}).click();
+    await expect(tool.locator(`dialog a[href="#${wiki}"]`)).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(tool.getByRole('dialog')).toBeHidden();
+  }
 });
