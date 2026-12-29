@@ -632,7 +632,8 @@
       </dialog>
       <div class="tool-parameter-grid">
         <div class="tool-input-card">
-          <label>失谐 Δ/2π（kHz）<input id="lifetimeDetuning" data-parameter="detuningKHz" value="0" min="-1000000000" max="1000000000" type="number" step="any" required></label>
+          <div class="tool-unit-input"><label for="lifetimeDetuning">失谐 Δ/2π</label><input id="lifetimeDetuning" data-parameter="detuningKHz" value="0" min="-1000000000" max="1000000000" type="number" step="any" required>
+            <select data-unit-for="lifetimeDetuning" data-parameter="detuningUnit" aria-label="失谐单位"><option data-factor="1">kHz</option><option data-factor="0.001">Hz</option><option data-factor="1000">MHz</option></select></div>
           <label>饱和参数 s（无量纲）<input id="lifetimeSaturation" data-parameter="saturation" value="1" min="0" max="1000000000" type="number" step="any" required></label>
           <p>里德堡态寿命尚未收录。</p>
         </div>
