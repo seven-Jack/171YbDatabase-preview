@@ -202,6 +202,9 @@ export function start() {
         intensity_W_m2:state.rabiWorkpoint.I0});
       piTime.textContent=metrics.piTime;
       intensity.textContent=metrics.intensity;
+    }else{
+      piTime.textContent='';
+      intensity.textContent='';
     }
     const review=buildEvidenceView(state);
     const key=JSON.stringify([review.contextKey,issue]);

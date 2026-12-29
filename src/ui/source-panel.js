@@ -314,8 +314,9 @@ export function initSourcePanel(calculator,decoratedCoreTransitions=[]) {
       context.dataset.status=issue.status;
       const request=issue.requested;
       const transition=typeof request?.transitionId==='string' ? request.transitionId : '无法读取跃迁';
-      const channel=[Number.isFinite(request?.F_lower)?`F=${fLabel(request.F_lower)}`:null,
-        Number.isFinite(request?.F_upper)?`F′=${fLabel(request.F_upper)}`:null,
+      const magnetic=issue.status==='forbidden'?request.key.split('|').map(Number):null;
+      const channel=[Number.isFinite(request?.F_lower)?`F=${fLabel(request.F_lower)}${magnetic?`, mF=${mLabel(magnetic[1])}`:''}`:null,
+        Number.isFinite(request?.F_upper)?`F′=${fLabel(request.F_upper)}${magnetic?`, mF′=${mLabel(magnetic[3])}`:''}`:null,
         typeof request?.pol==='string'?polLabel(request.pol):null].filter(Boolean).join(' · ');
       context.innerHTML=`<strong data-selection-transition>${escapeHTML(transition)}</strong>
         <span class="selection-context-channel" data-selection-channel>${escapeHTML(channel)}</span>`;
