@@ -75,7 +75,7 @@ function formatReported(row) {
 const article = String.raw`
 <header class="docs-article docs-page-heading" id="wikiGyromagneticIntro">
   <p class="wiki-kicker">原子物理 Wiki · 磁场响应</p>
-  <h1 class="section-title" id="wikiGyromagneticTitle">旋磁比、朗德因子与 Zeeman 劈裂</h1>
+  <h1 class="section-title" id="wikiGyromagneticTitle">旋磁比与 Zeeman 劈裂</h1>
   <p class="docs-lead">旋磁比把角动量与磁矩联系起来，也把外磁场直接换算成 Larmor 进动频率。下面从磁矩算符出发，依次得到电子态的 g<sub>J</sub>、超精细态的 g<sub>F</sub>，最后计算 ¹⁷¹Yb 的线性 Zeeman 系数。</p>
 </header>
 <nav class="wiki-topic-nav" aria-label="旋磁比文章目录">
@@ -87,9 +87,9 @@ const article = String.raw`
 </nav>
 
 <section class="wiki-chapter" id="wikiGyroDefinition">
-<h2>一、定义与符号约定</h2>
+<h2>定义与符号约定</h2>
 <section class="wiki-module">
-<h3>1. 从磁矩到旋磁比</h3>
+<h3>从磁矩到旋磁比</h3>
 <p>对方向与总角动量平行或反平行的定态，把磁矩沿角动量方向的投影写成</p>
 <div class="eq wiki-numbered" id="wikiGyroEq1"><math display="block" aria-label="磁矩等于负旋磁比乘角动量"><mover><mi>μ</mi><mo>→</mo></mover><mo>=</mo><mo>−</mo><mi>γ</mi><mover><mi>F</mi><mo>→</mo></mover><mo>,</mo><mspace width="1em"/><msub><mi>γ</mi><mi>F</mi></msub><mo>=</mo><msub><mi>g</mi><mi>F</mi></msub><mfrac><msub><mi>μ</mi><mi>B</mi></msub><mi>ℏ</mi></mfrac><mo>.</mo></math><a class="wiki-eqno" href="#wikiGyroEq1" aria-label="旋磁比公式 1">(G1)</a></div>
 <p>这里采用原子光谱常用约定：Zeeman 能移为 ΔE = g<sub>F</sub>μ<sub>B</sub>m<sub>F</sub>B。于是 Larmor 角频率 ω<sub>L</sub> = γ<sub>F</sub>B，而实验仪器常读出的普通频率为 ν<sub>L</sub> = ω<sub>L</sub>/2π。</p>
@@ -103,9 +103,9 @@ const article = String.raw`
 </section>
 
 <section class="wiki-chapter" id="wikiGyroElectronic">
-<h2>二、电子态的朗德因子 g<sub>J</sub></h2>
+<h2>电子态的朗德因子 g<sub>J</sub></h2>
 <section class="wiki-module">
-<h3>2. LS 耦合下的磁矩投影</h3>
+<h3>LS 耦合下的磁矩投影</h3>
 <p>电子的轨道和自旋磁矩分别与 L、S 相关。电子带负电，因此磁矩方向与对应角动量相反：</p>
 <div class="eq long"><math display="block" aria-label="电子磁矩算符"><mover><mi>μ</mi><mo>→</mo></mover><mo>=</mo><mo>−</mo><mfrac><msub><mi>μ</mi><mi>B</mi></msub><mi>ℏ</mi></mfrac><mo>(</mo><msub><mi>g</mi><mi>L</mi></msub><mover><mi>L</mi><mo>→</mo></mover><mo>+</mo><msub><mi>g</mi><mi>S</mi></msub><mover><mi>S</mi><mo>→</mo></mover><mo>)</mo><mo>,</mo></math></div>
 <p>在弱磁场、J 仍是好量子数时，只需要磁矩在 J 方向上的平均投影。利用 J = L + S，以及 2L·J = J² + L² − S²、2S·J = J² − L² + S²，可得</p>
@@ -115,9 +115,9 @@ const article = String.raw`
 </section>
 
 <section class="wiki-chapter" id="wikiGyroHyperfine">
-<h2>三、超精细态的朗德因子 g<sub>F</sub></h2>
+<h2>超精细态的朗德因子 g<sub>F</sub></h2>
 <section class="wiki-module">
-<h3>3. 把电子角动量和核自旋投影到 F</h3>
+<h3>把电子角动量和核自旋投影到 F</h3>
 <p>对 ¹⁷¹Yb，核自旋 I = 1/2，总角动量 F = I + J。电子磁矩和核磁矩都要投影到 F。把核贡献换成玻尔磁子单位，记作有符号的 g<sub>I</sub><sup>(B)</sup>，得到</p>
 <div class="eq long wiki-numbered" id="wikiGyroEq3"><math display="block" aria-label="超精细朗德 g F 因子"><msub><mi>g</mi><mi>F</mi></msub><mo>=</mo><msub><mi>g</mi><mi>J</mi></msub><mfrac><mrow><mi>F</mi><mo>(</mo><mi>F</mi><mo>+</mo><mn>1</mn><mo>)</mo><mo>+</mo><mi>J</mi><mo>(</mo><mi>J</mi><mo>+</mo><mn>1</mn><mo>)</mo><mo>−</mo><mi>I</mi><mo>(</mo><mi>I</mi><mo>+</mo><mn>1</mn><mo>)</mo></mrow><mrow><mn>2</mn><mi>F</mi><mo>(</mo><mi>F</mi><mo>+</mo><mn>1</mn><mo>)</mo></mrow></mfrac><mo>+</mo><msubsup><mi>g</mi><mi>I</mi><mrow><mo>(</mo><mi>B</mi><mo>)</mo></mrow></msubsup><mfrac><mrow><mi>F</mi><mo>(</mo><mi>F</mi><mo>+</mo><mn>1</mn><mo>)</mo><mo>+</mo><mi>I</mi><mo>(</mo><mi>I</mi><mo>+</mo><mn>1</mn><mo>)</mo><mo>−</mo><mi>J</mi><mo>(</mo><mi>J</mi><mo>+</mo><mn>1</mn><mo>)</mo></mrow><mrow><mn>2</mn><mi>F</mi><mo>(</mo><mi>F</mi><mo>+</mo><mn>1</mn><mo>)</mo></mrow></mfrac><mo>.</mo></math><a class="wiki-eqno" href="#wikiGyroEq3" aria-label="旋磁比公式 3">(G3)</a></div>
 <p>这里 g<sub>I</sub><sup>(B)</sup> 已包含核磁子与玻尔磁子的比值以及本站的能移符号。由 ¹S₀、F = 1/2 的实测线性 Zeeman 系数 −0.7505(6) kHz/G 可直接得到 <strong id="wikiGyroNuclearG"></strong>。这样可以避免不同资料对“核 g 因子”正负号和磁子单位采用不同定义。</p>
@@ -128,16 +128,16 @@ const article = String.raw`
 </section>
 
 <section class="wiki-chapter" id="wikiGyroYb171">
-<h2>四、¹⁷¹Yb 的理论计算</h2>
+<h2>¹⁷¹Yb 的理论计算</h2>
 <section class="wiki-module">
-<h3>4. 逐步算 ³P₁，F = 3/2</h3>
+<h3>逐步算 ³P₁，F = 3/2</h3>
 <ol class="wiki-steps">
 <li>采用汇编值 g<sub>J</sub> = 1.492820，I = 1/2、J = 1、F = 3/2。</li>
 <li>代入式 (G3)，电子投影系数为 2/3，核投影系数为 1/3，得到 <strong id="wikiGyroWorkedGF"></strong>。</li>
 <li>乘以 μ<sub>B</sub>/h，得到 γ<sub>F</sub>/2π = <strong id="wikiGyroWorkedGamma"></strong> kHz/G。</li>
 <li>若 B = 5 G，相邻 m<sub>F</sub> 子能级相差 <strong id="wikiGyroWorkedSplit"></strong> MHz；m<sub>F</sub> = +3/2 相对零场移动该间隔的 3/2 倍。</li>
 </ol>
-<h3>5. 低能态结果与汇编值比较</h3>
+<h3>低能态结果与汇编值比较</h3>
 <div class="wiki-table-scroll" role="region" tabindex="0" aria-label="可横向滚动的旋磁比计算结果"><table class="wiki-table wiki-gyro-results">
 <caption>计算列使用式 (G3) 和 CODATA 2022 的 μ<sub>B</sub>/h。J = 0 的 ¹S₀、³P₀ 不用纯 LS 公式反推；表中直接保留汇编的实测系数。</caption>
 <thead><tr><th scope="col">态</th><th scope="col">F</th><th scope="col">g<sub>J</sub></th><th scope="col">g<sub>F</sub> 计算值</th><th scope="col">γ<sub>F</sub>/2π 计算值<br>(kHz/G)</th><th scope="col">汇编值<br>(kHz/G)</th><th scope="col">证据</th></tr></thead>
@@ -148,9 +148,9 @@ const article = String.raw`
 </section>
 
 <section class="wiki-chapter" id="wikiGyroLimits">
-<h2>五、适用范围与常见错误</h2>
+<h2>适用范围与常见错误</h2>
 <section class="wiki-module">
-<h3>6. 线性 Zeeman 近似何时失效</h3>
+<h3>线性 Zeeman 近似何时失效</h3>
 <ul class="wiki-checklist">
 <li><strong>弱场条件：</strong>Zeeman 能量必须远小于相关超精细分裂，F、m<sub>F</sub> 才仍是好量子数。场变强后应对“超精细 + Zeeman”哈密顿量整体对角化。</li>
 <li><strong>J = 0 不等于完全不响应磁场：</strong>¹S₀ 和 ³P₀ 的电子一阶贡献为零，但核磁矩、超精细混合和高阶 Zeeman 效应仍可产生小的磁场响应。</li>

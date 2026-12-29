@@ -42,15 +42,15 @@ const article = String.raw`
 </nav>
 
 <section class="wiki-chapter" id="wikiDerive">
-<h2>一、物理图像</h2>
+<h2>物理图像</h2>
 <section class="wiki-module" id="wikiEmission">
-<h3>1. ³D₁ 的自发辐射</h3>
+<h3>³D₁ 的自发辐射</h3>
 <p>设每次实验都把一个 ¹⁷¹Yb 原子制备在 6s5d ³D₁，关掉制备光后让它自由衰变。图 1 画出三条低能电偶极（E1）通道，分别通往 ³P₀、³P₁ 和 ³P₂。</p>
 <p>每个原子第一次发光时只走一条通道。重复制备和观察，就能为每次实验记下两个量，即光子发射的时刻和原子到达的能级。对于里德堡态，吸收热光子也能让原子离开初态。<a href="#wikiRydbergPicture">看里德堡态如何计时和统计分支</a></p>
 ${firstJump}
 </section>
 <section class="wiki-module" id="wikiLifetimeMeaning">
-<h3>2. 等待时间与末态概率</h3>
+<h3>等待时间与末态概率</h3>
 <dl class="wiki-meaning">
   <dt>寿命 τ · 布居衰减的时间常数</dt>
   <dd>当激发态自由衰变、布居按指数下降时，寿命 τ<sub>i</sub> 是衰减的时间常数。若初态布居为 <i>N</i><sub>i</sub>(0)，则 <i>N</i><sub>i</sub>(<i>t</i>) = <i>N</i><sub>i</sub>(0)e<sup>−<i>t</i>/τ<sub>i</sub></sup>。经过一个寿命，布居降到初始值的 1/e，约为 36.8%。在同一指数衰变模型下，τ<sub>i</sub> 也等于单个原子从制备到首次衰变的平均等待时间。Fitzpatrick 的《Quantum Mechanics》以氢原子 2P 态为例，将这一平均寿命写成自发跃迁速率的倒数。<sup><a href="#wikiRef7">[7]</a></sup></dd>
@@ -78,9 +78,9 @@ ${waitingTimeDiagram(example.lifetime.value)}
 </section>
 
 <section class="wiki-chapter" id="wikiTheory">
-<h2>二、概率与速率方程</h2>
+<h2>概率与速率方程</h2>
 <section class="wiki-module" id="wikiFlow">
-<h3>3. 单通道速率与总衰变率</h3>
+<h3>单通道速率与总衰变率</h3>
 <h4>从一个原子到一群原子</h4>
 <p>设原子仍在初态 <i>i</i>，在接下来很短的时间 d<i>t</i> 内通过通道 <i>f</i> 离开的概率约为 <i>A</i><sub>if</sub> d<i>t</i>。速率 <i>A</i><sub>if</sub> 用 s⁻¹ 表示，乘以时间才得到概率。</p>
 <p>记首次发光时刻为 <i>T</i>，首跳末态为 <i>X</i>。恒定的 <i>A</i><sub>if</sub> 表示在已经等了 <i>t</i> 的条件下，单位时间内走这条通道的概率。记 <i>P</i><sub>i</sub>(<i>t</i>) = Pr(<i>T</i> &gt; <i>t</i>)。</p>
@@ -104,7 +104,7 @@ ${waitingTimeDiagram(example.lifetime.value)}
 <div class="eq wiki-numbered" id="wikiEq1"><math display="block" title="\begin{aligned}\Gamma_i&amp;=\sum_f A_{if},\qquad \dot P_i=-\Gamma_iP_i,\\ P_i(0)&amp;=1\quad\Rightarrow\quad P_i(t)=e^{-\Gamma_i t}.\end{aligned}"><mtable rowspacing="0.25em" columnalign="right left" columnspacing="0em"><mtr><mtd><mstyle scriptlevel="0" displaystyle="true"><msub><mi mathvariant="normal">Γ</mi><mi>i</mi></msub></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="true"><mrow><mrow></mrow><mo>=</mo><munder><mo>∑</mo><mi>f</mi></munder><msub><mi>A</mi><mrow><mi>i</mi><mi>f</mi></mrow></msub><mo separator="true">,</mo><mspace width="2em"/><msub><mover accent="true"><mi>P</mi><mo>˙</mo></mover><mi>i</mi></msub><mo>=</mo><mo>−</mo><msub><mi mathvariant="normal">Γ</mi><mi>i</mi></msub><msub><mi>P</mi><mi>i</mi></msub><mo separator="true">,</mo></mrow></mstyle></mtd></mtr><mtr><mtd><mstyle scriptlevel="0" displaystyle="true"><mrow><msub><mi>P</mi><mi>i</mi></msub><mo stretchy="false">(</mo><mn>0</mn><mo stretchy="false">)</mo></mrow></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="true"><mrow><mrow></mrow><mo>=</mo><mn>1</mn><mspace width="1em"/><mo>⇒</mo><mspace width="1em"/><msub><mi>P</mi><mi>i</mi></msub><mo stretchy="false">(</mo><mi>t</mi><mo stretchy="false">)</mo><mo>=</mo><msup><mi>e</mi><mrow><mo>−</mo><msub><mi mathvariant="normal">Γ</mi><mi>i</mi></msub><mi>t</mi></mrow></msup><mi mathvariant="normal">.</mi></mrow></mstyle></mtd></mtr></mtable></math><a class="wiki-eqno" href="#wikiEq1" aria-label="公式 1">(1)</a></div>
 </section>
 <section class="wiki-module" id="wikiProbability">
-<h3>4. 寿命与分支比的推导</h3>
+<h3>寿命与分支比的推导</h3>
 <h4>对衰变时刻求平均</h4>
 <p>到 <i>t</i> 为止已经衰变的概率是 1 − <i>P</i><sub>i</sub>(<i>t</i>)。对时间求导，得到首次衰变的时间概率密度 −<i>P</i>′<sub>i</sub>(<i>t</i>)。把等待时间 <i>t</i> 乘以这个密度并积分，得到平均值。</p>
 <div class="eq long"><math display="block" title="p(t)=-\frac{dP_i}{dt}=\Gamma_i e^{-\Gamma_i t}."><mrow><mi>p</mi><mo stretchy="false">(</mo><mi>t</mi><mo stretchy="false">)</mo><mo>=</mo><mo>−</mo><mfrac><mrow><mi>d</mi><msub><mi>P</mi><mi>i</mi></msub></mrow><mrow><mi>d</mi><mi>t</mi></mrow></mfrac><mo>=</mo><msub><mi mathvariant="normal">Γ</mi><mi>i</mi></msub><msup><mi>e</mi><mrow><mo>−</mo><msub><mi mathvariant="normal">Γ</mi><mi>i</mi></msub><mi>t</mi></mrow></msup><mi mathvariant="normal">.</mi></mrow></math></div>
@@ -176,10 +176,10 @@ ${density}
 </section>
 
 <section class="wiki-chapter" id="wikiQuantum">
-<h2>三、量子力学基础</h2>
+<h2>量子力学基础</h2>
 <section class="wiki-module" id="wikiRate">
-<h3>5. 自发辐射与 Einstein A 系数</h3>
-<h4>一、真空里为什么能发出光子</h4>
+<h3>自发辐射与 Einstein A 系数</h3>
+<h4>真空里为什么能发出光子</h4>
 <p>上一节把 <i>A</i><sub>if</sub> 当作已知量。这里从激发原子与电磁场的相互作用出发，求出从 <i>i</i> 到 <i>f</i> 的单通道速率。设原子与自由空间电磁场弱耦合，起初场处于真空，且 <i>E</i><sub>i</sub> &gt; <i>E</i><sub>f</sub>。忽略反冲，光子带走能量 ℏω<sub>if</sub> = <i>E</i><sub>i</sub> − <i>E</i><sub>f</sub>。</p>
 <p>把场的每个模式看作一个量子谐振子。<i>a</i><sup>†</sup> 把模式里的光子数增加一个，作用在真空上得到单光子态。一般地，产生光子的振幅因子是 √(<i>n</i>+1)，模平方是 <i>n</i>+1。<i>n</i> = 0 时还剩 1，这就是自发发射项。</p>
 <div class="eq long"><math display="block" title="\langle n+1|a^\dagger|n\rangle=\sqrt{n+1},\qquad \langle 1|a^\dagger|0\rangle=1."><mrow><mo stretchy="false">⟨</mo><mi>n</mi><mo>+</mo><mn>1</mn><mi mathvariant="normal">∣</mi><msup><mi>a</mi><mo>†</mo></msup><mi mathvariant="normal">∣</mi><mi>n</mi><mo stretchy="false">⟩</mo><mo>=</mo><msqrt><mrow><mi>n</mi><mo>+</mo><mn>1</mn></mrow></msqrt><mo separator="true">,</mo><mspace width="2em"/><mo stretchy="false">⟨</mo><mn>1</mn><mi mathvariant="normal">∣</mi><msup><mi>a</mi><mo>†</mo></msup><mi mathvariant="normal">∣</mi><mn>0</mn><mo stretchy="false">⟩</mo><mo>=</mo><mn>1.</mn></mrow></math></div>
@@ -196,7 +196,7 @@ ${density}
 <figcaption><b>图 4.</b> 原子跃迁到较低能态，场从真空变为单光子态。能级间距仅作示意。</figcaption>
 </figure>
 
-<h4>二、先算一个光子模式的跃迁振幅</h4>
+<h4>先算一个光子模式的跃迁振幅</h4>
 <p>光波长远大于原子的空间尺度时，可以用原子中心处的电场代替原子各处的电场。电偶极相互作用为 <i>H</i>′ = −<b>d</b>·<b>E</b>。记 <b>d</b><sub>fi</sub> = ⟨<i>f</i>|<b>d</b>|<i>i</i>⟩。对体积 <i>V</i> 中的一个平面波模式，用波矢 <b>k</b> 和横向偏振 λ 标记。真空到单光子态的电场矩阵元含因子 √[ℏω<sub>k</sub>/(2ε₀<i>V</i>)]。</p>
 <p>取原子中心为原点。在相互作用绘景中，电场的产生部分把真空变成单光子态。对一个归一化偏振矢量 ε，在 <i>t</i> = 0 时有</p>
 <div class="eq long"><math display="block" title="\hat{\mathbf E}^{(-)}_{\mathbf k\lambda}=-i\sqrt{\frac{\hbar\omega_k}{2\varepsilon_0 V}}\,\boldsymbol\epsilon_{\mathbf k\lambda}^*a^\dagger_{\mathbf k\lambda}."><mrow><msubsup><mover accent="true"><mi mathvariant="bold">E</mi><mo>^</mo></mover><mrow><mi mathvariant="bold">k</mi><mi>λ</mi></mrow><mrow><mo stretchy="false">(</mo><mo>−</mo><mo stretchy="false">)</mo></mrow></msubsup><mo>=</mo><mo>−</mo><mi>i</mi><msqrt><mfrac><mrow><mi mathvariant="normal">ℏ</mi><msub><mi>ω</mi><mi>k</mi></msub></mrow><mrow><mn>2</mn><msub><mi>ε</mi><mn>0</mn></msub><mi>V</mi></mrow></mfrac></msqrt><mtext> </mtext><msubsup><mi mathvariant="bold-italic">ϵ</mi><mrow><mi mathvariant="bold">k</mi><mi>λ</mi></mrow><mo>∗</mo></msubsup><msubsup><mi>a</mi><mrow><mi mathvariant="bold">k</mi><mi>λ</mi></mrow><mo>†</mo></msubsup><mi mathvariant="normal">.</mi></mrow></math></div>
@@ -204,7 +204,7 @@ ${density}
 <div class="eq long"><math display="block" title="\begin{aligned} \mathcal M_{\mathbf k\lambda}&amp;=\langle f;1_{\mathbf k\lambda}|H'|i;0\rangle,\\ |\mathcal M_{\mathbf k\lambda}|^2&amp;=\frac{\hbar\omega_k}{2\varepsilon_0 V} \left|\boldsymbol\epsilon_{\mathbf k\lambda}^{*}\cdot\mathbf d_{fi}\right|^2. \end{aligned}"><mtable rowspacing="0.25em" columnalign="right left" columnspacing="0em"><mtr><mtd><mstyle scriptlevel="0" displaystyle="true"><msub><mi mathvariant="script">M</mi><mrow><mi mathvariant="bold">k</mi><mi>λ</mi></mrow></msub></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="true"><mrow><mrow></mrow><mo>=</mo><mo stretchy="false">⟨</mo><mi>f</mi><mo separator="true">;</mo><msub><mn>1</mn><mrow><mi mathvariant="bold">k</mi><mi>λ</mi></mrow></msub><mi mathvariant="normal">∣</mi><msup><mi>H</mi><mo mathvariant="normal" lspace="0em" rspace="0em">′</mo></msup><mi mathvariant="normal">∣</mi><mi>i</mi><mo separator="true">;</mo><mn>0</mn><mo stretchy="false">⟩</mo><mo separator="true">,</mo></mrow></mstyle></mtd></mtr><mtr><mtd><mstyle scriptlevel="0" displaystyle="true"><mrow><mi mathvariant="normal">∣</mi><msub><mi mathvariant="script">M</mi><mrow><mi mathvariant="bold">k</mi><mi>λ</mi></mrow></msub><msup><mi mathvariant="normal">∣</mi><mn>2</mn></msup></mrow></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="true"><mrow><mrow></mrow><mo>=</mo><mfrac><mrow><mi mathvariant="normal">ℏ</mi><msub><mi>ω</mi><mi>k</mi></msub></mrow><mrow><mn>2</mn><msub><mi>ε</mi><mn>0</mn></msub><mi>V</mi></mrow></mfrac><msup><mrow><mo fence="true">∣</mo><msubsup><mi mathvariant="bold-italic">ϵ</mi><mrow><mi mathvariant="bold">k</mi><mi>λ</mi></mrow><mo lspace="0em" rspace="0em">∗</mo></msubsup><mo>⋅</mo><msub><mi mathvariant="bold">d</mi><mrow><mi>f</mi><mi>i</mi></mrow></msub><mo fence="true">∣</mo></mrow><mn>2</mn></msup><mi mathvariant="normal">.</mi></mrow></mstyle></mtd></mtr></mtable></math></div>
 <p>点积挑出偶极矩阵元沿该偏振方向的分量。同一个偶极向不同方向发光时，耦合强度因此不同。</p>
 
-<h4>三、费米黄金律怎样把振幅变成速率</h4>
+<h4>费米黄金律怎样把振幅变成速率</h4>
 <p>一阶微扰振幅来自各时刻的相干累加。若初末能量差与光子能量匹配，各时刻的相位就一致。失谐时，相位随时间转动，贡献部分抵消。自由空间的模式足够密集时，费米黄金律将这种共振选频写成能量 δ 函数。对不同光子模式的速率求和，得到通往指定原子末态的 <i>A</i><sub>if</sub>。</p>
 <div class="eq long"><math display="block" title="\begin{aligned} A_{if}=\frac{2\pi}{\hbar}\sum_{\mathbf k,\lambda} &amp;|\mathcal M_{\mathbf k\lambda}|^2\\[-2pt] &amp;\times\delta(E_i-E_f-\hbar\omega_k). \end{aligned}"><mtable rowspacing="0.25em" columnalign="right left" columnspacing="0em"><mtr><mtd><mstyle scriptlevel="0" displaystyle="true"><mrow><msub><mi>A</mi><mrow><mi>i</mi><mi>f</mi></mrow></msub><mo>=</mo><mfrac><mrow><mn>2</mn><mi>π</mi></mrow><mi mathvariant="normal">ℏ</mi></mfrac><munder><mo>∑</mo><mrow><mi mathvariant="bold">k</mi><mo separator="true">,</mo><mi>λ</mi></mrow></munder></mrow></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="true"><mrow><mrow></mrow><mi mathvariant="normal">∣</mi><msub><mi mathvariant="script">M</mi><mrow><mi mathvariant="bold">k</mi><mi>λ</mi></mrow></msub><msup><mi mathvariant="normal">∣</mi><mn>2</mn></msup></mrow></mstyle></mtd></mtr><mtr><mtd><mstyle scriptlevel="0" displaystyle="true"><mrow></mrow></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="true"><mrow><mrow></mrow><mo>×</mo><mi>δ</mi><mo stretchy="false">(</mo><msub><mi>E</mi><mi>i</mi></msub><mo>−</mo><msub><mi>E</mi><mi>f</mi></msub><mo>−</mo><mi mathvariant="normal">ℏ</mi><msub><mi>ω</mi><mi>k</mi></msub><mo stretchy="false">)</mo><mi mathvariant="normal">.</mi></mrow></mstyle></mtd></mtr></mtable></math></div>
 <details open><summary>从有限时间的跃迁概率到黄金律</summary>
@@ -213,7 +213,7 @@ ${density}
 <p>随着 <i>T</i> 增大，峰宽收窄而总面积保持 2π。对连续模式积分时，它趋于 2πδ(Δ)。再乘 |ℳ|²/ℏ²，并用 δ(Δ) = ℏδ(<i>E</i><sub>i</sub> − <i>E</i><sub>f</sub> − ℏω<sub>k</sub>)，就得到上式。弱耦合下，这一步使用比场相关时间长、比显著布居衰减所需时间短的时间尺度。</p>
 </details>
 
-<h4>四、把离散模式加总为连续积分</h4>
+<h4>把离散模式加总为连续积分</h4>
 <p>在边长 <i>L</i> 的周期盒中，每个波矢分量相隔 2π/<i>L</i>。一个波矢点在三维 <b>k</b> 空间占 (2π)³/<i>V</i>。用球坐标积分后，薄球壳的体积给出 <i>k</i>² d<i>k</i> dΩ。由 ω<sub>k</sub> = <i>ck</i>，得到下式。偏振仍单独求和。</p>
 <div class="eq long"><math display="block" title="\sum_{\mathbf k}\longrightarrow \frac{V}{(2\pi)^3}\int\frac{\omega^2}{c^3}\,d\omega\,d\Omega ."><mrow><munder><mo>∑</mo><mi mathvariant="bold">k</mi></munder><mo>⟶</mo><mfrac><mi>V</mi><mrow><mo stretchy="false">(</mo><mn>2</mn><mi>π</mi><msup><mo stretchy="false">)</mo><mn>3</mn></msup></mrow></mfrac><mo>∫</mo><mfrac><msup><mi>ω</mi><mn>2</mn></msup><msup><mi>c</mi><mn>3</mn></msup></mfrac><mtext> </mtext><mi>d</mi><mi>ω</mi><mtext> </mtext><mi>d</mi><mi mathvariant="normal">Ω</mi><mi mathvariant="normal">.</mi></mrow></math></div>
 <p>固定发射方向 <b>k̂</b> 时，两个横向偏振构成垂直于 <b>k̂</b> 的平面。把两个偏振的投影模平方相加，得到偶极在该平面内的模平方。</p>
@@ -221,7 +221,7 @@ ${density}
 <p>对所有方向积分。球面对称性使 k̂<sub>x</sub>²、k̂<sub>y</sub>²、k̂<sub>z</sub>² 的平均值相同，三者之和为 1，交叉项的平均值为零。因此方向投影的模平方平均占 |<b>d</b><sub>fi</sub>|² 的 1/3，横向部分占 2/3。再乘全立体角 4π，就得到 8π/3。以沿 <i>z</i> 的线性偶极为例，横向投影模平方正比于 sin²θ，沿偶极轴为零，垂直于偶极轴时最大。</p>
 <div class="eq long"><math display="block" title="\int d\Omega\sum_\lambda |\boldsymbol\epsilon_{\mathbf k\lambda}^*\cdot\mathbf d_{fi}|^2 =\frac{8\pi}{3}|\mathbf d_{fi}|^2."><mrow><mo>∫</mo><mi>d</mi><mi mathvariant="normal">Ω</mi><munder><mo>∑</mo><mi>λ</mi></munder><mi mathvariant="normal">∣</mi><msubsup><mi mathvariant="bold-italic">ϵ</mi><mrow><mi mathvariant="bold">k</mi><mi>λ</mi></mrow><mo>∗</mo></msubsup><mo>⋅</mo><msub><mi mathvariant="bold">d</mi><mrow><mi>f</mi><mi>i</mi></mrow></msub><msup><mi mathvariant="normal">∣</mi><mn>2</mn></msup><mo>=</mo><mfrac><mrow><mn>8</mn><mi>π</mi></mrow><mn>3</mn></mfrac><mi mathvariant="normal">∣</mi><msub><mi mathvariant="bold">d</mi><mrow><mi>f</mi><mi>i</mi></mrow></msub><msup><mi mathvariant="normal">∣</mi><mn>2</mn></msup><mi mathvariant="normal">.</mi></mrow></math></div>
 
-<h4>五、合并系数，得到自由空间的 Einstein A</h4>
+<h4>合并系数，得到自由空间的 Einstein A</h4>
 <p>单光子电场的模平方贡献一个 ω。三维模式密度贡献 ω²。能量 δ 函数把频率固定为 ω<sub>if</sub>，并带来 1/ℏ。把这些因子代回黄金律。</p>
 <div class="eq long"><math display="block" title="\int_0^\infty\!\omega^3\delta(E_i-E_f-\hbar\omega)\,d\omega=\frac{\omega_{if}^3}{\hbar}."><mrow><msubsup><mo>∫</mo><mn>0</mn><mi mathvariant="normal">∞</mi></msubsup><mtext> ⁣</mtext><msup><mi>ω</mi><mn>3</mn></msup><mi>δ</mi><mo stretchy="false">(</mo><msub><mi>E</mi><mi>i</mi></msub><mo>−</mo><msub><mi>E</mi><mi>f</mi></msub><mo>−</mo><mi mathvariant="normal">ℏ</mi><mi>ω</mi><mo stretchy="false">)</mo><mtext> </mtext><mi>d</mi><mi>ω</mi><mo>=</mo><mfrac><msubsup><mi>ω</mi><mrow><mi>i</mi><mi>f</mi></mrow><mn>3</mn></msubsup><mi mathvariant="normal">ℏ</mi></mfrac><mi mathvariant="normal">.</mi></mrow></math></div>
 <div class="eq long"><math display="block" title="\begin{aligned} A_{if} &amp;=\frac{2\pi}{\hbar}\frac{\hbar\omega_{if}}{2\varepsilon_0 V} \frac{V\omega_{if}^{2}}{(2\pi)^3c^3}\\ &amp;\quad\times\frac{8\pi}{3}|\mathbf d_{fi}|^2\frac{1}{\hbar} =\frac{\omega_{if}^3|\mathbf d_{fi}|^2}{3\pi\varepsilon_0\hbar c^3}. \end{aligned}"><mtable rowspacing="0.25em" columnalign="right left" columnspacing="0em"><mtr><mtd><mstyle scriptlevel="0" displaystyle="true"><msub><mi>A</mi><mrow><mi>i</mi><mi>f</mi></mrow></msub></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="true"><mrow><mrow></mrow><mo>=</mo><mfrac><mrow><mn>2</mn><mi>π</mi></mrow><mi mathvariant="normal">ℏ</mi></mfrac><mfrac><mrow><mi mathvariant="normal">ℏ</mi><msub><mi>ω</mi><mrow><mi>i</mi><mi>f</mi></mrow></msub></mrow><mrow><mn>2</mn><msub><mi>ε</mi><mn>0</mn></msub><mi>V</mi></mrow></mfrac><mfrac><mrow><mi>V</mi><msubsup><mi>ω</mi><mrow><mi>i</mi><mi>f</mi></mrow><mn>2</mn></msubsup></mrow><mrow><mo stretchy="false">(</mo><mn>2</mn><mi>π</mi><msup><mo stretchy="false">)</mo><mn>3</mn></msup><msup><mi>c</mi><mn>3</mn></msup></mrow></mfrac></mrow></mstyle></mtd></mtr><mtr><mtd><mstyle scriptlevel="0" displaystyle="true"><mrow></mrow></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="true"><mrow><mrow></mrow><mspace width="1em"/><mo>×</mo><mfrac><mrow><mn>8</mn><mi>π</mi></mrow><mn>3</mn></mfrac><mi mathvariant="normal">∣</mi><msub><mi mathvariant="bold">d</mi><mrow><mi>f</mi><mi>i</mi></mrow></msub><msup><mi mathvariant="normal">∣</mi><mn>2</mn></msup><mfrac><mn>1</mn><mi mathvariant="normal">ℏ</mi></mfrac><mo>=</mo><mfrac><mrow><msubsup><mi>ω</mi><mrow><mi>i</mi><mi>f</mi></mrow><mn>3</mn></msubsup><mi mathvariant="normal">∣</mi><msub><mi mathvariant="bold">d</mi><mrow><mi>f</mi><mi>i</mi></mrow></msub><msup><mi mathvariant="normal">∣</mi><mn>2</mn></msup></mrow><mrow><mn>3</mn><mi>π</mi><msub><mi>ε</mi><mn>0</mn></msub><mi mathvariant="normal">ℏ</mi><msup><mi>c</mi><mn>3</mn></msup></mrow></mfrac><mi mathvariant="normal">.</mi></mrow></mstyle></mtd></mtr></mtable></math></div>
@@ -230,7 +230,7 @@ ${density}
 <p>式 (4) 适用于自由空间真空中的电偶极发射，初态和末态均指定到磁子态。对每个原子末态应用该式时，光子方向和偏振已经求和。角频率用 rad/s，磁子态间的偶极矩阵元用 C·m，计算结果用 s⁻¹。频率翻倍、矩阵元保持相同时，速率变为八倍。<sup><a href="#wikiRef2">[2]</a></sup></p>
 </section>
 <section class="wiki-module" id="wikiDipole">
-<h3>6. 电偶极矩阵元与角动量</h3>
+<h3>电偶极矩阵元与角动量</h3>
 <h4>从电子波函数到选择定则</h4>
 <p>在单电子中心场中，ψ<sub>nℓm</sub> = <i>R</i><sub>nℓ</sub>(<i>r</i>)<i>Y</i><sub>ℓm</sub>，电偶极算符的球分量为 −<i>erC</i><sup>(1)</sup><sub>q</sub>。矩阵元分解为径向和角向积分。</p>
 <div class="eq wiki-numbered" id="wikiEq5"><math display="block" title="\langle f|d_q|i\rangle=-e\int_0^\infty R_f^*rR_i\,r^2dr\;\langle Y_f|C_q^{(1)}|Y_i\rangle."><mrow><mo stretchy="false">⟨</mo><mi>f</mi><mi mathvariant="normal">∣</mi><msub><mi>d</mi><mi>q</mi></msub><mi mathvariant="normal">∣</mi><mi>i</mi><mo stretchy="false">⟩</mo><mo>=</mo><mo>−</mo><mi>e</mi><msubsup><mo>∫</mo><mn>0</mn><mi mathvariant="normal">∞</mi></msubsup><msubsup><mi>R</mi><mi>f</mi><mo>∗</mo></msubsup><mi>r</mi><msub><mi>R</mi><mi>i</mi></msub><mtext> </mtext><msup><mi>r</mi><mn>2</mn></msup><mi>d</mi><mi>r</mi><mtext>  </mtext><mo stretchy="false">⟨</mo><msub><mi>Y</mi><mi>f</mi></msub><mi mathvariant="normal">∣</mi><msubsup><mi>C</mi><mi>q</mi><mrow><mo stretchy="false">(</mo><mn>1</mn><mo stretchy="false">)</mo></mrow></msubsup><mi mathvariant="normal">∣</mi><msub><mi>Y</mi><mi>i</mi></msub><mo stretchy="false">⟩</mo><mi mathvariant="normal">.</mi></mrow></math><a class="wiki-eqno" href="#wikiEq5" aria-label="公式 5">(5)</a></div>
@@ -264,9 +264,9 @@ ${hyperfineDiagram()}
 </section>
 
 <section class="wiki-chapter" id="wikiApplication">
-<h2>四、¹⁷¹Yb 计算与实验</h2>
+<h2>¹⁷¹Yb 计算与实验</h2>
 <section class="wiki-module" id="wikiYb">
-<h3>7. 三条通道的数值计算</h3>
+<h3>三条通道的数值计算</h3>
 <h4>用三个理论矩阵元正算</h4>
 <p>用数据库中 ³D₁ 与各 ³P<sub>J</sub> 的能级差求波长。若能级以波数 cm⁻¹ 给出，则真空波长 λ（nm）等于 10⁷ 除以波数差。用 ω<sub>J</sub> = 2π<i>c</i>/λ<sub>J</sub> 时把波长换成米，约化矩阵元换成 C·m。由式 (7) 得</p>
 <div class="eq long"><math display="block" title="A_J=\frac{\omega_J^3 |D_J|^2}{9\pi\varepsilon_0\hbar c^3},\qquad \tau_D=\frac{1}{A_0+A_1+A_2}."><mrow><msub><mi>A</mi><mi>J</mi></msub><mo>=</mo><mfrac><mrow><msubsup><mi>ω</mi><mi>J</mi><mn>3</mn></msubsup><mi mathvariant="normal">∣</mi><msub><mi>D</mi><mi>J</mi></msub><msup><mi mathvariant="normal">∣</mi><mn>2</mn></msup></mrow><mrow><mn>9</mn><mi>π</mi><msub><mi>ε</mi><mn>0</mn></msub><mi mathvariant="normal">ℏ</mi><msup><mi>c</mi><mn>3</mn></msup></mrow></mfrac><mo separator="true">,</mo><mspace width="2em"/><msub><mi>τ</mi><mi>D</mi></msub><mo>=</mo><mfrac><mn>1</mn><mrow><msub><mi>A</mi><mn>0</mn></msub><mo>+</mo><msub><mi>A</mi><mn>1</mn></msub><mo>+</mo><msub><mi>A</mi><mn>2</mn></msub></mrow></mfrac><mi mathvariant="normal">.</mi></mrow></math></div>
@@ -287,7 +287,7 @@ ${hyperfineDiagram()}
 <p>除以汇编总速率得到约 <strong id="wikiRateBranch"></strong>。T5 矩阵元的汇编过程已用到寿命和理论分支，因而这个结果只能核对换算。它和前面正算用的 Porsev 矩阵元来源不同。</p>
 </section>
 <section class="wiki-module" id="wikiExperiment">
-<h3>8. 级联荧光与分支测量</h3>
+<h3>级联荧光与分支测量</h3>
 <h4 id="wikiMeasureLifetime">从 556 nm 光子到 ³D₁ 寿命</h4>
 <p>先把原子准备在 ³P₀，用 1389 nm 短脉冲激发到 ³D₁。只观察经过 ³P₁ 的那条路径。探测器记录 ³P₁ → ¹S₀ 发出的 556 nm 光子，每个到达时间都包含原子在两级上的等待时间。<sup><a href="#wikiRef6">[6]</a></sup></p>
 ${cascadeDiagram(example.lifetime.value, example.pLifetime)}

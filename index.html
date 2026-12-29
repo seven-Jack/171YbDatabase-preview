@@ -105,9 +105,11 @@
         <button type="button" class="docs-group-toggle" data-group-toggle aria-expanded="true" aria-controls="docsGroupWiki" aria-label="收起原子物理 Wiki"><span aria-hidden="true"></span></button>
       </div>
       <ul class="docs-menu-items" id="docsGroupWiki" data-group-items>
-        <li><a href="#wikiTopics" data-section-link>Wiki 专题目录</a></li>
-        <li><a href="#wikiLifetime" data-section-link>寿命与分支比</a></li>
-        <li><a href="#wikiGyromagnetic" data-section-link>旋磁比</a></li>
+        <li><a href="#wikiAtomicStructure" data-section-link>原子结构</a></li>
+        <li><a href="#wikiLightAndAtoms" data-section-link>光与原子</a></li>
+        <li><a href="#wikiRydbergPhysics" data-section-link>里德堡物理</a></li>
+        <li><a href="#wikiQuantumComputing" data-section-link>量子计算应用</a></li>
+        <li><a href="#wikiMethodsAndData" data-section-link>计算方法与数据</a></li>
       </ul>
     </li>
     <li class="docs-menu-group" data-menu-page="reference" data-expanded="true">
@@ -1042,47 +1044,20 @@
   </div><!-- properties -->
 
   <div class="docs-page" data-page="wiki" id="pageWiki" hidden>
-  <header class="docs-article docs-page-heading" id="wikiTopics">
+  <div class="docs-article docs-page-heading" id="wikiTopics">
     <h1 class="section-title">原子物理 Wiki</h1>
-    <p class="docs-lead">按物理专题组织的长文。每个专题保留自己的文章内目录、公式、图表与深链；侧栏只列专题，不重复文章内部的三级结构。</p>
-    <div class="docs-directory-grid wiki-topic-grid">
-      <article class="docs-directory-card wiki-topic-card" id="wikiTopicLifetime">
-        <p class="wiki-topic-kicker">自发辐射 · 寿命 · 分支比</p>
-        <h2><a href="#wikiLifetime">原子寿命与分支比</a></h2>
-        <p>从一次自发辐射的等待时间出发，推导寿命、分支比与速率方程，并用 ¹⁷¹Yb 的 556 nm 荧光和级联测量对照。</p>
-        <nav class="wiki-topic-toc" aria-label="原子寿命与分支比的文章内目录">
-          <span>文章内目录</span>
-          <a href="#wikiDerive">物理图像</a>
-          <a href="#wikiTheory">概率与速率方程</a>
-          <a href="#wikiQuantum">量子力学基础</a>
-          <a href="#wikiApplication">¹⁷¹Yb 计算与实验</a>
-        </nav>
-        <a class="docs-directory-link" href="#wikiLifetime">阅读专题 →</a>
-      </article>
-      <article class="docs-directory-card wiki-topic-card" id="wikiTopicGyromagnetic">
-        <p class="wiki-topic-kicker">磁矩 · 朗德因子 · Zeeman</p>
-        <h2><a href="#wikiGyromagnetic">旋磁比与 Zeeman 劈裂</a></h2>
-        <p>从磁矩算符出发得到电子态 g<sub>J</sub> 与超精细态 g<sub>F</sub>，再计算 ¹⁷¹Yb 的线性 Zeeman 系数和 Larmor 频率。</p>
-        <nav class="wiki-topic-toc" aria-label="旋磁比与 Zeeman 劈裂的文章内目录">
-          <span>文章内目录</span>
-          <a href="#wikiGyroDefinition">定义与符号</a>
-          <a href="#wikiGyroElectronic">电子态 g<sub>J</sub></a>
-          <a href="#wikiGyroHyperfine">超精细态 g<sub>F</sub></a>
-          <a href="#wikiGyroYb171">¹⁷¹Yb 计算</a>
-          <a href="#wikiGyroLimits">适用范围</a>
-        </nav>
-        <a class="docs-directory-link" href="#wikiGyromagnetic">阅读专题 →</a>
-      </article>
-    </div>
-    <nav class="docs-related" aria-label="相关页面">
-      <span>相关：</span>
-      <a href="#secData">数据库记录</a>
-      <a href="#pageTools">计算工具</a>
-      <a href="#secBibliography">来源与参考文献</a>
+    <nav class="wiki-reading" aria-labelledby="wikiReadingTitle">
+      <h2 id="wikiReadingTitle">推荐阅读路线</h2>
+      <ul id="wikiReadingSteps"></ul>
     </nav>
-  </header>
-  <article id="wikiLifetime" class="wiki-article" aria-labelledby="wikiLifetimeTitle"></article>
-  <article id="wikiGyromagnetic" class="wiki-article wiki-article-topic" aria-labelledby="wikiGyromagneticTitle"></article>
+    <section class="wiki-category" id="wikiAtomicStructure"><h2>原子结构</h2></section>
+    <section class="wiki-category" id="wikiLightAndAtoms"><h2>光与原子</h2></section>
+    <section class="wiki-category" id="wikiRydbergPhysics"><h2>里德堡物理</h2></section>
+    <section class="wiki-category" id="wikiQuantumComputing"><h2>量子计算应用</h2></section>
+    <section class="wiki-category" id="wikiMethodsAndData"><h2>计算方法与数据</h2></section>
+  </div>
+  <article id="wikiLifetime" class="wiki-article" data-wiki-category="wikiLightAndAtoms" data-wiki-label="寿命与分支比" aria-labelledby="wikiLifetimeTitle" hidden></article>
+  <article id="wikiGyromagnetic" class="wiki-article" data-wiki-category="wikiAtomicStructure" data-wiki-label="旋磁比" aria-labelledby="wikiGyromagneticTitle" hidden></article>
   </div><!-- wiki -->
 
   <div class="docs-page" data-page="reference" id="pageDevelopment" hidden>

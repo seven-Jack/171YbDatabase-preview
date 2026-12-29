@@ -19,6 +19,7 @@
 .wiki-contents h2 { font-size: 19px; margin-bottom: 12px; }
 .wiki-contents > ol { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px 32px; }
 .wiki-contents ol { margin: 0; padding-left: 1.4em; font-size: 15px; }
+.wiki-contents > ol { padding-left: 0; list-style: none; }
 .wiki-contents > ol > li > a { font-weight: 650; }
 .wiki-contents > ol > li > ol { margin-top: 2px; padding-left: 0; list-style: none; }
 .wiki-extra, .wiki-extra ol { display: flex; flex-wrap: wrap; gap: 6px 20px; align-items: baseline; }
@@ -85,8 +86,7 @@
 .wiki-article pre { margin: 14px 0; background: var(--apple-surface); border-radius: var(--apple-radius-md); padding: 16px; overflow: auto; }
 .wiki-article pre span { color: var(--apple-label-2); }
 
-/* A Wiki page may contain multiple self-contained topic articles. */
-.wiki-article-topic { margin-top: 54px; padding-top: 34px; border-top: 2px solid var(--apple-separator); }
+/* Article-local navigation. */
 .wiki-kicker { margin-bottom: 5px !important; color: var(--apple-blue) !important; font-size: 13px !important; font-weight: 650; letter-spacing: .06em; text-transform: uppercase; }
 .wiki-topic-nav { display: flex; flex-wrap: wrap; gap: 8px; padding: 14px 0 20px; border-block: 1px solid var(--apple-separator); }
 .wiki-topic-nav a { display: inline-flex; align-items: center; min-height: 32px; padding: 2px 10px; border-radius: 999px; background: var(--apple-fill); color: var(--apple-label); font-size: 14px; text-decoration: none; }

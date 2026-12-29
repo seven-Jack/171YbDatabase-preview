@@ -1,6 +1,27 @@
 import { test, expect } from '@playwright/test';
 import { sidebarLink } from './docs-sidebar.js';
 
+test('Wiki sidebar lists the five directory groups in site order', async ({page}) => {
+  await page.goto('./#pageWiki');
+  const categories = ['原子结构', '光与原子', '里德堡物理', '量子计算应用', '计算方法与数据'];
+  await expect(page.locator('#docsGroupWiki > li > a')).toHaveText(categories);
+  await expect(page.locator('[data-menu-page="properties"] + [data-menu-page="wiki"] + [data-menu-page="reference"]')).toHaveCount(1);
+  await expect(page.locator('#wikiTopics .wiki-category > h2')).toHaveText(categories);
+  await expect(page.locator('#wikiReadingSteps a')).toHaveText([
+    '核自旋量子比特', '超精细与 mF', 'Rabi 振荡', '里德堡相互作用', 'CZ 门', '擦除错误转换',
+  ]);
+  await expect(page.locator('#wikiTopics .wiki-topic-status')).toHaveCount(15);
+  await expect(page.locator('#wikiTopics .wiki-topic-card:has(.wiki-topic-status) a')).toHaveCount(0);
+  await expect(page.locator('#wikiTopics .wiki-topic-nav, #wikiTopics .wiki-contents')).toHaveCount(0);
+  await expect(page.locator('#wikiAtomicStructure #wikiTopicGyromagnetic')).toBeVisible();
+  await expect(page.locator('#wikiLightAndAtoms #wikiTopicLifetime')).toBeVisible();
+  const link = await sidebarLink(page, '#docsGroupWiki a[href="#wikiRydbergPhysics"]');
+  await link.click();
+  await expect(page).toHaveURL(/#wikiRydbergPhysics$/);
+  await expect(page.locator('#wikiRydbergPhysics h2')).toBeInViewport();
+  await expect(page.locator('#docsBreadcrumbCurrent')).toHaveText('里德堡物理');
+});
+
 test('Wiki articles support direct links, illustrate branching, and link back to the data', async ({page}) => {
   await page.goto('./#wikiRate');
   await expect(page.locator('html')).toHaveAttribute('data-app-ready', 'true');
@@ -19,8 +40,12 @@ test('Wiki articles support direct links, illustrate branching, and link back to
     const target = await link.getAttribute('href');
     await expect(page.locator(target)).toHaveCount(1);
   }
-  await sidebarLink(page, 'a[href="#wikiLifetime"]').click();
+  await sidebarLink(page, 'a[href="#wikiLightAndAtoms"]').click();
+  await page.locator('#wikiTopicLifetime a').click();
   await expect(page.locator('#wikiLifetimeTitle')).toBeVisible();
+  await expect(page.locator('#wikiTopics, #wikiGyromagnetic')).toHaveCount(2);
+  await expect(page.locator('#wikiTopics')).toBeHidden();
+  await expect(page.locator('#wikiGyromagnetic')).toBeHidden();
   await expect(page.locator('#docsMenuToggle')).toHaveAttribute('aria-expanded', 'false');
 
   const article = page.locator('#wikiLifetime');

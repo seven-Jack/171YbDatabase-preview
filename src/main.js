@@ -38,6 +38,7 @@ import { initOnboarding } from './ui/onboarding.js';
 import { initDocsNavigation } from './ui/docs-navigation.js';
 import { initLifetimeArticle } from './wiki/lifetime.js';
 import { initGyromagneticArticle } from './wiki/gyromagnetic.js';
+import { initWikiDirectory } from './wiki/directory.js';
 import { initDocsPages } from './ui/docs-pages.js';
 import { initGlobalSearch } from './ui/global-search.js';
 import { initZeemanTool } from './ui/zeeman-tool.js';
@@ -47,6 +48,7 @@ import { initRydbergInteractionTool } from './ui/rydberg-interaction-tool.js';
 
 export function start() {
   // Reveal the page that owns the initial fragment before modules measure layout.
+  initWikiDirectory();
   initLifetimeArticle(document.getElementById('wikiLifetime'));
   initGyromagneticArticle(document.getElementById('wikiGyromagnetic'));
   const docs=initDocsNavigation();

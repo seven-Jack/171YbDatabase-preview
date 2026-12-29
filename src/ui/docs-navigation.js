@@ -58,7 +58,7 @@ export function sectionLinkForHash(hash, documentRef = globalThis.document) {
   const byId = new Map(links.map(link => [link.getAttribute('href')?.slice(1), link]));
   let node = documentRef.getElementById(sectionAliases.get(id) ?? id);
   while (node) {
-    const link = byId.get(sectionAliases.get(node.id) ?? node.id);
+    const link = byId.get(node.dataset?.wikiCategory ?? sectionAliases.get(node.id) ?? node.id);
     if (link) return link;
     node = node.parentElement;
   }
@@ -87,6 +87,8 @@ export function initDocsNavigation({documentRef = document, view = window, mobil
   const pageLinks = [...sidebar.querySelectorAll('[data-page-link]')];
   const sectionLinks = [...sidebar.querySelectorAll('a[data-section-link]')];
   const tools = [...documentRef.querySelectorAll('[data-calculation-tool]')];
+  const wikiDirectory = documentRef.getElementById('wikiTopics');
+  const wikiArticles = [...documentRef.querySelectorAll('[data-wiki-category]')];
   const mobile = view.matchMedia?.(mobileQuery);
   const baseTitle = documentRef.title;
   const scheduleFrame = callback => view.requestAnimationFrame?.(callback) ?? view.setTimeout?.(callback, 0);
@@ -97,6 +99,7 @@ export function initDocsNavigation({documentRef = document, view = window, mobil
   let pinnedLink = null;
   let clickScrollHash = null;
   let spyFrame = null;
+  let wikiArticle = null;
 
   const pageIdForLink = link => pageForHash(link.getAttribute('href'), documentRef);
   const targetForLink = link => {
@@ -108,6 +111,11 @@ export function initDocsNavigation({documentRef = document, view = window, mobil
   const groupItems = item => item.querySelector('[data-group-items]');
 
   function prepareTarget(hash, target) {
+    if (pageOfNode(target) === 'wiki') {
+      wikiArticle = target.closest('[data-wiki-category]');
+      wikiDirectory.hidden = Boolean(wikiArticle);
+      for (const article of wikiArticles) article.hidden = article !== wikiArticle;
+    }
     const selectedTool = target?.closest('[data-calculation-tool]') ?? (hash === '#pageTools' ? tools[0] : null);
     if (selectedTool) {
       const changed = selectedTool.hidden;
@@ -169,8 +177,9 @@ export function initDocsNavigation({documentRef = document, view = window, mobil
         pageCrumb.textContent = meta.title;
         pageCrumb.href = meta.href;
       }
-      crumbLink.textContent = matched.textContent.replace(/\s+/g, ' ').trim();
-      crumbLink.setAttribute('href', matched.getAttribute('href'));
+      const article = pageId === 'wiki' ? wikiArticle : null;
+      crumbLink.textContent = article?.dataset.wikiLabel ?? matched.textContent.replace(/\s+/g, ' ').trim();
+      crumbLink.setAttribute('href', article ? `#${article.id}` : matched.getAttribute('href'));
       crumb.setAttribute('aria-current', 'location');
     } else {
       if (pageCrumb?.parentElement) pageCrumb.parentElement.hidden = true;
@@ -223,6 +232,7 @@ export function initDocsNavigation({documentRef = document, view = window, mobil
   function activeLinkForScroll() {
     if (pinned) return pinnedLink && documentRef.contains(pinnedLink) ? pinnedLink : null;
     const pageId = current;
+    if (pageId === 'wiki' && wikiArticle) return sectionLinkForHash(`#${wikiArticle.id}`, documentRef);
     const candidates = sectionLinks
       .filter(link => pageIdForLink(link) === pageId)
       .map(link => ({link, target: targetForLink(link)}))
