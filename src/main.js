@@ -150,6 +150,9 @@ export function start() {
   const title=result.querySelector('.result-title'), number=result.querySelector('.result-number'), unit=result.querySelector('.result-unit');
   const channel=result.querySelector('.result-channel'), mode=result.querySelector('.result-channel-mode');
   const conditions=result.querySelector('.result-conditions'), error=result.querySelector('.result-error');
+  const channelAction=document.getElementById('rabiChannelAction');
+  const chooseChannel=document.getElementById('rabiChooseChannel');
+  chooseChannel.addEventListener('click',()=>document.getElementById('toolsChannel').focus());
   const power=result.querySelector('[data-result-power]'), waist=result.querySelector('[data-result-waist]');
   const dipoleValue=result.querySelector('[data-result-dipole]'), target=result.querySelector('[data-result-target]');
   const evidence=result.querySelector('.result-evidence');
@@ -158,16 +161,24 @@ export function start() {
     document.querySelectorAll('#levelDiagram .transition-line').forEach(g=>g.classList.toggle('selected-trans',g.dataset.id===selectionId(state)));
     const solved=currentSolvedQuantity(state);
     result.setAttribute('aria-label','当前工作点的'+solved.label);
-    title.textContent=[solved.label,state.transition?.id].filter(Boolean).join(' · ');
+    const pending=state.inputStatus==='needs-channel';
+    const issue=state.selectionIssue;
+    const issueLabel=issue?.status==='forbidden'?'禁戒':issue?'数据或旧链接对不上':'';
+    const transitionId=issue?issue.requested?.transitionId:state.transition?.id;
+    result.dataset.status=state.inputStatus;
+    title.textContent=pending?'':[issueLabel||solved.label,typeof transitionId==='string'?transitionId:''].filter(Boolean).join(' · ');
     const valid=state.inputStatus==='valid' && solved.value!==null;
     number.textContent=valid?displayQuantityNumber(solved):'—';
     unit.textContent=valid?' '+solved.unit:'';
+    number.parentElement.hidden=pending;
     const selection=buildSelectionContext(state);
     mode.textContent=selection.channel?selection.mode:'';
     channel.textContent=selection.channel?selection.channelText:'';
     channel.hidden=!selection.channel;
-    error.hidden=valid;
-    error.textContent=valid?'':state.inputError||'请选择适用跃迁与输入';
+    error.hidden=valid||pending;
+    error.textContent=valid||pending?'':state.inputError||'请选择适用跃迁与输入';
+    channelAction.hidden=!pending&&issue?.status!=='forbidden';
+    chooseChannel.textContent=issue?.status==='forbidden'?'改选允许的 mF 通道':'选择 mF 通道';
     conditions.hidden=!valid;
     const hasTarget=valid && solved.key!=='rabi';
     target.parentElement.hidden=!hasTarget;
@@ -177,11 +188,12 @@ export function start() {
     waist.textContent=valid?`${Number(state.w_um.toPrecision(6))} µm`:'';
     dipoleValue.textContent=valid?`${Number(state.dEff.toPrecision(6))} ea₀`:'';
     const review=buildEvidenceView(state);
-    if(evidenceKey===review.contextKey)return;
-    evidenceKey=review.contextKey;
+    const key=JSON.stringify([review.contextKey,issue]);
+    if(evidenceKey===key)return;
+    evidenceKey=key;
     const previousOpen=evidence.querySelector('details')?.open;
     evidence.replaceChildren();
-    if(state.transition){
+    if(state.transition&&!pending&&!issue){
       const dipole=createDipoleFieldView(state.transition.id,state.selectedChannel?.Fp ?? state.F_upper);
       const lifetime=createFieldView(state.transition.id,'lifetime_ns');
       const validation=document.createElement('p');validation.className='result-validation';

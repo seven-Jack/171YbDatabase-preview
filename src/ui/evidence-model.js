@@ -35,9 +35,10 @@ export function buildEvidenceView(state = {}, versionsOverrides = {}) {
   }
   let channel = null, q = null, channelError = false;
   const needsChannel = state.inputStatus === 'needs-channel';
+  const selectionIssue = state.selectionIssue;
   try {
     q = polarizationQ(state.pol);
-    if (applicable && !needsChannel) {
+    if (applicable && !needsChannel && !selectionIssue) {
       const channels = computeCGChannels(state).filter(item => item.q === q);
       const selected = state.selectedChannel && channels.find(item => channelKey(item) === channelKey(state.selectedChannel));
       const effective = computeDEff(state);
@@ -48,8 +49,8 @@ export function buildEvidenceView(state = {}, versionsOverrides = {}) {
   const inputValid = definitionValid && (state.inputStatus === undefined || state.inputStatus === 'valid')
     && Number.isFinite(state.P_mW) && state.P_mW >= 0 && Number.isFinite(state.w_um) && state.w_um > 0;
   const channelReady = !!channel && !channelError && (state.dEff === undefined || close(state.dEff, Math.abs(channel.matEl)));
-  const calculationStatus = !transition ? 'unselected' : !applicable || state.inputStatus === 'unsupported' ? 'unsupported'
-    : needsChannel ? 'needs-channel' : inputValid && channelReady ? 'valid' : 'invalid';
+  const calculationStatus = selectionIssue?.status ?? (!transition ? 'unselected' : !applicable || state.inputStatus === 'unsupported' ? 'unsupported'
+    : needsChannel ? 'needs-channel' : inputValid && channelReady ? 'valid' : 'invalid');
   const primarySourceId = quantity?.sourceId || null;
   const datasetMatch = !!review && versions.datasetHash === review.appliesTo.datasetHash;
   const formulaMatch = !!review && versions.formulaVersion === review.appliesTo.formulaVersion;
@@ -85,7 +86,8 @@ export function buildEvidenceView(state = {}, versionsOverrides = {}) {
     beamDefinition:definition, inputStatus:calculationStatus, stateInputStatus:state.inputStatus ?? 'unreported', datasetHash:versions.datasetHash,
     formulaVersion:versions.formulaVersion, evidenceVersion:EVIDENCE_VERSION});
   const beamText = `${definition.powerPlane === 'upstream' ? '上游' : '原子处'}${definition.powerBasis === 'linear-total' ? '总线偏振功率' : '指定分量功率'} · 1/e² 强度${definition.sizeKind === 'diameter' ? '直径' : '半径'}`;
-  const selectionText = channel && !channelError ? `F=${fraction(channel.F)}, mF=${magnetic(channel.m)} → F′=${fraction(channel.Fp)}, mF′=${magnetic(channel.mp)} · ${polLabel(q)}` : '通道待确认';
+  const selectionText = channel && !channelError ? `F=${fraction(channel.F)}, mF=${magnetic(channel.m)} → F′=${fraction(channel.Fp)}, mF′=${magnetic(channel.mp)} · ${polLabel(q)}`
+    :selectionIssue?.message ?? (needsChannel?'选定 mF 后可核对通道证据':'通道待确认');
   const contextText = transition ? `${transitionId} · ${selectionText} · ${beamText}${calculationStatus === 'invalid' ? ' · 当前计算输入待补正' : ''}` : '请选择跃迁';
   if (EVIDENCE.r017Series && canonical?.quantities.d_num?.sourceId === EVIDENCE.r017Series.sourceId) {
     return {transitionId, contextKey, contextText, calculationStatus,

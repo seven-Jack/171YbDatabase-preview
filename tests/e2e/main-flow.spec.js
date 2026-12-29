@@ -222,7 +222,8 @@ test('atlas and Rabi share explicit channel selection and keep the reference fre
   ];
   const expectPending = async () => {
     await expect(atlas).toHaveAttribute('data-selection-mode', 'pending');
-    await expect(error).toHaveText('请先在 mF 分量图或系数表中选择一个通道');
+    await expect(error).toBeHidden();
+    await expect(result.getByRole('button', { name:'选择 mF 通道' })).toBeVisible();
     await expect(page.locator('#rpCalcR')).toHaveValue('');
     await expect(result.locator('.result-number')).toHaveText('—');
     await expect(result.locator('.result-conditions')).toBeHidden();

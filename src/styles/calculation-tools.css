@@ -271,3 +271,11 @@
   .rydberg-metrics .rydberg-warning { font-size: 0.79em; }
   .rydberg-interaction-scan svg text { font-size: 13px; }
 }
+#secRabi #rabiResult[data-status="needs-channel"] {
+  background: var(--apple-surface);
+}
+#rabiResult .result-channel-action { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px 12px; }
+#rabiResult .result-channel-action[hidden],
+#rabiResult > strong[hidden],
+#secRabi .beam-normalized-summary[hidden] { display: none; }
+#rabiResult .result-channel-action a { color: var(--text-2); }

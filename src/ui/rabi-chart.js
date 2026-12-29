@@ -1123,12 +1123,18 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
     if(!lockedAxes&&focusedView&&focusedPointKey!==workingPointKey(state))leaveFocusedView();
     updatePowerConvention();
     const d = state.dEff;
+    const scan=document.getElementById('rabiScanCharts');
+    const status=document.getElementById('rabiScanStatus');
+    scan.hidden=!(d>0);
+    status.hidden=!scan.hidden;
     if (!(d > 0)) {
       curveExport=null;heatExport=null;heatRaster=null;lastDrawnKey=null;
       document.querySelectorAll('[data-chart-axis-controls]').forEach(controls=>{controls.hidden=true;});
       curveGeom=null;heatGeom=null;curveTip.classList.remove('show');heatTip.classList.remove('show');
-      const message=state.inputStatus==='needs-channel'?'请先选择 mF 通道':'当前选择不适用于 Rabi 计算';
-      [curveCanvas,heatCanvas].forEach(canvas=>{const ctx=canvas.getContext('2d');ctx.clearRect(0,0,canvas.width,canvas.height);ctx.save();ctx.fillStyle=chartTheme.text;ctx.font=chartTheme.font;ctx.fillText(message,20,36);ctx.restore();});
+      status.textContent=state.inputStatus==='needs-channel'?'扫描需要所选 mF 通道的矩阵元。'
+        :state.inputStatus==='forbidden'?'所请求的通道禁戒，无法生成扫描。'
+        :state.inputStatus==='mismatch'?'链接与当前数据不匹配，无法生成扫描。'
+        :rabiChannelSelection(state).statusText;
       updateTopLegends();chartProbes?.sync();return;
     }
     document.querySelectorAll('[data-chart-axis-controls]').forEach(controls=>{controls.hidden=false;});
@@ -1247,6 +1253,7 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
   function showNormalizedSummary(raw,normalized,definition,factors,pol){
     const label=({pi:'π',sigmap:'σ⁺',sigmam:'σ⁻'})[pol];
     normalizedSummary.dataset.status='valid';
+    normalizedSummary.hidden=false;
     normalizedSummary.dataset.powerMw=String(normalized.P_mW);
     normalizedSummary.dataset.waistUm=String(normalized.w_um);
     normalizedSummary.dataset.powerFactor=String(factors.powerFactor);
@@ -1274,7 +1281,7 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
     refreshing=true;
     const target=direction.value;
     let definition;
-    let selectionStatus;
+    const selection=rabiChannelSelection(calculator.getState());
     try{
       if(editedField){
         const entered=calcFields[editedField].valueAsNumber;
@@ -1310,10 +1317,7 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
       displayedPowerDefinition=definition;
       const s=calculator.getState(),d=getDEffForViz();
       if(!(d>0)){
-        const {status,statusText}=rabiChannelSelection(s);
-        selectionStatus=status;
-        const message=status==='needs-channel'||status==='unselected'?statusText:`当前选择不适用于 Rabi 计算。${statusText}`;
-        throw Error(message);
+        throw Error(selection.statusText);
       }
       for(const [key,input] of Object.entries(calcFields)){
         input.removeAttribute('aria-invalid');
@@ -1367,17 +1371,20 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
     }catch(error){
       fieldValues[target]=null;
       calcFields[target].value='';
-      errorElement.textContent=error.message;
-      errorElement.hidden=false;
+      const current=calculator.getState();
+      const inputStatus=current.dEff>0?'invalid':selection.status;
+      const message=current.dEff>0?error.message:selection.statusText;
+      errorElement.textContent=current.dEff>0?error.message:'';
+      errorElement.hidden=!(current.dEff>0);
       const control=definitionControls[error.field];
       if(control)control.setAttribute('aria-invalid','true');
-      normalizedSummary.dataset.status='invalid';
+      normalizedSummary.hidden=!(current.dEff>0);
+      normalizedSummary.dataset.status=inputStatus;
       for(const key of ['powerMw','waistUm','powerFactor'])delete normalizedSummary.dataset[key];
-      normalizedSummary.textContent='当前输入未形成有效计算：'+error.message;
-      const current=calculator.getState();
+      normalizedSummary.textContent='';
       calculator.patchInputs({P_mW:null,w_um:null,fR_MHz:null,rabiWorkpoint:null,
         ...(definition?{beamDefinition:reuseRecord(current.beamDefinition,definition)}:{}),beamInput:null,
-        inputStatus:current.dEff>0?'invalid':selectionStatus==='needs-channel'?'needs-channel':'unsupported',inputError:error.message,solveFor:target,
+        inputStatus,inputError:message,solveFor:target,
         calculatorUnits:reuseRecord(current.calculatorUnits,calcUnits)});
       // Keep the physical curves available, but remove the invalid work point.
       redrawAll();

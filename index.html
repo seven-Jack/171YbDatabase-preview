@@ -446,6 +446,10 @@
       <small class="result-context">
         <span class="result-channel"></span>
         <span class="result-error" hidden></span>
+        <span id="rabiChannelAction" class="result-channel-action" hidden>
+          <button type="button" id="rabiChooseChannel">选择 mF 通道</button>
+          <a href="#atlasMfPanel">在原子图谱查看通道</a>
+        </span>
         <span class="result-conditions" hidden>
           <span class="result-field" hidden><span>目标 Ω/2π</span><span class="result-equals">=</span><b data-result-target></b></span>
           <span class="result-field"><span>原子处 Pq</span><span class="result-equals">=</span><b data-result-power></b></span>
@@ -501,6 +505,8 @@
     </section>
     <section class="calculation-block" id="rabiScan" aria-labelledby="rabiScanTitle">
     <h3 id="rabiScanTitle">参数扫描</h3>
+    <p id="rabiScanStatus" role="status" hidden></p>
+    <div id="rabiScanCharts">
     <div class="calculation-toolbar"><label for="powerAxisConvention">图表功率轴</label><select id="powerAxisConvention"><option value="component">原子处分量功率 Pq</option><option value="sigma-double">原子处等强 σ± 参考总功率 2Pq</option></select></div><p id="powerConvention" class="status-message"></p>
     <div class="chart-readout-tools" aria-label="图表读数与工作点">
       <button type="button" id="rpFocusWorkpoint" disabled>聚焦当前工作点</button>
@@ -562,6 +568,7 @@
           <button type="button" id="rpHeatReadoutClear" class="chart-readout-clear" aria-label="清除热图固定读数" disabled>清除</button>
         </div>
       </div>
+    </div>
     </div>
     </section>
     <section class="calculation-block" id="rabiRecords" aria-labelledby="rabiRecordsTitle">

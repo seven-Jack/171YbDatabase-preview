@@ -1,4 +1,4 @@
-import { decodeSelection, encodeSelection } from '../state/selection.js';
+import { decodeSelection, encodeSelection, SelectionLinkError } from '../state/selection.js';
 
 const selectionParam = 'selection';
 const calculationParam = 'calculation';
@@ -6,7 +6,7 @@ const calculationParam = 'calculation';
 /** Restore legacy workpoints before the URL's shared selection, then persist selection changes. */
 export function initSelectionLocation({ calculator, restoreRecord, restoreTools, view = window }) {
   if (!['http:', 'https:'].includes(view.location.protocol)) return;
-  let lastHref, lastHash, lastWorkpoint, lastURLSelection, selected;
+  let lastHref, lastHash, lastWorkpoint, lastURLSelection, selected, selectionHadIssue;
   let restoring = false;
 
   function write(selection) {
@@ -38,18 +38,25 @@ export function initSelectionLocation({ calculator, restoreRecord, restoreTools,
         toolRestored = owner?.restore(record);
       }
       if (url.hash !== lastHash) restoreRecord(url.hash);
-      if (selection && selection !== lastURLSelection && selection !== encodeSelection(calculator.getState())) {
-        let snapshot;
-        try { snapshot = decodeSelection(selection); }
-        catch { /* An obsolete selection leaves the catalog default or legacy workpoint available. */ }
-        if (snapshot) calculator.restore(snapshot);
+      if (selection !== null && selection !== lastURLSelection) {
+        try {
+          const snapshot = decodeSelection(selection);
+          if (selection !== encodeSelection(calculator.getState()) || calculator.getState().selectionIssue) calculator.restore(snapshot);
+        } catch (error) {
+          if (!(error instanceof SelectionLinkError)) throw error;
+          calculator.showSelectionIssue(error.issue, error.snapshot);
+        }
+      } else if (selection === null && lastURLSelection != null && calculator.getState().selectionIssue) {
+        calculator.showSelectionIssue(null);
       }
-      selected = encodeSelection(calculator.getState());
+      const state = calculator.getState();
+      selected = encodeSelection(state);
+      selectionHadIssue = Boolean(state.selectionIssue);
       lastHref = url.href;
       lastHash = url.hash;
       lastWorkpoint = workpoint;
       lastURLSelection = selection;
-      if (selection || toolRestored || leavingRecord) write(selected);
+      if (!selectionHadIssue && (selection !== null || toolRestored || leavingRecord)) write(selected);
     } finally {
       restoring = false;
     }
@@ -58,7 +65,8 @@ export function initSelectionLocation({ calculator, restoreRecord, restoreTools,
   restore();
   calculator.onChange(state => {
     const selection = encodeSelection(state);
-    if (restoring || selection === selected) return;
+    if (restoring || state.selectionIssue || (selection === selected && !selectionHadIssue)) return;
+    selectionHadIssue = false;
     selected = selection;
     write(selection);
   });
@@ -66,6 +74,7 @@ export function initSelectionLocation({ calculator, restoreRecord, restoreTools,
   view.addEventListener('popstate', restore);
   view.addEventListener('docs-location-change', restore);
   view.document?.addEventListener('click', event => {
-    if (event.target.closest?.('a[data-selection-link]')) write(encodeSelection(calculator.getState()));
+    const state = calculator.getState();
+    if (event.target.closest?.('a[data-selection-link]') && !state.selectionIssue) write(encodeSelection(state));
   }, true);
 }
