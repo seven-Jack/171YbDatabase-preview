@@ -281,13 +281,23 @@ test('narrow screens use a drawer while search and the light atlas stay usable',
   await toggle.click();
   await expect(toggle).toHaveAttribute('aria-expanded', 'true');
   await expect(sidebar).not.toHaveAttribute('inert', '');
-  await page.locator('[data-menu-page="properties"] [data-group-toggle]').click();
-  await expect(page.locator('[data-menu-page="properties"] [data-group-items]')).toBeVisible();
+  const properties = sidebar.locator('[data-menu-page="properties"]');
+  const groupToggle = properties.locator('[data-group-toggle]');
+  const groupItems = properties.locator('[data-group-items]');
+  await expect(groupItems).toBeVisible();
+  await groupToggle.click();
+  await expect(groupItems).toBeHidden();
+  await groupToggle.click();
+  await expect(groupItems).toBeVisible();
+  await groupToggle.click();
+  await expect(groupItems).toBeHidden();
   await page.locator('[data-page-link="properties"]').click();
   await expect(page.locator('[data-page="properties"]')).toBeVisible();
   await expect(toggle).toHaveAttribute('aria-expanded', 'false');
 
   await toggle.click();
+  await expect(groupToggle).toHaveAttribute('aria-expanded', 'true');
+  await expect(groupItems).toBeVisible();
   const input = page.locator('#docsSearch');
   await input.fill('65S');
   await expect(page.locator('#docsSearchResults .docs-search-group-label').first()).toContainText('数据库记录');
