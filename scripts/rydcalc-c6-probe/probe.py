@@ -97,7 +97,8 @@ def axial_c6(args, tier):
 
     if not terms:
         raise ValueError('截断内没有耦合的中间对态')
-    closest_gap = min(abs(term[1]) for term in terms)
+    closest = min(terms, key=lambda term: abs(term[1]))
+    closest_gap = abs(closest[1])
     c6_hz_um6 = math.fsum(-v2 / gap for v2, gap, _, _ in terms)
     strongest = max(terms, key=lambda term: abs(term[0] / term[1]))
     # Independent finite-distance eigenvalue of the same star Hamiltonian.
@@ -123,6 +124,11 @@ def axial_c6(args, tier):
         'basis_size_including_target': pair_count + 1,
         'coupled_pair_count': len(terms),
         'closest_coupled_gap_ghz': closest_gap / 1e9,
+        'closest_forster_channel': dict(
+            states=[dict(nu_fc1=s.nu, l=1, f=s.f, mf=s.mf) for s in closest[2:]],
+            detuning_ghz=closest[1] / 1e9,
+            coupling_over_h_at_1um_magnitude_ghz=math.sqrt(closest[0]) / 1e9,
+        ),
         'largest_contribution': dict(
             states=[dict(nu_fc1=s.nu, f=s.f, mf=s.mf) for s in strongest[2:]],
             gap_ghz=strongest[1] / 1e9,
