@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { getRydbergC6 } from '../../src/data/rydberg-c6.js';
-import { evaluateRydbergInteraction } from '../../src/physics/rydberg-interaction.js';
+import { getRydbergC6, getRydbergPairPotential } from '../../src/data/rydberg-c6.js';
+import { evaluateRydbergInteraction, evaluateRydbergPairPotential } from '../../src/physics/rydberg-interaction.js';
 
 test('C6 shift preserves its sign and the blockade condition uses ordinary MHz', () => {
   for (const id of ['NS-50-F12', 'NS-65-F32', 'NS-73-F32']) {
@@ -15,14 +15,15 @@ test('C6 shift preserves its sign and the blockade condition uses ordinary MHz',
 
 test('validity is checked independently for the distance and the optional blockade radius', () => {
   const row = getRydbergC6('NS-73-F32');
-  const shortDistance = evaluateRydbergInteraction(row, 1, 1000);
+  const potential = getRydbergPairPotential(row.id);
+  const shortDistance = evaluateRydbergInteraction(row, 1, 1000, potential);
   assert.equal(shortDistance.distanceWarning, 'invalid');
   assert.equal(shortDistance.blockadeWarning, 'invalid');
   const tentativeBlockade = Math.abs(row.c6_GHz_um6) * 1000 / (1.3 * row.rc_um) ** 6;
-  const betweenThresholds = evaluateRydbergInteraction(row, row.rc_um, tentativeBlockade);
+  const betweenThresholds = evaluateRydbergInteraction(row, row.rc_um, tentativeBlockade, potential);
   assert.equal(betweenThresholds.distanceWarning, 'caution');
   assert.equal(betweenThresholds.blockadeWarning, 'caution');
-  const atCutoff = evaluateRydbergInteraction(row, 1.5 * row.rc_um, NaN);
+  const atCutoff = evaluateRydbergInteraction(row, potential.tenPercentDeviationCrossing.linearEstimate_um, NaN, potential);
   assert.equal(atCutoff.distanceWarning, null);
   assert.equal(atCutoff.blockadeWarning, null);
   assert.equal(atCutoff.blockadeUm, null);
@@ -30,4 +31,24 @@ test('validity is checked independently for the distance and the optional blocka
   const f12 = getRydbergC6('NS-73-F12');
   assert.equal(evaluateRydbergInteraction(f12, 1.2 * f12.rc_um, NaN).distanceWarning, null);
   assert.equal(evaluateRydbergInteraction(f12, 0.9 * f12.rc_um, NaN).distanceWarning, 'invalid');
+});
+
+test('pair interpolation retains the signed shift and the blockade uses the outermost continuous crossing', () => {
+  const points = [
+    { R_um: 2, V_over_h_MHz: 3, targetOverlap: 0.9, overlapWithPreviousR: 0.8 },
+    { R_um: 3, V_over_h_MHz: -3, targetOverlap: 0.4, overlapWithPreviousR: 0.1 },
+    { R_um: 4, V_over_h_MHz: 3, targetOverlap: 0.9, overlapWithPreviousR: 0.8 },
+    { R_um: 5, V_over_h_MHz: 2, targetOverlap: 0.9, overlapWithPreviousR: null },
+  ];
+  const curve = { points };
+  const continuous = evaluateRydbergPairPotential(curve, 2.25, 1.5);
+  assert.equal(continuous.sample.shiftMHz, 1.5);
+  assert.equal(continuous.sample.interpolated, true);
+  assert.equal(continuous.sample.mixed, true);
+  assert.equal(continuous.sample.branchChange, false);
+  assert.equal(continuous.blockadeUm, 2.75);
+  assert.equal(evaluateRydbergPairPotential(curve, 3.5, 2.5).sample.branchChange, true);
+  assert.equal(evaluateRydbergPairPotential(curve, 5, 2.5).blockadeUm, 4.5);
+  assert.equal(evaluateRydbergPairPotential(curve, 5, 2).blockadeUm, 5);
+  assert.deepEqual(evaluateRydbergPairPotential(curve, 5.01, 4), { sample: null, blockadeUm: null, blockadeShiftMHz: null });
 });

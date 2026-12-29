@@ -2,8 +2,10 @@ import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 
 const archived = JSON.parse(readFileSync(new URL('../../data/literature/rydcalc-c6/rydberg-c6.json', import.meta.url)));
-const pairPotential = JSON.parse(readFileSync(new URL(
-  '../../data/literature/rydcalc-c6/73s-f32-pair-potential.json', import.meta.url)));
+const fine = JSON.parse(readFileSync(new URL(
+  '../../data/literature/rydcalc-c6/rydberg-pair-potentials-f32-fine.json', import.meta.url)));
+const extended = JSON.parse(readFileSync(new URL(
+  '../../data/literature/rydcalc-c6/73s-f32-full-grid.json', import.meta.url)));
 const toolHash = '#secRydbergInteraction';
 const route = (page, hash) => page.evaluate(fragment => { location.hash = fragment; }, hash);
 
@@ -27,10 +29,11 @@ test('里德堡相互作用核对三个归档系数，并给出距离、阻塞�
     await expect(tool.locator('[data-rydberg-rc]')).toHaveAttribute('data-rydberg-rc', String(row.rc_um));
     await expect(tool.locator('[data-rydberg-convergence]')).toContainText(row.convergenceFlag ? '收敛不佳' : '通过截断收敛检查');
   }
-  await tool.locator('#rydbergPairDistance').fill('1');
+  await tool.locator('#rydbergPairDistance').fill('5');
   await tool.locator('#rydbergPairRabi').fill('1000');
   for (const item of ['distance', 'blockade']) {
-    await expect(tool.locator(`[data-rydberg-warning="${item}"]`)).toHaveText('此距离下 C₆/R⁶ 近似不适用');
+    await expect(tool.locator(`[data-rydberg-warning="${item}"]`)).toHaveAttribute('data-warning-level', 'invalid');
+    await expect(tool.locator(`[data-rydberg-warning="${item}"]`)).toContainText('低于 R_c');
     await expect(tool.locator(`[data-rydberg-marker="${item}"]`)).toBeVisible();
   }
   await expect(tool.locator('[data-rydberg-invalid-band]')).toBeVisible();
@@ -47,7 +50,38 @@ test('里德堡相互作用核对三个归档系数，并给出距离、阻塞�
   await expect(missingPotential).toContainText('对态势能曲线尚未收录');
 });
 
-test('F=3/2 从 1.5 Rc 起警告，73S 细档对态曲线逐点匹配归档', async ({ page }) => {
+async function expectArchivedCurve(tool, curve) {
+  const points = tool.locator('[data-rydberg-pair-point]');
+  await expect(points).toHaveCount(curve.points.length);
+  expect(await points.evaluateAll(elements => elements.map(node => ({
+    distance: Number(node.dataset.rydbergPairPoint), shift: Number(node.dataset.shiftMhz),
+    overlap: Number(node.dataset.targetOverlap), low: node.hasAttribute('data-low-overlap'), shape: node.localName,
+  })))).toEqual(curve.points.map(point => ({
+    distance: point.R_um, shift: point.V_over_h_MHz, overlap: point.targetOverlap, low: point.belowHalf,
+    shape: point.belowHalf ? 'path' : 'circle',
+  })));
+}
+
+test('三个 F=3/2 态的细档曲线和 73S 扩展档逐点匹配归档', async ({ page }) => {
+  const tool = await openTool(page);
+  const selection = page.locator('#toolsTransition');
+  const tier = tool.getByLabel('对角化网格');
+  for (const id of ['NS-50-F32', 'NS-65-F32', 'NS-73-F32']) {
+    await selection.selectOption(id);
+    await expectArchivedCurve(tool, fine.states.find(state => state.stateId === id));
+    if (id === 'NS-73-F32') await expect(tier).toBeVisible();
+    else await expect(tier).toBeHidden();
+  }
+  await expect(tool.getByText('对态势能曲线（RydCalc 对角化，细档 L≤2；不确定度 5 µm 约 1%、10 µm 约 0.2%，依据 73S 扩展档对照）', { exact: true })).toBeVisible();
+  await tier.selectOption('extended');
+  await expectArchivedCurve(tool, extended);
+  await expect(tool.getByText('对态势能曲线（RydCalc 对角化，73S 扩展档 L≤4）', { exact: true })).toBeVisible();
+  await expect(tool.locator('[data-rydberg-r10]')).toHaveAttribute('data-rydberg-r10', String(extended.tenPercentDeviationCrossing.linearEstimate_um));
+  await tier.selectOption('fine');
+  await expectArchivedCurve(tool, fine.states.find(state => state.stateId === 'NS-73-F32'));
+});
+
+test('R_10% 使用所选档的计算结果，78S 显示未跨过阈值，F=1/2 维持原警告', async ({ page }) => {
   const tool = await openTool(page);
   const selection = page.locator('#toolsTransition');
   const distance = tool.locator('#rydbergPairDistance');
@@ -55,38 +89,69 @@ test('F=3/2 从 1.5 Rc 起警告，73S 细档对态曲线逐点匹配归档', as
   const distanceWarning = tool.locator('[data-rydberg-warning="distance"]');
   const blockadeWarning = tool.locator('[data-rydberg-warning="blockade"]');
   const row = archived.states.find(state => state.id === 'NS-73-F32');
+  const threshold = fine.states.find(state => state.stateId === row.id).tenPercentDeviationCrossing.linearEstimate_um;
   await selection.selectOption(row.id);
-  await distance.fill(String(1.49 * row.rc_um));
+  await distance.fill(String(threshold - 0.1));
   await rabi.fill(String(Math.abs(row.c6_GHz_um6) * 1000 / (1.3 * row.rc_um) ** 6));
   await expect(distanceWarning).toHaveAttribute('data-warning-level', 'caution');
+  await expect(distanceWarning).toHaveText('C₆/R⁶ 偏差超过 10%，请以对态势能曲线为准');
   await expect(blockadeWarning).toHaveAttribute('data-warning-level', 'caution');
   await expect(tool.locator('[data-rydberg-caution-band]')).toBeVisible();
-  await expect(tool.locator('[data-rydberg-validity]')).toContainText('处已超过 10%');
-  await distance.fill(String(1.5 * row.rc_um));
+  await expect(tool.locator('[data-rydberg-r10]')).toHaveAttribute('data-rydberg-r10', String(threshold));
+  await distance.fill(String(threshold));
+  await expect(distanceWarning).toHaveCount(0);
+  const extendedThreshold = extended.tenPercentDeviationCrossing.linearEstimate_um;
+  await distance.fill(String((threshold + extendedThreshold) / 2));
+  await expect(distanceWarning).toHaveCount(1);
+  await tool.getByLabel('对角化网格').selectOption('extended');
   await expect(distanceWarning).toHaveCount(0);
   await distance.fill('5');
   await expect(distanceWarning).toHaveAttribute('data-warning-level', 'invalid');
 
-  await expect(tool.getByText('对态势能曲线（RydCalc 对角化，S/P/D 通道）', { exact: true })).toBeVisible();
-  const points = tool.locator('[data-rydberg-pair-point]');
-  await expect(points).toHaveCount(71);
-  expect(await points.evaluateAll(elements => elements.map(node => ({
-    distance: Number(node.dataset.rydbergPairPoint), shift: Number(node.dataset.shiftMhz),
-    overlap: Number(node.dataset.targetOverlap), low: node.hasAttribute('data-low-overlap'), shape: node.localName,
-  })))).toEqual(pairPotential.tiers.at(-1).points.map(point => ({
-    distance: point.R_um, shift: point.V_over_h_MHz, overlap: point.targetOverlap, low: point.belowHalf,
-    shape: point.belowHalf ? 'path' : 'circle',
-  })));
-  await expect(tool.locator('[data-rydberg-pair-comparison]')).toContainText('−64.6 MHz，C₆/(hR⁶) = +11053 MHz');
-  await expect(tool.getByText('高角动量通道尚未做收敛检查。', { exact: false })).toContainText('5.45%');
-
+  await selection.selectOption('NS-78-F32');
+  await distance.fill('250');
+  await expect(tool.locator('[data-rydberg-r10]')).toHaveAttribute('data-rydberg-r10', '');
+  await expect(tool.locator('[data-rydberg-validity]')).toHaveText('到 250 µm 仍偏差 14.8%，C₆ 近似在整个范围内不可靠');
   const f12 = archived.states.find(state => state.id === 'NS-73-F12');
   await selection.selectOption(f12.id);
   await distance.fill(String(1.2 * f12.rc_um));
   await expect(distanceWarning).toHaveCount(0);
   await expect(tool.locator('[data-rydberg-caution-band]')).toHaveCount(0);
-  await expect(points).toHaveCount(0);
+  await expect(tool.locator('[data-rydberg-pair-point]')).toHaveCount(0);
   await expect(tool.locator('[data-rydberg-validity]')).toContainText('尚未做对角化验证');
+  await distance.fill(String(0.9 * f12.rc_um));
+  await expect(distanceWarning).toHaveText('此距离下 C₆/R⁶ 近似不适用');
+});
+
+test('对角化结果插值并给出阻塞半径，低重叠网格点有读数和态混合提示', async ({ page }) => {
+  const tool = await openTool(page);
+  const curve = fine.states.find(state => state.stateId === 'NS-73-F32');
+  const point = distance => curve.points.find(item => item.R_um === distance);
+  await page.locator('#toolsTransition').selectOption(curve.stateId);
+  const distance = tool.locator('#rydbergPairDistance');
+  const shift = tool.locator('[data-rydberg-pair-shift]');
+  await distance.fill('5.5');
+  await expect(tool.locator('[data-rydberg-pair-sample]')).toHaveText('线性插值');
+  const expected = (point(5).V_over_h_MHz + point(6).V_over_h_MHz) / 2;
+  expect(Number(await shift.getAttribute('data-rydberg-pair-shift'))).toBeCloseTo(expected, 12);
+  await tool.locator('#rydbergPairRabi').fill(String((point(44).V_over_h_MHz + point(45).V_over_h_MHz) / 2));
+  const radius = tool.locator('[data-rydberg-pair-blockade]');
+  await expect(radius).toContainText('44.5 µm');
+  await expect(tool.locator('[data-rydberg-blockade]')).toContainText('µm');
+  await expect(tool.locator('[data-rydberg-marker="pair-blockade"]')).toBeVisible();
+
+  await distance.fill('16.25');
+  await expect(tool.locator('[data-rydberg-mixing]')).toHaveText('此处有态混合或避免交叉');
+  const diamond = tool.locator('path[data-rydberg-pair-point="16"][data-low-overlap]');
+  await expect(diamond).toBeVisible();
+  await expect(diamond).toHaveAttribute('data-target-overlap', String(point(16).targetOverlap));
+  await expect(diamond.locator('title')).toContainText('平方重叠');
+  await distance.fill('16');
+  await expect(tool.locator('[data-rydberg-pair-sample]')).toHaveText('计算网格点');
+  await expect(shift).toHaveAttribute('data-rydberg-pair-shift', String(point(16).V_over_h_MHz));
+  await distance.fill('251');
+  await expect(shift).toHaveText('—');
+  await expect(tool.locator('[data-rydberg-pair-sample]')).toHaveText('计算网格为 2–250 µm');
 });
 
 test('图谱与里德堡相互作用工具双向同步 nS 与超精细分支', async ({ page }) => {
@@ -99,6 +164,7 @@ test('图谱与里德堡相互作用工具双向同步 nS 与超精细分支', a
   const selection = page.locator('#toolsTransition');
   await expect(selection).toHaveValue('NS-73-F32');
   await expect(page.locator(`${toolHash} [data-rydberg-c6]`)).toBeVisible();
+  await expect(page.locator(`${toolHash} [data-rydberg-pair-point]`)).toHaveCount(71);
   await selection.selectOption('NS-54-F12');
   await route(page, '#rydbergSelection');
   await expect(n).toHaveValue('54');
@@ -120,6 +186,8 @@ test('里德堡工作点支持链接、引用、配置和可选 Rabi 频率的�
   const citation = await page.evaluate(() => window.copiedText);
   expect(citation).toContain(archived.rydcalcCommit);
   expect(citation).toContain('本项目计算（RydCalc）');
+  expect(citation).toContain('通道 D+D、P+P、S+D、S+S');
+  expect(citation).toContain('截断参数 Δν 半宽 ±8 · 对态能窗半宽 ±8 GHz · L ≤ 2');
   const [download] = await Promise.all([page.waitForEvent('download'), tool.getByRole('button', { name: '导出计算配置' }).click()]);
   const saved = JSON.parse(readFileSync(await download.path(), 'utf8'));
   expect(saved.parameters).toEqual({ distanceUm: 30, rabiMHz: null });
@@ -144,4 +212,12 @@ test('里德堡工作点支持链接、引用、配置和可选 Rabi 频率的�
   await expect(other.locator('#rydbergPairDistance')).toHaveValue('30');
   await expect(other.locator('#rydbergPairRabi')).toHaveValue('');
   await expect(other.locator(`${toolHash} [data-rydberg-c6]`)).toBeVisible();
+
+  await page.locator('#toolsTransition').selectOption('NS-73-F32');
+  await tool.getByLabel('对角化网格').selectOption('extended');
+  await tool.getByRole('button', { name: '复制工作点链接' }).click();
+  await other.goto(await page.evaluate(() => window.copiedText));
+  await expect(other.locator('#toolsTransition')).toHaveValue('NS-73-F32');
+  await expect(other.locator(toolHash).getByLabel('对角化网格')).toHaveValue('extended');
+  await expectArchivedCurve(other.locator(toolHash), extended);
 });

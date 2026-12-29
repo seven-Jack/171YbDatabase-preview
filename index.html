@@ -677,6 +677,12 @@
     </section>
     <section class="calculation-block" aria-labelledby="rydbergInteractionScanTitle">
       <h3 id="rydbergInteractionScanTitle">参数扫描</h3>
+      <label class="rydberg-tier" data-rydberg-tier-control hidden>对角化网格
+        <select data-parameter="potentialTier">
+          <option value="fine">细档（L ≤ 2）</option>
+          <option value="extended">扩展档（L ≤ 4）</option>
+        </select>
+      </label>
       <div data-rydberg-scan></div>
     </section>
     <section class="calculation-block" aria-labelledby="rydbergInteractionRecordsTitle">
