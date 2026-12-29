@@ -36,7 +36,7 @@ export const SECOND_BATCH_TOPICS = [
       () => {
         const comparisons = compareMagicWavelengths(createScalarPolarizabilityModel(model), CLOCK_MAGIC_REFERENCES);
         return `<p>以下用工具的同一求根程序找钟态标量极化率的交点，再减去对应的 ¹⁷¹Yb 实验汇编波长。759 nm 一带的实验条目还涉及 ³P₁ 和特定偏振几何，这里的模型交点只涉及两个钟态。来源为 ${hoehn}补充材料表 I 与 ${compilation}表 7。</p>
-          <ul>${comparisons.map(({ record, root, difference }) => {
+          <ul class="wiki-checklist">${comparisons.map(({ record, root, difference }) => {
             const measured = `${record.wavelength.value} ± ${record.wavelength.uncertainty} ${record.wavelength.unit}`;
             return `<li data-wiki-magic="${record.id}"><a href="#property-${record.id}">${measured}</a>（实验汇编）<br>${root
               ? `模型交点 ${number(root.wavelength, 9)} nm，偏差 <strong>${signed(difference, 3)} nm</strong>。`
