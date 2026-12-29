@@ -16,6 +16,14 @@ test('nine RydCalc rows exceed the relative convergence threshold', () => {
     ['NS-50-F12', 'NS-51-F12', 'NS-52-F12', 'NS-53-F12', 'NS-54-F12', 'NS-55-F12', 'NS-70-F12', 'NS-78-F32', 'NS-79-F12']);
 });
 
+test('reviewed 65S C6 and tier-specific 73S R10 remain reproducible', () => {
+  assert.equal(getRydbergC6('NS-65-F32').c6_GHz_um6.toFixed(1), '-7237.6');
+  const extended = getRydbergPairPotential('NS-73-F32', 'extended').tenPercentDeviationCrossing.linearEstimate_um;
+  assert.ok(Math.abs(extended - 46.9282103) < 1e-7);
+  assert.equal(extended.toFixed(2), '46.93');
+  assert.equal(getRydbergPairPotential('NS-73-F32').tenPercentDeviationCrossing.linearEstimate_um.toFixed(2), '46.94');
+});
+
 test('all 31 fine pair potentials and the extended 73S grid preserve archived values and provenance', () => {
   const readArchive = file => JSON.parse(readFileSync(new URL(`../../data/literature/rydcalc-c6/${file}`, import.meta.url)));
   const fine = readArchive('rydberg-pair-potentials-f32-fine.json');

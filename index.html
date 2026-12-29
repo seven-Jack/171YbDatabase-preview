@@ -704,20 +704,23 @@
         <div class="rabi-formula-content calculation-formulas">
           <p>远距离近似为 V/h = (C₆/h)/R⁶。对角化模型的 V/h = [E<sub>pair</sub>(R) − E<sub>裸目标态</sub>]/h。</p>
           <p>定义 |V(R<sub>b</sub>)|/h = Ω/2π。二阶近似取 R<sub>b</sub> = [(|C₆|/h)/(Ω/2π)]<sup>1/6</sup>，两边用同一普通频率单位。对角化结果取已算网格中可判定的最外侧交点。</p>
+          <p>R<sub>c</sub> 取二阶频移的绝对值等于最近耦合通道的 |Δ<sub>F</sub>|/h 时的距离。R<sub>10%</sub> 取相对偏差从远向近首次跨过 10% 的网格区间，作线性插值。</p>
           <p><a href="#wikiBlockade" data-selection-link>在 Wiki 查看推导</a></p>
         </div>
       </dialog>
       <div class="tool-parameter-grid">
         <div class="tool-input-card">
-          <label>原子间距 R（µm）<input id="rydbergPairDistance" data-parameter="distanceUm" value="20" min="5e-324" type="number" step="any" required></label>
-          <label>Rabi 频率 Ω/2π（MHz，可选）<input id="rydbergPairRabi" data-parameter="rabiMHz" min="5e-324" type="number" step="any"></label>
+          <div class="tool-unit-input"><label for="rydbergPairDistance">原子间距 R</label><input id="rydbergPairDistance" data-parameter="distanceUm" value="20" min="5e-324" type="number" step="any" required>
+            <select data-unit-for="rydbergPairDistance" data-parameter="distanceUnit" aria-label="原子间距单位"><option data-factor="1">µm</option><option data-factor="0.001">nm</option></select></div>
+          <div class="tool-unit-input"><label for="rydbergPairRabi">Rabi 频率 Ω/2π（可选）</label><input id="rydbergPairRabi" data-parameter="rabiMHz" min="5e-324" type="number" step="any">
+            <select data-unit-for="rydbergPairRabi" data-parameter="rabiUnit" aria-label="Rabi 频率单位"><option data-factor="1">MHz</option><option data-factor="0.001">kHz</option><option data-factor="0.000001">Hz</option></select></div>
           <button type="button" id="rydbergUseRabi">使用当前 Rabi 频率</button>
           <p id="rydbergRabiTransferStatus" role="status" hidden></p>
           <p>两个原子均取所选跃迁末态的同一 nS 拉伸态 m<sub>F</sub> = +F。磁场和电场均为零，量子化轴沿原子连线。</p>
         </div>
         <div class="tool-result-card" data-tool-result aria-live="polite"></div>
       </div>
-      <p class="rydberg-c3-note"><strong>C₃</strong> 同种 nS 对态的一阶电偶极相互作用为零。近共振偶极耦合由对态模型描述。<span data-pair-potential-missing>对态势能曲线尚未收录。</span></p>
+      <p class="rydberg-c3-note"><strong>C₃</strong> 同态 nS 对态的一阶偶极—偶极对角矩阵元为零。近共振的异态耦合由对态模型描述。<span data-pair-potential-missing>对态势能曲线尚未收录。</span></p>
     </section>
     <section class="calculation-block" aria-labelledby="rydbergInteractionScanTitle">
       <h3 id="rydbergInteractionScanTitle">参数扫描</h3>

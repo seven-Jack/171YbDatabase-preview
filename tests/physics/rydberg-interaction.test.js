@@ -10,6 +10,7 @@ test('C6 shift preserves its sign and the blockade condition uses ordinary MHz',
     const expectedMHz = row.c6_GHz_um6 * 1000 / 10 ** 6;
     assert(Math.abs(shiftMHz / expectedMHz - 1) < 1e-14);
     assert(Math.abs(Math.abs(row.c6_GHz_um6) * 1000 / blockadeUm ** 6 - 2.5) < 1e-13);
+    assert(Math.abs(Math.abs(row.c6_GHz_um6 / row.closestForsterChannel.delta_GHz) / row.rc_um ** 6 - 1) < 1e-12);
   }
 });
 
@@ -51,4 +52,18 @@ test('pair interpolation retains the signed shift and the blockade uses the oute
   assert.equal(evaluateRydbergPairPotential(curve, 5, 2.5).blockadeUm, 4.5);
   assert.equal(evaluateRydbergPairPotential(curve, 5, 2).blockadeUm, 5);
   assert.deepEqual(evaluateRydbergPairPotential(curve, 5.01, 4), { sample: null, blockadeUm: null, blockadeShiftMHz: null });
+});
+
+test('78S keeps the endpoint warning and discloses extrapolation and unrepresentable shifts', () => {
+  const row = getRydbergC6('NS-78-F32');
+  const potential = getRydbergPairPotential(row.id);
+  const at = distance => evaluateRydbergInteraction(row, distance, 1e-12, potential);
+  assert.equal(at(250).distanceWarning, 'caution');
+  assert.equal(at(250.01).distanceWarning, 'outside-grid');
+  assert.equal(at(250.01).blockadeWarning, 'outside-grid');
+  for (const distance of [Number.MIN_VALUE, Number.MAX_VALUE]) {
+    assert.equal(at(distance).shiftOutOfRange, true);
+    assert.equal(at(distance).shiftMHz, null);
+    assert.ok(Number.isFinite(at(distance).blockadeUm));
+  }
 });
