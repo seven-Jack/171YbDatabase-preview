@@ -361,8 +361,10 @@
       </dialog>
       <div class="tool-parameter-grid">
         <div class="tool-input-card">
-          <label>磁场 B（G）<input id="zeemanField" data-parameter="fieldGauss" value="1" type="number" min="-1000000" max="1000000" step="any" required></label>
-          <label>扫描半宽（G）<input id="zeemanScanWidth" data-parameter="scanWidthGauss" value="10" type="number" min="0.000001" max="1000000" step="any" required></label>
+          <div class="tool-unit-input"><label for="zeemanField">磁场 B</label><input id="zeemanField" data-parameter="fieldGauss" value="1" type="number" min="-1000000" max="1000000" step="any" required>
+            <select data-unit-for="zeemanField" data-parameter="fieldUnit" aria-label="磁场单位"><option data-factor="1">G</option><option data-factor="10">mT</option></select></div>
+          <div class="tool-unit-input"><label for="zeemanScanWidth">扫描半宽</label><input id="zeemanScanWidth" data-parameter="scanWidthGauss" value="10" type="number" min="0.000001" max="1000000" step="any" required>
+            <select data-unit-for="zeemanScanWidth" data-parameter="scanWidthUnit" aria-label="扫描半宽单位"><option data-factor="1">G</option><option data-factor="10">mT</option></select></div>
           <p>默认显示跃迁的两个能级，也可在图谱点选能级或聚焦能级后按回车。</p>
         </div>
         <div class="tool-result-card" data-tool-result aria-live="polite"></div>

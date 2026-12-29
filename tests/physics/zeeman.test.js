@@ -38,6 +38,12 @@ test('positive and negative hyperfine A use the correct exact branches', () => {
       close(shiftHz, gF * bohrHzPerGauss * m * 1e-6, 3e-8);
       close(zeemanShiftHz(level, F, m, -field), zeemanShiftHz(level, F, -m, field), 1e-6);
     }
+    for (const F of [0.5, 1.5]) {
+      const strong = 1e7;
+      const mI = (F === 1.5 ? -0.5 : 0.5) * Math.sign(A);
+      const slope = (gJ * (m - mI) + gI * mI) * bohrHzPerGauss;
+      close(zeemanShiftHz(level, F, m, strong) - zeemanShiftHz(level, F, m, strong - 1), slope, 0.1);
+    }
   }
 });
 
