@@ -8,7 +8,7 @@ const goRabi=page=>goRabiPage(page);
 async function menu(page,id){const details=page.locator('#'+id);if(await details.getAttribute('open')===null)await details.locator(':scope > summary').click();return details;}
 async function download(page,id){const pending=page.waitForEvent('download');await page.locator('#'+id).click();const value=await pending;return{filename:value.suggestedFilename(),bytes:await readFile(await value.path())};}
 async function record(page){await menu(page,'calculationRecordExport');return JSON.parse((await download(page,'recordExportJSON')).bytes.toString('utf8'));}
-async function config(page){const value=JSON.parse((await download(page,'configExport')).bytes.toString('utf8'));delete value.exportedAt;return value;}
+async function config(page){await menu(page,'calculationRecordExport');const value=JSON.parse((await download(page,'configExport')).bytes.toString('utf8'));delete value.exportedAt;return value;}
 async function chart(page,kind,format){await menu(page,kind+'ChartExport');return download(page,kind+'Export'+format.toUpperCase());}
 async function svgDocument(page,bytes){return page.evaluate(text=>{const doc=new DOMParser().parseFromString(text,'image/svg+xml');if(doc.querySelector('parsererror'))throw Error('Invalid SVG XML');return{width:Number(doc.documentElement.getAttribute('width')),height:Number(doc.documentElement.getAttribute('height')),metadata:JSON.parse(doc.querySelector('metadata').textContent),images:doc.querySelectorAll('image').length,polylines:doc.querySelectorAll('polyline').length,legend:doc.querySelectorAll('.export-legend-item').length,text:doc.documentElement.textContent};},bytes.toString('utf8'));}
 function parseCSV(input){
@@ -174,7 +174,11 @@ test('invalid and unsupported inputs disable every new export while zero power r
   await page.locator('#rpCalcP').fill('0');await menu(page,'calculationRecordExport');
   const zero=parseCSV((await download(page,'recordExportCSV')).bytes.toString('utf8'))[0];expect(zero.frequency_Hz).toBe('0');expect(zero.pi_time_s).toBe('infinity');
   const svg=await chart(page,'curve','svg'),parsed=await svgDocument(page,svg.bytes);expect(parsed.metadata.record.configuration.result.frequency_Hz).toBe(0);expect(parsed.text).toContain('零耦合');
-  await choose(page,'T4');await menu(page,'heatChartExport');await expect(page.locator('#heatExportPNG')).toBeDisabled();await expect(page.locator('#heatExportCSV')).toBeDisabled();
+  await choose(page,'T4');
+  await expect(page.locator('#rabiScanStatus')).toContainText(/M2.*当前单光子 E1 计算不适用/);
+  await expect(page.locator('#heatChartExport')).toBeHidden();
+  await expect(page.locator('#heatExportPNG')).toBeDisabled();
+  await expect(page.locator('#heatExportCSV')).toBeDisabled();
 });
 
 test('the lazy renderer keeps the click-time chart and record together if inputs change while it loads',async({page})=>{

@@ -260,19 +260,19 @@ test('atlas and Rabi share explicit channel selection and keep the reference fre
   await pickTransition('T4');
   await goRabiPage(page);
   await expect(rabi.locator('[data-selection-transition]')).toContainText('T4');
-  await expect(error).toContainText('当前选择不适用于 Rabi 计算');
-  await expect(error).toContainText('M2');
+  const unavailable = result.locator('.result-error');
+  await expect(unavailable).toContainText(/M2.*当前单光子 E1 计算不适用/);
   await expect(page.locator('#rpCalcR')).toHaveValue('');
   await expect(result.locator('.result-number')).toHaveText('—');
   await page.reload();
   await expect(atlas).toHaveAttribute('data-selection-transition', 'T4');
   await expect(atlas).toHaveAttribute('data-selection-mode', 'unavailable');
-  await expect(error).toContainText('M2');
+  await expect(unavailable).toContainText(/M2.*当前单光子 E1 计算不适用/);
   await expect(page.locator('#rpCalcR')).toHaveValue('');
   await page.goto('./#rabiResult');
   await page.reload();
   await expectPending();
-  await expect(result.locator('.result-number')).toBeInViewport({ratio: 1});
+  await expect(result.getByRole('button', { name:'选择 mF 通道' })).toBeInViewport({ratio: 1});
   expect(await result.evaluate(card => {
     const top = card.getBoundingClientRect().top;
     return top >= document.getElementById('toolsContextSection').getBoundingClientRect().bottom;

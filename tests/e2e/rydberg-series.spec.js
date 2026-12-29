@@ -478,7 +478,8 @@ test('restores legacy R2 and round-trips the new selected branch', async ({ page
   await expect(nu).not.toHaveAttribute('aria-invalid', 'true');
 
   await upload(legacy(1.5));
-  await expect(result).toContainText('R2');
+  await expect(page.locator('#selectionContext')).toHaveAttribute('data-selection-transition', 'R2');
+  await expect(result).toHaveAttribute('data-status', 'needs-channel');
   await expect(line).toHaveAttribute('data-id', 'NS-65-F32');
   await expect(nu).toHaveValue('60.561073029');
   await expect(nu).not.toHaveAttribute('aria-invalid', 'true');

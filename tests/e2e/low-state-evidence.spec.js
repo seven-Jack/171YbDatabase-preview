@@ -113,6 +113,8 @@ test('M1 edits update the live result without changing the fixed reference or ma
   await expect(page.getByTestId('evidence-review')).toContainText('当前输入未形成有效计算');
   await page.locator('#beamTransmission').fill('25');
   await expect(page.getByTestId('evidence-context')).toHaveAttribute('data-calculation-status','valid');
+  await expect(page.locator('#rpCalcR')).toHaveValue(initial);
+  await page.locator('#beamTransmission').fill('50');
   await expect(page.locator('#rpCalcR')).not.toHaveValue(initial);
   await expect(comparison.locator('.evidence-detail-body')).toHaveText(fixed);
   await expect(page.getByTestId('evidence-row-experiment')).toHaveAttribute('data-evidence-status','not-closed');

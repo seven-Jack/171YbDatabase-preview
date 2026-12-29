@@ -31,7 +31,7 @@ test('paper figure settings and stable axes and colour limits preserve the physi
   expect(await page.locator('#rpCalcP').inputValue()).toBe(originalP);
   await page.locator('#rpCalcP').fill('2');
   await page.locator('#rpCalcW').fill('37');
-  await expect(page.locator('#rpLegend button[aria-label="显示束腰 37 微米曲线"]')).toBeVisible();
+  await expect(page.locator('#rpLegend').getByRole('checkbox', { name: '显示束腰 37 微米曲线' })).toBeChecked();
   expect(await axes(page)).toEqual(originalAxes);
   await page.locator('#chartExportWidth').fill('760');
   await page.locator('#chartExportHeight').fill('620');
