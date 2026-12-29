@@ -30,11 +30,11 @@ function reviewedState(id='T2') {
   return state;
 }
 
-test('record envelopes preserve configuration v2 and resolve the actual automatic mF channel without changing state',()=>{
+test('record envelopes preserve the current configuration and resolve the actual automatic mF channel without changing state',()=>{
   const state=stateFor(),before=structuredClone(state);
   const record=buildCalculationRecord(state,versions);
   assert.equal(record.kind,'171yb-rabi-record');assert.equal(record.schemaVersion,1);
-  assert.equal(record.configuration.kind,'171yb-rabi-config');assert.equal(record.configuration.schemaVersion,2);
+  assert.equal(record.configuration.kind,'171yb-rabi-config');assert.equal(record.configuration.schemaVersion,3);
   assert.equal(record.configuration.selection.channel,null);
   assert.equal(record.resolvedChannel.selectionOrigin,'auto');
   const effective=computeDEff(state);

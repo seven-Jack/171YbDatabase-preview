@@ -78,6 +78,8 @@ async function axisMaximum(page,id,value){
 
 async function exportCalculation(page){
   const pending=page.waitForEvent('download');
+  const save = page.locator('#calculationRecordExport');
+  if (await save.getAttribute('open') === null) await save.locator(':scope > summary').click();
   await page.locator('#configExport').click();
   const download=await pending;
   const config=JSON.parse(await readFile(await download.path(),'utf8'));

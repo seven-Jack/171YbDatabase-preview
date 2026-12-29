@@ -13,7 +13,8 @@ async function ready(page) {
 
 async function copy(page, action) {
   const drawer = controls(page);
-  if (await drawer.getAttribute('open') === null) await drawer.locator('summary').click();
+  const save = drawer.locator('#calculationRecordExport');
+  if (action === 'citation' && await save.getAttribute('open') === null) await save.locator(':scope > summary').click();
   await drawer.locator(`[data-copy-record="${action}"]`).click();
   await expect(status(page)).toContainText('已复制');
   return page.evaluate(() => window.copiedRecordText);
@@ -62,7 +63,7 @@ test('restoring the same Rydberg workpoint preserves the channel and clears inva
   const n = page.locator('#rydbergN');
   const nu = page.locator('#rydbergNu');
   await n.fill('66');
-  await expect(page.locator('#rabiResult')).toContainText('NS-66-F32');
+  await expect(page.locator('#selectionContext')).toHaveAttribute('data-selection-transition', 'NS-66-F32');
   const savedNu = await nu.inputValue();
   await goRabiPage(page);
   await chooseRabiChannel(page, '0.5|-0.5|1.5|-0.5|0');
@@ -150,7 +151,7 @@ test('series and legacy R2 links distinguish both F′ choices and show older da
   await expect(opened.locator('#atlasMfFpGroup')).toBeVisible();
   await expect(opened.locator('#atlasMfFpSeg [data-fp="1.5"]')).toHaveAttribute('aria-pressed', 'true');
   await expect(opened.locator('#rydbergFp')).toHaveCount(0);
-  await expect(opened.locator('#rabiResult')).toContainText('R2');
+  await expect(opened.locator('#rabiResult')).toHaveAttribute('data-status', 'needs-channel');
 
   fields.set('record', '../../index.html');
   legacyLink.hash = fields.toString();
@@ -177,5 +178,5 @@ test('manifest and adopted data file are served with the cited hash and manual c
   await page.evaluate(() => { window.denyRecordClipboard = true; });
   await drawer.locator('[data-copy-record="selection"]').click();
   await expect(status(page)).toContainText('请手动复制');
-  await expect(drawer.locator('textarea')).toHaveValue(/^http:\/\/[^/]+\/171YbDatabase\/#record=T2/);
+  await expect(drawer.locator('[data-record-link-fallback]')).toHaveValue(/^http:\/\/[^/]+\/171YbDatabase\/#record=T2/);
 });

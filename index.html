@@ -582,23 +582,20 @@
     </section>
     <section class="calculation-block" id="rabiRecords" aria-labelledby="rabiRecordsTitle">
     <h3 id="rabiRecordsTitle">记录与复现</h3>
-    <details id="recordLinks">
-      <summary>分享记录与引用数据</summary>
-      <div class="calculation-toolbar">
-        <button type="button" data-copy-record="selection">复制跃迁链接</button>
-        <button type="button" data-copy-record="workpoint">复制通道与工作点链接</button>
-        <button type="button" data-copy-record="citation">复制数据引用</button>
+    <div id="recordLinks">
+      <div class="calculation-toolbar rabi-record-actions">
+        <button type="button" data-copy-record="selection">仅分享通道</button>
+        <button type="button" data-copy-record="workpoint">分享计算工作点</button>
+        <button type="button" id="configExport">计算配置 JSON</button>
+        <button type="button" id="snapshotOpen">打开记录</button>
       </div>
-      <p>工作点链接包含当前输入。打开后按当前数据和公式重算。</p>
-      <p data-dataset-version></p>
-      <p><a data-dataset-manifest download>数据清单</a> · <a data-dataset-record download>数据原文件</a> <a data-dataset-public hidden target="_blank" rel="noopener noreferrer">永久数据版本</a></p>
+      <div id="rabiRecordData">
+        <button type="button" data-copy-record="citation">复制数据引用</button>
+        <p data-dataset-version></p>
+        <p><a data-dataset-manifest download>数据清单</a> · <a data-dataset-record download>数据原文件</a> <a data-dataset-public hidden target="_blank" rel="noopener noreferrer">永久数据版本</a></p>
+      </div>
       <p data-record-link-status role="status" style="overflow-wrap:anywhere"></p>
-      <textarea rows="3" cols="32" readonly hidden aria-label="待手动复制的链接或数据引用"></textarea>
-    </details>
-    <div class="calculation-toolbar rabi-record-actions">
-      <button type="button" id="configExport">导出计算配置</button>
-      <button type="button" id="snapshotOpen">查看保存的快照</button>
-      <button type="button" id="configImport">使用当前版本重算</button>
+      <textarea rows="3" cols="32" data-record-link-fallback readonly hidden aria-label="待手动复制的链接或数据引用"></textarea>
       <input type="file" id="configFile" accept="application/json,.json" hidden>
     </div>
     <p id="configStatus" data-testid="config-status" class="status-message" role="status"></p>

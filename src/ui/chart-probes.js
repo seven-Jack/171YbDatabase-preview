@@ -184,5 +184,21 @@ export function initChartProbes({calculator,getGeometry,buildTooltip,showCompact
       ?'零功率无法在曲线的对数功率轴上标记。切换到线性轴可查看该工作点。'
       :locked?'两图已锁定坐标范围，可直接比较不同工作点。':focusButton.disabled?'工作点不可聚焦：请提供有效、非零且可显示的功率、束腰与耦合强度。':isFocused()?'已聚焦工作点 · 点击标记可固定精确读数。':'点击工作点标记固定精确读数。';
   }
-  return Object.freeze({sync});
+  return Object.freeze({
+    sync,
+    getPins:()=>Object.fromEntries(kinds.map(kind=>[kind,slots[kind].pinned ? {...slots[kind].pinned} : null])),
+    restorePins(pins){
+      const state=calculator.getState();
+      for(const kind of kinds){
+        slots[kind].pinned=null;
+        const point=pins[kind];
+        if(!point||!canRead())continue;
+        try{
+          const rabi_Hz=rabiHz(state.dEff,point.power_mW,point.waist_um);
+          if(Number.isFinite(rabi_Hz))slots[kind].pinned={...point,rabi_Hz};
+        }catch{ /* The saved point cannot be plotted with the current model. */ }
+      }
+      sync();
+    },
+  });
 }

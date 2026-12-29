@@ -49,7 +49,7 @@ test('actual version-1 fixture restores its original physical work point with ex
   close(parsed.result.fR, legacyFixture.result.frequency_Hz);
   close(parsed.state.fR_MHz * 1e6, parsed.result.fR);
   const next = exportCalculationConfig(parsed.state, versions);
-  assert.equal(next.schemaVersion, 2);
+  assert.equal(next.schemaVersion, 3);
   close(next.parameters.power_W, legacyFixture.parameters.power_W);
   close(next.parameters.waist_m, legacyFixture.parameters.waist_m);
   assert.equal(next.matrixElement.sourceId, legacyFixture.matrixElement.sourceId);
@@ -59,7 +59,7 @@ test('version-2 round trips raw upstream total power and diameter while preservi
   for (const solveFor of ['rabi', 'power', 'waist']) {
     const original = upstreamState(solveFor), before = structuredClone(original);
     const config = exportCalculationConfig(original, versions);
-    assert.equal(config.schemaVersion, 2);
+    assert.equal(config.schemaVersion, 3);
     close(config.enteredParameters.power_W, .001);
     close(config.enteredParameters.size_m, 100e-6);
     close(config.parameters.power_W, .0004);

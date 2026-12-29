@@ -1463,7 +1463,7 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
     },
     restoreView(){leaveFocusedView();redrawAll();}
   });
-  presentation.theme.addEventListener('change',()=>{
+  function applyChartTheme(){
     const paper=presentation.theme.value==='paper';
     chartGrid.dataset.chartTheme=presentation.theme.value;
     chartTheme=paper?{...darkTheme,...PAPER_THEME}:darkTheme;
@@ -1472,8 +1472,14 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
       line.setAttribute('stroke',curveColors[i%curveColors.length]);
       line.setAttribute('stroke-dasharray',seriesDash(i).join(' ')||'none');
     }
-    redrawAll();
-  });
+  }
+  presentation.theme.addEventListener('change',()=>{applyChartTheme();redrawAll();});
+
+  function reflectRangeMode(){
+    presentation.range.value=lockedAxes?'fixed':'auto';
+    for(const input of Object.values(axisInputs))input.readOnly=!!lockedAxes;
+    for(const id of ['rpScaleLin','rpScaleLog'])document.getElementById(id).disabled=!!lockedAxes;
+  }
   presentation.range.addEventListener('change',()=>{
     if(presentation.range.value==='fixed'&&curveGeom&&heatGeom){
       const c=curveGeom,h=heatGeom;
@@ -1481,10 +1487,8 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
         heatMin:h.Pmin/h.pf,heatMax:h.Pmax/h.pf,waistMin:h.Wmin/h.wf,waistMax:h.Wmax/h.wf};
     }else{
       lockedAxes=null;
-      presentation.range.value='auto';
     }
-    for(const input of Object.values(axisInputs))input.readOnly=!!lockedAxes;
-    for(const id of ['rpScaleLin','rpScaleLog'])document.getElementById(id).disabled=!!lockedAxes;
+    reflectRangeMode();
     redrawAll();
   });
   presentation.colorMode.addEventListener('change',()=>{
@@ -1523,8 +1527,61 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
     lastPolarization=state.pol;
     calculate();
   });
+
+  function getChartView(){
+    let focus=null;
+    if(focusedView){
+      const {scale,...ranges}=focusedView;
+      focus={...ranges,baseScale:focusBaseScale};
+    }
+    return {
+      scale:curveScale,powerAxis:document.getElementById('powerAxisConvention').value,theme:presentation.theme.value,
+      units:{power:curveAxis.x.unit,rabi:curveAxis.y.unit,waist:heatAxis.yUnit},
+      maxima:{curveX:curveAxis.x.max,curveY:curveAxis.y.max,heatX:heatAxis.xMax,heatY:heatAxis.yMax},
+      autoAxes:{...autoAxis},autoUnits:{...autoUnitFlag},
+      series:waistSeries.map((waist_um,i)=>({waist_um,visible:curveVisible[i],preset:waistIsDefault[i]})),
+      fixedAxes:lockedAxes?{...lockedAxes}:null,focus,color:fixedColor?{...fixedColor}:null,pins:chartProbes.getPins(),
+    };
+  }
+  function applyChartView(view){
+    leaveFocusedView();
+    curveScale=view.scale;
+    document.getElementById('rpScaleLin').classList.toggle('active',curveScale==='lin');
+    document.getElementById('rpScaleLog').classList.toggle('active',curveScale==='log');
+    document.getElementById('powerAxisConvention').value=view.powerAxis;
+    curveAxis.x={unit:view.units.power,max:view.maxima.curveX};
+    curveAxis.y={unit:view.units.rabi,max:view.maxima.curveY};
+    heatAxis={xMax:view.maxima.heatX,yMax:view.maxima.heatY,yUnit:view.units.waist};
+    autoAxis={...view.autoAxes};
+    autoUnitFlag={...view.autoUnits};
+    waistSeries=view.series.map(series=>series.waist_um);
+    curveVisible=view.series.map(series=>series.visible);
+    waistIsDefault=view.series.map(series=>series.preset);
+    lockedAxes=view.fixedAxes?{...view.fixedAxes}:null;
+    if(view.focus){
+      const {baseScale,...ranges}=view.focus;
+      focusedView={...ranges,scale:curveScale};
+      focusBaseScale=baseScale;
+      focusedPointKey=workingPointKey(calculator.getState());
+    }
+    fixedColor=view.color?{...view.color}:null;
+    presentation.colorMode.value=fixedColor?'fixed':'auto';
+    presentation.colorLimits.hidden=!fixedColor;
+    presentation.low.value=fixedColor?.low??'';
+    presentation.high.value=fixedColor?.high??'';
+    presentation.status.textContent='';
+    presentation.theme.value=view.theme;
+    rebuildLegend();
+    applyChartTheme();
+    reflectRangeMode();
+    lastValidRanges=Object.create(null);
+    for(const input of Object.values(axisInputs))setAxisFeedback(input,'',false);
+    redrawAll();
+    chartProbes.restorePins(view.pins);
+  }
   return Object.freeze({
     redraw:redrawAll,
+    getChartView,
     getExportSnapshot(kind,{image=true}={}){
       const state=calculator.getState();
       if(!['curve','heat'].includes(kind))throw Error('未知图表。');
@@ -1575,6 +1632,7 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
         showDefinitionNotice('已恢复输入定义，并使用当前原子数据重新计算。');
       }finally{refreshing=false;}
       calculate();
+      if(snapshot.chartView)applyChartView(snapshot.chartView);
     }
   });
 

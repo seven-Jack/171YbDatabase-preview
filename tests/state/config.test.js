@@ -80,7 +80,7 @@ test('version/hash mismatches return visible warnings while recomputing the curr
 
 test('rejects malformed, out-of-domain, unknown and inconsistent imported selections', () => {
   const edits = [
-    c => { c.schemaVersion = 3; }, c => { c.transitionId = 'UNKNOWN'; },
+    c => { c.schemaVersion = 4; }, c => { c.transitionId = 'UNKNOWN'; },
     c => { c.parameters.power_W = -1; }, c => { c.parameters.waist_m = 0; },
     c => { c.parameters.power_W = NaN; }, c => { c.parameters.targetRabi_Hz = Infinity; },
     c => { c.parameters.power_W = '0.001'; }, c => { c.selection.F_upper = 99; },

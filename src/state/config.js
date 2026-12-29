@@ -4,7 +4,7 @@ import { computeCGChannels, computeDEff, getFs, channelKey, polarizationQ } from
 import { calculateRabi, powerFromRabiHz, waistFromRabiHz } from '../physics/rabi.js';
 import { DEFAULT_BEAM_DEFINITION, validateBeamDefinition, normalizeBeamInput, denormalizeSolvedInput } from '../physics/beam-conventions.js';
 
-export const CONFIG_SCHEMA_VERSION = 2;
+export const CONFIG_SCHEMA_VERSION = 3;
 const POLARIZATIONS = ['pi', 'sigmap', 'sigmam'];
 const LEGACY_KEYS = ['schemaVersion', 'kind', 'exportedAt', 'softwareVersion', 'appCommit', 'datasetVersion', 'datasetHash', 'formulaVersion', 'transitionId', 'matrixElement', 'selection', 'parameters', 'display', 'result'];
 const KEYS = [...LEGACY_KEYS, 'inputDefinition', 'enteredParameters'];
@@ -112,6 +112,7 @@ function restoreAgainstCatalog(config) {
     w_um: beam.normalized.w_um,
     fR_MHz: config.parameters.targetRabi_Hz / 1e6,
     beamDefinition: beam.definition, beamInput: { ...beam.entered },
+    ...(config.chartView ? { chartView: structuredClone(config.chartView) } : {}),
   };
   if (selection.channel !== null) {
     const desired = selection.channel;
@@ -137,9 +138,65 @@ function restoreAgainstCatalog(config) {
   return { state, transition, result, dipole };
 }
 
+function validateChartView(view) {
+  const root = 'chartView';
+  object(view, root, ['scale', 'powerAxis', 'theme', 'units', 'maxima', 'autoAxes', 'autoUnits', 'series', 'fixedAxes', 'focus', 'color', 'pins']);
+  option(view.scale, `${root}.scale`, ['lin', 'log']);
+  option(view.powerAxis, `${root}.powerAxis`, ['component', 'sigma-double']);
+  option(view.theme, `${root}.theme`, ['dark', 'paper']);
+  const units = object(view.units, `${root}.units`, ['power', 'rabi', 'waist']);
+  option(units.power, `${root}.units.power`, ['µW', 'mW', 'W']);
+  option(units.rabi, `${root}.units.rabi`, ['Hz', 'kHz', 'MHz', 'GHz']);
+  option(units.waist, `${root}.units.waist`, ['nm', 'µm', 'mm']);
+  const axes = ['curveX', 'curveY', 'heatX', 'heatY'];
+  object(view.maxima, `${root}.maxima`, axes);
+  for (const key of axes) if (view.maxima[key] !== null) number(view.maxima[key], `${root}.maxima.${key}`, 0, true);
+  for (const key of ['autoAxes', 'autoUnits']) {
+    object(view[key], `${root}.${key}`, ['x', 'y']);
+    for (const axis of ['x', 'y']) option(view[key][axis], `${root}.${key}.${axis}`, [true, false]);
+  }
+  if (!Array.isArray(view.series) || !view.series.length) throw new ConfigurationError(`${root}.series`, '至少需要一条束腰曲线');
+  for (const [i, series] of view.series.entries()) {
+    const key = `${root}.series.${i}`;
+    object(series, key, ['waist_um', 'visible', 'preset']);
+    number(series.waist_um, `${key}.waist_um`, 0, true);
+    for (const flag of ['visible', 'preset']) option(series[flag], `${key}.${flag}`, [true, false]);
+  }
+  for (const [name, pairs, extra] of [
+    ['fixedAxes', [['curveMin','curveMax'],['heatMin','heatMax'],['waistMin','waistMax']], ['rabiMax']],
+    ['focus', [['powerMin','powerMax'],['powerMin','heatPowerMax'],['waistMin','waistMax']], ['rabiMax','baseScale']],
+    ['color', [['low','high']], []],
+  ]) {
+    const range = view[name];
+    if (range === null) continue;
+    object(range, `${root}.${name}`, [...pairs.flat(), ...extra]);
+    for (const [min, max] of pairs) {
+      const minimum = number(range[min], `${root}.${name}.${min}`, 0, min==='waistMin' || (view.scale==='log' && ['curveMin','powerMin'].includes(min)));
+      number(range[max], `${root}.${name}.${max}`, minimum, true);
+    }
+    if (extra.includes('rabiMax')) number(range.rabiMax, `${root}.${name}.rabiMax`, 0, true);
+    if (extra.includes('baseScale')) option(range.baseScale, `${root}.${name}.baseScale`, ['lin', 'log']);
+  }
+  object(view.pins, `${root}.pins`, ['curve', 'heat']);
+  for (const kind of ['curve', 'heat']) {
+    const pin = view.pins[kind];
+    const key = `${root}.pins.${kind}`;
+    if (pin === null) continue;
+    object(pin, key, ['power_mW', 'waist_um', 'rabi_Hz', 'curveIndex', 'workpoint']);
+    number(pin.power_mW, `${key}.power_mW`);
+    number(pin.waist_um, `${key}.waist_um`, 0, true);
+    number(pin.rabi_Hz, `${key}.rabi_Hz`);
+    if (pin.curveIndex !== undefined && (!Number.isInteger(pin.curveIndex) || pin.curveIndex < 0 || pin.curveIndex >= view.series.length)) {
+      throw new ConfigurationError(`${key}.curveIndex`, '读数对应的束腰曲线不在视图中');
+    }
+    if (pin.workpoint !== undefined) option(pin.workpoint, `${key}.workpoint`, [true, false]);
+  }
+}
+
 export function validateSavedConfigStructure(config) {
-  object(config, 'config', config?.schemaVersion === 1 ? LEGACY_KEYS : KEYS);
-  if (![1, CONFIG_SCHEMA_VERSION].includes(config.schemaVersion)) throw new ConfigurationError('schemaVersion', '仅支持配置版本 1 或 2');
+  object(config, 'config', config?.schemaVersion === 1 ? LEGACY_KEYS
+    : config?.schemaVersion === 2 ? KEYS : [...KEYS, 'chartView']);
+  if (![1, 2, CONFIG_SCHEMA_VERSION].includes(config.schemaVersion)) throw new ConfigurationError('schemaVersion', '仅支持配置版本 1、2、3');
   if (config.kind !== '171yb-rabi-config') throw new ConfigurationError('kind', '不是 171Yb 固定模型 Rabi 配置');
   text(config.exportedAt, 'exportedAt');
   if (!Number.isFinite(Date.parse(config.exportedAt))) throw new ConfigurationError('exportedAt', '不是有效时间');
@@ -164,7 +221,7 @@ export function validateSavedConfigStructure(config) {
   }
   const p = object(config.parameters, 'parameters', ['power_W', 'waist_m', 'targetRabi_Hz']);
   number(p.power_W, 'parameters.power_W'); number(p.waist_m, 'parameters.waist_m', 0, true); number(p.targetRabi_Hz, 'parameters.targetRabi_Hz');
-  if (config.schemaVersion === 2) {
+  if (config.schemaVersion >= 2) {
     object(config.inputDefinition, 'inputDefinition', DEFINITION_KEYS);
     for (const key of DEFINITION_KEYS) if (!Object.hasOwn(config.inputDefinition, key)) throw new ConfigurationError(`inputDefinition.${key}`, '缺少输入定义字段');
     try { validateBeamDefinition(config.inputDefinition); }
@@ -175,6 +232,7 @@ export function validateSavedConfigStructure(config) {
     const entered = object(config.enteredParameters, 'enteredParameters', ['power_W', 'size_m']);
     number(entered.power_W, 'enteredParameters.power_W'); number(entered.size_m, 'enteredParameters.size_m', 0, true);
   }
+  if (config.chartView !== undefined) validateChartView(config.chartView);
   const d = object(config.display, 'display', ['powerUnit', 'rabiUnit', 'calcMode', 'solveFor', 'units']);
   option(d.powerUnit, 'display.powerUnit', ['W', 'mW', 'µW', 'nW']); option(d.rabiUnit, 'display.rabiUnit', ['Hz', 'kHz', 'MHz', 'GHz']); option(d.calcMode, 'display.calcMode', ['power', 'rabi']);
   if (d.solveFor !== undefined) option(d.solveFor, 'display.solveFor', ['rabi', 'power', 'waist']);
@@ -241,6 +299,7 @@ export function exportCalculationConfig(state, versions = {}) {
   const config = {
     schemaVersion: CONFIG_SCHEMA_VERSION, kind: '171yb-rabi-config', exportedAt: new Date().toISOString(),
     ...currentVersions(versions), transitionId,
+    ...(state.chartView ? { chartView: structuredClone(state.chartView) } : {}),
     matrixElement: canonicalDipole(transition, state.F_upper),
     selection: { F_lower: state.F_lower, F_upper: state.F_upper, diagF_lower: state.diagF_lower ?? 'all', diagF_upper: state.diagF_upper ?? 'all', pol: state.pol, channel: state.selectedChannel ? Object.fromEntries(Q.map(key => [key, state.selectedChannel[key]])) : null },
     parameters: { power_W: typeof state.P_mW === 'number' ? state.P_mW * 1e-3 : state.P_mW, waist_m: typeof state.w_um === 'number' ? state.w_um * 1e-6 : state.w_um, targetRabi_Hz: typeof state.fR_MHz === 'number' ? state.fR_MHz * 1e6 : 0 },

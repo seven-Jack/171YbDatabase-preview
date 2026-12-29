@@ -80,10 +80,6 @@ export function initSavedRecordView({calculator, charts, versions, status}) {
     previewOnly = true;
     fileInput.click();
   });
-  document.getElementById('configImport').addEventListener('click', () => {
-    previewOnly = false;
-    fileInput.click();
-  });
   fileInput.addEventListener('cancel', () => { previewOnly = false; });
   fileInput.addEventListener('change', async () => {
     const file = fileInput.files?.[0];

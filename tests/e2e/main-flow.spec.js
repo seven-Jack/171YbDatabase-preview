@@ -312,6 +312,8 @@ test('versioned configuration can restore a prior transition and inputs', async 
   await page.locator('#rpCalcW').fill('50');
   await page.locator('#rpCalcP').fill('1');
   const downloadEvent = page.waitForEvent('download');
+  const save = page.locator('#calculationRecordExport');
+  if (await save.getAttribute('open') === null) await save.locator(':scope > summary').click();
   await page.locator('#configExport').click();
   const download = await downloadEvent;
   const configPath = await download.path();

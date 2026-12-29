@@ -132,7 +132,7 @@ test('n and ν synchronize immediately, using only entries in the current F′',
   await expect(n).toHaveValue('85');
   await expect(line).toHaveAttribute('data-id', 'NS-85-F32');
   await expect(page.locator('#atlasSelectionDetails')).toContainText('NS-85-F32');
-  await expect(page.locator('#rabiResult')).toContainText('NS-85-F32');
+  await expect(page.locator('#selectionContext')).toHaveAttribute('data-selection-transition', 'NS-85-F32');
 
   await goLevelsPage(page);
   await fp12.click();
@@ -150,7 +150,7 @@ test('n and ν synchronize immediately, using only entries in the current F′',
   await expect(message).toContainText('F′=1/2');
   await expect(n).toHaveValue('85');
   await expect(line).toHaveAttribute('data-id', 'NS-85-F12');
-  await expect(page.locator('#rabiResult')).toContainText('NS-85-F12');
+  await expect(page.locator('#selectionContext')).toHaveAttribute('data-selection-transition', 'NS-85-F12');
   await nu.press('Escape');
   await expect(nu).toHaveValue('79.7246383569');
   await expect(message).toHaveText('');
@@ -434,7 +434,7 @@ test('restores legacy R2 and round-trips the new selected branch', async ({ page
   const line = page.locator('#rydbergDiagramSelection .transition-line');
   await upload(legacy(0.5));
   await expect(page.locator('#configStatus')).toContainText('已恢复计算配置');
-  await expect(page.locator('#rabiResult')).toContainText('R2');
+  await expect(page.locator('#selectionContext')).toHaveAttribute('data-selection-transition', 'R2');
   await expect(page.locator('#rydbergLegacyContext')).toBeVisible();
   await expect(line).toHaveAttribute('data-id', 'NS-65-F12');
   await expect(page.locator('#rydbergN')).toHaveValue('65');
@@ -449,6 +449,8 @@ test('restores legacy R2 and round-trips the new selected branch', async ({ page
   await goRabiPage(page);
   await chooseRabiChannel(page, '0.5|-0.5|1.5|-0.5|0');
   const pending = page.waitForEvent('download');
+  const save = page.locator('#calculationRecordExport');
+  if (await save.getAttribute('open') === null) await save.locator(':scope > summary').click();
   await page.locator('#configExport').click();
   const downloaded = await pending;
   const saved = JSON.parse(await readFile(await downloaded.path(), 'utf8'));

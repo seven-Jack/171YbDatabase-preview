@@ -133,17 +133,17 @@ export function start() {
   });
   const configStatus=document.getElementById('configStatus');
   initResultExportControls({calculator,charts,versions,status:configStatus});
-  initCalculationRecordExport({calculator,versions,status:configStatus});
+  initCalculationRecordExport({calculator,charts,versions,status:configStatus});
   document.getElementById('configExport').addEventListener('click',()=>{
     try{
       const state=calculator.getState();
       if(state.inputStatus!=='valid')throw Error('请先修正输入并得到有效结果，再导出计算配置。');
-      const config=exportCalculationConfig(state,versions);
+      const config=exportCalculationConfig({...state,chartView:charts.getChartView()},versions);
       const blob=new Blob([JSON.stringify(config,null,2)+'\n'],{type:'application/json'});
       const url=URL.createObjectURL(blob),a=document.createElement('a');
       a.href=url;a.download=`171yb-${state.transition.id}-config.json`;a.click();
       setTimeout(()=>URL.revokeObjectURL(url),1000);
-      configStatus.textContent='已导出计算配置：包含 SI 参数、通道、数据及公式版本。';
+      configStatus.textContent='已保存计算配置，包含计算参数、通道、版本及图表视图。';
     }catch(error){configStatus.textContent=error.message;}
   });
   initSavedRecordView({calculator,charts,versions,status:configStatus});

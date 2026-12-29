@@ -2,12 +2,13 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://seven-jack.github.io/171YbDatabase/schemas/calculation-config.schema.json",
   "title": "171Yb fixed-model Rabi calculation configuration",
-  "description": "Versioned context and saved output. Version 1 uses atom-plane component power and 1/e² intensity radius; version 2 also records entered values and their definitions. Restore uses the current catalog and formula and does not trust saved matrix elements or results. Cross-field normalization and channel validity are checked at runtime. This is not physical validation.",
+  "description": "Versioned context and saved output. Version 1 uses atom-plane component power and 1/e² intensity radius. Version 2 adds entered values and their definitions. Version 3 can also record the chart view. Restore uses the current catalog and formula. Cross-field normalization and channel validity are checked at runtime.",
   "type": "object",
   "additionalProperties": false,
   "required": ["schemaVersion", "kind", "exportedAt", "softwareVersion", "appCommit", "datasetVersion", "datasetHash", "formulaVersion", "transitionId", "matrixElement", "selection", "parameters", "display", "result"],
   "properties": {
-    "schemaVersion": { "enum": [1, 2] },
+    "schemaVersion": { "enum": [1, 2, 3] },
+    "chartView": { "$ref": "#/$defs/chartView" },
     "kind": { "const": "171yb-rabi-config" },
     "exportedAt": { "type": "string", "format": "date-time", "maxLength": 240 },
     "softwareVersion": { "$ref": "#/$defs/shortText" },
@@ -105,14 +106,99 @@
   "allOf": [
     {
       "if": { "properties": { "schemaVersion": { "const": 2 } }, "required": ["schemaVersion"] },
+      "then": { "required": ["inputDefinition", "enteredParameters"], "properties": { "chartView": false } }
+    },
+    {
+      "if": { "properties": { "schemaVersion": { "const": 3 } }, "required": ["schemaVersion"] },
       "then": { "required": ["inputDefinition", "enteredParameters"] }
     },
     {
       "if": { "properties": { "schemaVersion": { "const": 1 } }, "required": ["schemaVersion"] },
-      "then": { "properties": { "inputDefinition": false, "enteredParameters": false } }
+      "then": { "properties": { "inputDefinition": false, "enteredParameters": false, "chartView": false } }
     }
   ],
   "$defs": {
+    "chartView": {
+      "type": "object", "additionalProperties": false,
+      "required": ["scale", "powerAxis", "theme", "units", "maxima", "autoAxes", "autoUnits", "series", "fixedAxes", "focus", "color", "pins"],
+      "properties": {
+        "scale": { "enum": ["lin", "log"] },
+        "powerAxis": { "enum": ["component", "sigma-double"] },
+        "theme": { "enum": ["dark", "paper"] },
+        "units": {
+          "type": "object", "additionalProperties": false, "required": ["power", "rabi", "waist"],
+          "properties": {
+            "power": { "enum": ["W", "mW", "µW"] }, "rabi": { "enum": ["Hz", "kHz", "MHz", "GHz"] },
+            "waist": { "enum": ["mm", "µm", "nm"] }
+          }
+        },
+        "maxima": {
+          "type": "object", "additionalProperties": false, "required": ["curveX", "curveY", "heatX", "heatY"],
+          "description": "Power and Rabi maxima are in display units. heatY is in µm.",
+          "properties": {
+            "curveX": { "$ref": "#/$defs/positiveOrNull" }, "curveY": { "$ref": "#/$defs/positiveOrNull" },
+            "heatX": { "$ref": "#/$defs/positiveOrNull" }, "heatY": { "$ref": "#/$defs/positiveOrNull" }
+          }
+        },
+        "autoAxes": { "$ref": "#/$defs/axisFlags" },
+        "autoUnits": { "$ref": "#/$defs/axisFlags" },
+        "series": {
+          "type": "array", "minItems": 1,
+          "items": {
+            "type": "object", "additionalProperties": false, "required": ["waist_um", "visible", "preset"],
+            "properties": {
+              "waist_um": { "type": "number", "exclusiveMinimum": 0 },
+              "visible": { "type": "boolean" }, "preset": { "type": "boolean" }
+            }
+          }
+        },
+        "fixedAxes": {
+          "type": ["object", "null"], "additionalProperties": false,
+          "required": ["curveMin", "curveMax", "heatMin", "heatMax", "waistMin", "waistMax", "rabiMax"],
+          "description": "Locked bounds use canonical mW, µm and MHz.",
+          "properties": {
+            "curveMin": { "type": "number", "minimum": 0 }, "curveMax": { "type": "number", "exclusiveMinimum": 0 },
+            "heatMin": { "type": "number", "minimum": 0 }, "heatMax": { "type": "number", "exclusiveMinimum": 0 },
+            "waistMin": { "type": "number", "exclusiveMinimum": 0 }, "waistMax": { "type": "number", "exclusiveMinimum": 0 },
+            "rabiMax": { "type": "number", "exclusiveMinimum": 0 }
+          }
+        },
+        "focus": {
+          "type": ["object", "null"], "additionalProperties": false,
+          "required": ["powerMin", "powerMax", "heatPowerMax", "waistMin", "waistMax", "rabiMax", "baseScale"],
+          "description": "Focused bounds use canonical mW, µm and MHz.",
+          "properties": {
+            "powerMin": { "type": "number", "minimum": 0 }, "powerMax": { "type": "number", "exclusiveMinimum": 0 },
+            "heatPowerMax": { "type": "number", "exclusiveMinimum": 0 }, "waistMin": { "type": "number", "exclusiveMinimum": 0 },
+            "waistMax": { "type": "number", "exclusiveMinimum": 0 }, "rabiMax": { "type": "number", "exclusiveMinimum": 0 },
+            "baseScale": { "enum": ["lin", "log"] }
+          }
+        },
+        "color": {
+          "type": ["object", "null"], "additionalProperties": false, "required": ["low", "high"],
+          "description": "Fixed heatmap color scale in MHz.",
+          "properties": { "low": { "type": "number", "minimum": 0 }, "high": { "type": "number", "exclusiveMinimum": 0 } }
+        },
+        "pins": {
+          "type": "object", "additionalProperties": false, "required": ["curve", "heat"],
+          "properties": { "curve": { "$ref": "#/$defs/chartPin" }, "heat": { "$ref": "#/$defs/chartPin" } }
+        }
+      }
+    },
+    "positiveOrNull": { "type": ["number", "null"], "exclusiveMinimum": 0 },
+    "axisFlags": {
+      "type": "object", "additionalProperties": false, "required": ["x", "y"],
+      "properties": { "x": { "type": "boolean" }, "y": { "type": "boolean" } }
+    },
+    "chartPin": {
+      "type": ["object", "null"], "additionalProperties": false, "required": ["power_mW", "waist_um", "rabi_Hz"],
+      "properties": {
+        "power_mW": { "type": "number", "minimum": 0 },
+        "waist_um": { "type": "number", "exclusiveMinimum": 0 },
+        "rabi_Hz": { "type": "number", "minimum": 0 },
+        "curveIndex": { "type": "integer", "minimum": 0 }, "workpoint": { "type": "boolean" }
+      }
+    },
     "shortText": { "type": "string", "minLength": 1, "maxLength": 240, "pattern": "\\S" },
     "nonnegativeOrNull": { "type": ["number", "null"], "minimum": 0 },
     "channel": {

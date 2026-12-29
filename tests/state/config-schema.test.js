@@ -15,13 +15,13 @@ const stateFor = (solveFor = 'rabi') => ({
   solveFor, calculatorUnits:{power:'mW',rabi:'kHz',waist:'µm'},
 });
 
-test('published config schema declares every field of actual v2 exports in all solve directions', () => {
-  assert.deepEqual(schema.properties.schemaVersion.enum, [1, CONFIG_SCHEMA_VERSION]);
+test('published config schema declares every field of actual versioned exports in all solve directions', () => {
+  assert.deepEqual(schema.properties.schemaVersion.enum, [1, 2, CONFIG_SCHEMA_VERSION]);
   assert.equal(schema.additionalProperties, false);
   assert.equal(schema.properties.kind.const, '171yb-rabi-config');
   for (const direction of ['rabi','power','waist']) {
     const config = exportCalculationConfig(stateFor(direction));
-    assert.equal(config.schemaVersion, 2);
+    assert.equal(config.schemaVersion, CONFIG_SCHEMA_VERSION);
     assert.ok(Object.keys(config).every(key => Object.hasOwn(schema.properties, key)));
     assert.ok(schema.required.every(key => Object.hasOwn(config, key)));
     assert.equal(config.display.solveFor, direction);
@@ -59,7 +59,7 @@ test('schema v2 requires complete beam definitions and entered SI values', () =>
 test('schema v1 forbids v2-only fields and preserves the older optional display fields', () => {
   const rule = conditionFor(1);
   assert.deepEqual(rule.if.required, ['schemaVersion']);
-  assert.deepEqual(rule.then.properties, {inputDefinition:false,enteredParameters:false});
+  assert.deepEqual(rule.then.properties, {inputDefinition:false,enteredParameters:false,chartView:false});
   assert.ok(!schema.required.includes('inputDefinition'));
   assert.ok(!schema.required.includes('enteredParameters'));
   assert.ok(!schema.properties.display.required.includes('solveFor'));

@@ -48,6 +48,8 @@ async function selectTransition(page, id) {
 
 async function exportConfig(page) {
   const pending = page.waitForEvent('download');
+  const save = page.locator('#calculationRecordExport');
+  if (await save.getAttribute('open') === null) await save.locator(':scope > summary').click();
   await page.locator('#configExport').click();
   const download = await pending;
   return JSON.parse(await readFile(await download.path(), 'utf8'));
@@ -233,11 +235,11 @@ test('all three solve directions close in raw upstream-power and intensity-diame
   await expect(page.getByTestId('input-error')).toBeHidden();
 });
 
-test('v2 configuration restores input definitions and recomputes instead of adopting saved results or dipoles', async ({ page }) => {
+test('versioned configuration restores input definitions and recomputes instead of adopting saved results or dipoles', async ({ page }) => {
   await setAdvancedBeam(page);
   const referenceHz = await physicalField(page, 'rabi');
   const config = await exportConfig(page);
-  expect(config.schemaVersion).toBe(2);
+  expect(config.schemaVersion).toBe(3);
   expect(config.inputDefinition).toMatchObject({ powerPlane: 'upstream', powerBasis: 'linear-total', transmission: .8, linearOrientation: 'manual', manualFraction: .5, sizeKind: 'diameter' });
   expect(config.parameters.power_W).toBeCloseTo(.0004, 12);
   expect(config.parameters.waist_m).toBeCloseTo(50e-6, 12);
@@ -274,6 +276,7 @@ test('version-1 files without beam metadata migrate to the original atom/compone
   const referenceHz = await physicalField(page, 'rabi');
   const legacy = await exportConfig(page);
   legacy.schemaVersion = 1;
+  delete legacy.chartView;
   legacy.softwareVersion = '0.2.0';
   delete legacy.inputDefinition;
   delete legacy.enteredParameters;
@@ -292,7 +295,7 @@ test('version-1 files without beam metadata migrate to the original atom/compone
   await expectPhysical(page, 'waist', 50);
   await expectPhysical(page, 'rabi', referenceHz);
   const migrated = await exportConfig(page);
-  expect(migrated.schemaVersion).toBe(2);
+  expect(migrated.schemaVersion).toBe(3);
   expect(migrated.parameters.power_W).toBeCloseTo(.0004, 12);
   expect(migrated.parameters.waist_m).toBeCloseTo(50e-6, 12);
 });

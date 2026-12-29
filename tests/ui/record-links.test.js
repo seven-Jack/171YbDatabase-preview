@@ -96,7 +96,7 @@ test('links reject conflicting records, traversal strings and oversized or dupli
   fields.set('record', 'NS-29-F32');
   assert.throws(() => readRecordLink('#' + fields.toString(), versions), /末态 F′/);
   assert.throws(() => readRecordLink(url.hash + '&record=T3', versions), /重复字段/);
-  assert.throws(() => readRecordLink(url.hash + '&workpoint=' + 'x'.repeat(4096), versions), /链接过长/);
+  assert.throws(() => readRecordLink(url.hash + '&workpoint=' + 'x'.repeat(24576), versions), /链接过长/);
 });
 
 test('a dirty catalog cannot use a clean app commit as a data citation', () => {

@@ -33,6 +33,8 @@ async function downloadRecord(page, format = 'json') {
 
 async function downloadConfig(page) {
   const pending = page.waitForEvent('download');
+  const save = page.locator('#calculationRecordExport');
+  if (await save.getAttribute('open') === null) await save.locator(':scope > summary').click();
   await page.locator('#configExport').click();
   const download = await pending;
   const config = JSON.parse(await readFile(await download.path(),'utf8'));
@@ -71,7 +73,7 @@ test('research records require and retain an explicit channel without changing t
   const record = await downloadRecord(page);
   expect(record.kind).toBe('171yb-rabi-record');
   expect(record.schemaVersion).toBe(1);
-  expect(record.configuration.schemaVersion).toBe(2);
+  expect(record.configuration.schemaVersion).toBe(3);
   expect(record.transition).toMatchObject({id:'T2',lower:'¹S₀',upper:'³P₁',J_lower:0,J_upper:1});
   expect(record.transition.multipole).toMatch(/^E1/);
   expect(record.transition.wavelength.value).toBeGreaterThan(0);

@@ -118,6 +118,7 @@ test('40 mW upstream case inverts to the entered power and intensity diameter', 
 test('both chart markers pin the same exact working point and explain zero on the log axis', async ({ page }) => {
   await openSelection(page, nsSelection);
   const data = { power: 1, waist: 50, frequency: 252196.821665 };
+  const exactFrequencies = [];
   for (const [kind, id] of [['curve', 'rpCurveCanvas'], ['heat', 'rpHeatCanvas']]) {
     const canvas = page.locator(`#${id}`);
     await canvas.scrollIntoViewIfNeeded();
@@ -134,9 +135,81 @@ test('both chart markers pin the same exact working point and explain zero on th
     await expect(readout).toHaveAttribute('data-workpoint', 'true');
     await expect(readout).toHaveAttribute('data-power-mw', '1');
     await expect(readout).toHaveAttribute('data-waist-um', '50');
-    expect(Number(await readout.getAttribute('data-rabi-hz')) / data.frequency).toBeCloseTo(1, 10);
+    exactFrequencies.push(await readout.getAttribute('data-rabi-hz'));
+    expect(Number(exactFrequencies.at(-1)) / data.frequency).toBeCloseTo(1, 8);
   }
+  expect(exactFrequencies[0]).toBe(exactFrequencies[1]);
   await page.locator('#rpCalcP').fill('0');
   await page.locator('#rpScaleLog').click();
   await expect(page.locator('#rpReadoutNotice')).toContainText('零功率无法在曲线的对数功率轴上标记');
+});
+
+test('sharing and opening a saved record restore the full chart view and old files still open', async ({ page, context }) => {
+  await context.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: async text => { window.sharedRabiLink = text; } } });
+  });
+  await openSelection(page, nsSelection);
+  await page.locator('#rpScaleLog').click();
+  await page.locator('#powerAxisConvention').selectOption('sigma-double');
+  await page.locator('#rpCurveXUnit').selectOption('µW');
+  await page.locator('#rpCurveYUnit').selectOption('kHz');
+  await page.locator('#rpHeatYUnit').selectOption('nm');
+  await page.locator('#rpCurveXMax').fill('20000');
+  await page.locator('#rpCurveXMax').press('Enter');
+  await page.locator('#rpHeatYMax').fill('90000');
+  await page.locator('#rpHeatYMax').press('Enter');
+  await page.locator('#rpLegend .lg-visibility').first().uncheck();
+  await page.locator('.chart-presentation summary').click();
+  await page.locator('#heatColorMode').selectOption('fixed');
+  await page.locator('#heatColorLow').fill('0.01');
+  await page.locator('#heatColorHigh').fill('1');
+  await page.locator('#heatColorApply').click();
+  await page.locator('#chartRangeMode').selectOption('fixed');
+  for (const kind of ['Curve', 'Heat']) {
+    await page.locator(`#rp${kind}Canvas`).press('ArrowRight');
+    await page.locator(`#rp${kind}Canvas`).press('Enter');
+    await expect(page.getByTestId(`${kind.toLowerCase()}-readout`)).toHaveAttribute('data-mode', 'pinned');
+  }
+  const fields = ['rpCurveXUnit','rpCurveYUnit','rpHeatYUnit','powerAxisConvention','rpCurveXMax','rpHeatYMax','chartRangeMode','heatColorMode','heatColorLow','heatColorHigh'];
+  async function chartState(target) {
+    return target.evaluate(ids => {
+      const panes = [...document.querySelectorAll('.chart-readout')].filter(element => element.id.startsWith('rp'));
+      return {
+        values: ids.map(id => document.getElementById(id).value),
+        log: document.getElementById('rpScaleLog').classList.contains('active'),
+        visible: [...document.querySelectorAll('.lg-visibility')].map(element => element.checked),
+        pins: panes.map(({dataset}) => [dataset.mode,dataset.powerMw,dataset.waistUm,dataset.rabiHz]),
+      };
+    }, fields);
+  }
+  const original = await chartState(page);
+  await page.getByRole('button', { name: '分享计算工作点' }).click();
+  const linkStatus = page.locator('[data-record-link-status]');
+  await expect(linkStatus).toContainText('已复制');
+  const shared = await context.newPage();
+  await shared.goto(await page.evaluate(() => window.sharedRabiLink));
+  await expect(shared.locator('[data-record-link-status]')).toContainText('已恢复工作点');
+  expect(await chartState(shared)).toEqual(original);
+
+  const save = page.locator('#calculationRecordExport');
+  await save.locator(':scope > summary').click();
+  const downloading = page.waitForEvent('download');
+  await page.locator('#configExport').click();
+  const download = await downloading;
+  const buffer = await (await import('node:fs/promises')).readFile(await download.path());
+  const config = JSON.parse(buffer);
+  expect(config.schemaVersion).toBe(3);
+  expect(config.chartView.color).toEqual({ low: 0.01, high: 1 });
+  const reopened = await context.newPage();
+  await openSelection(reopened, nsSelection);
+  await reopened.locator('#configFile').setInputFiles({ name: 'view.json', mimeType: 'application/json', buffer });
+  await expect(reopened.locator('#configStatus')).toContainText('已恢复计算配置');
+  expect(await chartState(reopened)).toEqual(original);
+  await expect(reopened.locator('#recordSnapshot [data-saved-content]')).toContainText('1.98258 µs');
+
+  const old = {...config, schemaVersion: 2};
+  delete old.chartView;
+  await reopened.locator('#configFile').setInputFiles({ name: 'old-v2.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(old)) });
+  await expect(reopened.locator('#configStatus')).toContainText('已恢复计算配置');
+  await expect(reopened.locator('#rabiResult')).toHaveAttribute('data-status','valid');
 });

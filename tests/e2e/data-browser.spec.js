@@ -21,6 +21,8 @@ async function choose(page,id,channel){
 async function config(page){
   await goRabi(page);
   const pending=page.waitForEvent('download');
+  const save = page.locator('#calculationRecordExport');
+  if (await save.getAttribute('open') === null) await save.locator(':scope > summary').click();
   await page.locator('#configExport').click();
   const download=await pending;
   const value=JSON.parse(await readFile(await download.path(),'utf8'));
