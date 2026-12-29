@@ -74,6 +74,7 @@ async function setAdvancedBeam(page) {
   await page.locator('#beamLinearOrientation').selectOption('manual');
   await page.locator('#beamManualFraction').fill('50');
   await page.locator('#beamSizeKind').selectOption('diameter');
+  await page.locator('#rpCalcP').fill('1');
   await expect(page.getByTestId('input-error')).toBeHidden();
   await expectPhysical(page, 'power', 1);
   await expectPhysical(page, 'waist', 100);
@@ -97,56 +98,25 @@ test.afterEach(async ({ page }) => {
   expect(browserProblems.get(page), 'No production script exceptions or missing resources').toEqual([]);
 });
 
-test('556 nm input power keeps its number when the unit changes and recalculates the Rabi result', async ({ page }) => {
+test('all fields convert in both directions while the three solve modes preserve the workpoint', async ({ page }) => {
   await chooseRabiChannel(page, '0.5|0.5|1.5|1.5|1');
-  await expect(page.locator('#selectionContext')).toHaveAttribute('data-selection-transition', 'T2');
-  await page.locator('#rpCalcP').fill('1');
-  await page.locator('#rpCalcW').fill('500');
-  await expect(page.locator('#rabiResult strong')).toHaveText('5.52367 MHz');
-  const original = await exportConfig(page);
-
-  await page.locator('.rp-calc-unit[data-field="power"]').selectOption('µW');
-  await expect(page.locator('#rpCalcP')).toHaveValue('1');
-  const expectedHz = original.result.frequency_Hz / Math.sqrt(1000);
-  await expectPhysical(page, 'rabi', expectedHz);
-  const microwatt = await exportConfig(page);
-  expect(microwatt.parameters.power_W).toBeCloseTo(1e-6, 14);
-  expect(microwatt.result.frequency_Hz / expectedHz).toBeCloseTo(1, 12);
-
-  await page.locator('.rp-calc-unit[data-field="rabi"]').selectOption('Hz');
-  await expect(page.locator('#rabiResult .result-unit')).toHaveText('Hz');
-  await expectPhysical(page, 'rabi', expectedHz);
-  const cardHz = Number(await page.locator('#rabiResult .result-number').textContent());
-  expect(cardHz / expectedHz).toBeCloseTo(1, 5);
-  const saved = await exportConfig(page);
-  expect(saved.parameters).toEqual(microwatt.parameters);
-  expect(saved.result).toEqual(microwatt.result);
-  expect(saved.display.units).toEqual({ power: 'µW', rabi: 'Hz', waist: 'µm' });
-});
-
-test('inverse solves reinterpret the target frequency and convert only the solved output', async ({ page }) => {
-  await page.locator('#calcSolveFor').selectOption('power');
-  const frequencyUnit = page.locator('.rp-calc-unit[data-field="rabi"]');
-  await frequencyUnit.selectOption('MHz');
-  await page.locator('#rpCalcR').fill('2.5');
-  const megahertz = await exportConfig(page);
-  await frequencyUnit.selectOption('kHz');
-  await expect(page.locator('#rpCalcR')).toHaveValue('2.5');
-  await expect(page.locator('[data-result-target]')).toHaveText('2.5 kHz');
-  const kilohertz = await exportConfig(page);
-  expect(kilohertz.parameters.targetRabi_Hz).toBeCloseTo(2500, 10);
-  expect(kilohertz.parameters.power_W / megahertz.parameters.power_W).toBeCloseTo(1e-6, 15);
-  await page.locator('.rp-calc-unit[data-field="power"]').selectOption('nW');
-  await expect(page.locator('#rabiResult .result-unit')).toHaveText('nW');
-  await expectPhysical(page, 'power', kilohertz.parameters.power_W * 1000);
-  expect((await exportConfig(page)).parameters).toEqual(kilohertz.parameters);
-
-  await page.locator('#calcSolveFor').selectOption('waist');
-  const waist = await exportConfig(page);
-  await page.locator('.rp-calc-unit[data-field="waist"]').selectOption('nm');
-  await expect(page.locator('#rabiResult .result-unit')).toHaveText('nm');
-  await expectPhysical(page, 'waist', waist.parameters.waist_m * 1e6);
-  expect((await exportConfig(page)).parameters).toEqual(waist.parameters);
+  const choices = { power: ['mW', 'µW'], rabi: ['MHz', 'Hz'], waist: ['µm', 'mm'] };
+  for (const direction of ['rabi', 'power', 'waist']) {
+    await page.locator('#calcSolveFor').selectOption(direction);
+    const original = await exportConfig(page);
+    const physical = {};
+    for (const key of Object.keys(choices)) physical[key] = await physicalField(page, key);
+    for (const [key, [base, alternate]] of Object.entries(choices)) {
+      const select = page.locator(`.rp-calc-unit[data-field="${key}"]`);
+      for (const unit of [base, alternate, base]) {
+        await select.selectOption(unit);
+        await expectPhysical(page, key, physical[key]);
+        const saved = await exportConfig(page);
+        expect(saved.parameters).toEqual(original.parameters);
+        expect(saved.result).toEqual(original.result);
+      }
+    }
+  }
 });
 
 test('switching units preserves full input precision and restores the saved result unit', async ({ page }) => {
@@ -156,7 +126,7 @@ test('switching units preserves full input precision and restores the saved resu
   await frequency.selectOption('kHz');
   const saved = await exportConfig(page);
   await power.selectOption('nW');
-  await expect(page.locator('#rpCalcP')).toHaveValue('1.2345678901234567');
+  await expectPhysical(page, 'power', 1.2345678901234567);
   await power.selectOption('mW');
   const after = await exportConfig(page);
   expect(after.parameters).toEqual(saved.parameters);
@@ -174,7 +144,7 @@ test('switching units preserves full input precision and restores the saved resu
   await expect(page.locator('#inputError')).toBeHidden();
 });
 
-test('radius and diameter preserve the physical beam while a size unit change reinterprets the input', async ({ page }) => {
+test('radius, diameter and length units preserve the physical beam', async ({ page }) => {
   await expect(page.locator('#beamPowerPlane')).toHaveValue('atoms');
   await expect(page.locator('#beamPowerBasis')).toHaveValue('component');
   await expect(page.locator('#beamSizeKind')).toHaveValue('radius');
@@ -191,11 +161,11 @@ test('radius and diameter preserve the physical beam while a size unit change re
   await expectPhysical(page, 'waist', 100);
   await expectPhysical(page, 'rabi', referenceHz);
   await page.locator('.rp-calc-unit[data-field="waist"]').selectOption('mm');
-  await expect(page.locator('#rpCalcW')).toHaveValue('100');
-  await expectPhysical(page, 'rabi', referenceHz / 1000);
+  await expect(page.locator('#rpCalcW')).toHaveValue('0.1');
+  await expectPhysical(page, 'rabi', referenceHz);
   await page.locator('#beamSizeKind').selectOption('radius');
-  await expectPhysical(page, 'waist', 50000);
-  await expectPhysical(page, 'rabi', referenceHz / 1000);
+  await expectPhysical(page, 'waist', 50);
+  await expectPhysical(page, 'rabi', referenceHz);
   await page.locator('.rp-calc-unit[data-field="waist"]').selectOption('µm');
   await expect(page.locator('#rpCalcW')).toHaveValue('50');
   await expectPhysical(page, 'rabi', referenceHz);
@@ -204,7 +174,7 @@ test('radius and diameter preserve the physical beam while a size unit change re
   expect(restored.parameters.waist_m).toBeCloseTo(original.parameters.waist_m, 12);
 });
 
-test('upstream total power normalizes once, with explicit missing-factor states and sqrt-power response', async ({ page }) => {
+test('upstream total power preserves atom-plane component power through both definition switches', async ({ page }) => {
   const referenceHz = await physicalField(page, 'rabi');
   await openDefinitions(page);
   await page.locator('#beamPowerPlane').selectOption('upstream');
@@ -213,7 +183,7 @@ test('upstream total power normalizes once, with explicit missing-factor states 
   await page.locator('#beamTransmission').fill('101');
   await expect(page.getByTestId('input-error')).toBeVisible();
   await page.locator('#beamTransmission').fill('80');
-  await expectPhysical(page, 'rabi', referenceHz * Math.sqrt(.8));
+  await expectPhysical(page, 'rabi', referenceHz);
 
   await page.locator('#beamPowerBasis').selectOption('linear-total');
   await expect(page.getByTestId('input-error')).toBeVisible();
@@ -221,20 +191,20 @@ test('upstream total power normalizes once, with explicit missing-factor states 
   await page.locator('#beamLinearOrientation').selectOption('manual');
   await page.locator('#beamManualFraction').fill('50');
   await expect(page.getByTestId('input-error')).toBeHidden();
-  await expectPhysical(page, 'power', 1);
-  await expectPhysical(page, 'rabi', referenceHz * Math.sqrt(.4));
+  await expectPhysical(page, 'power', 2.5);
+  await expectPhysical(page, 'rabi', referenceHz);
   await expect(page.locator('#beamDefinitionNotice')).toBeVisible();
-  await expect(page.locator('#beamNormalizedSummary')).toContainText(/0\.4\d*\s*mW/);
+  await expect(page.locator('#beamNormalizedSummary')).toContainText(/Pq = 1\s*mW/);
   const config = await exportConfig(page);
-  expect(config.parameters.power_W).toBeCloseTo(.0004, 12);
-  expect(config.enteredParameters.power_W).toBeCloseTo(.001, 12);
+  expect(config.parameters.power_W).toBeCloseTo(.001, 12);
+  expect(config.enteredParameters.power_W).toBeCloseTo(.0025, 12);
 
   await page.locator('.rp-calc-unit[data-field="power"]').selectOption('µW');
-  await expect(page.locator('#rpCalcP')).toHaveValue('1');
-  await expectPhysical(page, 'rabi', referenceHz * Math.sqrt(.0004));
+  await expect(page.locator('#rpCalcP')).toHaveValue('2500');
+  await expectPhysical(page, 'rabi', referenceHz);
   const microwatt = await exportConfig(page);
-  expect(microwatt.enteredParameters.power_W).toBeCloseTo(1e-6, 14);
-  expect(microwatt.parameters.power_W).toBeCloseTo(4e-7, 14);
+  expect(microwatt.enteredParameters.power_W).toBeCloseTo(.0025, 12);
+  expect(microwatt.parameters.power_W).toBeCloseTo(.001, 12);
 });
 
 test('all three solve directions close in raw upstream-power and intensity-diameter coordinates', async ({ page }) => {
@@ -331,6 +301,8 @@ test('a zero selected field component gives zero forward drive and no finite inv
   await openDefinitions(page);
   await page.locator('#beamPowerBasis').selectOption('linear-total');
   await page.locator('#beamLinearOrientation').selectOption('perpendicular');
+  await expect(page.getByTestId('input-error')).toContainText('无法保持原子处分量功率');
+  await page.locator('#rpCalcP').fill('2');
   // The initial selected polarization is pi, so perpendicular linear light
   // contains no selected q=0 field. This is not a forbidden atomic matrix element.
   await expect(page.getByTestId('input-error')).toBeHidden();
@@ -375,6 +347,7 @@ test('manual linear-power input enforces each sigma 50% limit while pi allows 90
   const fraction = page.locator('#beamManualFraction');
   await expect(fraction).toHaveAttribute('max', '100');
   await fraction.fill('90');
+  await page.locator('#rpCalcP').fill('1');
   await expect(page.getByTestId('input-error')).toBeHidden();
   await expect(page.locator('#beamNormalizedSummary')).toHaveAttribute('data-power-mw', '0.9');
   const initialPi = await exportConfig(page);

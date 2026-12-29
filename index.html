@@ -429,14 +429,13 @@
     <details id="beamDefinitionSettings" class="beam-definition-settings">
       <summary>输入定义 <span>功率位置 · 偏振分量 · 半径 / 直径</span></summary>
       <div class="beam-definition-grid">
-        <label class="beam-definition-field" for="beamPowerPlane"><span>功率测量位置</span><select id="beamPowerPlane"><option value="atoms">原子处</option><option value="upstream">上游位置</option></select></label>
-        <label class="beam-definition-field" for="beamPowerBasis"><span>功率含义</span><select id="beamPowerBasis"><option value="component">当前偏振分量功率</option><option value="linear-total">线偏振总功率</option></select></label>
-        <label class="beam-definition-field" id="beamTransmissionField" for="beamTransmission" hidden><span>传输效率 η（%）</span><input id="beamTransmission" type="number" inputmode="decimal" min="0" max="100" step="any" placeholder="填写实测或假设值" aria-describedby="beamDefinitionBoundary"></label>
+        <label class="beam-definition-field" for="beamPowerPlane"><span>功率测量位置</span><select id="beamPowerPlane"><option value="atoms">原子处</option><option value="upstream">上游位置</option></select><small>上游功率乘传输效率 η，得到原子处功率。</small></label>
+        <label class="beam-definition-field" for="beamPowerBasis"><span>功率含义</span><select id="beamPowerBasis"><option value="component">当前偏振分量功率</option><option value="linear-total">线偏振总功率</option></select><small>总功率乘所选偏振的功率占比，得到 Pq。</small></label>
+        <label class="beam-definition-field" id="beamTransmissionField" for="beamTransmission" hidden><span>传输效率 η（%）</span><input id="beamTransmission" type="number" inputmode="decimal" min="0" max="100" step="any" placeholder="填写实测或假设值" aria-describedby="beamTransmissionHint"><small id="beamTransmissionHint">填写上游到原子处的实测或假设透射率。</small></label>
         <label class="beam-definition-field" id="beamOrientationField" for="beamLinearOrientation" hidden><span>线偏振相对于量子化轴 B</span><select id="beamLinearOrientation"><option value="">请选择分量分配</option><option value="parallel">平行 B：π 占 100%</option><option value="perpendicular">垂直 B：σ⁺ / σ⁻ 各占 50%</option><option value="manual">手动指定当前分量占比</option></select></label>
-        <label class="beam-definition-field" id="beamFractionField" for="beamManualFraction" hidden><span>当前分量占总功率（%）</span><input id="beamManualFraction" type="number" inputmode="decimal" min="0" max="100" step="any" placeholder="填写已知分量占比" aria-describedby="beamDefinitionBoundary"></label>
-        <label class="beam-definition-field" for="beamSizeKind"><span>1/e² 强度尺寸定义</span><select id="beamSizeKind"><option value="radius">半径 w₀</option><option value="diameter">直径 D = 2w₀</option></select></label>
+        <label class="beam-definition-field" id="beamFractionField" for="beamManualFraction" hidden><span>当前分量占总功率（%）</span><input id="beamManualFraction" type="number" inputmode="decimal" min="0" max="100" step="any" placeholder="填写已知分量占比" aria-describedby="beamFractionHint"><small id="beamFractionHint">π 为 0–100%，单个 σ 分量为 0–50%。</small></label>
+        <label class="beam-definition-field" for="beamSizeKind"><span>1/e² 强度尺寸定义</span><select id="beamSizeKind"><option value="radius">半径 w₀</option><option value="diameter">直径 D = 2w₀</option></select><small>光强降到峰值的 1/e² 处，离束轴的距离为 w₀。</small></label>
       </div>
-      <p id="beamDefinitionBoundary" class="beam-definition-boundary">η 和分量占比由用户给出；不自动视为实验标定。线偏振手动占比：π 为 0–100%，单个 σ 分量为 0–50%。矩阵元已含 CG 因子，无需再次乘入。</p>
     </details>
     <p id="beamDefinitionNotice" class="beam-definition-notice" role="status" hidden></p>
     <output id="beamNormalizedSummary" class="beam-normalized-summary" aria-live="polite"></output>
@@ -502,7 +501,7 @@
     </section>
     <section class="calculation-block" id="rabiScan" aria-labelledby="rabiScanTitle">
     <h3 id="rabiScanTitle">参数扫描</h3>
-    <div class="calculation-toolbar"><label for="powerAxisConvention">图表功率轴</label><select id="powerAxisConvention"><option value="component">偏振分量功率 P</option><option value="sigma-double">σ± 显示 2P（换算视图）</option></select></div><p id="powerConvention" class="status-message"></p>
+    <div class="calculation-toolbar"><label for="powerAxisConvention">图表功率轴</label><select id="powerAxisConvention"><option value="component">原子处分量功率 Pq</option><option value="sigma-double">原子处等强 σ± 参考总功率 2Pq</option></select></div><p id="powerConvention" class="status-message"></p>
     <div class="chart-readout-tools" aria-label="图表读数与工作点">
       <button type="button" id="rpFocusWorkpoint" disabled>聚焦当前工作点</button>
       <button type="button" id="rpRestoreView" disabled>恢复原视图</button>

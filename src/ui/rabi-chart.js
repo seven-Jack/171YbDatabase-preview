@@ -1,5 +1,6 @@
-import { rabiHz, powerFromRabiHz, waistFromRabiHz } from '../physics/rabi.js';
-import { convert } from '../physics/units.js';
+import { rabiHz } from '../physics/rabi.js';
+import { evaluateRabiWorkpoint, solveRabiPower, solveRabiWaist } from '../physics/rabi-workpoint.js';
+import { checkedMagnitude, convert, fromSI, toSI } from '../physics/units.js';
 import { frequencyUnit } from './solved-quantity.js';
 import { parseAxisMaximum, hasFiniteRange, bindAxisMaximumInput } from './chart-ranges.js';
 import { getDipoleQuantity } from '../data/catalog.js';
@@ -1172,6 +1173,9 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
   const normalizedSummary=document.getElementById('beamNormalizedSummary');
   const definitionNotice=document.getElementById('beamDefinitionNotice');
   let displayedSizeKind='radius';
+  let displayedPowerDefinition=DEFAULT_BEAM_DEFINITION;
+  let pendingComponentPower=null;
+  let valueError;
   let lastPolarization=calculator.getState().pol;
   let refreshing=false;
   function getDEffForViz(){return calculator.getState().dEff || 0;}
@@ -1189,7 +1193,10 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
   function bestUnit(key,value){
     if(key==='rabi')return frequencyUnit(value*1e6);
     const options=key==='power'?['W','mW','µW','nW']:['mm','µm','nm'];
-    return options.find(unit=>{const n=Math.abs(convert(value,kinds[key],bases[key],unit));return n>=1&&n<1000;})||bases[key];
+    return options.find(unit=>{
+      const n=Math.abs(value)*convert(1,kinds[key],bases[key],unit);
+      return n>=1&&n<1000;
+    })||bases[key];
   }
   function percentage(input){return input.value.trim()===''?null:Number(input.value)/100;}
   function readDefinition(){
@@ -1221,13 +1228,20 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
     definitionControls.linearOrientation.value=def.linearOrientation||'';
     for(const key of ['transmission','manualFraction'])definitionControls[key].value=def[key]===null?'':inputString(def[key]*100);
     displayedSizeKind=def.sizeKind;
+    displayedPowerDefinition=def;
+    pendingComponentPower=null;
+    valueError=null;
     updateDefinitionUI();
     return def;
   }
   function updatePowerConvention(){
-    document.getElementById('powerConvention').textContent=getPFactor()===2
-      ?'图横轴显示等强 σ± 的参考总功率 2Pq；内部计算仍用原子处分量功率 Pq，不重复换算。'
-      :'图横轴为原子处所选偏振分量功率 Pq；录入值按输入定义换算。w₀ 为 1/e² 强度半径，计算位置为光束中心。';
+    const state=calculator.getState();
+    const twice=getPFactor()===2;
+    const axis=twice?'原子处等强 σ± 参考总功率 2Pq':'原子处分量功率 Pq';
+    const relation=state.beamInput
+      ?`录入 ${numberString(state.beamInput.power_mW)} mW → Pq = ${numberString(state.P_mW)} mW${twice?` → 2Pq = ${numberString(2*state.P_mW)} mW`:''}。`
+      :twice?'图轴显示录入功率换算为 Pq 后的两倍。':'图轴显示录入功率按输入定义换算后的 Pq。';
+    document.getElementById('powerConvention').textContent=`图表横轴为${axis}。${relation}`;
   }
   function showDefinitionNotice(text){definitionNotice.textContent=text;definitionNotice.hidden=!text;}
   function showNormalizedSummary(raw,normalized,definition,factors,pol){
@@ -1265,10 +1279,35 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
       if(editedField){
         const entered=calcFields[editedField].valueAsNumber;
         fieldValues[editedField]=null;
-        if(Number.isFinite(entered))fieldValues[editedField]=asBase(editedField,entered);
+        if(editedField==='power')pendingComponentPower=null;
+        if(valueError?.fieldKey===editedField)valueError=null;
+        try{
+          if(Number.isFinite(entered)){
+            const significantDigits=calcFields[editedField].value.split(/[eE]/)[0];
+            checkedMagnitude(entered,kinds[editedField],/[1-9]/.test(significantDigits));
+            fieldValues[editedField]=asBase(editedField,entered);
+          }else if(calcFields[editedField].validity.badInput){
+            checkedMagnitude(entered,kinds[editedField],true);
+          }
+        }catch(error){valueError={fieldKey:editedField,error};}
       }
       updateDefinitionUI();
       reflectDirection();
+      Object.values(definitionControls).forEach(input=>input.removeAttribute('aria-invalid'));
+      definition=readDefinition();
+      const pol=calculator.getState().pol;
+      const factors=getBeamFactors(definition,pol);
+      if(pendingComponentPower!==null&&target!=='power'){
+        if(factors.powerFactor!==0){
+          fieldValues.power=denormalizeSolvedInput({P_mW:pendingComponentPower},definition,pol).power_mW;
+        }else if(pendingComponentPower!==0){
+          throw Error('当前分量占比为 0，无法保持原子处分量功率。请调整分量分配或重新录入功率。');
+        }
+        showField('power');
+        pendingComponentPower=null;
+        showDefinitionNotice('录入值已换算，原子处分量功率 Pq 保持不变。');
+      }
+      displayedPowerDefinition=definition;
       const s=calculator.getState(),d=getDEffForViz();
       if(!(d>0)){
         const {status,statusText}=rabiChannelSelection(s);
@@ -1276,12 +1315,13 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
         const message=status==='needs-channel'||status==='unselected'?statusText:`当前选择不适用于 Rabi 计算。${statusText}`;
         throw Error(message);
       }
-      Object.values(definitionControls).forEach(input=>input.removeAttribute('aria-invalid'));
-      definition=readDefinition();
-      const factors=getBeamFactors(definition,s.pol);
       for(const [key,input] of Object.entries(calcFields)){
         input.removeAttribute('aria-invalid');
         if(key===target)continue;
+        if(valueError?.fieldKey===key){
+          input.setAttribute('aria-invalid','true');
+          throw valueError.error;
+        }
         const n=fieldValues[key];
         if(!Number.isFinite(n)||n<0||(key==='waist'&&n===0)){
           input.setAttribute('aria-invalid','true');
@@ -1292,19 +1332,22 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
         ...(target!=='power'?{power_mW:fieldValues.power}:{}),
         ...(target!=='waist'?{size_um:fieldValues.waist}:{})
       },definition,s.pol);
-      let result;
+      let result, workpoint;
       if(target==='rabi'){
-        result=rabiHz(d,normalized.P_mW,normalized.w_um)/1e6;
+        workpoint=evaluateRabiWorkpoint(d,normalized.P_mW,normalized.w_um);
+        result=fromSI(workpoint.fR,'frequency','MHz');
       }else if(target==='power'){
-        normalized.P_mW=powerFromRabiHz(d,fieldValues.rabi*1e6,normalized.w_um);
+        normalized.P_mW=solveRabiPower(d,toSI(fieldValues.rabi,'frequency','MHz'),normalized.w_um);
         result=denormalizeSolvedInput({P_mW:normalized.P_mW},definition,s.pol).power_mW;
       }else if(target==='waist'){
-        if(!(factors.powerFactor>0))throw Error('当前所选偏振分量占比为 0，无法反求有限且唯一的光束尺寸。');
-        normalized.w_um=waistFromRabiHz(d,fieldValues.rabi*1e6,normalized.P_mW);
+        normalized.w_um=solveRabiWaist(d,toSI(fieldValues.rabi,'frequency','MHz'),normalized.P_mW);
         result=denormalizeSolvedInput({w_um:normalized.w_um},definition,s.pol).size_um;
       }
+      workpoint??=evaluateRabiWorkpoint(d,normalized.P_mW,normalized.w_um);
       if(!Number.isFinite(result)||result<0)throw Error('这组输入无法得到有限的结果，请检查计算方向和参数。');
       fieldValues[target]=result;
+      if(valueError?.fieldKey===target)valueError=null;
+      if(target==='power')pendingComponentPower=null;
       if(!manualUnits.has(target)){
         calcUnits[target]=bestUnit(target,result);
         calcUnitSels[target].value=calcUnits[target];
@@ -1314,6 +1357,7 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
       const units=reuseRecord(s.calculatorUnits,calcUnits);
       showNormalizedSummary(fieldValues,normalized,definition,factors,s.pol);
       calculator.patchInputs({P_mW:normalized.P_mW,w_um:normalized.w_um,fR_MHz:fieldValues.rabi,
+        rabiWorkpoint:reuseRecord(s.rabiWorkpoint,workpoint),
         beamDefinition:reuseRecord(s.beamDefinition,definition),beamInput:reuseRecord(s.beamInput,{power_mW:fieldValues.power,size_um:fieldValues.waist}),
         inputStatus:'valid',inputError:null,solveFor:target,calcMode:target==='power'?'rabi':'power',calculatorUnits:units});
       if(normalized.w_um>0&&!waistSeries.some(w=>Math.abs(w-normalized.w_um)<.01)){
@@ -1331,7 +1375,7 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
       for(const key of ['powerMw','waistUm','powerFactor'])delete normalizedSummary.dataset[key];
       normalizedSummary.textContent='当前输入未形成有效计算：'+error.message;
       const current=calculator.getState();
-      calculator.patchInputs({P_mW:null,w_um:null,fR_MHz:null,
+      calculator.patchInputs({P_mW:null,w_um:null,fR_MHz:null,rabiWorkpoint:null,
         ...(definition?{beamDefinition:reuseRecord(current.beamDefinition,definition)}:{}),beamInput:null,
         inputStatus:current.dEff>0?'invalid':selectionStatus==='needs-channel'?'needs-channel':'unsupported',inputError:error.message,solveFor:target,
         calculatorUnits:reuseRecord(current.calculatorUnits,calcUnits)});
@@ -1345,9 +1389,18 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
       calculate(key);
     });
     calcUnitSels[key].addEventListener('change',()=>{
+      const previous=calcUnits[key];
       manualUnits.add(key);
       calcUnits[key]=calcUnitSels[key].value;
-      calculate(input.readOnly ? undefined : key);
+      try{
+        if(valueError?.fieldKey!==key)showField(key,input.readOnly?numberString:inputString);
+      }catch(error){
+        calcUnits[key]=previous;
+        calcUnitSels[key].value=previous;
+        showDefinitionNotice(error.message);
+        return;
+      }
+      calculate();
     });
   }
   for(const [key,control] of Object.entries(definitionControls)){
@@ -1356,13 +1409,25 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
         if(Number.isFinite(fieldValues.waist)){
           const oldFactor=getSizeFactor({sizeKind:displayedSizeKind});
           const nextFactor=getSizeFactor({sizeKind:control.value});
-          fieldValues.waist=fieldValues.waist*oldFactor/nextFactor;
-          showField('waist');
+          const previous=fieldValues.waist;
+          try{
+            fieldValues.waist=checkedMagnitude(previous*(oldFactor/nextFactor),'waist',previous!==0);
+            showField('waist');
+          }catch(error){
+            fieldValues.waist=previous;
+            control.value=displayedSizeKind;
+            showDefinitionNotice(error.message);
+            return;
+          }
         }
         displayedSizeKind=control.value;
         showDefinitionNotice('尺寸显示已换算，1/e² 强度半径保持不变。');
-      }else{
-        showDefinitionNotice('功率定义已更新：录入数值保持不变，按下方定义重新换算。');
+      }else if(['powerPlane','powerBasis'].includes(key)&&direction.value!=='power'&&pendingComponentPower===null&&fieldValues.power>=0&&Number.isFinite(fieldValues.power)){
+        const pol=calculator.getState().pol;
+        try{
+          pendingComponentPower=normalizeBeamInput({power_mW:fieldValues.power},displayedPowerDefinition,pol).P_mW;
+          showDefinitionNotice('补齐功率定义后，将换算录入值以保持原子处分量功率 Pq。');
+        }catch(error){showDefinitionNotice(error.message);}
       }
       calculate();
     });
