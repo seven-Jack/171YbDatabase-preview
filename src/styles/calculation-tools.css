@@ -171,6 +171,7 @@
 .tool-result-card table { width: 100%; font-size: 0.88em; }
 .tool-result-card :is(th, td) { padding: 6px; text-align: start; }
 .tool-result-card :is(th, td)[data-shift-hz] { white-space: nowrap; }
+[data-zeeman-level] th small { display: block; color: var(--apple-label-2); white-space: nowrap; }
 
 .calculation-scan-grid {
   display: grid;
@@ -234,6 +235,7 @@
 
 @container calculation-tool (max-width: 460px) {
   .tool-input-card, .tool-result-card, .calculation-scan-card { padding: 12px; }
+  [data-zeeman-level] :is(th, td) { padding-inline: 4px; }
   [data-tool-records] .calculation-toolbar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   [data-tool-records] .calculation-record-export[open] { grid-column: 1 / -1; }
   [data-tool-records] .calculation-record-export-panel { position: static; margin-top: 6px; }

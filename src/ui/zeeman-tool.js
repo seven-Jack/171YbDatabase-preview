@@ -30,7 +30,9 @@ function renderLevel(id, term, level, field) {
       : `g<sub>J</sub> = ${num(gJ, 8)}${measurement.uncertainty !== null ? ` ± ${num(measurement.uncertainty)}` : ''}（无量纲）；A/h = ${num(level.hyperfineHz / 1e6, 8)} MHz。`}
       <span class="calculation-evidence">${experiment ? '实验汇编' : '理论（LS）'}</span></p>
     <div class="table-scroll" role="region" tabindex="0" aria-label="${esc(term)} 的磁子态频移">
-      <table><thead><tr><th>F</th><th>m<sub>F</sub></th><th>g<sub>F</sub>（弱场）</th><th>γ<sub>F</sub>/2π（弱场，kHz/G）</th><th>ΔE/h（kHz）</th></tr></thead>
+      <table><thead><tr><th scope="col">F</th><th scope="col">m<sub>F</sub></th>
+        <th scope="col">g<sub>F</sub><small>弱场</small></th><th scope="col">γ<sub>F</sub>/2π<small>弱场 · kHz/G</small></th>
+        <th scope="col">ΔE/h<small>kHz</small></th></tr></thead>
       <tbody>${rows.map(({F, m, gF, gamma, shiftHz}) => `<tr data-f="${F}" data-mf="${m}"><td>${fraction(F)}</td><td>${signedMagnetic(m)}</td><td>${num(gF)}</td><td>${num(gamma.khzPerGauss)}</td><td data-shift-hz="${shiftHz}">${num(shiftHz / 1000, 8)}</td></tr>`).join('')}</tbody></table>
     </div>
     <details class="calculation-source"><summary>来源与适用条件</summary>

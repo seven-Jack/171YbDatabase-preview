@@ -302,6 +302,11 @@ test('Zeeman retains both reviewed clock slopes and separates the field from the
   await expect(provenance).toContainText('无量纲，以 μB');
   await expect(provenance.getByRole('link')).toContainText('表 5');
   await expect(tool.locator('thead').first()).toContainText('弱场');
+  if (page.viewportSize().width === 390) {
+    const tables = await tool.locator('[data-zeeman-level] .table-scroll').evaluateAll(elements =>
+      elements.map(element => element.scrollWidth - element.clientWidth));
+    expect(tables).toEqual([0, 0]);
+  }
   await tool.getByLabel('磁场单位').selectOption('mT');
   await expect(tool.locator('#zeemanField')).toHaveValue('0.1');
   await expect(result).toHaveText('0.19955 kHz');
