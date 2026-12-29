@@ -680,6 +680,8 @@
         <div class="tool-input-card">
           <label>原子间距 R（µm）<input id="rydbergPairDistance" data-parameter="distanceUm" value="20" min="5e-324" type="number" step="any" required></label>
           <label>Rabi 频率 Ω/2π（MHz，可选）<input id="rydbergPairRabi" data-parameter="rabiMHz" min="5e-324" type="number" step="any"></label>
+          <button type="button" id="rydbergUseRabi">使用当前 Rabi 频率</button>
+          <p id="rydbergRabiTransferStatus" role="status" hidden></p>
           <p>两个原子均取所选跃迁末态的同一 nS 拉伸态 m<sub>F</sub> = +F。磁场和电场均为零，量子化轴沿原子连线。</p>
         </div>
         <div class="tool-result-card" data-tool-result aria-live="polite"></div>

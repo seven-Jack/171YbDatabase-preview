@@ -221,3 +221,25 @@ test('里德堡工作点支持链接、引用、配置和可选 Rabi 频率的�
   await expect(other.locator(toolHash).getByLabel('对角化网格')).toHaveValue('extended');
   await expectArchivedCurve(other.locator(toolHash), extended);
 });
+
+test('Rabi frequency transfers only from an applicable stretched end state', async ({ page }) => {
+  const selection = ['NS-61-F12', 0.5, 0.5, 'sigmap', '0.5|-0.5|0.5|0.5|1', null];
+  await page.goto(`./?${new URLSearchParams({ selection: JSON.stringify(selection) })}${toolHash}`);
+  const useRabi = page.getByRole('button', { name: '使用当前 Rabi 频率' });
+  const input = page.locator('#rydbergPairRabi');
+  const status = page.locator('#rydbergRabiTransferStatus');
+  await useRabi.click();
+  await expect(status).toContainText('已带入');
+  const accepted = await input.inputValue();
+  expect(Number(accepted)).toBeCloseTo(0.252196821665, 8);
+
+  await page.locator('#toolsChannel').selectOption('0.5|0.5|0.5|-0.5|-1');
+  await useRabi.click();
+  await expect(status).toContainText('末态磁子态不适用');
+  await expect(input).toHaveValue(accepted);
+
+  await page.locator('#toolsTransition').selectOption('T2');
+  await useRabi.click();
+  await expect(status).toContainText('末态与归档的 nS 对态不一致');
+  await expect(input).toHaveValue(accepted);
+});

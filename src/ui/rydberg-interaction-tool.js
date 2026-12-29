@@ -3,6 +3,8 @@ import { initCalculationToolRecords } from './calculation-tool-records.js';
 import { toolNumber } from './calculation-scan.js';
 import { renderRydbergInteractionScan } from './rydberg-interaction-scan.js';
 import { escapeHTML as esc } from './source-panel.js';
+import { getDipoleQuantity } from '../data/catalog.js';
+import { isZeroField } from './record-adoption.js';
 
 const deviationWarning = 'C₆/R⁶ 偏差超过 10%，请以对态势能曲线为准';
 const fraction = value => `${value < 0 ? '−' : ''}${Math.abs(value * 2)}/2`;
@@ -68,6 +70,8 @@ export function initRydbergInteractionTool({ calculator, versions, selectionId }
   const result = host.querySelector('[data-tool-result]');
   const chart = host.querySelector('[data-rydberg-scan]');
   const missingPotential = host.querySelector('[data-pair-potential-missing]');
+  const useRabi = host.querySelector('#rydbergUseRabi');
+  const transferStatus = host.querySelector('#rydbergRabiTransferStatus');
   let data, loading, loadFailed, record, renderKey;
 
   function render(state = calculator.getState()) {
@@ -187,6 +191,45 @@ export function initRydbergInteractionTool({ calculator, versions, selectionId }
 
   calculator.onChange(render);
   for (const input of inputs) input.addEventListener('input', () => render());
+  useRabi.addEventListener('click', async () => {
+    transferStatus.hidden = false;
+    const message = text => { transferStatus.textContent = text; };
+    await loading;
+    const state = calculator.getState();
+    const id = selectionId(state);
+    const row = data?.getRydbergC6(id);
+    const potential = data?.getRydbergPairPotential(id, tierControl.hidden ? 'fine' : tierInput.value);
+    if (!row || state.transition.id !== row.id) {
+      message('当前 Rabi 跃迁的末态与归档的 nS 对态不一致。请选择对应的 R017 跃迁。');
+      return;
+    }
+    const channel = state.selectedChannel;
+    if (!channel || state.selectionIssue) {
+      message('请先在计算对象中选择允许的 mF 通道。');
+      return;
+    }
+    if (channel.Fp !== row.Fp || channel.mp !== row.mF) {
+      message(`当前通道的末态磁子态不适用。同态拉伸对要求每个原子取 F′=${fraction(row.Fp)}、mF′=+${fraction(row.mF)}。`);
+      return;
+    }
+    const conditions = getDipoleQuantity(id, channel.Fp)?.conditions;
+    if (!isZeroField(conditions) || conditions.n !== row.n || conditions.Fp !== row.Fp ||
+        Math.abs(conditions.nu - row.nu) > 1e-9 || !Number.isFinite(conditions.nu) ||
+        !isZeroField(row) || row.theta_rad !== 0 ||
+        (potential && (potential.sourceStateId !== row.sourceStateId || potential.cutoff.totalM !== 2 * row.mF ||
+          potential.cutoff.pairParity !== 'even' || potential.cutoff.exchangeSymmetry !== 'symmetric'))) {
+      message('所选末态与对态模型的零场、量子化轴和同态拉伸条件不一致。');
+      return;
+    }
+    const MHz = state.rabiWorkpoint?.fR / 1e6;
+    if (state.inputStatus !== 'valid' || !Number.isFinite(MHz) || MHz <= 0) {
+      message('请先得到有效且大于零的 Rabi 频率。');
+      return;
+    }
+    rabiInput.value = String(MHz);
+    render(state);
+    message(`已带入 ${quantity(MHz, 'MHz')}。`);
+  });
   return initCalculationToolRecords({
     host, calculator, tool: 'rydberg-interaction', versions: { ...versions, formulaVersion: '1.1.0' },
     inputs, render, getResult() {
