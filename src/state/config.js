@@ -1,7 +1,8 @@
 import { CORE_LEVELS, CORE_TRANSITIONS, RYDBERG_QC_TRANSITIONS, RYDBERG_SERIES_TRANSITIONS, RYDBERG_QC_DATA, DATASET_MANIFEST, DATASET_VERSION, getDipoleQuantity } from '../data/catalog.js';
 import { FORMULA_VERSION, PhysicsInputError } from '../physics/constants.js';
 import { computeCGChannels, computeDEff, getFs, channelKey, polarizationQ } from '../physics/angular.js';
-import { calculateRabi, powerFromRabiHz, waistFromRabiHz } from '../physics/rabi.js';
+import { calculateRabi } from '../physics/rabi.js';
+import { evaluateRabiWorkpoint, solveRabiPower, solveRabiWaist } from '../physics/rabi-workpoint.js';
 import { DEFAULT_BEAM_DEFINITION, validateBeamDefinition, normalizeBeamInput, denormalizeSolvedInput } from '../physics/beam-conventions.js';
 
 export const CONFIG_SCHEMA_VERSION = 3;
@@ -125,12 +126,13 @@ function restoreAgainstCatalog(config) {
   state.dEff = effective.dEff;
   if (state.dEff > 0 && String(transition.multipole).startsWith('E1')) {
     if (solveFor === 'power') {
-      state.P_mW = powerFromRabiHz(state.dEff, config.parameters.targetRabi_Hz, state.w_um);
+      state.P_mW = solveRabiPower(state.dEff, config.parameters.targetRabi_Hz, state.w_um);
       state.beamInput.power_mW = denormalizeSolvedInput({ P_mW: state.P_mW }, state.beamDefinition, state.pol).power_mW;
     } else if (solveFor === 'waist') {
-      state.w_um = waistFromRabiHz(state.dEff, config.parameters.targetRabi_Hz, state.P_mW);
+      state.w_um = solveRabiWaist(state.dEff, config.parameters.targetRabi_Hz, state.P_mW);
       state.beamInput.size_um = denormalizeSolvedInput({ w_um: state.w_um }, state.beamDefinition, state.pol).size_um;
     }
+    evaluateRabiWorkpoint(state.dEff, state.P_mW, state.w_um);
   }
   const result = calculateRabi({ dEff_ea0: dipole.reduced_ea0 === null ? null : state.dEff, multipole: transition.multipole, P_mW: state.P_mW, w_um: state.w_um });
   // In inverse modes fR_MHz is the requested input, not the recomputed forward result.

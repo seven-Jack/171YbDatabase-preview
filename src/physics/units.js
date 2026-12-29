@@ -1,6 +1,6 @@
 import { finiteNumber, PhysicsInputError } from './constants.js';
 
-export const FLOAT_RANGE = '非零量须在约 4.94×10⁻³²⁴ 至 1.80×10³⁰⁸ 之间，计算中间量也须可表示。';
+export const FLOAT_RANGE = '支持的非零数值范围约为 4.94×10⁻³²⁴ 至 1.80×10³⁰⁸，计算中间量也须可表示。';
 
 export function checkedMagnitude(value, field, nonzero) {
   if (!Number.isFinite(value) || (nonzero && value === 0)) {

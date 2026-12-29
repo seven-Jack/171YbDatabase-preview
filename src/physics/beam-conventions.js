@@ -1,4 +1,5 @@
 import { PhysicsInputError, finiteNumber, nonnegativeNumber, positiveNumber } from './constants.js';
+import { checkedMagnitude } from './units.js';
 
 /** Input metadata only. The Rabi/CG kernels still receive atom-plane Pq and w0. */
 export const DEFAULT_BEAM_DEFINITION = Object.freeze({
@@ -85,18 +86,12 @@ export function getBeamFactors(definition = {}, pol = 'pi') {
       componentFraction = def.manualFraction;
     }
   }
-  const powerFactor = transmission * componentFraction;
-  if (componentFraction > 0 && powerFactor === 0) {
-    throw new PhysicsInputError('powerFactor', '功率换算因子过小，超出当前数值范围');
-  }
+  const powerFactor = checkedMagnitude(transmission * componentFraction, 'powerFactor', componentFraction > 0);
   return { transmission, componentFraction, powerFactor, sizeFactor: def.sizeKind === 'diameter' ? 0.5 : 1 };
 }
 
 function finiteConverted(value, field, { positive = false, nonzeroInput = false } = {}) {
-  if (!Number.isFinite(value) || (positive && !(value > 0)) || (nonzeroInput && value === 0)) {
-    throw new PhysicsInputError(field, '输入定义换算超出当前有限数值范围');
-  }
-  return value;
+  return checkedMagnitude(value, field, positive || nonzeroInput);
 }
 
 /**

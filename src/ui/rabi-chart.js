@@ -1212,14 +1212,18 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
       return n>=1&&n<1000;
     })||bases[key];
   }
-  function percentage(input){return input.value.trim()===''?null:Number(input.value)/100;}
+  function percentage(input,field){
+    if(input.value.trim()==='')return null;
+    const mantissa=input.value.split(/[eE]/)[0];
+    return checkedMagnitude(Number(input.value)/100,field,/[1-9]/.test(mantissa));
+  }
   function readDefinition(){
     const powerPlane=definitionControls.powerPlane.value,powerBasis=definitionControls.powerBasis.value;
     const linearOrientation=powerBasis==='linear-total'?(definitionControls.linearOrientation.value||null):null;
     return validateBeamDefinition({powerPlane,powerBasis,
-      transmission:powerPlane==='upstream'?percentage(definitionControls.transmission):null,
+      transmission:powerPlane==='upstream'?percentage(definitionControls.transmission,'transmission'):null,
       linearOrientation,
-      manualFraction:linearOrientation==='manual'?percentage(definitionControls.manualFraction):null,
+      manualFraction:linearOrientation==='manual'?percentage(definitionControls.manualFraction,'manualFraction'):null,
       sizeKind:definitionControls.sizeKind.value});
   }
   function updateDefinitionUI(){
