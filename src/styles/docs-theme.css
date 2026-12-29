@@ -645,6 +645,9 @@ html[data-guide-active="true"] #secLevel button.guide-target, html[data-guide-ac
   #atlasZoom[aria-pressed="true"] { background: #edf0f2; }
 }
 
+/* calculation-tools.css */
+.polarizability-scan { --alpha-lower: #3091d1; --alpha-upper: #cd6248; }
+
 /* Read the Docs tokens: body #404040 on #fcfcfc, links #2980b9, rules #e1e4e5. */
 :root {
   color-scheme: light;

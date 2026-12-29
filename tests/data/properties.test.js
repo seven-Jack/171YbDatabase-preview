@@ -13,7 +13,7 @@ const clone=()=>structuredClone(input);
 
 test('properties references are independently versioned, immutable and generated deterministically',()=>{
   assert.deepEqual(validateProperties(input),{valid:true,errors:[]});
-  assert.equal(PROPERTIES_VERSION,'2026.12.28.1');
+  assert.equal(PROPERTIES_VERSION,'2026.12.29.1');
   assert.deepEqual(PROPERTIES,input);
   assert.equal(prepareProperties(input),fs.readFileSync(new URL('../../src/data/generated-properties.js',import.meta.url),'utf8'));
   assert.equal(exportProperties({check:true}).changed,false);
@@ -82,6 +82,9 @@ test('public validator rejects unsafe provenance, false evidence upgrades and lo
     data=>{data.staticPolarizabilities[0].evidenceKind='experiment';},
     data=>{data.magicWavelengths[0].reviewStatus='verified';},
     data=>{data.magicWavelengths[0].polarizationAngle={value:0,uncertainty:null,unit:'deg'};},
+    data=>{data.dynamicPolarizabilityModels=null;},
+    data=>{data.dynamicPolarizabilityModels[0].levels[0].lines[0].partialWidthMHz=null;},
+    data=>{data.dynamicPolarizabilityModels[0].evidenceKind='compilation-of-measurements';},
     data=>{data.interactionAnchors[0].n=57;},
     data=>{data.interactionAnchors[0].c6OverH.uncertainty=0;},
     data=>{data.interactionAnchors[0].boundary='';},

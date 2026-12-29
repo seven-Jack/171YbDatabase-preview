@@ -48,7 +48,10 @@ function validateProperties(data, {levels} = {}) {
     for (const row of levels.records) levelIds.add(row.id);
   } catch { error('levels','canonical level registry unavailable'); }
 
-  if (!exact(data,['schemaVersion','propertiesVersion','reviewedAt','definition','sources','staticPolarizabilities','magicWavelengths','interactionAnchors','missingQuantities','magneticResponse'],'properties')) return {valid:false,errors};
+  const modelKey = 'dynamicPolarizabilityModels';
+  const propertiesKeys = ['schemaVersion','propertiesVersion','reviewedAt','definition','sources','staticPolarizabilities','magicWavelengths','interactionAnchors','missingQuantities','magneticResponse'];
+  if (Object.hasOwn(data ?? {}, modelKey)) propertiesKeys.push(modelKey);
+  if (!exact(data,propertiesKeys,'properties')) return {valid:false,errors};
   if (data.schemaVersion!==1) error('schemaVersion','unsupported properties schema');
   text(data.propertiesVersion,'propertiesVersion',VERSION);
   text(data.reviewedAt,'reviewedAt',/^\d{4}-\d{2}-\d{2}$/);
@@ -86,6 +89,30 @@ function validateProperties(data, {levels} = {}) {
     if(row.evidenceKind!=='theory'||row.reviewStatus!=='reference-only')error(at,'static reference must remain theory-only');
   });
   unique(data.staticPolarizabilities,'staticPolarizabilities');
+  list(Object.hasOwn(data,modelKey)?data[modelKey]:[],modelKey,(model,at)=>{
+    if(!exact(model,['id','transitionId','isotope','wavelengthMinNm','levels','evidenceKind','reviewStatus','sourceIds','sourceLocator','conditions','boundary'],at))return;
+    text(model.id,`${at}.id`,ID);text(model.transitionId,`${at}.transitionId`,ID);
+    enumeration(model.isotope,[171,174],`${at}.isotope`);
+    number(model.wavelengthMinNm,`${at}.wavelengthMinNm`,{min:Number.MIN_VALUE});
+    provenance(model,at);
+    if(model.evidenceKind!=='theory'||model.reviewStatus!=='reference-only')error(at,'dynamic model must remain a theory reference');
+    list(model.levels,`${at}.levels`,(level,loc)=>{
+      if(!exact(level,['stateId','offsetHzPerWcm2','offsetSourceLocator','remainder','lines'],loc))return;
+      if(!levelIds.has(level.stateId))error(`${loc}.stateId`,'unknown canonical level');
+      number(level.offsetHzPerWcm2,`${loc}.offsetHzPerWcm2`,{nullable:true});
+      if(level.offsetHzPerWcm2!==null)text(level.offsetSourceLocator,`${loc}.offsetSourceLocator`);
+      else if(level.offsetSourceLocator!==null)error(`${loc}.offsetSourceLocator`,'unexpected offset source without offset');
+      text(level.remainder,`${loc}.remainder`);
+      list(level.lines,`${loc}.lines`,(line,where)=>{
+        if(!exact(line,['state','frequencyTHz','partialWidthMHz','dipoleEa0','kind','sourceLocator'],where))return;
+        text(line.state,`${where}.state`);text(line.sourceLocator,`${where}.sourceLocator`);
+        for(const key of ['frequencyTHz','partialWidthMHz','dipoleEa0'])number(line[key],`${where}.${key}`,{min:Number.MIN_VALUE});
+        enumeration(line.kind,['literature-line','ls-branching','effective-fit'],`${where}.kind`);
+      },1);
+    },2,2);
+    if(Array.isArray(model.levels)&&new Set(model.levels.map(level=>level?.stateId)).size!==model.levels.length)error(`${at}.levels`,'duplicate level');
+  });
+  unique(data[modelKey],modelKey);
   list(data.magicWavelengths,'magicWavelengths',(row,at)=>{
     if(!exact(row,['id','transitionLabel','state','specialType','wavelength','frequency','alpha1S0','polarizationAngle','evidenceKind','reviewStatus','sourceIds','sourceLocator','conditions','boundary'],at))return;
     text(row.id,`${at}.id`,ID);for(const key of ['transitionLabel','state','specialType'])text(row[key],`${at}.${key}`);

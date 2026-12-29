@@ -115,6 +115,8 @@ export function buildSearchIndex() {
     'Rabi 拉比 频率 功率 束腰 计算 求解 热图 曲线');
   tool('寿命与分支比', '用现有低能态数据计算总衰减率、支路 A、自然线宽、饱和强度和散射率。', '#secLifetimeTool',
     '寿命 分支比 线宽 衰变 tau 饱和强度 散射率');
+  tool('动态极化率与魔幻波长', '查询所选跃迁的静态极化率、魔幻波长文献参考点并保存工作点。', '#secPolarizabilityTool',
+    '极化率 光频移 魔幻波长 偏振 polarizability magic wavelength AMBiT');
   entries.push(entry('database', 'levels', '里德堡 nS 选择', '按主量子数 n 或有效主量子数 ν 定位 R017 零场分支；末态 F′ 在 mF 分量模块切换。', '#rydbergSelection',
     {keywords:'里德堡 nS 选择 n nu 末态 F′ R017 零场'}));
 

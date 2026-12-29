@@ -42,6 +42,7 @@ import { initDocsPages } from './ui/docs-pages.js';
 import { initGlobalSearch } from './ui/global-search.js';
 import { initZeemanTool } from './ui/zeeman-tool.js';
 import { initLifetimeTool } from './ui/lifetime-tool.js';
+import { initPolarizabilityTool } from './ui/polarizability-tool.js';
 
 export function start() {
   // Reveal the page that owns the initial fragment before modules measure layout.
@@ -218,7 +219,11 @@ export function start() {
     // The restored anchor needs the rendered content and the measured sticky bars.
     requestAnimationFrame(()=>{if(location.hash===initialHash)docs.route({force:true});});
   }
-  const restoreTools = [initZeemanTool({calculator,versions}), initLifetimeTool({calculator,versions})];
+  const restoreTools = [
+    initZeemanTool({calculator,versions}),
+    initLifetimeTool({calculator,versions}),
+    initPolarizabilityTool({calculator,versions}),
+  ];
   const restoreRecord = initRecordLinks({host:document.getElementById('recordLinks'),calculator,charts,versions});
   initSelectionLocation({calculator,restoreRecord,restoreTools});
   onboarding=initOnboarding({calculator});

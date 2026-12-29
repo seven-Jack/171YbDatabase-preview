@@ -13,4 +13,5 @@ export const PROPERTIES=freeze(propertiesData);
 export const PROPERTIES_VERSION=PROPERTIES.propertiesVersion;
 export const getPropertySource=sourceId=>PROPERTIES.sources.find(source=>source.id===sourceId)||null;
 export const getStaticPolarizability=stateId=>PROPERTIES.staticPolarizabilities.find(record=>record.stateId===stateId)||null;
+export const getDynamicPolarizabilityModel=transitionId=>PROPERTIES.dynamicPolarizabilityModels?.find(record=>record.transitionId===transitionId)||null;
 export const getInteractionAnchor=id=>PROPERTIES.interactionAnchors.find(record=>record.id===id)||null;

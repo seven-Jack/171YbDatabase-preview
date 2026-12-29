@@ -203,3 +203,61 @@ test('寿命工作点链接可在新页面恢复两个输入和同一个通道',
   await expect(restored.locator('#currentContext [data-selection-channel]')).toContainText('mF′=+3/2 · σ⁺');
   await expect(restored.locator('#secLifetimeTool [data-scattering-rate]')).toHaveText(await tool.locator('[data-scattering-rate]').textContent());
 });
+
+test('极化率工具给出 T3 原文模型及偏差，并可复现工作点；T2 展示实验参考', async ({page, context}) => {
+  await context.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', {value:{writeText:async text => { window.copiedPolarizability = text; }}});
+  });
+  await page.goto('./#secPolarizabilityTool');
+  const tool = page.locator('#secPolarizabilityTool');
+  const refs = tool.locator('[data-magic-reference]');
+  const references = tool.locator('[data-polarizability-scan]');
+  const transition = page.locator('#toolsTransition');
+  await expect(page.locator('#docsBreadcrumbCurrent')).toHaveText('动态极化率与魔幻波长');
+  await expect(transition).toHaveValue('T2');
+  await expect(refs).toHaveCount(4);
+  await expect(tool.locator('[data-polarizability-level="upper"]')).toContainText('278 ± 15 a.u.');
+  await expect(tool.locator('[data-polarizability-level="upper"]')).toContainText('24.3 ± 1.5 a.u.');
+  await expect(tool.locator('[data-polarizability-level="upper"]')).toContainText('AMBiT 结果尚未收录');
+  await expect(refs.filter({hasText:'486.78'})).toContainText('线偏振角 未报告');
+  await expect(references).toBeHidden();
+
+  await transition.selectOption('T3');
+  await page.locator('#toolsChannel').selectOption('0.5|0.5|0.5|0.5|0');
+  await expect(tool.locator('[data-polarizability-level="upper"]')).toContainText('252 ± 25 a.u.');
+  await expect(tool.locator('[data-polarizability-model-source]')).toContainText('表 I');
+  await expect(tool.locator('[data-polarizability-model-source]')).toContainText('¹⁷⁴Yb');
+  await expect(tool.locator('[data-polarizability-model-source]')).toContainText('10.1103/PhysRevA.108.053325');
+  await expect(tool.locator('[data-tool-result] [data-magic-comparison="triple-magic-759"]')).toContainText('759.578293 nm');
+  await expect(tool.locator('[data-tool-result] [data-magic-comparison="magic-clock-459"]')).toContainText('459.610226 nm');
+  await expect(references.locator('[data-magic-comparison="triple-magic-759"]')).toContainText('偏差 +0.222 nm');
+  await expect(references.locator('[data-magic-comparison="triple-magic-759"]')).toContainText('759.3560633');
+  await expect(references.locator('[data-model-root]')).toHaveCount(3);
+  await expect(references.locator('[data-experimental-wavelength]')).toHaveCount(2);
+  await expect(references.locator('[data-resonance-band]')).toHaveCount(3);
+  await expect(tool).toContainText('模型交点只用来看大致位置，精确值以实验记录为准');
+
+  const wavelength = tool.locator('#polarizabilityWavelength');
+  const frequency = tool.locator('#polarizabilityFrequency');
+  await wavelength.fill('555.80236');
+  await expect(tool.locator('[data-polarizability-status]')).toContainText('共振屏蔽区');
+  await expect(tool.locator('[data-polarizability-value="lower"]')).toHaveText('—');
+  await frequency.fill('599.584916');
+  await expect(wavelength).toHaveValue('500');
+  await expect(tool.locator('[data-polarizability-value="lower"]')).toHaveText('324.73399 a.u.');
+  await expect(tool.locator('[data-polarizability-value="upper"]')).toHaveText('176.49017 a.u.');
+  await tool.locator('#polarizabilityIntensity').fill('12');
+  await tool.locator('#polarizabilityAngle').fill('17');
+  await tool.getByRole('button', {name:'复制工作点链接'}).click();
+  await expect(tool.locator('[data-tool-status]')).toHaveText('已复制工作点链接。');
+  const link = await page.evaluate(() => window.copiedPolarizability);
+  const restored = await context.newPage();
+  await restored.goto(link);
+  await expect(restored.locator('#toolsTransition')).toHaveValue('T3');
+  await expect(restored.locator('#toolsChannel')).toHaveValue('0.5|0.5|0.5|0.5|0');
+  await expect(restored.locator('#polarizabilityWavelength')).toHaveValue('500');
+  await expect(restored.locator('#polarizabilityIntensity')).toHaveValue('12');
+  await expect(restored.locator('#polarizabilityAngle')).toHaveValue('17');
+  await restored.evaluate(() => { location.hash = '#secLevel'; });
+  await expect(restored.locator('#atlasMfCoefficientRows button[aria-pressed="true"]')).toHaveAttribute('data-channel-key', '0.5|0.5|0.5|0.5|0');
+});

@@ -83,6 +83,7 @@
         <li><a href="#secZeeman" data-section-link>塞曼位移与旋磁比</a></li>
         <li><a href="#secRabi" data-section-link>Rabi 计算</a></li>
         <li><a href="#secLifetimeTool" data-section-link>寿命与分支比</a></li>
+        <li><a href="#secPolarizabilityTool" data-section-link>动态极化率与魔幻波长</a></li>
       </ul>
     </li>
     <li class="docs-menu-group" data-menu-page="properties" data-expanded="true">
@@ -607,6 +608,36 @@
     </section>
     <section class="calculation-block" aria-labelledby="lifetimeRecordsTitle">
       <h3 id="lifetimeRecordsTitle">记录与复现</h3>
+      <div data-tool-records></div>
+    </section>
+  </section>
+
+  <section class="section calculation-tool" id="secPolarizabilityTool" data-calculation-tool aria-labelledby="polarizabilityToolTitle" hidden>
+    <h2 class="section-title" id="polarizabilityToolTitle">动态极化率与魔幻波长</h2>
+    <section class="calculation-block" aria-labelledby="polarizabilityParametersTitle">
+      <h3 id="polarizabilityParametersTitle">参数与结果</h3>
+      <div class="tool-parameter-grid">
+        <div class="tool-input-card">
+          <label>真空波长 λ（nm）<input id="polarizabilityWavelength" data-parameter="wavelengthNm" value="759.3560633" min="0.000001" type="number" step="any" required></label>
+          <label>普通频率 ν（THz）<input id="polarizabilityFrequency" min="0" type="number" step="any" required></label>
+          <label>局域光强 I（W/cm²）<input id="polarizabilityIntensity" data-parameter="intensityWcm2" value="1" min="0" type="number" step="any" required></label>
+          <label>线偏振角 θ（°）<input id="polarizabilityAngle" data-parameter="angleDeg" value="0" min="0" max="90" type="number" step="any" required></label>
+          <p>波长与频率可任选一项修改。θ 是光电场与量子化轴的夹角，0° 为平行，90° 为垂直。</p>
+        </div>
+        <div class="tool-result-card" data-tool-result aria-live="polite"></div>
+      </div>
+    </section>
+    <section class="calculation-block" aria-labelledby="polarizabilityScanTitle">
+      <h3 id="polarizabilityScanTitle">参数扫描</h3>
+      <div class="polarizability-scan-inputs" data-polarizability-scan-inputs hidden>
+        <label>起始波长（nm）<input data-parameter="scanMinNm" value="420" min="420" max="1500" type="number" step="any" required></label>
+        <label>终止波长（nm）<input data-parameter="scanMaxNm" value="820" min="420" max="1500" type="number" step="any" required></label>
+      </div>
+      <div data-polarizability-scan hidden></div>
+      <div class="calculation-scan-card" data-magic-references></div>
+    </section>
+    <section class="calculation-block" aria-labelledby="polarizabilityRecordsTitle">
+      <h3 id="polarizabilityRecordsTitle">记录与复现</h3>
       <div data-tool-records></div>
     </section>
   </section>

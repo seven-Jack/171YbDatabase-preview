@@ -19,6 +19,7 @@ export const NAV_GROUPS = Object.freeze([
       Object.freeze({label:'塞曼位移与旋磁比', href:'#secZeeman'}),
       Object.freeze({label:'Rabi 计算', href:'#secRabi'}),
       Object.freeze({label:'寿命与分支比', href:'#secLifetimeTool'}),
+      Object.freeze({label:'动态极化率与魔幻波长', href:'#secPolarizabilityTool'}),
     ]),
   }),
   Object.freeze({
