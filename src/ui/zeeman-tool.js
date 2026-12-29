@@ -115,6 +115,6 @@ export function initZeemanTool({calculator, versions}) {
   }
   calculator.onChange(render);
   for (const input of [field, scanWidth]) input.addEventListener('input', () => render());
-  initCalculationToolRecords({host, calculator, tool:'zeeman', versions:{...versions, propertiesVersion:PROPERTIES_VERSION, formulaVersion:CALCULATOR_FORMULA_VERSION},
+  return initCalculationToolRecords({host, calculator, tool:'zeeman', versions:{...versions, propertiesVersion:PROPERTIES_VERSION, formulaVersion:CALCULATOR_FORMULA_VERSION},
     inputs:[field, scanWidth], render, getResult:() => record});
 }

@@ -28,7 +28,8 @@ import { initWorkflowNavigation } from './ui/workflow-navigation.js';
 import { initDiagramNavigation } from './ui/transition-navigation.js';
 import { initRydbergSelection } from './ui/rydberg-selection.js';
 import { initTransitionKnowledge } from './ui/transition-knowledge.js';
-import { buildSelectionContext, initSelectionContext } from './ui/selection-context.js';
+import { buildSelectionContext, initSelectionContext, initToolSelection } from './ui/selection-context.js';
+import { initSelectionLocation } from './ui/selection-location.js';
 import { createChannelNavigation } from './ui/channel-navigation.js';
 import { preventNumberInputWheelChanges } from './ui/number-input-wheel.js';
 import {buildEvidenceView} from './ui/evidence-model.js';
@@ -82,6 +83,7 @@ export function start() {
   initTransitionKnowledge({transitions:CORE_TRANSITIONS,calculator});
   initWorkflowNavigation();
   initSelectionContext({calculator});
+  initToolSelection({calculator});
   const closeLevelDetails=()=>{
     document.getElementById('hfsPanel').classList.remove('active');
     document.querySelectorAll('.core-level-group').forEach(g=>g.classList.remove('selected'));
@@ -216,9 +218,9 @@ export function start() {
     // The restored anchor needs the rendered content and the measured sticky bars.
     requestAnimationFrame(()=>{if(location.hash===initialHash)docs.route({force:true});});
   }
-  initZeemanTool({calculator,versions});
-  initLifetimeTool({calculator,versions});
-  initRecordLinks({host:document.getElementById('recordLinks'),calculator,charts,versions});
+  const restoreTools = [initZeemanTool({calculator,versions}), initLifetimeTool({calculator,versions})];
+  const restoreRecord = initRecordLinks({host:document.getElementById('recordLinks'),calculator,charts,versions});
+  initSelectionLocation({calculator,restoreRecord,restoreTools});
   onboarding=initOnboarding({calculator});
   document.documentElement.dataset.appReady='true';
 }

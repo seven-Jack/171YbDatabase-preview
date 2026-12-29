@@ -70,9 +70,8 @@ export function initRydbergSelection({ transitions, calculator, draw, onDraw, se
 
   function choose(transition) {
     if (!transition) return;
-    if (active === transition) syncControls(transition);
-    else show(transition);
     if (calculator.getState().transition?.id !== transition.id) calculator.loadTransition(transition);
+    else syncControls(transition);
   }
 
   function readControl(input, committed) {

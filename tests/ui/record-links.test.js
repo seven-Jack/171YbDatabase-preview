@@ -50,6 +50,15 @@ test('workpoint links recover the actual channel and recalculate from the canoni
   assert.match(restored.warnings.join(' '), /当前重算结果不同/);
 });
 
+test('a selection link carries an explicit mF channel without Rabi inputs', () => {
+  const point = workingPoint(core('T3'), 0.5);
+  const { hash } = new URL(createRecordLink(page, point, versions));
+  const restored = readRecordLink(hash, versions);
+  assert.equal(restored.state, null);
+  assert.equal(restored.selection.pol, 'pi');
+  for (const [key, value] of Object.entries(point.selectedChannel)) assert.equal(restored.selection.selectedChannel[key], value);
+});
+
 test('Rydberg workpoint links preserve display filters independently of the calculation branch', () => {
   for (const [id, selected, filter] of [['NS-65-F12', 0.5, 1.5], ['NS-65-F32', 1.5, 0.5]]) {
     const point = { ...workingPoint(series(id), selected), diagF_upper: filter };

@@ -264,7 +264,10 @@ test('atlas and Rabi share explicit channel selection and keep the reference fre
   await expect(page.locator('#rpCalcR')).toHaveValue('');
   await expect(result.locator('.result-number')).toHaveText('—');
   await page.reload();
-  await expectPending();
+  await expect(atlas).toHaveAttribute('data-selection-transition', 'T4');
+  await expect(atlas).toHaveAttribute('data-selection-mode', 'unavailable');
+  await expect(error).toContainText('M2');
+  await expect(page.locator('#rpCalcR')).toHaveValue('');
   await page.goto('./#rabiResult');
   await page.reload();
   await expectPending();

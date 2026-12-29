@@ -1,29 +1,6 @@
-import { CATALOG, CORE_TRANSITIONS, RYDBERG_QC_TRANSITIONS, RYDBERG_SERIES_TRANSITIONS, getLevelRecord, getTransitionRecord } from '../data/catalog.js';
-import { channelKey, computeCGChannels, getFs } from '../physics/angular.js';
+import { resolveSelection, saveSelection } from '../state/selection.js';
 
-const transitions = new Map([...CORE_TRANSITIONS, ...RYDBERG_QC_TRANSITIONS, ...RYDBERG_SERIES_TRANSITIONS]
-  .map(transition => [transition.id, transition]));
-const payloadKey = 'calculation';
 const maxConfigLength = 50000;
-
-function resolveSelection(saved) {
-  const transition = transitions.get(saved?.transitionId);
-  if (!transition) throw Error('当前版本未收录该跃迁。');
-  const { lowerLevelId, upperLevelId } = getTransitionRecord(transition.id);
-  const J_lower = getLevelRecord(lowerLevelId).attributes.J;
-  const J_upper = transition.upperJ ?? getLevelRecord(upperLevelId).attributes.J;
-  const { F_lower, F_upper, pol, key, levelId = null } = saved;
-  if (!getFs(J_lower).includes(F_lower) || !getFs(J_upper).includes(F_upper) ||
-      (transition.Fp !== undefined && transition.Fp !== F_upper) || !['pi', 'sigmap', 'sigmam'].includes(pol)) {
-    throw Error('超精细分支或偏振与当前数据不匹配。');
-  }
-  if (levelId !== null && !CATALOG.levels.coreLevelIds.includes(levelId)) throw Error('当前版本未收录该能级。');
-  const q = {pi:0, sigmap:1, sigmam:-1}[pol];
-  const selectedChannel = key === null ? null : computeCGChannels({transition, J_lower, J_upper, dReduced:transition.d_num || 0})
-    .find(channel => channelKey(channel) === key && channel.F === F_lower && channel.Fp === F_upper && channel.q === q && Math.abs(channel.matEl) > 0);
-  if (key !== null && !selectedChannel) throw Error('当前版本未收录该 mF 通道。');
-  return { transition, F_lower, F_upper, pol, selectedChannel, toolLevelId:levelId };
-}
 
 export function initCalculationToolRecords({host, calculator, tool, versions, inputs, render, getResult}) {
   const fieldById = Object.fromEntries(inputs.map(input => [input.dataset.parameter, input]));
@@ -48,9 +25,12 @@ export function initCalculationToolRecords({host, calculator, tool, versions, in
   const snapshot = toolbar.querySelector('details');
   let saved;
 
-  function validate(text) {
+  function readRecord(text) {
     if (typeof text !== 'string' || text.length > maxConfigLength) throw Error('计算配置太长。');
-    const record = JSON.parse(text);
+    return JSON.parse(text);
+  }
+
+  function validate(record) {
     if (record?.schemaVersion !== 1 || record.tool !== tool || !record.parameters || !record.versions) {
       throw Error('文件或链接需要对应本工具的计算配置。');
     }
@@ -64,14 +44,14 @@ export function initCalculationToolRecords({host, calculator, tool, versions, in
   }
 
   function currentRecord() {
-    const { transition, selectedChannel, F_lower, F_upper, pol, toolLevelId } = calculator.getState();
-    if (!transition || inputs.some(input => !input.checkValidity() || !Number.isFinite(input.valueAsNumber))) {
+    const state = calculator.getState();
+    if (!state.transition || inputs.some(input => !input.checkValidity() || !Number.isFinite(input.valueAsNumber))) {
       throw Error('请选择跃迁并填写有效的参数。');
     }
     const result = getResult();
     return {
       schemaVersion:1, tool, versions,
-      selection:{ transitionId:transition.id, F_lower, F_upper, pol, key:selectedChannel ? channelKey(selectedChannel) : null, levelId:toolLevelId ?? null },
+      selection:saveSelection(state),
       parameters:Object.fromEntries(Object.entries(fieldById).map(([id, input]) => [id, input.valueAsNumber])),
       snapshot:result.snapshot, citations:result.citations,
     };
@@ -95,7 +75,6 @@ export function initCalculationToolRecords({host, calculator, tool, versions, in
   function recompute({record, selection}) {
     for (const [id, input] of Object.entries(fieldById)) input.value = record.parameters[id];
     calculator.restore(selection);
-    calculator.patchInputs({toolLevelId:selection.toolLevelId});
     render();
     const changed = Object.keys(versions).some(key => versions[key] !== record.versions[key]);
     status.textContent = changed ? '版本有变动，已按当前数据与公式重算。' : '已使用当前版本重算。';
@@ -128,12 +107,12 @@ export function initCalculationToolRecords({host, calculator, tool, versions, in
       } else if (action === 'link') {
         const url = new URL(location.href);
         const {snapshot: _snapshot, citations: _citations, ...config} = record;
-        url.searchParams.set(payloadKey, JSON.stringify(config));
+        url.searchParams.set('calculation', JSON.stringify(config));
         url.hash = host.id;
         await copy(url.href, '工作点链接');
       } else if (action === 'export') {
         const text = JSON.stringify(record, null, 2) + '\n';
-        saved = validate(text);
+        saved = validate(record);
         display(saved.record);
         const url = URL.createObjectURL(new Blob([text], {type:'application/json'}));
         const download = document.createElement('a');
@@ -153,7 +132,7 @@ export function initCalculationToolRecords({host, calculator, tool, versions, in
       const selected = file.files[0];
       if (!selected) return;
       if (selected.size > maxConfigLength) throw Error('计算配置太长。');
-      saved = validate(await selected.text());
+      saved = validate(readRecord(await selected.text()));
       display(saved.record);
       status.textContent = '已打开保存时的快照。';
     } catch (error) {
@@ -163,9 +142,8 @@ export function initCalculationToolRecords({host, calculator, tool, versions, in
     }
   });
 
-  const query = new URL(location.href).searchParams.get(payloadKey);
-  if (query && location.hash === `#${host.id}`) {
-    try { recompute(validate(query)); }
-    catch (error) { status.textContent = `无法恢复工作点。${error.message}`; }
-  }
+  return Object.freeze({ tool, host, restore: record => {
+    try { recompute(validate(record)); return true; }
+    catch (error) { status.textContent = `无法恢复工作点。${error.message}`; return false; }
+  } });
 }

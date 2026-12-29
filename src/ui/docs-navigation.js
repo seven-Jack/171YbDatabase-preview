@@ -354,6 +354,7 @@ export function initDocsNavigation({documentRef = document, view = window, mobil
   view.history.pushState = function (state, title, url) {
     pushState(state, title, url);
     route({scroll: false});
+    view.dispatchEvent(new Event('docs-location-change'));
   };
 
   toggle.addEventListener('click', () => setDrawer(root.dataset.docsDrawer !== 'open'));

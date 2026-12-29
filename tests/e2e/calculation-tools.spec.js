@@ -8,6 +8,58 @@ async function selectChannel(page, transition, key) {
   await page.locator(`#atlasMfCoefficientRows button[data-channel-key="${key}"]`).click();
 }
 
+test('工具和图谱共用跃迁与 mF 通道，并在切换、刷新与分享后恢复', async ({ page, context }) => {
+  await context.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', {value:{writeText:async text => { window.copiedSelectionLink = text; }}});
+  });
+  const route = (target, hash) => target.evaluate(fragment => { location.hash = fragment; }, hash);
+  await page.goto('./#secZeeman');
+  const transition = page.locator('#toolsTransition');
+  const channel = page.locator('#toolsChannel');
+  const selectedLine = page.locator('#levelDiagram .transition-line[aria-pressed="true"]');
+  const selectedRow = page.locator('#atlasMfCoefficientRows button[aria-pressed="true"]');
+  const first = '0.5|0.5|0.5|-0.5|-1';
+  await transition.selectOption('T3');
+  await expect(channel).toHaveValue('');
+  await channel.selectOption(first);
+  await expect(page.locator('#secZeeman [data-transition-shift-hz]')).not.toHaveAttribute('data-transition-shift-hz', '');
+  await route(page, '#secLevel');
+  await expect(selectedLine).toHaveAttribute('data-id', 'T3');
+  await expect(selectedRow).toHaveAttribute('data-channel-key', first);
+  await page.reload();
+  await expect(selectedLine).toHaveAttribute('data-id', 'T3');
+  await expect(selectedRow).toHaveAttribute('data-channel-key', first);
+
+  const second = '0.5|0.5|1.5|1.5|1';
+  await page.locator('#levelDiagram .transition-line[data-id="T5"]').press('Enter');
+  await page.locator(`#atlasMfCoefficientRows button[data-channel-key="${second}"]`).click();
+  for (const [hash, result] of [
+    ['#secLifetimeTool', '[data-scattering-rate]'],
+    ['#secRabi', '#rabiResult'],
+    ['#secZeeman', '[data-transition-shift-hz]'],
+  ]) {
+    await route(page, hash);
+    await expect(page.locator(`${hash} ${result}`)).toBeVisible();
+    await expect(transition).toHaveValue('T5');
+    await expect(channel).toHaveValue(second);
+  }
+  await page.reload();
+  await expect(transition).toHaveValue('T5');
+  await expect(channel).toHaveValue(second);
+  await page.locator('#secZeeman [data-record-action="link"]').click();
+  await expect(page.locator('#secZeeman [data-tool-status]')).toHaveText('已复制工作点链接。');
+  const share = await page.evaluate(() => window.copiedSelectionLink);
+  const opened = await context.newPage();
+  await opened.goto(share);
+  await expect(opened.locator('#toolsTransition')).toHaveValue('T5');
+  await expect(opened.locator('#toolsChannel')).toHaveValue(second);
+  await route(opened, '#secLevel');
+  await expect(opened.locator('#levelDiagram .transition-line[aria-pressed="true"]')).toHaveAttribute('data-id', 'T5');
+  await expect(opened.locator('#atlasMfCoefficientRows button[aria-pressed="true"]')).toHaveAttribute('data-channel-key', second);
+  await opened.reload();
+  await expect(opened.locator('#atlasMfCoefficientRows button[aria-pressed="true"]')).toHaveAttribute('data-channel-key', second);
+});
+
 test('旧通道锚点由原子图谱接管，65S 通道表在里德堡记录中显示两行', async ({ page }) => {
   for (const hash of ['#secCalc', '#polarizationDiagram', '#hfCGTable']) {
     await page.goto(`./${hash}`);

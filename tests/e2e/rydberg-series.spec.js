@@ -224,6 +224,7 @@ test('the compact branch form still validates n and ν and opens the chosen bran
   const pi = page.locator('#atlasMfPolSeg [data-pol="pi"]');
   const context = page.locator('#selectionContext');
   const target = RYDBERG_SERIES_TRANSITIONS.find(branch => branch.n === 85 && branch.Fp === 0.5);
+  const showBranchForm = () => page.evaluate(() => { location.hash = '#rydbergSelection'; });
   const formBounds = await form.boundingBox();
   const atlasBounds = await page.locator('#levelDiagram').boundingBox();
   expect(formBounds.y + formBounds.height).toBeLessThanOrEqual(atlasBounds.y);
@@ -241,7 +242,7 @@ test('the compact branch form still validates n and ν and opens the chosen bran
   await expect(page.locator('#atlasMfFpGroup')).toBeVisible();
   await fp12.click();
   await expect(fp12).toHaveAttribute('aria-pressed', 'true');
-  await page.goto('./#rydbergSelection');
+  await showBranchForm();
   await n.fill('');
   await n.pressSequentially('10');
   await expect(n).toBeFocused();
@@ -264,7 +265,7 @@ test('the compact branch form still validates n and ν and opens the chosen bran
   await expect(context).toHaveAttribute('data-selection-transition', 'NS-100-F12');
 
   await goLevelsPage(page);
-  await page.goto('./#rydbergSelection');
+  await showBranchForm();
   await nu.fill('');
   const digits = String(target.nu);
   const prefix = digits.slice(0, -3);
@@ -289,7 +290,7 @@ test('the compact branch form still validates n and ν and opens the chosen bran
   await expect(context).toHaveAttribute('data-selection-transition', target.id);
 
   await goLevelsPage(page);
-  await page.goto('./#rydbergSelection');
+  await showBranchForm();
   await nu.fill(String(target.nu));
   await nu.press('Enter');
   await expect(nu).toBeFocused();

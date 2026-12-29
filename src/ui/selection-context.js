@@ -1,6 +1,7 @@
 import { channelKey } from '../physics/angular.js';
 import { getDipoleQuantity, getTransitionRecord } from '../data/catalog.js';
 import { getRecordAdoption } from './record-adoption.js';
+import { selectionTransitions } from '../state/selection.js';
 import { rabiChannelSelection } from './source-panel.js';
 import { renderCompactTooltip } from './compact-tooltip.js';
 import { formatZeroFieldOffset, getTransitionWavelength, wavelengthLabel } from './transition-wavelength.js';
@@ -13,6 +14,40 @@ const stateLabel=(channel,upper=false)=>`F${upper?'′':''}=${fraction(channel[u
 
 export function formatChannelLabel(channel, pol) {
   return `${stateLabel(channel)} → ${stateLabel(channel,true)} · ${polarization[pol] || '—'}`;
+}
+
+function channelOptions(calculator) {
+  return calculator.channels().filter(item => Math.abs(item.matEl) > 0).map(item =>
+    new Option(formatChannelLabel(item, item.q === 0 ? 'pi' : item.q === 1 ? 'sigmap' : 'sigmam'), channelKey(item)));
+}
+
+export function initToolSelection({calculator, host = document.getElementById('toolsSelection')}) {
+  const [transition, channel] = host.querySelectorAll('select');
+  for (const [label, matches] of [
+    ['目录跃迁', row => row.n === undefined],
+    ['里德堡 nS 系列', row => row.n !== undefined],
+  ]) {
+    const group = document.createElement('optgroup');
+    group.label = label;
+    for (const row of selectionTransitions.values()) {
+      if (matches(row)) group.append(new Option(`${row.id} · ${row.lower} → ${row.upper}`, row.id));
+    }
+    transition.append(group);
+  }
+  transition.addEventListener('change', () => calculator.loadTransition(selectionTransitions.get(transition.value)));
+  channel.addEventListener('change', () => calculator.selectChannel(channel.value));
+  let transitionId;
+  calculator.onChange(state => {
+    if (transitionId !== state.transition.id) {
+      transitionId = state.transition.id;
+      transition.value = transitionId;
+      const options = channelOptions(calculator);
+      channel.replaceChildren(new Option('请选择通道', ''), ...options);
+      channel.options[0].disabled = true;
+      channel.disabled = options.length === 0;
+    }
+    channel.value = state.selectedChannel ? channelKey(state.selectedChannel) : '';
+  });
 }
 
 /** A read-only description of the channel actually used by the calculator. */
@@ -117,8 +152,7 @@ export function initSelectionContext({calculator,host=globalThis.document?.getEl
     details.innerHTML=renderCompactTooltip(model.tooltip);
     if(optionsTransition!==model.transition.id){
       optionsTransition=model.transition.id;
-      const options=calculator.channels().filter(item=>Math.abs(item.matEl)>0).map(item=>
-        new Option(formatChannelLabel(item,item.q===0?'pi':item.q===1?'sigmap':'sigmam'),channelKey(item)));
+      const options=channelOptions(calculator);
       select.replaceChildren(new Option('请选择通道',''),...options);
       select.options[0].disabled=true;
       picker.hidden=!options.length;

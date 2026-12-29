@@ -205,6 +205,9 @@
 .tools-context-status[data-status="no-channel"] { background: color-mix(in srgb, var(--apple-orange) 12%, transparent); color: var(--apple-orange); }
 .tools-context-facts { margin: 0; }
 .tools-context-actions { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 12px; font-size: 12.5px; }
+.tools-selection { display: flex; flex-wrap: wrap; gap: 8px 16px; }
+.tools-selection label { display: grid; flex: 1 1 15rem; max-width: 28rem; min-width: 0; gap: 4px; font-size: 12.5px; }
+.tools-selection select { width: 100%; min-width: 0; }
 .tools-context-actions a { color: var(--apple-blue); text-decoration: none; }
 .tools-context-actions a:hover { text-decoration: underline; }
 .tools-context-steps { margin: 8px 0 0; padding-left: 1.3em; color: var(--apple-label-2); font-size: 13px; line-height: 1.8; }

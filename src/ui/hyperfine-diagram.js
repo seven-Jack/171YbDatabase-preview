@@ -1256,8 +1256,8 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
         RYDBERG_QC_TRANSITIONS.find(t=>t.id===snapshot.transition.id)||
         RYDBERG_SERIES_TRANSITIONS.find(t=>t.id===snapshot.transition.id);
       if(!t)throw Error('当前数据中不存在待恢复的跃迁');
-      loadTransition(t);
-      for(const key of ['F_lower','F_upper','diagF_lower','diagF_upper','pol','P_mW','w_um','fR_MHz','selectedChannel','calcMode','powerUnit','rabiUnit','solveFor','calculatorUnits','beamDefinition','beamInput'])if(key in snapshot)state[key]=snapshot[key];
+      if (!setTransition(t)) throw Error('当前数据中缺少待恢复跃迁的角动量');
+      for(const key of ['F_lower','F_upper','diagF_lower','diagF_upper','pol','P_mW','w_um','fR_MHz','selectedChannel','calcMode','powerUnit','rabiUnit','solveFor','calculatorUnits','beamDefinition','beamInput','toolLevelId'])if(key in snapshot)state[key]=snapshot[key];
       syncFilterControls();
       recalc();
     },
