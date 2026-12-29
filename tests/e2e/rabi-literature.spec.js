@@ -18,7 +18,7 @@ test('Kroeze T2 benchmark passes through channel selection and all three calcula
   await page.locator('#rpCalcW').fill('500');
   await expect(page.locator('#rpCalcR')).toHaveValue('5.52367');
   await expect(page.locator('#rabiResult strong')).toHaveText('5.52367 MHz');
-  await expect(page.locator('#rabiResult small')).toContainText('d_eff=0.311654');
+  await expect(page.locator('#rabiResult [data-result-dipole]')).toHaveText('0.311654 ea₀');
 
   await page.locator('#calcSolveFor').selectOption('power');
   await page.locator('#rpCalcR').fill('5.523');

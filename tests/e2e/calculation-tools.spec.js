@@ -99,9 +99,9 @@ for (const [transition, channel, frequencyHz] of [
   });
 }
 
-test('Rabi 等待原子图谱选择 mF 通道', async ({ page }) => {
+test('Rabi 提示在当前工具选择 mF 通道', async ({ page }) => {
   await page.goto('./#secRabi');
-  await expect(page.locator('#rabiResult .result-error')).toContainText('选择一个通道');
+  await expect(page.locator('#rabiResult').getByRole('button', { name: '选择 mF 通道' })).toBeVisible();
   await expect(page.locator('#rabiResult .result-number')).toHaveText('—');
   await expect(page.locator('#toolsContextSection a[href="#atlasMfPanel"]')).toBeVisible();
 });
