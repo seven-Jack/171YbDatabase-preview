@@ -2,8 +2,8 @@
 // Reference records retain evidence and applicability boundaries.
 export const propertiesData = {
   "schemaVersion": 1,
-  "propertiesVersion": "2026.12.28.1",
-  "reviewedAt": "2026-12-28",
+  "propertiesVersion": "2026.12.29.1",
+  "reviewedAt": "2026-12-29",
   "definition": "物性参考记录必须同时保存数值、量的类型、适用态、条件、证据类型、来源和使用边界；未知量保持 null，不以零或标度估算补位。",
   "sources": [
     {
@@ -24,6 +24,15 @@ export const propertiesData = {
         "Section 5, PDF pp.10–17; polarizability definitions and interpretation",
         "Table 7, PDF/printed p.23; magic wavelengths and ¹S₀ model polarizability",
         "表 5，第 21 页，电子 g_J 与弱场塞曼系数"
+      ]
+    },
+    {
+      "id": "hoehn-2023-pra",
+      "title": "State-dependent potentials for the ¹S₀ and ³P₀ clock states of neutral ytterbium atoms",
+      "doi": "10.1103/PhysRevA.108.053325",
+      "url": "https://arxiv.org/abs/2305.20084v2",
+      "locations": [
+        "主文图 4；补充材料 Derivation of the empirical ac polarizability model，表 I、图 S6 及线宽换算公式"
       ]
     },
     {
@@ -229,6 +238,108 @@ export const propertiesData = {
         "低能 6s7s 态；不是高 n 里德堡态"
       ],
       "boundary": "原作者提示无误差表项可能仅为数量级估计；不得将此值外推到 65S。"
+    }
+  ],
+  "dynamicPolarizabilityModels": [
+    {
+      "id": "hoehn-clock-174",
+      "transitionId": "T3",
+      "isotope": 174,
+      "wavelengthMinNm": 420,
+      "evidenceKind": "theory",
+      "reviewStatus": "reference-only",
+      "sourceIds": [
+        "hoehn-2023-pra"
+      ],
+      "sourceLocator": "Höhn 等（2023），补充材料表 I 与线宽换算公式",
+      "conditions": [
+        "¹⁷⁴Yb，电子初态 J = 0、各中间态 J′ = 1。只计算 E1 标量项，忽略超精细结构。",
+        "表 I 频率为 ΔE/h，单位 THz；部分线宽为 ΓJ′J/(2π)，单位 MHz；J 约化 E1 由同一补充材料的线宽公式推导，单位 ea₀。",
+        "原表未给逐项不确定度；有效线的约化量只是模型系数。"
+      ],
+      "boundary": "按作者的约 420 nm 光学适用下限评价。模型以 ¹⁷⁴Yb 魔幻和零极化率条件拟合，用于 ¹⁷¹Yb 仅作电子标量参考。",
+      "levels": [
+        {
+          "stateId": "yb171-6s2-1s0",
+          "offsetHzPerWcm2": -0.79,
+          "offsetSourceLocator": "补充材料图 S7 下方最终拟合参数 c(¹S₀)，由基态零极化率点约束",
+          "remainder": "显式包含一条 4f 芯激发；更高激发态及其余芯贡献归入作者的频率无关偏置。",
+          "lines": [
+            {
+              "state": "(6s6p) ³P₁",
+              "frequencyTHz": 539.3868,
+              "partialWidthMHz": 0.183,
+              "dipoleEa0": 0.540658916536231,
+              "kind": "literature-line",
+              "sourceLocator": "补充材料表 I，¹S₀ 第 1 行；Blagoev、Beloy"
+            },
+            {
+              "state": "(6s6p) ¹P₁",
+              "frequencyTHz": 751.526389,
+              "partialWidthMHz": 29.127,
+              "dipoleEa0": 4.14743722673048,
+              "kind": "literature-line",
+              "sourceLocator": "补充材料表 I，¹S₀ 第 2 行；Takasu"
+            },
+            {
+              "state": "4f¹³5d6s² (7/2,5/2) J=1",
+              "frequencyTHz": 865.111516,
+              "partialWidthMHz": 11.052,
+              "dipoleEa0": 2.06852414384572,
+              "kind": "literature-line",
+              "sourceLocator": "补充材料表 I，¹S₀ 第 3 行；Blagoev"
+            }
+          ]
+        },
+        {
+          "stateId": "yb171-6s6p-3p0",
+          "offsetHzPerWcm2": null,
+          "offsetSourceLocator": null,
+          "remainder": "作者采用单一有效极点合并更高激发态及剩余芯贡献；397.6 nm 的弱芯激发线未逐项求和。",
+          "lines": [
+            {
+              "state": "(6s5d) ³D₁",
+              "frequencyTHz": 215.870446,
+              "partialWidthMHz": 0.308,
+              "dipoleEa0": 2.77034509284494,
+              "kind": "literature-line",
+              "sourceLocator": "补充材料表 I，³P₀ 第 1 行；Beloy"
+            },
+            {
+              "state": "(6s7s) ³S₁",
+              "frequencyTHz": 461.867846,
+              "partialWidthMHz": 1.516,
+              "dipoleEa0": 1.96390874214126,
+              "kind": "ls-branching",
+              "sourceLocator": "补充材料表 I，³P₀ 第 2 行；Baumann 寿命及 LS 分支"
+            },
+            {
+              "state": "(6s6d) ³D₁",
+              "frequencyTHz": 675.14104,
+              "partialWidthMHz": 4.081,
+              "dipoleEa0": 1.82322316795818,
+              "kind": "ls-branching",
+              "sourceLocator": "补充材料表 I，³P₀ 第 3 行；Baumann 寿命及 LS 分支"
+            },
+            {
+              "state": "(6s8s) ³S₁",
+              "frequencyTHz": 729.293151,
+              "partialWidthMHz": 0.625,
+              "dipoleEa0": 0.635528604091281,
+              "kind": "ls-branching",
+              "sourceLocator": "补充材料表 I，³P₀ 第 4 行；Baumann 寿命及 LS 分支"
+            },
+            {
+              "state": "高激发态有效极点",
+              "frequencyTHz": 797.204099,
+              "partialWidthMHz": 22.889,
+              "dipoleEa0": 3.36517319580456,
+              "kind": "effective-fit",
+              "sourceLocator": "补充材料表 I，³P₀ Empirical 行；原作者拟合"
+            }
+          ]
+        }
+      ]
     }
   ],
   "magicWavelengths": [

@@ -114,6 +114,6 @@ export function initLifetimeTool({ calculator, versions }) {
   }
   calculator.onChange(render);
   for (const input of [detuning, saturation]) input.addEventListener('input', () => render());
-  initCalculationToolRecords({host, calculator, tool:'lifetime', versions:{...versions, decayVersion:DECAY_VERSION, formulaVersion:LIFETIME_FORMULA_VERSION},
+  return initCalculationToolRecords({host, calculator, tool:'lifetime', versions:{...versions, decayVersion:DECAY_VERSION, formulaVersion:LIFETIME_FORMULA_VERSION},
     inputs:[detuning, saturation], render, getResult:() => record});
 }

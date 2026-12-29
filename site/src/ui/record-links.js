@@ -2,10 +2,11 @@ import { CORE_TRANSITIONS, RYDBERG_QC_TRANSITIONS, RYDBERG_SERIES_TRANSITIONS, g
 import { recordCitation } from './record-adoption.js';
 import { getFs } from '../physics/angular.js';
 import { exportCalculationConfig, parseCalculationConfig } from '../state/config.js';
+import { decodeSelection, encodeSelection } from '../state/selection.js';
 
 const recordTransitions = new Map([...RYDBERG_QC_TRANSITIONS, ...CORE_TRANSITIONS, ...RYDBERG_SERIES_TRANSITIONS]
   .map(transition => [transition.id, transition]));
-const linkFields = ['record', 'fp', 'v', 'data', 'sha256', 'formula', 'local', 'workpoint'];
+const linkFields = ['record', 'fp', 'v', 'data', 'sha256', 'formula', 'local', 'workpoint', 'selection'];
 const maxFragmentLength = 4096;
 const shortVersion = /^[\w.-]{1,64}$/;
 const validVersion = value => typeof value === 'string' && shortVersion.test(value);
@@ -51,6 +52,8 @@ export function createRecordLink(pageHref, state, versions, includeWorkpoint = f
   if (includeWorkpoint) {
     if (state.inputStatus !== 'valid') throw Error('当前工作点无有效计算。');
     fields.set('workpoint', JSON.stringify(exportCalculationConfig(state, versions)));
+  } else if (state.selectedChannel) {
+    fields.set('selection', encodeSelection(state));
   }
   url.hash = fields.toString();
   if (url.hash.length > maxFragmentLength) throw Error('工作点链接过长，请导出计算配置。');
@@ -75,13 +78,22 @@ export function readRecordLink(fragment, versions) {
   }
   const record = selection(fields.get('record'), fields.get('fp'));
   const workpoint = fields.get('workpoint');
+  const selected = fields.get('selection');
   const warnings = [];
   if (dataVersion !== versions.datasetVersion || dataHash !== versions.datasetHash) {
     warnings.push(`链接数据版本 ${dataVersion}（${dataHash.slice(0, 12)}）与当前 ${versions.datasetVersion}（${versions.datasetHash.slice(0, 12)}）不同，已使用当前数据。`);
   }
   if (formula !== versions.formulaVersion) warnings.push(`链接公式版本 ${formula} 与当前 ${versions.formulaVersion} 不同，已使用当前公式。`);
   if (local === '1') warnings.push('链接来自含未提交改动的预览。');
-  if (workpoint === null) return { ...record, state: null, warnings };
+  if (workpoint === null) {
+    if (selected === null) return { ...record, state: null, warnings };
+    const snapshot = decodeSelection(selected);
+    if (snapshot.transition.id !== record.transition.id || snapshot.F_upper !== record.F_upper) {
+      throw Error('链接中的通道与跃迁或末态 F′ 不匹配。');
+    }
+    return { ...record, state: null, selection: snapshot, warnings };
+  }
+  if (selected !== null) throw Error('链接同时包含通道和工作点。');
 
   const restored = parseCalculationConfig(workpoint, versions);
   const { config } = restored;
@@ -124,16 +136,18 @@ export function initRecordLinks({ host, calculator, charts, versions }) {
   const publishedLink = host.querySelector('[data-dataset-public]');
   const isPreview = new URL('.', view.location.href).href !== publicSite || versions.worktreeDirty;
 
-  function restore() {
+  function restore(hash) {
+    let applied = false;
     try {
-      const restored = readRecordLink(view.location.hash, versions);
-      if (!restored) return;
+      const restored = readRecordLink(hash, versions);
+      if (!restored) return false;
       host.open = true;
       if (restored.state) {
         charts.applyConfiguration(restored.state, { solveFor: restored.state.solveFor, units: restored.state.calculatorUnits });
       } else {
-        calculator.restore({ transition: restored.transition, F_upper: restored.F_upper });
+        calculator.restore(restored.selection ?? { transition: restored.transition, F_upper: restored.F_upper });
       }
+      applied = true;
       const message = !restored.state ? '已定位跃迁记录。'
         : restored.state.selectedChannel ? '已恢复工作点并重算。' : '已恢复工作点参数，请先选择 mF 通道。';
       status.textContent = [message, ...restored.warnings].join(' ');
@@ -142,6 +156,7 @@ export function initRecordLinks({ host, calculator, charts, versions }) {
       status.textContent = `记录链接无法恢复。 ${error.message}`;
     }
     host.scrollIntoView({ block: 'nearest', behavior: 'auto' });
+    return applied;
   }
 
   calculator.onChange(state => {
@@ -187,6 +202,5 @@ export function initRecordLinks({ host, calculator, charts, versions }) {
     }
   });
   host.querySelector('[data-dataset-version]').textContent = `数据 ${versions.datasetVersion} · 整库 SHA-256 ${versions.datasetHash.slice(0, 12)}`;
-  view.addEventListener('hashchange', restore);
-  restore();
+  return restore;
 }

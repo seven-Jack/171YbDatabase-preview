@@ -7,6 +7,7 @@ import { PROPERTIES } from '../data/properties.js';
 import { rydbergLevelRows } from '../data/rydberg-series.js';
 import { buildAtlasHyperfineRows } from './atlas-hyperfine.js';
 import { NAV_GROUPS } from './nav-config.js';
+import { PHYSICS_TOPICS, wikiSections } from '../wiki/physics-topics.js';
 
 const GROUP_DEFINITIONS = Object.freeze([
   Object.freeze({id:'database', label:'数据库记录', limit:8}),
@@ -104,6 +105,12 @@ export function buildSearchIndex() {
   wiki('概率与速率方程', '自发辐射概率与速率方程（文章内目录）。', '#wikiTheory', '概率 速率方程 自发辐射 Einstein A');
   wiki('量子力学基础', '跃迁概率的量子力学基础（文章内目录）。', '#wikiQuantum', '量子力学 跃迁 矩阵元 费米黄金规则');
   wiki('¹⁷¹Yb 计算与实验', '寿命与分支比的 ¹⁷¹Yb 计算和实验对照（文章内目录）。', '#wikiApplication', '171Yb 实验 计算 寿命 分支比');
+  for (const topic of PHYSICS_TOPICS) {
+    wiki(topic.title, topic.description, `#${topic.id}`, topic.keywords);
+    for (const section of wikiSections(topic)) {
+      wiki(section.title, topic.title, `#${section.id}`, topic.keywords);
+    }
+  }
 
   const tool = (title, meta, href, keywords) => entries.push(entry('tools', 'tools', title, meta, href, {keywords}));
   entries.push(entry('database', 'levels', '偏振与 mF 通道', '在原子图谱选择偏振与磁子态通道，查看分量图和角向因子。', '#atlasMfPanel',
@@ -115,6 +122,10 @@ export function buildSearchIndex() {
     'Rabi 拉比 频率 功率 束腰 计算 求解 热图 曲线');
   tool('寿命与分支比', '用现有低能态数据计算总衰减率、支路 A、自然线宽、饱和强度和散射率。', '#secLifetimeTool',
     '寿命 分支比 线宽 衰变 tau 饱和强度 散射率');
+  tool('动态极化率与魔幻波长', '查询所选跃迁的静态极化率、魔幻波长文献参考点并保存工作点。', '#secPolarizabilityTool',
+    '极化率 光频移 魔幻波长 偏振 polarizability magic wavelength AMBiT');
+  tool('里德堡相互作用 C₃/C₆', '查询同态 nS 对的 C₆，计算距离相关的频移与阻塞半径。', '#secRydbergInteraction',
+    '里德堡 RydCalc MQDT C3 C6 范德瓦耳斯 Förster 阻塞半径 对态');
   entries.push(entry('database', 'levels', '里德堡 nS 选择', '按主量子数 n 或有效主量子数 ν 定位 R017 零场分支；末态 F′ 在 mF 分量模块切换。', '#rydbergSelection',
     {keywords:'里德堡 nS 选择 n nu 末态 F′ R017 零场'}));
 

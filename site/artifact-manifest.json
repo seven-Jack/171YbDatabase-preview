@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "softwareVersion": "0.5.0",
-  "appCommit": "c73a07a7625f01967e41f963c5bc0a8a9db3995b",
+  "appCommit": "d60259dcd02a10a1b2e88d0eec992629933a272d",
   "worktreeDirty": false,
   "datasetVersion": "2026.11.18.2",
   "formulaVersion": "1.0.1",
-  "sourceTimestamp": "2026-12-28T21:35:26+08:00",
-  "sourceFingerprint": "0549a5259a5e5f8c8a00f7f0950740b7e474cf0402c4abf5125aa10792cc2b72",
+  "sourceTimestamp": "2026-12-29T13:21:59+08:00",
+  "sourceFingerprint": "4312acc85c74cb694f45c0b54781180eb73751f79d5d15d7f4a1a95cc3ae8b3a",
   "files": [
     {
       "path": "assets/05.21_yb171_65s_hyperfine.csv",
@@ -41,7 +41,7 @@
     {
       "path": "build-info.json",
       "bytes": 346,
-      "sha256": "55f8d3e98800f5787359a2b81d834ca13fa4315ce9afa86f466d9f88284f0644"
+      "sha256": "81c2b6ed58e32a1c2f1f8397c1b4e69f730c6db22fa3e30fe22f0495078e316c"
     },
     {
       "path": "data/dataset.json",
@@ -75,8 +75,8 @@
     },
     {
       "path": "data/properties.json",
-      "bytes": 21158,
-      "sha256": "90c3c3cef70bdf430ed1ee464678048f894e5d6f04ee02298fa00fac9b908966"
+      "bytes": 24975,
+      "sha256": "ef0b58141f6e59f5d74f9b0f274a88786bc543f3557c5a98e498e311b9d5969b"
     },
     {
       "path": "data/rydberg-series.json",
@@ -95,8 +95,8 @@
     },
     {
       "path": "index.html",
-      "bytes": 97448,
-      "sha256": "991f10fea6a84cabea08e41f6672d24db6435410763e01dcedd7c7ff97fff902"
+      "bytes": 102775,
+      "sha256": "f9bb94df42c38a00c5372f24f3bb81c1926d1df5ae650b43d7c2230dcf50c664"
     },
     {
       "path": "src/bootstrap.js",
@@ -135,8 +135,13 @@
     },
     {
       "path": "src/data/generated-properties.js",
-      "bytes": 21344,
-      "sha256": "898da156e405840240efd3fa0f8f4b3d256b7641a107f51844ce0ff7602ee8a4"
+      "bytes": 26046,
+      "sha256": "b62cbd4fd6eea8a02038eef7da113b8452406443bb4867445eaa14639131810c"
+    },
+    {
+      "path": "src/data/generated-rydberg-c6.js",
+      "bytes": 165192,
+      "sha256": "f36728bf33acf6f07f229677bd43b162b5e7b46991e495a97297515d9205a29d"
     },
     {
       "path": "src/data/lifetime.js",
@@ -145,13 +150,18 @@
     },
     {
       "path": "src/data/properties.js",
-      "bytes": 769,
-      "sha256": "8ba6b1fb66f882ebdaaca3281f72a57d24dadcc49396e3d03a737697824bc969"
+      "bytes": 922,
+      "sha256": "b772e483dc7de83634920ae5064c9b144de16d0ca25a82d4bae408225d0d5edb"
     },
     {
       "path": "src/data/public-updates.js",
       "bytes": 3953,
       "sha256": "f2b28caac1c79b839fc5749c5cfa4101458cfb08f305aadab0cdd470e91bb9ec"
+    },
+    {
+      "path": "src/data/rydberg-c6.js",
+      "bytes": 532,
+      "sha256": "93faddec01633c5bf6fa9b59348c2c5c61116b6263b0cd6b5c9488b1c852d11a"
     },
     {
       "path": "src/data/rydberg-series.js",
@@ -165,8 +175,8 @@
     },
     {
       "path": "src/main.js",
-      "bytes": 14976,
-      "sha256": "cc5276c967a13bf69e2d6fb8d7745d1aabe9b66059adfadfa9cdf9dfbefcb097"
+      "bytes": 15712,
+      "sha256": "ebb1249f243c05b2690f89abc10c6ade764d06b51aa46188a8a66ebd23d0ac8d"
     },
     {
       "path": "src/physics/angular.js",
@@ -194,9 +204,19 @@
       "sha256": "13b4bbccdc0784cf88eee13326db972210b14b9e101323a0e7732e8fcfb0fc05"
     },
     {
+      "path": "src/physics/polarizability.js",
+      "bytes": 3938,
+      "sha256": "c39dc415a8e23827ebb3240ae66c12a7af2899549a41dffecfa9645205e1591e"
+    },
+    {
       "path": "src/physics/rabi.js",
       "bytes": 4184,
       "sha256": "75f2caf5f32cfea44f1e86d1bbdd2d78a0a24bf7dca27ae76d67ddb59524b425"
+    },
+    {
+      "path": "src/physics/rydberg-interaction.js",
+      "bytes": 1109,
+      "sha256": "2d8351b7b4ab8d0e826943e9ade955e0474b319931b67126412ad8b1eea4997e"
     },
     {
       "path": "src/physics/units.js",
@@ -212,6 +232,11 @@
       "path": "src/state/config.js",
       "bytes": 18142,
       "sha256": "7c9df0e4a45b4fd3d891ef6ba175580d277c23caa866c343a76a4d26cc26eb95"
+    },
+    {
+      "path": "src/state/selection.js",
+      "bytes": 2683,
+      "sha256": "c3e6c46138df6b93638b9e811107ee3d8d2d6c5e311eaf9c192ac1a0766d9fe2"
     },
     {
       "path": "src/state/store.js",
@@ -235,13 +260,13 @@
     },
     {
       "path": "src/styles/atomic-navigation.css",
-      "bytes": 24934,
-      "sha256": "a9db07f40bb54458326818944eb75c16428f5cfb47fa25eef0d2f0b992aec9d3"
+      "bytes": 25221,
+      "sha256": "9008e1436446b6e4d6d02044e8be96578ec46070abd5a7aaacd2d3e8aa5698b8"
     },
     {
       "path": "src/styles/calculation-tools.css",
-      "bytes": 5138,
-      "sha256": "1589c3e9c3986716808e87632eef28eb14add7b77d948a7e8e4185bafa025a0b"
+      "bytes": 10717,
+      "sha256": "7502d398e4bb95e3edc27e72b366dd53af74a1b6e4e134b04d55b55a6bc6528c"
     },
     {
       "path": "src/styles/chart-axis-controls.css",
@@ -290,8 +315,8 @@
     },
     {
       "path": "src/styles/docs-theme.css",
-      "bytes": 46604,
-      "sha256": "ba805bf1f126f81579d24e6f13ec30e115a8d2cbd9229c722a8c2cc23279fa6a"
+      "bytes": 46761,
+      "sha256": "20eed3a74d479bdb1051df2b0c109f4dedda1881981a8d90cf819d8c0ddc783b"
     },
     {
       "path": "src/styles/evidence.css",
@@ -425,8 +450,8 @@
     },
     {
       "path": "src/ui/calculation-tool-records.js",
-      "bytes": 8467,
-      "sha256": "f1b716ad3c93d9a8d94b72b853ec970410f2309e76a1634a745362a98f5d3e81"
+      "bytes": 6589,
+      "sha256": "98852f7e9c62cccfa3039eccca55c01d0a3a280f58896bd45b35f3415f5e214b"
     },
     {
       "path": "src/ui/catalog-export.js",
@@ -510,13 +535,13 @@
     },
     {
       "path": "src/ui/docs-navigation.js",
-      "bytes": 17625,
-      "sha256": "35ec19322092a761ca0f83a7d372e94e7e423d3ed89010126ed81ecc0e8af510"
+      "bytes": 18355,
+      "sha256": "cc293641a901f5cdbeafb9fc7a2098e83a4ae4e4c28284065762fe969694d371"
     },
     {
       "path": "src/ui/docs-pages.js",
-      "bytes": 18404,
-      "sha256": "61212795ac46492af6b3a21f6680030b54864231bf72c2de7186231e014441a5"
+      "bytes": 18568,
+      "sha256": "d1f592b9452cf2ede50088159549ee365c475ab9245ccdbf0c468a2f6b5b11c9"
     },
     {
       "path": "src/ui/energy-diagram.js",
@@ -550,23 +575,23 @@
     },
     {
       "path": "src/ui/global-search.js",
-      "bytes": 21583,
-      "sha256": "fe29e0350a19f860ad2ea8b1c5bd9c2b3aa7fb8e1dc524cbc3d9d7f75f5562b8"
+      "bytes": 22377,
+      "sha256": "693f170705a6d537beb3f3d3aeb3a996e2e74e46bfbfc12fba8d589657b2fea0"
     },
     {
       "path": "src/ui/hyperfine-diagram.js",
-      "bytes": 57119,
-      "sha256": "866cccb51c501afd1f3ae6ebd21e36553e4ed73c9fb9d8ac67c8dbed74a2b485"
+      "bytes": 57202,
+      "sha256": "284cdb1ae27b2889f802a2a82743305f272e0ab59de6cf91acb8f438ab46fb3a"
     },
     {
       "path": "src/ui/lifetime-tool.js",
-      "bytes": 9084,
-      "sha256": "4106dfe4e81747a084d1bd7a9ed3b6cf61018f9ce776eb0d62b49d79c39858a8"
+      "bytes": 9091,
+      "sha256": "78bb6d9ce742f4411de4e9dfee56ad544a28e526862495b17c6e65db783ae5ae"
     },
     {
       "path": "src/ui/nav-config.js",
-      "bytes": 2792,
-      "sha256": "cbc24442f472235ecf6a9e27949e19e75e4192e8e0b1bd76c53d0eafacf398f8"
+      "bytes": 3180,
+      "sha256": "97a617da9a02290e45394ec42df7a6dfc2cafa7b7b8ed5fe96ec6c9bf2c41a0e"
     },
     {
       "path": "src/ui/number-input-wheel.js",
@@ -582,6 +607,16 @@
       "path": "src/ui/page-controls.js",
       "bytes": 3128,
       "sha256": "5c2ddd194f15eb4d1253c511b4de9e3cd16fe93fa0d16edd8704d4f9e24f63e3"
+    },
+    {
+      "path": "src/ui/polarizability-scan.js",
+      "bytes": 4116,
+      "sha256": "0e6cd480d4b7dfb918c2cdb9caa746546b0e4f43b5e5c004d599f1971b831dcd"
+    },
+    {
+      "path": "src/ui/polarizability-tool.js",
+      "bytes": 13576,
+      "sha256": "d551aa23edb99d25010e614fd675d72b47f8b69cf225653923d21bddbac75ee3"
     },
     {
       "path": "src/ui/r017-evidence.js",
@@ -605,8 +640,8 @@
     },
     {
       "path": "src/ui/record-links.js",
-      "bytes": 10363,
-      "sha256": "5d90c442aa72b72c5ff60aa40f4da33625f04033ff25e74120801545839c55a3"
+      "bytes": 11040,
+      "sha256": "0483dedbe7cf2d01cee510a9db06abddd08a8662d66ffa50a4c483fe3ca24549"
     },
     {
       "path": "src/ui/result-export-controls.js",
@@ -619,9 +654,19 @@
       "sha256": "13c00de4721e903a01faeb5bfaf58034683b3d58c40f34f0f3c2500ab1622118"
     },
     {
+      "path": "src/ui/rydberg-interaction-scan.js",
+      "bytes": 8937,
+      "sha256": "da6c695a06fcaf03de2bb771f229f4306f19dea4e7094ec4842d1bee3d3a19b8"
+    },
+    {
+      "path": "src/ui/rydberg-interaction-tool.js",
+      "bytes": 9234,
+      "sha256": "e05015d4542656f4637a5cf1d02a8a84a306d7701b88c7ec5cefe3256f7035a2"
+    },
+    {
       "path": "src/ui/rydberg-selection.js",
-      "bytes": 6871,
-      "sha256": "78ee0eef8bb6767b2f5878ad86b9dd12c1cbad7171d6e67a46a4b18c907cbf66"
+      "bytes": 6822,
+      "sha256": "75cfa31eb493a294a7bac03dfd23610431cabc0f817489f071985c7227d27f14"
     },
     {
       "path": "src/ui/saved-record-view.js",
@@ -630,8 +675,13 @@
     },
     {
       "path": "src/ui/selection-context.js",
-      "bytes": 9549,
-      "sha256": "dce7f99d97f20f461e58b2e27390dca1d612cde5485f98b115738aed390634b1"
+      "bytes": 10997,
+      "sha256": "424be49c2f14eb67a20f3de5176d3f99a45de5194f6c232283e6d2933e21d704"
+    },
+    {
+      "path": "src/ui/selection-location.js",
+      "bytes": 2923,
+      "sha256": "1b6262e76fbaec7bf2ee0606fb68d4f4e03fdde7d4c95cbdae6435f25a2a1409"
     },
     {
       "path": "src/ui/solved-quantity.js",
@@ -685,18 +735,23 @@
     },
     {
       "path": "src/ui/zeeman-tool.js",
-      "bytes": 8457,
-      "sha256": "092d296d49998e69e644de973b72df1b7cb13c592726a950b724b741eb27a8c3"
+      "bytes": 8464,
+      "sha256": "068c14295f37238f4beff2f222906b5e0961b5dfad0022fda52129fe5b31bff9"
     },
     {
       "path": "src/version.js",
       "bytes": 216,
-      "sha256": "4d3b9ab3531e3e0927d4974d07c5a826f2e239a8753b7a609d58f04ff3099fc1"
+      "sha256": "3c76d920a1cb7bfcc03d00fa43b0385b40ccf61f97e7ef66f80c335dd7ac5fac"
     },
     {
       "path": "src/wiki/d1.js",
       "bytes": 2234,
       "sha256": "632d27895542defe1fd4ec4be6a2b1db72370718ae8bc239d2655b5bb364aea3"
+    },
+    {
+      "path": "src/wiki/directory.js",
+      "bytes": 3000,
+      "sha256": "2f99a8016d0dd5a465082027455f9e7206e278a36fc7b82ddaf7409f47fb5759"
     },
     {
       "path": "src/wiki/figures.js",
@@ -705,18 +760,23 @@
     },
     {
       "path": "src/wiki/gyromagnetic.js",
-      "bytes": 17491,
-      "sha256": "753df6b010daabc0230e165fb737ed8c2508003f19f2fb8bac6d1e49ccdf756d"
+      "bytes": 17495,
+      "sha256": "22fec08a473934f4b39bea7c255c32bb95515a877bf63dd742cbdf77a1446c54"
     },
     {
       "path": "src/wiki/lifetime.js",
-      "bytes": 93880,
-      "sha256": "2b84fc38563eac0a1855c89710c9d91caf748368adb7177a6884e1c6f0dba1f7"
+      "bytes": 93875,
+      "sha256": "feace6689d6e0ef07088b23f763559d91e4b0e1cb7430bd4efc138ce75cd522a"
+    },
+    {
+      "path": "src/wiki/physics-topics.js",
+      "bytes": 14903,
+      "sha256": "f4cc13198bf2b48550bd8f741820454c7b88e0554441883f288cdee7b52b24a5"
     },
     {
       "path": "src/wiki/wiki.css",
-      "bytes": 12418,
-      "sha256": "5772f8638b41f8914844b277957cc902121d3b91273ae306641b248ccfe07ce1"
+      "bytes": 12678,
+      "sha256": "83574bc1221b72741529218ae26cc033f6771528436eee1730b09cbec5d031b3"
     }
   ]
 }

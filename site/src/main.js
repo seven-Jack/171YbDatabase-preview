@@ -28,7 +28,8 @@ import { initWorkflowNavigation } from './ui/workflow-navigation.js';
 import { initDiagramNavigation } from './ui/transition-navigation.js';
 import { initRydbergSelection } from './ui/rydberg-selection.js';
 import { initTransitionKnowledge } from './ui/transition-knowledge.js';
-import { buildSelectionContext, initSelectionContext } from './ui/selection-context.js';
+import { buildSelectionContext, initSelectionContext, initToolSelection } from './ui/selection-context.js';
+import { initSelectionLocation } from './ui/selection-location.js';
 import { createChannelNavigation } from './ui/channel-navigation.js';
 import { preventNumberInputWheelChanges } from './ui/number-input-wheel.js';
 import {buildEvidenceView} from './ui/evidence-model.js';
@@ -37,15 +38,21 @@ import { initOnboarding } from './ui/onboarding.js';
 import { initDocsNavigation } from './ui/docs-navigation.js';
 import { initLifetimeArticle } from './wiki/lifetime.js';
 import { initGyromagneticArticle } from './wiki/gyromagnetic.js';
+import { initWikiDirectory } from './wiki/directory.js';
+import { initPhysicsTopics, initWikiRabiWorkpoint } from './wiki/physics-topics.js';
 import { initDocsPages } from './ui/docs-pages.js';
 import { initGlobalSearch } from './ui/global-search.js';
 import { initZeemanTool } from './ui/zeeman-tool.js';
 import { initLifetimeTool } from './ui/lifetime-tool.js';
+import { initPolarizabilityTool } from './ui/polarizability-tool.js';
+import { initRydbergInteractionTool } from './ui/rydberg-interaction-tool.js';
 
 export function start() {
   // Reveal the page that owns the initial fragment before modules measure layout.
+  initWikiDirectory();
   initLifetimeArticle(document.getElementById('wikiLifetime'));
   initGyromagneticArticle(document.getElementById('wikiGyromagnetic'));
+  initPhysicsTopics();
   const docs=initDocsNavigation();
   const initialHash=location.hash;
   const initialTarget=initialHash.length>1&&document.getElementById(initialHash.slice(1));
@@ -72,6 +79,7 @@ export function start() {
     enterRabiResult();
   }, chooseFp(Fp){ chooseRydbergFp?.(Fp); }});
   const charts=initRabiCharts(calculator,tooltips);
+  initWikiRabiWorkpoint(calculator);
   preventNumberInputWheelChanges(document.querySelector('[data-page="tools"]'));
   preventNumberInputWheelChanges(document.getElementById('rydbergSelection'));
   const tables=initDataTables(data,tooltips);
@@ -82,6 +90,7 @@ export function start() {
   initTransitionKnowledge({transitions:CORE_TRANSITIONS,calculator});
   initWorkflowNavigation();
   initSelectionContext({calculator});
+  initToolSelection({calculator});
   const closeLevelDetails=()=>{
     document.getElementById('hfsPanel').classList.remove('active');
     document.querySelectorAll('.core-level-group').forEach(g=>g.classList.remove('selected'));
@@ -216,9 +225,14 @@ export function start() {
     // The restored anchor needs the rendered content and the measured sticky bars.
     requestAnimationFrame(()=>{if(location.hash===initialHash)docs.route({force:true});});
   }
-  initZeemanTool({calculator,versions});
-  initLifetimeTool({calculator,versions});
-  initRecordLinks({host:document.getElementById('recordLinks'),calculator,charts,versions});
+  const restoreTools = [
+    initZeemanTool({calculator,versions}),
+    initLifetimeTool({calculator,versions}),
+    initPolarizabilityTool({calculator,versions}),
+    initRydbergInteractionTool({calculator,versions,selectionId}),
+  ];
+  const restoreRecord = initRecordLinks({host:document.getElementById('recordLinks'),calculator,charts,versions});
+  initSelectionLocation({calculator,restoreRecord,restoreTools});
   onboarding=initOnboarding({calculator});
   document.documentElement.dataset.appReady='true';
 }

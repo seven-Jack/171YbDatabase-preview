@@ -2,6 +2,14 @@
 // Internal page ids keep their historical names so existing record fragments,
 // saved links and the calculator state continue to resolve unchanged.
 
+export const WIKI_CATEGORIES = Object.freeze([
+  Object.freeze({label:'原子结构', href:'#wikiAtomicStructure'}),
+  Object.freeze({label:'光与原子', href:'#wikiLightAndAtoms'}),
+  Object.freeze({label:'里德堡物理', href:'#wikiRydbergPhysics'}),
+  Object.freeze({label:'量子计算应用', href:'#wikiQuantumComputing'}),
+  Object.freeze({label:'计算方法与数据', href:'#wikiMethodsAndData'}),
+]);
+
 // Exactly two navigation levels are rendered by the sidebar. Third-level
 // structure stays inside the page as article-local tables of contents.
 export const NAV_GROUPS = Object.freeze([
@@ -19,6 +27,8 @@ export const NAV_GROUPS = Object.freeze([
       Object.freeze({label:'塞曼位移与旋磁比', href:'#secZeeman'}),
       Object.freeze({label:'Rabi 计算', href:'#secRabi'}),
       Object.freeze({label:'寿命与分支比', href:'#secLifetimeTool'}),
+      Object.freeze({label:'动态极化率与魔幻波长', href:'#secPolarizabilityTool'}),
+      Object.freeze({label:'里德堡相互作用 C₃/C₆', href:'#secRydbergInteraction'}),
     ]),
   }),
   Object.freeze({
@@ -32,11 +42,7 @@ export const NAV_GROUPS = Object.freeze([
   }),
   Object.freeze({
     id:'wiki', title:'原子物理 Wiki', href:'#pageWiki',
-    items:Object.freeze([
-      Object.freeze({label:'Wiki 专题目录', href:'#wikiTopics'}),
-      Object.freeze({label:'寿命与分支比', href:'#wikiLifetime'}),
-      Object.freeze({label:'旋磁比', href:'#wikiGyromagnetic'}),
-    ]),
+    items:WIKI_CATEGORIES,
   }),
   Object.freeze({
     id:'reference', title:'方法与文献', href:'#pageReference',
