@@ -35,9 +35,13 @@ export function initCalculationToolRecords({host, calculator, tool, versions, in
       throw Error('文件或链接需要对应本工具的计算配置。');
     }
     for (const [id, input] of Object.entries(fieldById)) {
-      const number = record.parameters[id];
-      if (number === null && !input.required) continue;
-      if (!Number.isFinite(number) || (input.min !== '' && number < Number(input.min)) || (input.max !== '' && number > Number(input.max))) {
+      const value = record.parameters[id];
+      if (input.options) {
+        if (value === undefined || [...input.options].some(option => option.value === value)) continue;
+        throw Error('配置中的计算选项超出有效范围。');
+      }
+      if (value === null && !input.required) continue;
+      if (!Number.isFinite(value) || (input.min !== '' && value < Number(input.min)) || (input.max !== '' && value > Number(input.max))) {
         throw Error('配置中的计算参数超出有效范围。');
       }
     }
@@ -50,10 +54,18 @@ export function initCalculationToolRecords({host, calculator, tool, versions, in
       throw Error('请选择跃迁并填写有效的参数。');
     }
     const result = getResult();
+    const parameters = {};
+    for (const [id, input] of Object.entries(fieldById)) {
+      if (input.options) {
+        if (input.value !== input.options[0].value) parameters[id] = input.value;
+      } else {
+        parameters[id] = input.value === '' ? null : input.valueAsNumber;
+      }
+    }
     return {
       schemaVersion:1, tool, versions,
       selection:saveSelection(state),
-      parameters:Object.fromEntries(Object.entries(fieldById).map(([id, input]) => [id, input.value === '' ? null : input.valueAsNumber])),
+      parameters,
       snapshot:result.snapshot, citations:result.citations,
     };
   }
@@ -74,7 +86,9 @@ export function initCalculationToolRecords({host, calculator, tool, versions, in
   }
 
   function recompute({record, selection}) {
-    for (const [id, input] of Object.entries(fieldById)) input.value = record.parameters[id] ?? '';
+    for (const [id, input] of Object.entries(fieldById)) {
+      input.value = record.parameters[id] ?? input.options?.[0]?.value ?? '';
+    }
     calculator.restore(selection);
     render();
     const changed = Object.keys(versions).some(key => versions[key] !== record.versions[key]);

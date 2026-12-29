@@ -185,9 +185,12 @@ export function renderFieldSourceHTML(field) {
   </article>`;
 }
 
-export const CHOOSE_RABI_CHANNEL = '请先在 mF 分量图或系数表中选择一个通道';
+export const CHOOSE_RABI_CHANNEL = '选择 mF 通道';
 
 export function rabiChannelSelection(state) {
+  if (state?.selectionIssue) {
+    return {status:state.selectionIssue.status, statusText:state.selectionIssue.message};
+  }
   const transition = state?.transition;
   if (!transition) return {status:'unselected', statusText:'请先选择跃迁'};
   const dipole = getDipoleQuantity(transition.id, state.F_upper);
@@ -306,7 +309,18 @@ export function initSourcePanel(calculator,decoratedCoreTransitions=[]) {
       }
       lastEvidenceKey=review.contextKey;
     }
-    if (!view.transition) context.innerHTML='<span>当前计算对象</span><strong>请先选择跃迁</strong>';
+    const issue=state.selectionIssue;
+    if (issue) {
+      context.dataset.status=issue.status;
+      const request=issue.requested;
+      const transition=typeof request?.transitionId==='string' ? request.transitionId : '无法读取跃迁';
+      const magnetic=issue.status==='forbidden'?request.key.split('|').map(Number):null;
+      const channel=[Number.isFinite(request?.F_lower)?`F=${fLabel(request.F_lower)}${magnetic?`, mF=${mLabel(magnetic[1])}`:''}`:null,
+        Number.isFinite(request?.F_upper)?`F′=${fLabel(request.F_upper)}${magnetic?`, mF′=${mLabel(magnetic[3])}`:''}`:null,
+        typeof request?.pol==='string'?polLabel(request.pol):null].filter(Boolean).join(' · ');
+      context.innerHTML=`<strong data-selection-transition>${escapeHTML(transition)}</strong>
+        <span class="selection-context-channel" data-selection-channel>${escapeHTML(channel)}</span>`;
+    } else if (!view.transition) context.innerHTML='<span>当前计算对象</span><strong>请先选择跃迁</strong>';
     else {
       const transition=decoratedCoreTransitions.find(row=>row.id===view.transition.id)||view.transition;
       context.dataset.status=view.status;
@@ -321,9 +335,10 @@ export function initSourcePanel(calculator,decoratedCoreTransitions=[]) {
       context.innerHTML=`<strong data-selection-transition>${escapeHTML(transition.id)} · ${escapeHTML(transition.lower)} → ${escapeHTML(transition.upper)}</strong>
         <span data-wavelength-reference="${escapeHTML(wavelength.reference)}">${escapeHTML(waveText)}</span>
         ${offset?`<span data-zero-field-offset>零场频移（相对重心） ${escapeHTML(offset)}</span>`:''}
-        <span class="selection-context-channel" data-selection-channel>${escapeHTML(view.channel)}</span><span class="context-status">${escapeHTML(view.statusText)}</span>
+        <span class="selection-context-channel" data-selection-channel>${escapeHTML(view.channel)}</span>${view.status==='needs-channel'?'':`<span class="context-status">${escapeHTML(view.statusText)}</span>`}
         ${source?`<a href="#selectedSource">来源 · ${escapeHTML(source.title)}</a>`:''}`;
     }
+    if (details) details.hidden=Boolean(issue && issue.requested?.transitionId!==state.transition.id);
     if (lastTransitionId!==view.transition?.id) {
       panel.innerHTML=renderSourceDetailsHTML(view);
       const summary=details?.querySelector(':scope > summary');

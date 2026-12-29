@@ -1,5 +1,14 @@
 import { finiteNumber, PhysicsInputError } from './constants.js';
 
+export const FLOAT_RANGE = '支持的非零数值范围约为 4.94×10⁻³²⁴ 至 1.80×10³⁰⁸，计算中间量也须可表示。';
+
+export function checkedMagnitude(value, field, nonzero) {
+  if (!Number.isFinite(value) || (nonzero && value === 0)) {
+    throw new PhysicsInputError(field, `数值换算发生下溢或溢出。${FLOAT_RANGE}`);
+  }
+  return value;
+}
+
 const SCALES = Object.freeze({
   power: Object.freeze({ W: 1, mW: 1e-3, 'µW': 1e-6, 'μW': 1e-6, uW: 1e-6, nW: 1e-9 }),
   frequency: Object.freeze({ Hz: 1, kHz: 1e3, MHz: 1e6, GHz: 1e9 }),
@@ -13,15 +22,15 @@ function scale(kind, unit) {
 }
 
 export function toSI(value, kind, unit) {
-  return finiteNumber(value, kind) * scale(kind, unit);
+  return checkedMagnitude(finiteNumber(value, kind) * scale(kind, unit), kind, value !== 0);
 }
 
 export function fromSI(value, kind, unit) {
-  return finiteNumber(value, kind) / scale(kind, unit);
+  return checkedMagnitude(finiteNumber(value, kind) / scale(kind, unit), kind, value !== 0);
 }
 
 export function convert(value, kind, fromUnit, toUnit) {
-  return fromSI(toSI(value, kind, fromUnit), kind, toUnit);
+  return checkedMagnitude(finiteNumber(value, kind) * (scale(kind, fromUnit) / scale(kind, toUnit)), kind, value !== 0);
 }
 
 // Compatibility for the calculator's retained base units: mW, MHz and µm.

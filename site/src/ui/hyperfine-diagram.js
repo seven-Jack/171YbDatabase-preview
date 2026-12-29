@@ -450,6 +450,7 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
     return [ch.F, ch.m, ch.Fp, ch.mp, ch.q].join('|');
   }
   function selectHFChannel(ln, origin) {
+    state.selectionIssue = null;
     state.toolLevelId = null;
     const branch = getRydbergPair(state.transition.n).find(transition => transition.Fp === ln.Fp);
     if (branch && branch.id !== state.transition.id) setTransition(branch, false);
@@ -1155,6 +1156,7 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
     if (lowerJ === null || upperJ === null) return;
 
     state.transition = t;
+    state.selectionIssue = null;
     state.toolLevelId = null;
     state.selectedChannel = null;
     state.J_lower = lowerJ;
@@ -1233,6 +1235,7 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
   function setPolarization(pol) {
     if (!['pi', 'sigmap', 'sigmam'].includes(pol)) throw new RangeError('未知偏振');
     if (state.pol === pol) return;
+    state.selectionIssue = null;
     state.pol = pol;
     // Changing polarization invalidates a previously selected channel
     state.selectedChannel = null;
@@ -1257,8 +1260,14 @@ export function initHyperfineCalculator({CORE_LEVELS,CORE_TRANSITIONS,RYDBERG_QC
         RYDBERG_SERIES_TRANSITIONS.find(t=>t.id===snapshot.transition.id);
       if(!t)throw Error('当前数据中不存在待恢复的跃迁');
       if (!setTransition(t)) throw Error('当前数据中缺少待恢复跃迁的角动量');
-      for(const key of ['F_lower','F_upper','diagF_lower','diagF_upper','pol','P_mW','w_um','fR_MHz','selectedChannel','calcMode','powerUnit','rabiUnit','solveFor','calculatorUnits','beamDefinition','beamInput','toolLevelId'])if(key in snapshot)state[key]=snapshot[key];
+      for(const key of ['F_lower','F_upper','diagF_lower','diagF_upper','pol','P_mW','w_um','fR_MHz','selectedChannel','calcMode','powerUnit','rabiUnit','solveFor','calculatorUnits','beamDefinition','beamInput','toolLevelId','selectionIssue'])if(key in snapshot)state[key]=snapshot[key];
       syncFilterControls();
+      recalc();
+    },
+    showSelectionIssue(issue, snapshot) {
+      if (snapshot) return api.restore({ ...snapshot, selectionIssue: issue });
+      state.selectionIssue = issue;
+      state.selectedChannel = null;
       recalc();
     },
     channels: () => computeCGChannels(),

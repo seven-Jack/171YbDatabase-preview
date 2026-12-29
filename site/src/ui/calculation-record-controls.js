@@ -9,7 +9,7 @@ const canExport=canExportCurrentResult;
 
 /** Download a current, read-only research record without changing configuration controls. */
 export function initCalculationRecordExport({
-  calculator, versions = {},
+  calculator, charts, versions = {},
   toolbar = globalThis.document?.querySelector('#rabiRecords .rabi-record-actions'),
   status = globalThis.document?.getElementById('configStatus'),
 } = {}) {
@@ -20,7 +20,7 @@ export function initCalculationRecordExport({
   control.id = 'calculationRecordExport';
   control.className = 'calculation-record-export';
   const summary = doc.createElement('summary');
-  summary.textContent = '复制与导出';
+  summary.textContent = '保存记录';
   const panel = doc.createElement('div');
   panel.className = 'calculation-record-export-panel';
   const help = doc.createElement('p');
@@ -38,6 +38,9 @@ export function initCalculationRecordExport({
   ];
   const buttons = [];
   panel.append(help);
+  const configExport=doc.getElementById?.('configExport');
+  const recordData=doc.getElementById?.('rabiRecordData');
+  if(configExport)panel.append(configExport);
   for (const [label,items] of actions) {
     const group = doc.createElement('fieldset');
     const legend = doc.createElement('legend');
@@ -57,15 +60,17 @@ export function initCalculationRecordExport({
   }
   const copyFallback=doc.createElement('textarea');copyFallback.id='recordCopyFallback';copyFallback.className='result-copy-fallback';copyFallback.readOnly=true;copyFallback.hidden=true;
   copyFallback.setAttribute('aria-label','待手动复制的内容');
+  if(recordData)panel.append(recordData);
   panel.append(hint,copyFallback);
   control.append(summary, panel);
-  toolbar.append(control);
+  toolbar.insertBefore(control, toolbar.querySelector('#snapshotOpen'));
 
   const close = () => { control.open = false; };
   const render = state => {
     copyFallback.hidden=true;copyFallback.value='';
     const ready = canExport(state);
     control.dataset.status = ready ? 'valid' : 'invalid';
+    if(configExport)configExport.disabled=!ready;
     for (const button of buttons) button.disabled = !ready;
     hint.textContent = ready ? '仅记录当前模型换算，不构成独立实验验证。' : unavailable;
   };
@@ -78,7 +83,7 @@ export function initCalculationRecordExport({
       render(state);
       if (!canExport(state)) throw Error(unavailable);
       const format = button.dataset.recordFormat;
-      const record = buildCalculationRecord(state, versions);
+      const record = buildCalculationRecord({...state,chartView:charts?.getChartView()}, versions);
       if(format==='summary'||format==='citation'){
         const label=format==='summary'?'当次计算摘要':'数据引用';
         const text=format==='summary'?formatCalculationSummary(record):recordCitation(record.transition.id,record.resolvedChannel.Fp,versions);
@@ -118,14 +123,15 @@ export function initCalculationRecordExport({
     summary.focus({preventScroll:true});
   };
   control.addEventListener('click', download);
-  doc.addEventListener('pointerdown', dismiss);
+  // On narrow layouts an open menu can move neighbouring record actions.
+  doc.addEventListener('click', dismiss);
   control.addEventListener('keydown', escape);
   render(calculator.getState());
   const unsubscribe = calculator.onChange(render);
   const api = Object.freeze({destroy(){
     unsubscribe?.();
     control.removeEventListener('click', download);
-    doc.removeEventListener('pointerdown', dismiss);
+    doc.removeEventListener('click', dismiss);
     control.removeEventListener('keydown', escape);
     control.remove();
     activeExports.delete(toolbar);

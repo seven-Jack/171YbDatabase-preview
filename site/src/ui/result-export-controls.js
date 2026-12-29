@@ -32,7 +32,8 @@ export function initResultExportControls({calculator,charts,versions={},document
         const state=calculator.getState();
         if(!canExportCurrentResult(state))throw Error('请先修正输入或选择适用的有效通道。');
         const format=button.dataset.chartFormat;
-        const record=buildCalculationRecord(state,versions),snapshot=charts.getExportSnapshot(kind,{image:format!=='csv'});
+        const record=buildCalculationRecord({...state,chartView:charts.getChartView()},versions);
+        const snapshot=charts.getExportSnapshot(kind,{image:format!=='csv'});
         // Freeze the click's context before loading the optional renderer.
         const {renderChartSVG,serializeChartCSV,chartSVGToPNG}=await import('./chart-export.js');
         const content=format==='csv'?serializeChartCSV(snapshot,record):renderChartSVG(snapshot,record);

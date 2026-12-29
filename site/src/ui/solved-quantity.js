@@ -53,3 +53,16 @@ export function displayQuantityNumber(quantity, digits = 6) {
 export function displayQuantity(quantity, digits = 6) {
   return quantity.value === null ? '—' : `${displayQuantityNumber(quantity, digits)} ${quantity.unit}`;
 }
+
+export function rabiDerivedReadings({piTime_s, frequency_Hz, intensity_W_m2, power_W, waist_m}) {
+  const seconds = piTime_s ?? (frequency_Hz === 0 ? Infinity : null);
+  const [factor, timeUnit] = seconds >= 1 ? [1, 's'] : seconds >= 1e-3 ? [1e3, 'ms']
+    : seconds >= 1e-6 ? [1e6, 'µs'] : [1e9, 'ns'];
+  const intensity = intensity_W_m2 ?? 2 * power_W / (Math.PI * waist_m * waist_m);
+  return {
+    piTime: seconds === Infinity ? '∞（零耦合）' : displayQuantity({
+      value: Number.isFinite(seconds) ? seconds * factor : null, unit: timeUnit,
+    }),
+    intensity: displayQuantity({ value: Number.isFinite(intensity) ? intensity : null, unit: 'W/m²' }),
+  };
+}

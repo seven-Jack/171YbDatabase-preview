@@ -7,7 +7,7 @@ import { decodeSelection, encodeSelection } from '../state/selection.js';
 const recordTransitions = new Map([...RYDBERG_QC_TRANSITIONS, ...CORE_TRANSITIONS, ...RYDBERG_SERIES_TRANSITIONS]
   .map(transition => [transition.id, transition]));
 const linkFields = ['record', 'fp', 'v', 'data', 'sha256', 'formula', 'local', 'workpoint', 'selection'];
-const maxFragmentLength = 4096;
+const maxFragmentLength = 24576;
 const shortVersion = /^[\w.-]{1,64}$/;
 const validVersion = value => typeof value === 'string' && shortVersion.test(value);
 const sha256 = /^[0-9a-f]{64}$/;
@@ -129,7 +129,7 @@ export function datasetReference(pageHref, recordId, versions) {
 export function initRecordLinks({ host, calculator, charts, versions }) {
   const view = host.ownerDocument.defaultView;
   const status = host.querySelector('[data-record-link-status]');
-  const fallback = host.querySelector('textarea');
+  const fallback = host.querySelector('[data-record-link-fallback]');
   const workpointButton = host.querySelector('[data-copy-record="workpoint"]');
   const manifestLink = host.querySelector('[data-dataset-manifest]');
   const recordFile = host.querySelector('[data-dataset-record]');
@@ -141,7 +141,6 @@ export function initRecordLinks({ host, calculator, charts, versions }) {
     try {
       const restored = readRecordLink(hash, versions);
       if (!restored) return false;
-      host.open = true;
       if (restored.state) {
         charts.applyConfiguration(restored.state, { solveFor: restored.state.solveFor, units: restored.state.calculatorUnits });
       } else {
@@ -152,7 +151,6 @@ export function initRecordLinks({ host, calculator, charts, versions }) {
         : restored.state.selectedChannel ? '已恢复工作点并重算。' : '已恢复工作点参数，请先选择 mF 通道。';
       status.textContent = [message, ...restored.warnings].join(' ');
     } catch (error) {
-      host.open = true;
       status.textContent = `记录链接无法恢复。 ${error.message}`;
     }
     host.scrollIntoView({ block: 'nearest', behavior: 'auto' });
@@ -180,7 +178,7 @@ export function initRecordLinks({ host, calculator, charts, versions }) {
       const citationScope = reference.publicManifestUrl ? '版本清单' : '当前站点数据清单';
       const content = isCitation
         ? `${recordCitation(state.transition.id,state.F_upper,versions)}，整库内容 SHA-256 ${versions.datasetHash}，公式版本 ${versions.formulaVersion}。 ${citationScope} ${reference.publicManifestUrl ?? reference.manifestUrl}`
-        : createRecordLink(view.location.href, state, versions, button.dataset.copyRecord === 'workpoint');
+        : createRecordLink(view.location.href, {...state,chartView:charts.getChartView()}, versions, button.dataset.copyRecord === 'workpoint');
       const previewNote = isPreview && (!isCitation || !reference.publicManifestUrl) ? ' 此地址属于当前预览。' : '';
       fallback.hidden = true;
       try {

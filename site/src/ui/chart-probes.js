@@ -9,7 +9,7 @@ const keyFor = state => JSON.stringify([state.transition?.id,state.F_lower,state
 
 /** Read-only plot interactions. Pins contain canonical model values, never calculator inputs. */
 export function initChartProbes({calculator,getGeometry,buildTooltip,showCompactTooltip,scheduleTooltipHide,hideTooltip,
-  focusWorkpoint,restoreView,isFocused,canFocusWorkpoint}) {
+  focusWorkpoint,restoreView,isFocused,canFocusWorkpoint,getWorkpoint}) {
   const kinds=['curve','heat'], slots={};
   let contextKey;
   const focusButton=document.getElementById('rpFocusWorkpoint');
@@ -42,6 +42,11 @@ export function initChartProbes({calculator,getGeometry,buildTooltip,showCompact
     const g=getGeometry(kind);if(!g)return null;
     const rect=slots[kind].canvas.getBoundingClientRect();
     const x=event.clientX-rect.left,y=event.clientY-rect.top;
+    const point=getWorkpoint();
+    if(point){
+      const marker=coordinates(g,point,kind);
+      if(marker.visible&&Math.hypot(marker.x-x,marker.y-y)<=12)return {...point,workpoint:true};
+    }
     if(!inPlot(g,x,y))return null;
     let power_mW,waist_um,curveIndex;
     if(kind==='curve'){
@@ -51,7 +56,9 @@ export function initChartProbes({calculator,getGeometry,buildTooltip,showCompact
     }else{
       power_mW=powerAtX(g,x);waist_um=(g.Wmin+(g.top+g.plotH-y)/g.plotH*(g.Wmax-g.Wmin))/g.wf;
     }
-    const rabi_Hz=rabiHz(g.d_ea0,power_mW,waist_um);
+    let rabi_Hz;
+    try { rabi_Hz=rabiHz(g.d_ea0,power_mW,waist_um); }
+    catch { return null; }
     if(![power_mW,waist_um,rabi_Hz].every(Number.isFinite))return null;
     return {power_mW,waist_um,rabi_Hz,curveIndex};
   }
@@ -108,13 +115,17 @@ export function initChartProbes({calculator,getGeometry,buildTooltip,showCompact
     const slot=slots[kind],point=slot.pinned||slot.hover,g=getGeometry(kind),out=slot.output;
     out.dataset.mode=slot.pinned?'pinned':point?'hover':'empty';
     out.setAttribute('aria-live',slot.pinned||slot.keyboard?'polite':'off');
-    for(const attr of ['powerMw','waistUm','rabiHz','curveIndex'])delete out.dataset[attr];
+    for(const attr of ['powerMw','waistUm','rabiHz','curveIndex','workpoint'])delete out.dataset[attr];
     slot.clear.disabled=!slot.pinned;
     if(point&&g){
       const texts=formatted(kind,point),position=coordinates(g,point,kind);
       out.dataset.powerMw=point.power_mW;out.dataset.waistUm=point.waist_um;out.dataset.rabiHz=point.rabi_Hz;
-      if(kind==='curve')out.dataset.curveIndex=point.curveIndex;
-      out.textContent=`${slot.pinned?'已固定':kind==='curve'?'曲线读数':'热图读数'} · P${g.pf/g.unitPowerFactor===2?'（2Pq）':''}=${texts.powerText} · Ω/2π=${texts.rabiText} · w₀=${texts.waistText}${position.visible?'':' · 当前范围外'}`;
+      if(kind==='curve'&&point.curveIndex!==undefined)out.dataset.curveIndex=point.curveIndex;
+      if(point.workpoint)out.dataset.workpoint='true';
+      const axisPower=g.pf/g.unitPowerFactor===2;
+      const power=point.workpoint&&axisPower?`Pq=${number(point.power_mW*g.unitPowerFactor)} ${g.pUnit} · 2Pq=${texts.powerText}`
+        :`${axisPower?'2Pq':'Pq'}=${texts.powerText}`;
+      out.textContent=`${slot.pinned?'已固定':point.workpoint?'当前工作点':kind==='curve'?'曲线读数':'热图读数'} · ${power} · Ω/2π=${texts.rabiText} · w₀=${texts.waistText}${position.visible?'':' · 当前范围外'}`;
     }else out.textContent=canRead()?'点击图中位置固定读数，也可用方向键取点、回车固定、Esc 清除。':'当前输入未形成有效计算。';
     drawOverlay(kind);
   }
@@ -127,7 +138,7 @@ export function initChartProbes({calculator,getGeometry,buildTooltip,showCompact
       slot.keyboard=false;
       slot.hover=probe(kind,event);render(kind);
       if(slot.hover){
-        showCompactTooltip?.(event,buildTooltip({state:calculator.getState(),kind,...formatted(kind,slot.hover)}),{target:slot.canvas,plot:slot.canvas});
+        showCompactTooltip?.(event,buildTooltip({state:calculator.getState(),kind,workpoint:slot.hover.workpoint,...formatted(kind,slot.hover)}),{target:slot.canvas,plot:slot.canvas});
       }else scheduleTooltipHide?.();
     });
     slot.canvas.addEventListener('pointerleave',()=>{if(!slot.keyboard)slot.hover=null;render(kind);scheduleTooltipHide?.();});
@@ -158,7 +169,7 @@ export function initChartProbes({calculator,getGeometry,buildTooltip,showCompact
       const slot=slots[kind],g=getGeometry(kind);
       slot.hover=null;
       if(changed||!g)slot.pinned=null;
-      if(kind==='curve'&&slot.pinned){
+      if(kind==='curve'&&slot.pinned&&!slot.pinned.workpoint){
         const curve=g?.curves[slot.pinned.curveIndex];
         if(!curve||!curve.visible||curve.waist_um!==slot.pinned.waist_um)slot.pinned=null;
       }
@@ -169,7 +180,25 @@ export function initChartProbes({calculator,getGeometry,buildTooltip,showCompact
     const locked=document.getElementById('chartRangeMode')?.value==='fixed';
     focusButton.title=locked?'先解除坐标锁定即可聚焦':focusButton.disabled?'需有效、非零且可显示的功率、束腰与耦合强度':'仅调整两图的显示范围';
     restoreButton.disabled=!isFocused();
-    notice.textContent=locked?'两图已锁定坐标范围，可直接比较不同工作点。':focusButton.disabled?'工作点不可聚焦：请提供有效、非零且可显示的功率、束腰与耦合强度。':isFocused()?'已聚焦工作点 · 仅调整图表范围，可恢复原视图。':'靠近可见曲线自动吸附 · 点击固定读数 · 图表读数为模型换算。';
+    notice.textContent=canRead()&&state.P_mW===0&&getGeometry('curve')?.scale==='log'
+      ?'零功率无法在曲线的对数功率轴上标记。切换到线性轴可查看该工作点。'
+      :locked?'两图已锁定坐标范围，可直接比较不同工作点。':focusButton.disabled?'工作点不可聚焦：请提供有效、非零且可显示的功率、束腰与耦合强度。':isFocused()?'已聚焦工作点 · 点击标记可固定精确读数。':'点击工作点标记固定精确读数。';
   }
-  return Object.freeze({sync});
+  return Object.freeze({
+    sync,
+    getPins:()=>Object.fromEntries(kinds.map(kind=>[kind,slots[kind].pinned ? {...slots[kind].pinned} : null])),
+    restorePins(pins){
+      const state=calculator.getState();
+      for(const kind of kinds){
+        slots[kind].pinned=null;
+        const point=pins[kind];
+        if(!point||!canRead())continue;
+        try{
+          const rabi_Hz=rabiHz(state.dEff,point.power_mW,point.waist_um);
+          if(Number.isFinite(rabi_Hz))slots[kind].pinned={...point,rabi_Hz};
+        }catch{ /* The saved point cannot be plotted with the current model. */ }
+      }
+      sync();
+    },
+  });
 }

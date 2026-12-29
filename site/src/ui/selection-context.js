@@ -36,12 +36,21 @@ export function initToolSelection({calculator, host = document.getElementById('t
   }
   transition.addEventListener('change', () => calculator.loadTransition(selectionTransitions.get(transition.value)));
   channel.addEventListener('change', () => calculator.selectChannel(channel.value));
-  let transitionId;
+  let optionContext;
   calculator.onChange(state => {
-    if (transitionId !== state.transition.id) {
-      transitionId = state.transition.id;
+    const issue=state.selectionIssue;
+    const hasTransition=!issue || issue.requested?.transitionId===state.transition.id;
+    const transitionId=hasTransition?state.transition.id:'';
+    const key=JSON.stringify([transitionId,issue?.requested?.F_lower,issue?.requested?.F_upper]);
+    if (optionContext !== key) {
+      optionContext = key;
       transition.value = transitionId;
-      const options = channelOptions(calculator);
+      const options = !hasTransition ? [] : issue?.status==='forbidden'
+        ? channelOptions(calculator).filter(option=>{
+          const [lower,,upper]=option.value.split('|').map(Number);
+          return lower===issue.requested.F_lower && upper===issue.requested.F_upper;
+        })
+        : channelOptions(calculator);
       channel.replaceChildren(new Option('请选择通道', ''), ...options);
       channel.options[0].disabled = true;
       channel.disabled = options.length === 0;
