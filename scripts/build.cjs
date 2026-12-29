@@ -5,6 +5,7 @@ const { writeVersion, versionModuleSource } = require('./write-version.cjs');
 const { exportEvidence } = require('./evidence-data.cjs');
 const { exportDecay } = require('./decay-data.cjs');
 const { exportProperties } = require('./properties-data.cjs');
+const { exportRydbergC6, generated: rydbergC6Module } = require('./rydberg-c6-data.cjs');
 const { exportData } = require('./export-data.cjs');
 const { DATA_FILES } = require('./validate-data.cjs');
 const { checkArtifacts } = require('./check-artifacts.cjs');
@@ -225,6 +226,7 @@ function build(directory, options = {}) {
     if (fs.existsSync(dataFile('evidence.json'))) exportEvidence({ root: candidate, check: true });
     if (fs.existsSync(dataFile('decay.json'))) exportDecay({ root: candidate, check: true });
     if (fs.existsSync(dataFile('properties.json'))) exportProperties({ root: candidate, check: true });
+    if (fs.existsSync(path.join(candidate, rydbergC6Module))) exportRydbergC6({ root, check: true });
 
     const datasetPath = dataFile('dataset.json');
     const dataset = fs.existsSync(datasetPath) ? JSON.parse(fs.readFileSync(datasetPath, 'utf8')) : {};

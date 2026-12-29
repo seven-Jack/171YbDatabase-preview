@@ -49,6 +49,9 @@ test('source fingerprint covers every non-published build and validation input',
     'scripts/export-data.cjs',
     'scripts/generate-light-theme.py',
     'scripts/properties-data.cjs',
+    'scripts/rydberg-c6-data.cjs',
+    'data/literature/rydcalc-c6/rydberg-c6.json',
+    'data/literature/rydcalc-c6/73s-f32-pair-potential.json',
     'scripts/validate-data.cjs',
     'scripts/write-version.cjs',
     'schemas/quantity.schema.json',
@@ -62,6 +65,13 @@ test('source fingerprint covers every non-published build and validation input',
   const before = sourceFingerprint(root);
   fs.appendFileSync(path.join(root, 'scripts/properties-data.cjs'), '// changed generator\n');
   assert.notEqual(sourceFingerprint(root), before);
+
+  const archive = path.join(root, 'data/literature/rydcalc-c6/rydberg-c6.json');
+  fs.mkdirSync(path.dirname(archive), { recursive: true });
+  fs.writeFileSync(archive, '{}\n');
+  const beforeArchiveChange = sourceFingerprint(root);
+  fs.writeFileSync(archive, '{"publishedSource":true}\n');
+  assert.notEqual(sourceFingerprint(root), beforeArchiveChange);
 });
 
 test('clean build removes resources deleted since the previous build', t => {
