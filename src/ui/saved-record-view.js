@@ -37,7 +37,8 @@ export function initSavedRecordView({calculator, charts, versions, status}) {
     const channel = record?.resolvedChannel ?? config.selection.channel;
     field(list, '文件中的通道', channel ? `F=${channel.F}, mF=${channel.m} → F′=${channel.Fp}, mF′=${channel.mp} · q=${channel.q}`
       : `F=${config.selection.F_lower} → F′=${config.selection.F_upper} · ${config.selection.pol} · 自动选择`);
-    field(list, '文件中的矩阵元', `${config.matrixElement.reduced_ea0 ?? '未知'} ea₀ · ${config.matrixElement.convention} · ${config.matrixElement.sourceId ?? '未记录来源'}`);
+    const reduced=displayQuantity({value:config.matrixElement.reduced_ea0,unit:'ea₀'});
+    field(list, '文件中的矩阵元', `${reduced} · ${config.matrixElement.convention} · ${config.matrixElement.sourceId ?? '未记录来源'}`);
     if (config.result.status==='ok') {
       const {piTime,intensity}=rabiDerivedReadings({...config.result,power_W,waist_m});
       field(list, '文件中的 π 脉冲时间 tπ', piTime);
