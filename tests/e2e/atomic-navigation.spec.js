@@ -148,7 +148,17 @@ test('database quick tags open the requested comparison tab without losing the p
   await page.goto('./#pageProperties');
   await ready(page);
   const tags = page.locator('.docs-quick-tags a');
-  await expect(tags).toHaveCount(4);
+  expect(await tags.evaluateAll(links => links.map(link => [
+    link.getAttribute('href'), link.dataset.databaseTab ?? null,
+  ]))).toEqual([
+    ['#secData', 'core'],
+    ['#secData', 'rydberg'],
+    ['#secData', 'states'],
+    ['#secData', 'defects'],
+    ['#pageLifetime', null],
+    ['#pagePolarizability', null],
+    ['#pageInteraction', null],
+  ]);
   await tags.filter({hasText: '里德堡跃迁'}).click();
   await expect(page.locator('[data-page="properties"]')).toBeVisible();
   await expect(page.locator('#data-tab-rydberg')).toHaveAttribute('aria-selected', 'true');
