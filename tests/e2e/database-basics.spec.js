@@ -78,7 +78,7 @@ test('the basics hash opens the sourced NIST data and the orbital diagram fits t
   await expect(cards.locator('h3')).toHaveText(['天然镱（Yb）', '¹⁷¹Yb 同位素', 'Yb I · 中性原子', 'Yb II · 一价离子']);
   await expect(cards.nth(0).locator('dd')).toHaveText(['70', '173.04']);
   await expect(cards.nth(1).locator('dd')).toHaveText(['170.936331515(14) u', '14.239(5)%', '1/2', '0.4923(4) μN']);
-  await expect(cards.nth(2).locator('dd')).toHaveText(['[Xe] 4f14 6s2 · 1S0', '50443.2 cm−1 （6.25416 eV）']);
+  await expect(cards.nth(2).locator('dd')).toHaveText(['[Xe] 4f14 6s2 · 1S0', '50443.2(1) cm−1 （6.25416(1) eV）']);
   await expect(cards.nth(3).locator('dd')).toHaveText(['[Xe] 4f14 6s · 2S1/2', '98207 cm−1 （12.176 eV）']);
   const sourceLinks = cards.getByRole('link', {name: 'NIST 原表'});
   await expect(sourceLinks).toHaveCount(4);
@@ -92,6 +92,8 @@ test('the basics hash opens the sourced NIST data and the orbital diagram fits t
   await expect(cards.nth(3).getByRole('link', {name: /SK79/})).toHaveAttribute('href', `${handbookTables}ytterbiumtable7.htm#SK79`);
   await expect(basics.getByRole('link', {name: '原始论文'}).nth(0)).toHaveAttribute('href', 'https://doi.org/10.1088/0022-3700/13/6/016');
   await expect(basics.getByRole('link', {name: '原始论文'}).nth(1)).toHaveAttribute('href', 'https://doi.org/10.1364/JOSA.69.000141');
+  await expect(basics.locator('.database-basics-references li').filter({hasText: 'A80'})).toContainText('第 3.3 节，第 1093 页');
+  await expect(basics.locator('.database-basics-references li').filter({hasText: 'SK79'})).toContainText('Identification of 5g and 6g terms and revised ionization energies in the Yb II 4f14nl isoelectronic sequence');
   await expect(basics.locator('#databaseCoverageRows')).toContainText('零场里德堡 S 系列');
 
   const figure = basics.getByRole('figure', {name: '中性 Yb 基态电子排布'});
