@@ -22,7 +22,8 @@ export function formatMeasurementWithUncertainty({value, uncertainty, unit}) {
   const [mantissa, exponent] = uncertainty.toExponential().split('e');
   const uncertaintyDecimals = mantissa.split('.')[1]?.length ?? 0;
   const places = Math.max(0, uncertaintyDecimals - Number(exponent));
-  return `${value.toFixed(places)}(${Math.round(uncertainty * 10 ** places)})${suffix}`;
+  const center = value.toLocaleString('en-US',{useGrouping:false,minimumFractionDigits:places,maximumFractionDigits:places});
+  return `${center}(${Math.round(uncertainty * 10 ** places)})${suffix}`;
 }
 
 

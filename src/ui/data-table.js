@@ -51,6 +51,10 @@ function coreMeasurement(quantity, {scale=1, unit=quantity?.unit, digits=8}={}) 
   if (!Number.isFinite(quantity?.value)) return '未收录';
   const displayUnit={dimensionless:'','e*a0':'ea₀','s^-1':'s⁻¹'}[unit]??unit;
   const value=quantity.value/scale;
+  const printed=quantity.legacyText;
+  if (scale===1&&Number(quantity.conditions?.sourceDecimal)===value&&/^-?\d+(?:\.\d+)?\(\d+\)$/.test(printed??'')) {
+    return `${printed}${displayUnit?' '+displayUnit:''}`;
+  }
   if (Number.isFinite(quantity.uncertainty)) {
     const uncertainty=Number(toolNumber(quantity.uncertainty/scale, 4).replace('−','-'));
     return formatMeasurementWithUncertainty({value,uncertainty,unit:displayUnit});

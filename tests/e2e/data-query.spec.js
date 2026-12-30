@@ -163,7 +163,7 @@ test('跃迁表采用源值与不确定度，隔离历史寿命和线宽', async
   await openData(page, 'secData');
   const table=page.locator('#core-data-table');
   await page.getByRole('button', {name:'显示全部字段'}).click();
-  for (const [id,wavelength,lifetime] of [['T1','398.9108443(4)','5.464(11) ns'], ['T2','555.80068663(13)','872.6(19) ns'], ['T3','578.4195759161624(1)','21.0(18) s']]) {
+  for (const [id,wavelength,lifetime] of [['T1','398.9108443(4)','5.464(11) ns'], ['T2','555.80068663(13)','872.6(19) ns'], ['T3','578.41957591616250(11)','21.0(18) s']]) {
     const row=table.locator(`[data-row-id="${id}"]`);
     const quantities=records.find(record=>record.id===id).quantities;
     const wave=row.locator('[data-column="wavelength_vac_nm"]');
