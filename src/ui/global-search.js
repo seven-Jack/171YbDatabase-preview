@@ -384,7 +384,8 @@ export function initGlobalSearch({documentRef = document, view = window, navigat
 
   function prepareTab(tab) {
     if (!tab) return;
-    const reset = documentRef.getElementById('dataSearchReset');
+    const reset = tab === 'core' ? documentRef.getElementById('dataSearchReset')
+      : documentRef.querySelector(`#tab-${tab} .query-series-controls button`);
     if (reset && !reset.hidden) reset.click();
     documentRef.dispatchEvent(new CustomEvent('docs-database-tab', {detail: {tab}}));
   }

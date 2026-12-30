@@ -181,3 +181,40 @@ test('跃迁表采用源值与不确定度，隔离历史寿命和线宽', async
   await expect(rows.last().locator('[data-column="lifetime_ns"]')).toHaveText('未收录');
   await expect(rows.last().locator('[data-column="Gamma_per_s_num"]')).toHaveText('未收录');
 });
+
+test('零场跃迁和态参数使用同一源，分支筛选可重现', async ({page}) => {
+  const source = readData('rydberg-series.json');
+  await openData(page, 'tab-rydberg');
+  const ryd = page.locator('#tab-rydberg');
+  const states = page.locator('#tab-states');
+  const samples = [[29,0.5], [65,0.5], [100,1.5]];
+  for (const [n,Fp] of samples) {
+    const archived = source.states.find(row=>row.n===n&&row.Fp===Fp);
+    const id = `NS-${n}-F${Fp*2}2`;
+    const wave = ryd.locator(`[data-row-id="${id}"] [data-column="wavelength_vac_nm"]`);
+    const freq = ryd.locator(`[data-row-id="${id}"] [data-column="frequency_THz"] [data-value]`);
+    await expect(wave).toHaveText(`${archived.wavelength_nm.toFixed(6)} nm`);
+    await expect(freq).toHaveAttribute('data-value', String(archived.frequency_Hz/1e12));
+  }
+  await ryd.getByLabel('搜索跃迁').fill('65S');
+  await ryd.getByLabel('末态 F′').selectOption('1.5');
+  await page.reload();
+  await expect(ryd.locator('table[data-table="rydberg"] > tbody > tr')).toHaveCount(1);
+  await expect(ryd.locator('output')).toContainText('1 / 144 条');
+  await ryd.getByLabel('搜索跃迁').fill('量子缺陷不存在');
+  await expect(ryd.locator('output')).toContainText('没有匹配记录');
+  await ryd.getByRole('button', {name:'清除筛选'}).click();
+  await expect(ryd.locator('table[data-table="rydberg"] > tbody > tr')).toHaveCount(144);
+
+  await page.getByRole('tab',{name:/里德堡态参数/}).click();
+  for (const [n,Fp] of samples) {
+    const archived = source.states.find(row=>row.n===n&&row.Fp===Fp);
+    const row = states.locator(`[data-row-id="yb171-6s${n}s-f${Fp*2}2"]`);
+    await expect(row.locator('[data-column="nu"] [data-value]')).toHaveAttribute('data-value',String(archived.nu));
+    await expect(row.locator('[data-column="energy_cm"] [data-value]')).toHaveAttribute('data-value',String(archived.level_Hz/(100*source.spectroscopy.c_m_s)));
+    await row.locator('summary').click();
+    await expect(row.locator('details')).toContainText(archived.sourceStateId);
+  }
+  await states.getByLabel('搜索里德堡态').fill('NS-65-F12');
+  await expect(states.locator('[data-table="states"] > tbody > tr')).toHaveCount(1);
+});
