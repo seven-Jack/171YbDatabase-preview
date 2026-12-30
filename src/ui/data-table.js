@@ -268,7 +268,9 @@ export function initDataTables({CORE_TRANSITIONS,RYDBERG_TRANSITIONS,RYDBERG_STA
         : '没有匹配记录。请调整关键词或末态 F′。';
       filter.reset.hidden=!activeFilter;
     }
-    tbody.innerHTML=sorted.slice(0,tableId==='core'?coreLimit:Infinity).map(row=>{const rowId=row.id||(tableId==='defects'?`defect-${QUANTUM_DEFECTS.indexOf(row)}`:'');return `<tr${isRyd?' class="ryd-row"':''} data-row-id="${escapeHTML(rowId)}">${columns.map(column=>`<td data-column="${column}">${formatCell(row,column,tableId)}</td>`).join('')}</tr>`;}).join('');
+    tbody.innerHTML=sorted.slice(0,tableId==='core'?coreLimit:Infinity).map(row=>
+      `<tr${isRyd?' class="ryd-row"':''} data-row-id="${escapeHTML(row.id??'')}">${columns.map(column=>
+        `<td data-column="${column}"${NUMERIC_COLUMNS.has(column)?' class="query-number"':''}>${formatCell(row,column,tableId)}</td>`).join('')}</tr>`).join('');
     table.querySelectorAll('th[data-sort]').forEach(header=>{
       const active=sortStates[tableId].col===header.dataset.sort;
       header.classList.toggle('sort-asc',active&&sortStates[tableId].dir==='asc');header.classList.toggle('sort-desc',active&&sortStates[tableId].dir==='desc');
@@ -326,6 +328,11 @@ export function initDataTables({CORE_TRANSITIONS,RYDBERG_TRANSITIONS,RYDBERG_STA
 
   definitions.forEach(([tableId,data,columns,isRyd])=>{
     const table=document.querySelector(`table[data-table="${tableId}"]`);if (!table) return;
+    const scrollRegion=table.closest('.table-scroll');
+    const labels={core:'核心跃迁结果',rydberg:'R017 零场里德堡跃迁表',states:'R017 零场 S 态能级表','states-legacy':'历史单通道估算表',defects:'量子缺陷记录表'};
+    scrollRegion.setAttribute('role','region');
+    scrollRegion.setAttribute('aria-label',labels[tableId]);
+    scrollRegion.tabIndex=0;
     const headers=Array.from(table.querySelectorAll('thead th'));
     if (tableId==='rydberg') {
       headers[7].textContent='F 级约化矩阵元 / Rabi 条件';
@@ -363,6 +370,7 @@ export function initDataTables({CORE_TRANSITIONS,RYDBERG_TRANSITIONS,RYDBERG_STA
     }
     headers.forEach((header,index)=>{
       header.scope='col';header.dataset.column=columns[index];
+      header.classList.toggle('query-number',NUMERIC_COLUMNS.has(columns[index]));
       if (!header.dataset.sort) return;
       const button=document.createElement('button');button.type='button';button.className='table-sort-button';button.textContent=header.textContent;header.replaceChildren(button);
       bind(button,'click',()=>{

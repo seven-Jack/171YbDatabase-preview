@@ -142,6 +142,8 @@ body { background: radial-gradient(ellipse 900px 280px at 50% -150px, #e5ebeb 0,
 #secData .catalog-action { border: 1px solid #c9c9c9; background: #edf0f2; color: #2472a4; }
 #secData .catalog-action:disabled { color: #404040; }
 #secData .catalog-copy { color: #404040; background: #f3f6f6; }
+[data-page="properties"] .docs-badge[data-status="reference-compilation"] { color: #2472a4; background: #edf0f2; }
+[data-page="properties"] .docs-badge[data-status="reference-only"] { color: #5f437e; background: #edf0f2; }
 
 /* startup-status.css */
 #appLoading .startup-reload { border: 1px solid #e1e4e5; background: #edf0f2; color: #2472a4; }

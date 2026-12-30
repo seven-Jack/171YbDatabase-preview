@@ -87,7 +87,7 @@ export function renderLifetimePage(host = document) {
     return `<tr data-level-id="${esc(id)}">
       <th scope="row"><a href="#lifetime-${esc(id)}">${esc(level.attributes.term)}</a></th>
       <td>${esc(level.attributes.config)}</td>
-      <td class="mono">${esc(lifetimeText(level))}</td>
+      <td class="mono query-number">${esc(lifetimeText(level))}</td>
       <td>${branches}</td>
       <td><span class="docs-badge" data-status="${esc(level.attributes.lifetime==='stable'?'not-applicable':quantity?.reviewStatus ?? record?.status ?? 'pending')}">${esc(level.attributes.lifetime==='stable'?'不适用':quantityEvidenceLabel(quantity))}</span>${renderQuantitySource(quantity)}${renderDecaySourceMarks(record?.sourceIds)}</td>
     </tr>`;
@@ -122,14 +122,14 @@ export function renderPolarizabilityPage(host=document) {
   if(!staticRows||!magicRows||!details)return;
   staticRows.innerHTML=PROPERTIES.staticPolarizabilities.map(record=>`<tr data-property-id="${esc(record.id)}">
     <th scope="row"><a href="#property-${esc(record.id)}">${esc(record.stateLabel)}</a></th>
-    <td>${polarizabilityValue(record.alpha0)}</td><td>${polarizabilityValue(record.alpha2)}</td>
+    <td class="query-number">${polarizabilityValue(record.alpha0)}</td><td class="query-number">${polarizabilityValue(record.alpha2)}</td>
     <td><span class="docs-badge" data-status="${esc(record.reviewStatus)}">理论参考</span></td>
   </tr>`).join('');
   magicRows.innerHTML=PROPERTIES.magicWavelengths.map(record=>`<tr data-property-id="${esc(record.id)}">
     <th scope="row"><a href="#property-${esc(record.id)}">${esc(record.transitionLabel)}</a></th>
     <td>${esc(record.specialType==='triple-magic'?'三重魔幻':record.specialType==='operational-magic'?'操作魔幻':'魔幻')}</td>
-    <td class="mono">${esc(formattedMeasurement(record.wavelength))}</td>
-    <td>${esc(record.state)}</td><td>${esc(record.polarizationAngle.label)}</td>
+    <td class="mono query-number">${esc(formattedMeasurement(record.wavelength))}</td>
+    <td>${esc(record.state)}</td><td class="query-number">${esc(record.polarizationAngle.label)}</td>
   </tr>`).join('');
   const records=[...PROPERTIES.staticPolarizabilities,...PROPERTIES.magicWavelengths];
   details.innerHTML=records.map(record=>{

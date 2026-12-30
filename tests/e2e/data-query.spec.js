@@ -218,3 +218,25 @@ test('零场跃迁和态参数使用同一源，分支筛选可重现', async ({
   await states.getByLabel('搜索里德堡态').fill('NS-65-F12');
   await expect(states.locator('[data-table="states"] > tbody > tr')).toHaveCount(1);
 });
+
+test('表格滚动区可键盘聚焦，宽表冻结表头并对齐数值', async ({page}) => {
+  await openData(page, 'secData');
+  const initial = page.getByRole('tab', {name:/核心跃迁/});
+  await initial.focus();
+  await initial.press('ArrowRight');
+  const active = page.getByRole('tab', {name:/里德堡跃迁/});
+  await expect(active).toBeFocused();
+  await expect(active).toHaveAttribute('tabindex','0');
+  await expect(initial).toHaveAttribute('tabindex','-1');
+  const region = page.getByRole('region',{name:'R017 零场里德堡跃迁表'});
+  await region.focus();
+  await expect(region).toBeFocused();
+  expect(await region.evaluate(node=>{
+    const header=node.querySelector('th');
+    const start=header.getBoundingClientRect().top;
+    node.scrollTop=180;
+    return Math.abs(header.getBoundingClientRect().top-start)<2 && node.scrollTop>0;
+  })).toBe(true);
+  await expect(region.locator('td[data-column="frequency_THz"]').first()).toHaveCSS('text-align','right');
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width);
+});

@@ -762,7 +762,7 @@
   <div class="docs-page" data-page="properties" hidden>
   <header class="docs-article docs-page-heading" id="pageProperties">
     <h1 class="section-title">数据查询</h1>
-    <p class="docs-lead">按基础数据、跃迁、原子物性和里德堡物理组织可追溯记录。每条记录保留单位、适用条件、证据状态与来源定位；尚未核查的量保持为空，不用估算值补位。</p>
+    <p class="docs-lead">浏览基础光谱数据、原子物性和里德堡模型记录。展开来源可查证据、适用条件与不确定度。</p>
     <nav class="docs-quick-tags" aria-label="数据库直达入口">
       <a href="#secData" data-database-tab="core">核心跃迁 <span data-db-count="core-transitions">8</span></a>
       <a href="#tab-rydberg" data-database-tab="rydberg">里德堡跃迁记录 <span data-db-count="rydberg-transitions">144</span></a>
@@ -774,7 +774,8 @@
       <a href="#pageInteraction">里德堡相互作用（C₆）</a>
     </nav>
     <nav class="docs-related" aria-label="相关页面">
-      <span>相关：</span>
+      <a href="#pageDatabaseBasics">基础数据与覆盖范围</a>
+      <a href="#databaseScope">数据来源与不确定度</a>
       <a href="#wikiLifetime">Wiki：原子寿命与分支比</a>
       <a href="#secRabi">Rabi 计算</a>
       <a href="#secReference">方法与约定</a>
@@ -858,7 +859,7 @@
     </ul>
 
     <h3>数据库覆盖</h3>
-    <div class="docs-table-wrap"><table class="docs-table" id="databaseBasicsTable">
+    <div class="docs-table-wrap" role="region" tabindex="0" aria-label="数据库覆盖"><table class="docs-table" id="databaseBasicsTable">
       <thead><tr><th scope="col">项目</th><th scope="col">发布记录</th></tr></thead>
       <tbody id="databaseCoverageRows"></tbody>
     </table></div>
@@ -894,8 +895,8 @@
   <section class="section docs-article" id="pageLifetime" aria-labelledby="lifetimeTitle">
     <h2 class="section-title" id="lifetimeTitle">寿命与衰变分支</h2>
     <p class="docs-lead">低能态的辐射寿命 τ 与自发衰变首跳分支 β。数值与能级图悬浮卡片同源，展开每一行可查看适用条件和原始来源。 <a href="#wikiLifetime">在 Wiki 查看寿命与分支比推导</a></p>
-    <div class="docs-table-wrap"><table class="docs-table" id="lifetimeTable">
-      <thead><tr><th scope="col">能级</th><th scope="col">组态</th><th scope="col">寿命 τ</th><th scope="col">衰变分支 β</th><th scope="col">证据</th></tr></thead>
+    <div class="docs-table-wrap query-table-scroll" role="region" tabindex="0" aria-label="寿命与衰变数据"><table class="docs-table" id="lifetimeTable">
+      <thead><tr><th scope="col">能级</th><th scope="col">组态</th><th scope="col" class="query-number">寿命 τ</th><th scope="col">衰变分支 β</th><th scope="col">证据</th></tr></thead>
       <tbody id="lifetimeRows"></tbody>
     </table></div>
     <div id="lifetimeDetails" class="docs-detail-list"></div>
@@ -907,14 +908,14 @@
     <div class="docs-admonition" role="note"><p class="docs-admonition-title">参考数据，不是逐态预测</p><p>低态静态极化率保留原理论模型和电子 J 级边界；魔幻波长保留同位素、F、m<sub>F</sub>、偏振与汇编证据。¹S₀ 模型极化率不会误归给另一跃迁态。</p></div>
     <h3>低态静态极化率 α(0)</h3>
     <p>α₀ 为标量分量，α₂ 为电子张量分量，单位均为原子单位（a.u.）。表中数值来自 Porsev 等的 CI+MBPT 理论，不代表 ¹⁷¹Yb 逐超精细态直接测量。</p>
-    <div class="docs-table-wrap"><table class="docs-table" id="staticPolarizabilityTable">
-      <thead><tr><th scope="col">电子态</th><th scope="col">标量 α₀</th><th scope="col">张量 α₂</th><th scope="col">证据</th></tr></thead>
+    <div class="docs-table-wrap query-table-scroll" role="region" tabindex="0" aria-label="低态静态极化率"><table class="docs-table" id="staticPolarizabilityTable">
+      <thead><tr><th scope="col">电子态</th><th scope="col" class="query-number">标量 α₀</th><th scope="col" class="query-number">张量 α₂</th><th scope="col">证据</th></tr></thead>
       <tbody id="staticPolarizabilityRows"></tbody>
     </table></div>
     <h3>¹⁷¹Yb 魔幻工作点</h3>
     <p>波长为真空波长。每条记录必须结合所列超精细态和偏振条件使用。</p>
-    <div class="docs-table-wrap"><table class="docs-table" id="magicWavelengthTable">
-      <thead><tr><th scope="col">跃迁</th><th scope="col">类别</th><th scope="col">真空波长</th><th scope="col">适用态</th><th scope="col">偏振角</th></tr></thead>
+    <div class="docs-table-wrap query-table-scroll" role="region" tabindex="0" aria-label="魔幻工作点"><table class="docs-table" id="magicWavelengthTable">
+      <thead><tr><th scope="col">跃迁</th><th scope="col">类别</th><th scope="col" class="query-number">真空波长</th><th scope="col">适用态</th><th scope="col" class="query-number">偏振角</th></tr></thead>
       <tbody id="magicWavelengthRows"></tbody>
     </table></div>
     <div id="polarizabilityDetails" class="docs-detail-list"></div>
@@ -927,7 +928,7 @@
     <p class="docs-lead">电子 g<sub>J</sub> 为电子 J 级量。弱场系数是每单位 m<sub>F</sub> 与磁场的频移，采用 ΔE/h 的符号约定。</p>
     <div class="docs-table-wrap query-table-scroll" role="region" tabindex="0" aria-label="磁响应与 g 因子记录">
       <table class="docs-table" id="magneticTable">
-        <thead><tr><th scope="col">态与物理量</th><th scope="col">参考值</th><th scope="col">证据</th></tr></thead>
+        <thead><tr><th scope="col">态与物理量</th><th scope="col" class="query-number">参考值</th><th scope="col">证据</th></tr></thead>
         <tbody id="magneticRows"></tbody>
       </table>
     </div>
@@ -972,6 +973,8 @@
       </article>
     </div>
     <nav class="docs-related" aria-label="相关里德堡数据">
+      <a href="#ryd65CalcNote">65S 零场通道</a>
+      <a href="#rydbergHistoricalStates">历史单通道对照</a>
       <a href="#rydbergSeriesTable">里德堡 nS 系列</a>
       <a href="#pageInteraction">里德堡相互作用（C₆）</a>
     </nav>
@@ -984,7 +987,7 @@
 
   <div class="docs-database-index" id="pageIndex">
       <section class="section" id="secData"><div class="section-head"><h2 class="section-title">筛选与比较</h2>
-      <div class="section-sub data-section-caption">按数据类别浏览，点击表头排序。主要字段优先展示，完整参数与来源可展开查看；同条件比较不改变当前工作点。</div>
+      <div class="section-sub data-section-caption">选择数据类别。点击表头可排序，展开行内来源可核对参数。宽表支持横向滚动。</div>
     </div>
 
     <div class="tab-bar" id="tableTabs">

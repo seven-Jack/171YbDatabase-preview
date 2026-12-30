@@ -183,6 +183,7 @@
 #secData .catalog-action { min-height: 40px; padding: 6px 10px; border: 1px solid #515155; border-radius: var(--ui-radius-control); font-size: var(--ui-type-control); background: #202021; color: #b2b5ff; cursor: pointer; }
 #secData .catalog-action:disabled { color: #c2c2c6; opacity: .7; cursor: default; }
 #secData .catalog-row-tools { display: flex; flex-wrap: wrap; gap: 8px; margin-block: 12px; }
+#secData .catalog-export-actions { display: flex; gap: 6px; }
 #secData .catalog-copy { width: 100%; color: #dededf; background: #161618; }
 #secData #catalogMore { margin-top: 8px; }
 @media (max-width: 680px) { #secData .catalog-action { min-height: 44px; } }
@@ -198,17 +199,26 @@
   display: grid;
   gap: 4px;
 }
-[data-page="properties"] .query-controls :is(select,button) {
+[data-page="properties"] .query-controls :is(input,select,button) {
   min-height: 40px;
   max-width: 100%;
   padding: 6px 10px;
   border: 1px solid var(--docs-border);
   border-radius: var(--ui-radius-control);
-  background: var(--docs-panel, #f5f7f8);
+  background: var(--apple-surface-2);
   color: inherit;
   font: inherit;
 }
 [data-page="properties"] .query-controls button { cursor: pointer; }
+[data-page="properties"] .query-series-controls {
+  margin: 0;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--docs-border);
+}
+[data-page="properties"] .query-series-controls label:first-child { flex: 1 1 170px; }
+[data-page="properties"] .query-series-controls label { min-width: 0; }
+[data-page="properties"] .query-series-controls output { align-self: center; color: var(--apple-label-2); }
+[data-page="properties"] .query-series-controls :is(label, output) { font-size: 13px; }
 [data-page="properties"] .query-table-scroll {
   max-height: 30rem;
   margin-block: 12px;
@@ -217,15 +227,27 @@
 [data-page="properties"] .query-table-scroll thead th {
   position: sticky;
   top: 0;
-  background: var(--docs-panel, #f5f7f8);
+  z-index: 2;
+  background: var(--apple-surface-2);
 }
 [data-page="properties"] .query-number {
   text-align: right;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
+#secData .table-scroll { max-height: 34rem; overflow: auto; }
+#secData .table-scroll:focus-visible,
+[data-page="properties"] .docs-table-wrap:focus-visible { outline: 2px solid var(--apple-blue); outline-offset: -2px; }
+#secData .table-scroll thead th { z-index: 2; }
+#secData .query-number .wl-cell { justify-content: flex-end; }
+#secData .query-number .info-tip { text-align: right; }
+#secData .data-table td[data-column="source"] code { overflow-wrap: anywhere; }
+#secData .data-table td[data-column="source"] .query-controls button { font-size: 12px; }
+[data-page="properties"] .docs-badge[data-status="reference-compilation"] { color: #155684; background: #e7f2fa; }
+[data-page="properties"] .docs-badge[data-status="reference-only"] { color: #5f437e; background: #f0ebf7; }
 #interactionCatalog .docs-source-note { overflow-wrap: anywhere; }
 #interactionCatalog details.docs-detail { margin-top: 10px; padding: 10px 0; }
 @media (max-width: 680px) {
-  [data-page="properties"] .query-controls :is(select,button) { min-height: 44px; }
+  [data-page="properties"] .query-controls :is(input,select,button) { min-height: 44px; }
+  #secData .table-scroll { max-height: min(34rem, 65vh); }
 }
