@@ -67,21 +67,20 @@ function renderItems(items, className) {
 }
 
 function renderCalculationSource(source, transitionId) {
-  function artifact(url, label) {
-    const href = evidenceSourceURL({url});
-    return href ? `<a href="${text(href)}" target="_blank" rel="noopener noreferrer">${text(label)}</a>` : text(label);
-  }
   return `<details class="evidence-detail" data-evidence-section="r017-${text(transitionId)}" data-testid="evidence-calculation-record">
     <summary><span>查看计算记录</span></summary><div class="evidence-detail-body">
+    <p>原始工件仅供取得 Calculation 仓库权限的人员查阅。以下为可公开的记录摘要。</p>
     <dl class="evidence-quantities">
-      <div><dt>R017 交付批次</dt><dd>${artifact(source.datasetUrl, source.batchId)}</dd></div>
+      <div><dt>R017 交付批次</dt><dd><code>${text(source.batchId)}</code></dd></div>
+      <div><dt>末态分支</dt><dd>${text(source.branch)}</dd></div>
+      <div><dt>公开字段</dt><dd>${text(source.fields)}</dd></div>
       <div><dt>RydCalc 版本</dt><dd><code>${text(source.codeRevision)}</code></dd></div>
       <div><dt>数据集中的态记录</dt><dd><code>${text(source.stateId)}</code></dd></div>
-      <div><dt>原始通道表</dt><dd>${source.channelLine ? artifact(source.channelUrl, `channel_matrix_elements.csv 第 ${source.channelLine} 行`) : '请选择已匹配的通道'}</dd></div>
+      <div><dt>原始通道表定位</dt><dd>${source.channelLine ? `channel_matrix_elements.csv 第 ${text(source.channelLine)} 行` : '请选择已匹配的通道'}</dd></div>
       <div><dt>数据集 SHA-256</dt><dd><code>${text(source.datasetSha256)}</code></dd></div>
       <div><dt>通道表 SHA-256</dt><dd><code>${text(source.channelTableSha256)}</code></dd></div>
     </dl>
-    <p><a href="data/rydberg-series.json" target="_blank" rel="noopener noreferrer">本站分支数据（JSON）</a> 公开提供各分支的 ν、D_F 和模型波长。原始交付文件需 Calculation 仓库访问权限。</p>
+    <p><a href="data/rydberg-series.json" target="_blank" rel="noopener noreferrer">本站分支数据（JSON）</a></p>
     </div></details>`;
 }
 
