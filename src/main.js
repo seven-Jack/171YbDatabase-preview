@@ -154,6 +154,7 @@ export function start() {
   initSavedRecordView({calculator,charts,versions,status:configStatus});
   const title=result.querySelector('.result-title'), number=result.querySelector('.result-number'), unit=result.querySelector('.result-unit');
   const stickyResult=document.querySelector('[data-rabi-sticky]');
+  const outputDetails=result.querySelector('[data-rabi-output]');
   const conditions=result.querySelector('.result-conditions'), error=result.querySelector('.result-error');
   const channelAction=document.getElementById('rabiChannelAction');
   const chooseChannel=document.getElementById('rabiChooseChannel');
@@ -186,7 +187,8 @@ export function start() {
     number.textContent=valid?displayQuantityNumber(reading):'—';
     unit.textContent=valid?' '+reading.unit:'';
     number.parentElement.hidden=pending;
-    const selection=buildSelectionContext(state);
+    outputDetails.hidden=pending||Boolean(issue)||state.inputStatus==='unsupported';
+    const selection=pending?buildSelectionContext(state):null;
     error.hidden=valid;
     error.textContent=valid?'':pending?`还差一步：请选择具体的 mF 通道。当前分支为 ${selection.channelText}。`
       : state.inputStatus==='invalid'?'当前参数未得到结果，请查看参数区的提示。':state.inputError||'请选择适用跃迁与输入';

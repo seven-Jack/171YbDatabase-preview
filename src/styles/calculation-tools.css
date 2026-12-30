@@ -404,6 +404,7 @@
 /* Rabi working point */
 .rabi-viz-section {
   container: rabi / inline-size;
+  scroll-margin-top: 0;
   color: var(--calc-ink);
   font: var(--calc-body-size)/1.5 var(--font-ui);
   font-variant-numeric: tabular-nums;
@@ -439,7 +440,7 @@ html[data-guide-active="true"] .rabi-viz-section .guide-target:not(tr, line) { o
 .rabi-object-slot .tools-selection label { max-width: none; }
 .rabi-object-slot .current-context { grid-column: 2; grid-row: 2; align-self: end; }
 .rabi-object-slot .current-context > :not(a) { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
-.rabi-object-slot .current-context > a { color: var(--calc-accent); max-width: 16ch; font-size: var(--calc-note-size); overflow-wrap: anywhere; }
+.rabi-object-slot .current-context > a { color: var(--calc-accent); max-width: 22ch; font-size: var(--calc-note-size); overflow-wrap: anywhere; }
 .rabi-object-slot .tools-context-actions { grid-column: 1 / -1; margin: 0; font-size: var(--calc-note-size); }
 .rabi-sticky-result { display: none; }
 
@@ -470,7 +471,7 @@ html[data-guide-active="true"] .rabi-viz-section .guide-target:not(tr, line) { o
   font-variant-numeric: tabular-nums;
 }
 .rabi-viz-section .rp-calc-field .rp-calc-unit { min-width: 3.8rem; min-height: var(--calc-touch-height); padding-inline: 5px; border-radius: 0 8px 8px 0; }
-.rp-calc-field.auto { grid-column: 1 / -1; grid-template-columns: minmax(0, 1fr) minmax(4rem, .7fr) auto; order: 1; }
+.rp-calc-field.auto { grid-template-columns: minmax(0, 1fr) minmax(4rem, .7fr) auto; order: 1; }
 .rp-calc-field.auto label { grid-column: 1; font-size: var(--calc-note-size); }
 .rabi-viz-section .rp-calc-field.auto input[type="number"] { background: var(--calc-accent-tint); color: var(--calc-accent); font-size: var(--calc-body-size); }
 .rp-calc-field:not(.auto) .rabi-output-marker { display: none; }
@@ -576,7 +577,7 @@ html[data-guide-active="true"] .rabi-viz-section .guide-target:not(tr, line) { o
 .rabi-disclosures > :is(.rabi-records, .rabi-disclosure-button, .rabi-sources-slot) { border-bottom: 1px solid var(--calc-rule); }
 .rabi-sources-slot .object-workspace { margin: 0; padding: 0; border: 0; background: transparent; }
 .rabi-disclosures .rabi-disclosure-button { text-align: start; border-radius: 0; border-width: 0 0 1px; background: transparent; }
-.rabi-disclosures summary, .rabi-disclosure-button, .beam-definition-settings > summary, .chart-presentation > summary { min-height: var(--calc-control-height); padding: 8px 0; }
+.rabi-disclosures summary, .rabi-output-details > summary, .rabi-disclosure-button, .beam-definition-settings > summary, .chart-presentation > summary { min-height: var(--calc-control-height); padding: 8px 0; }
 .rabi-record-actions { justify-content: start; gap: 8px 12px; margin: 0; }
 .rabi-records[open] { padding-bottom: 10px; }
 .rabi-records :is(textarea, pre) { max-width: 100%; }
@@ -613,7 +614,11 @@ html[data-guide-active="true"] .rabi-viz-section .guide-target:not(tr, line) { o
   .rabi-viz-section :is(button, summary, select, input:not([type="checkbox"])), .rabi-formula-panel :is(button, summary) { min-height: var(--calc-touch-height); }
   .rabi-viz-section :is(button, summary, a), .rabi-formula-panel :is(button, summary, a) { min-width: var(--calc-touch-height); }
   .rabi-viz-section :is(.current-context, .tools-context-actions, .result-evidence, .result-channel-action, .rabi-records) a, .rabi-formula-panel a { display: inline-flex; align-items: center; min-height: var(--calc-touch-height); }
-  .rabi-object-slot .tools-selection { grid-template-columns: minmax(0, 1fr); }
+  .rabi-object-slot .tools-context-section { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .rabi-object-slot .tools-selection { grid-column: 1 / -1; grid-template-columns: minmax(0, 1fr); }
+  .rabi-object-slot .current-context { grid-column: 1; grid-row: 3; }
+  .rabi-object-slot .tools-context-actions { grid-column: 2; grid-row: 3; }
+  .rabi-object-slot .tools-context-actions a:first-child { display: none; }
   .rabi-sticky-result:not([hidden]) { display: block; position: sticky; top: var(--selection-nav-height, 56px); z-index: 10; margin-block: 8px 0; padding: 8px 10px; border: 1px solid var(--calc-rule); border-radius: 8px; color: var(--calc-ink); background: var(--calc-accent-tint); font-weight: 600; overflow-wrap: anywhere; }
   .rabi-sticky-result + .calculation-block { margin-top: 12px; }
   .rabi-chart-switch { display: flex; margin-bottom: 10px; }

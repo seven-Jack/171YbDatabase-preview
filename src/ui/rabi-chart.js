@@ -1181,6 +1181,9 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
   const calcR=document.getElementById('rpCalcR');
   const calcW=document.getElementById('rpCalcW');
   const calcFields={power:calcP,rabi:calcR,waist:calcW};
+  const parameters = document.querySelector('.rp-calc-mini');
+  const outputField = document.querySelector('.rabi-output-field');
+  const fieldContainers = Object.fromEntries(Object.entries(calcFields).map(([key,input]) => [key,input.parentElement]));
   const unitNotices=Object.fromEntries(Object.entries(calcFields).map(([key,input])=>
     [key,input.parentElement.querySelector('.rabi-unit-notice')]));
   const calcUnitSels={
@@ -1307,6 +1310,13 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
     normalizedSummary.replaceChildren(main,detail);
   }
   function reflectDirection(){
+    const output = fieldContainers[direction.value];
+    if (output.parentElement !== outputField) {
+      for (const field of Object.values(fieldContainers)) {
+        if (field !== output) parameters.append(field);
+      }
+      outputField.append(output);
+    }
     for(const [key,input] of Object.entries(calcFields)){
       input.readOnly=key===direction.value;
       const label={power:document.getElementById('rpPowerTitle').textContent+' P',rabi:'Rabi 普通频率 Ω/2π',waist:definitionControls.sizeKind.value==='diameter'?'1/e² 强度直径 D':'1/e² 强度半径 w₀'}[key];
