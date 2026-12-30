@@ -116,8 +116,10 @@ test('复现组合筛选、排序与标签深链接', async ({page, context}) =>
   await expect(restored.locator('#dataRegion')).toHaveValue('UV');
   await expect(restored.locator('#dataEvidence')).toHaveValue('internal-calculation');
   await expect(restored.locator('#core-data-table th[data-sort="wavelength_vac_nm"]')).toHaveAttribute('aria-sort', 'ascending');
-  await expect(restored.locator('#core-data-table > tbody > tr')).toHaveCount(2);
-  await expect(restored.locator('#core-data-table > tbody > tr').first()).toHaveAttribute('data-row-id','NS-65-F32');
+  const rows=restored.locator('#core-data-table > tbody > tr');
+  await expect(rows).toHaveCount(3);
+  await expect(rows.first()).toHaveAttribute('data-row-id','R2');
+  await expect(rows.nth(1)).toHaveAttribute('data-row-id','NS-65-F32');
   await page.getByRole('tab', {name:/里德堡态参数/}).click();
   await expect(page).toHaveURL(/#tab-states$/);
   await page.reload();
