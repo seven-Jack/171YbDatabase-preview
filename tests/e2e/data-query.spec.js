@@ -157,3 +157,27 @@ test('CSV、JSON 与引用保留原值、出处及构建版本', async ({page}) 
   await expect.poll(()=>page.evaluate(()=>window.dataCitation)).toContain(json.versions.datasetHash);
   await expect.poll(()=>page.evaluate(()=>window.dataCitation)).toContain('Table 10');
 });
+
+test('跃迁表采用源值与不确定度，隔离历史寿命和线宽', async ({page}) => {
+  const {records} = readData('transitions.json');
+  await openData(page, 'secData');
+  const table=page.locator('#core-data-table');
+  await page.getByRole('button', {name:'显示全部字段'}).click();
+  for (const [id,wavelength,lifetime] of [['T1','398.9108443(4)','5.464(11) ns'], ['T2','555.80068663(13)','872.6(19) ns'], ['T3','578.4195759161624(1)','21.0(18) s']]) {
+    const row=table.locator(`[data-row-id="${id}"]`);
+    const quantities=records.find(record=>record.id===id).quantities;
+    const wave=row.locator('[data-column="wavelength_vac_nm"]');
+    await expect(wave).toContainText(wavelength);
+    await expect(wave.locator('[data-value]')).toHaveAttribute('data-value',String(quantities.wavelength_vac_nm.value));
+    const tau=row.locator('[data-column="lifetime_ns"]');
+    await expect(tau).toHaveText(lifetime);
+    await expect(tau.locator('[data-value]')).toHaveAttribute('data-value',String(quantities.lifetime_ns.value));
+  }
+  const line=table.locator('th[data-sort="Gamma_per_s_num"]');
+  await line.locator('button').click();
+  const rows=table.locator(':scope > tbody > tr');
+  await expect(rows.first()).toHaveAttribute('data-row-id','T3');
+  await expect(rows.last()).toHaveAttribute('data-row-id','R2');
+  await expect(rows.last().locator('[data-column="lifetime_ns"]')).toHaveText('未收录');
+  await expect(rows.last().locator('[data-column="Gamma_per_s_num"]')).toHaveText('未收录');
+});

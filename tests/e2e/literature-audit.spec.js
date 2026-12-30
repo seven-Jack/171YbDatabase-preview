@@ -108,7 +108,7 @@ test('state table shows R017 levels and keeps suppressed predictions in historic
   for(const column of ['lifetime_us','C6_ghz_um6','blockade_um']) {
     const cells=table.locator(`tbody td[data-column="${column}"]`);
     await expect(cells).toHaveCount(21);
-    expect(await cells.allTextContents()).toEqual(Array(21).fill('—'));
+    expect(await cells.allTextContents()).toEqual(Array(21).fill('未收录'));
   }
   const rows=await page.evaluate(async()=>{
     const {ESTIMATE_CONFIG}=await import('./src/data/catalog.js');

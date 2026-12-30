@@ -1,4 +1,4 @@
-import {formatLifetime,signedScientific} from './format.js';
+import {formatMeasurementWithUncertainty,signedScientific} from './format.js';
 import {getRecordAdoption} from './record-adoption.js';
 import {RYDBERG_SERIES_TRANSITIONS,getRydbergPair,getQuantity,getSourceRecord} from '../data/catalog.js';
 import {rydbergFLabel,rydbergLevelRows} from '../data/rydberg-series.js';
@@ -7,11 +7,15 @@ import {DIAGRAM_SUPPLEMENTAL_SOURCE_COUNT,renderDiagramProvenanceIndexHTML} from
 import {renderCompactTooltip} from './compact-tooltip.js';
 import {getTransitionWavelength,wavelengthLabel} from './transition-wavelength.js';
 import {reducedFFromJJ} from '../physics/angular.js';
+import {toolNumber} from './calculation-scan.js';
 
 export const CORE_SUMMARY_COLUMNS=Object.freeze(['id','label','wavelength_vac_nm','d_num','source']);
 const NUMERIC_COLUMNS=new Set(['wavelength_vac_nm','frequency_THz','energy_eV','lifetime_ns','Gamma_per_s_num','oscillator_strength_f_num','d_num','n','Fp','nu','nstar','energy_cm','binding_cm','radius_um','lifetime_us','C6_ghz_um6','blockade_um','delta0','delta2']);
+const archivedOnly=(quantity,column)=>['lifetime_ns','Gamma_per_s_num'].includes(column)
+  && quantity?.modelId==='legacy-rydberg-scaling-v1';
 function numericValue(row,column) {
-  const quantity=getQuantity(row.id,column);
+  const quantity=getQuantity(row.id,column==='Gamma_per_s_num'?'linewidth_frequency_coefficient_Hz':column);
+  if (archivedOnly(quantity,column)) return null;
   const value=quantity?quantity.value:row[column];
   if (value===null||value===undefined||typeof value==='boolean'||String(value).trim()==='') return null;
   const parsed=typeof value==='number'?value:Number(value);
@@ -42,6 +46,17 @@ export function formatLinewidthDisplay(row) {
   };
 }
 
+function coreMeasurement(quantity, {scale=1, unit=quantity?.unit, digits=8}={}) {
+  if (!Number.isFinite(quantity?.value)) return '未收录';
+  const displayUnit={dimensionless:'','e*a0':'ea₀','s^-1':'s⁻¹'}[unit]??unit;
+  const value=quantity.value/scale;
+  if (Number.isFinite(quantity.uncertainty)) {
+    const uncertainty=Number(toolNumber(quantity.uncertainty/scale, 4).replace('−','-'));
+    return formatMeasurementWithUncertainty({value,uncertainty,unit:displayUnit});
+  }
+  return `${toolNumber(value,digits)}${displayUnit?' '+displayUnit:''}`;
+}
+
 // A per-field summary keeps provenance attached to the quantity that owns it.
 // Full source conditions remain in the table's existing source disclosures.
 export function buildTableTooltipModel(row,column,tableId='core',title=null) {
@@ -52,6 +67,7 @@ export function buildTableTooltipModel(row,column,tableId='core',title=null) {
     return {id:row.id,title:title||'F 级约化矩阵元',rows,footnote:`${field.convention} · ${field.kind}`};
   }
   let value=field.valueText;
+  if (tableId==='core'&&Number.isFinite(quantity?.uncertainty)&&!['lifetime_ns','linewidth_frequency_coefficient_Hz'].includes(column)) value=coreMeasurement(quantity);
   if (row.approximate&&['wavelength_vac_nm','frequency_THz','energy_eV','energy_cm'].includes(column)&&quantity?.value!==null) value='≈'+value;
   const rows=[{label:'数值',value,sourceIds:quantity?.sourceId?[quantity.sourceId]:[]}];
   if (field.convention&&column!=='linewidth_frequency_coefficient_Hz') rows.push({label:'约定',value:field.convention});
@@ -63,11 +79,15 @@ export function buildTableTooltipModel(row,column,tableId='core',title=null) {
   return {id:row.id||'',title:title||field.label,rows,footnote};
 }
 
-function sourceSummaryHTML(row) {
+function sourceSummaryHTML(row,tableId) {
   const wave=createFieldView(row.id,'wavelength_vac_nm'),dipoles=createDipoleFieldViews(row.id);
   if (!wave&&!dipoles.length) return `<div class="src-text">${escapeHTML(row.source||'来源待补充')}</div>`;
   const adoption=getRecordAdoption(row.id,row.Fp);
-  return `${adoption.batchId?`<span class="record-batch">${escapeHTML(adoption.batchId)}</span>`:''}<details class="table-source-details"><summary>${escapeHTML([wave?`λ：${wave.kind}`:'',dipoles.length?`d：${dipoles[0].kind}`:''].filter(Boolean).join('；'))}</summary><div class="source-grid">${[...dipoles,wave].filter(Boolean).map(renderFieldSourceHTML).join('')}</div>${adoption.relatedIds.length?renderBatchRelationHTML():''}</details>`;
+  const extraKeys=tableId==='core'&&row.n===undefined
+    ? ['wavelength_air_nm','frequency_THz','energy_eV','lifetime_ns','Gamma_per_s_num','linewidth_frequency_coefficient_Hz','oscillator_strength_f_num']
+    : ['frequency_THz'];
+  const extras=extraKeys.map(key=>createFieldView(row.id,key)).filter(Boolean);
+  return `${adoption.batchId?`<span class="record-batch">${escapeHTML(adoption.batchId)}</span>`:''}<details class="table-source-details"><summary>${escapeHTML([wave?`λ：${wave.kind}`:'',dipoles.length?`d：${dipoles[0].kind}`:''].filter(Boolean).join('；'))}</summary><div class="source-grid">${[...dipoles,wave,...extras].filter(Boolean).map(renderFieldSourceHTML).join('')}</div>${adoption.relatedIds.length?renderBatchRelationHTML():''}</details>`;
 }
 
 const initialized=new WeakMap();
@@ -123,7 +143,8 @@ export function initDataTables({CORE_TRANSITIONS,RYDBERG_TRANSITIONS,RYDBERG_STA
       return '<span class="badge badge-ungraded">E1 允许 · 耦合未分级</span>';
     }
     if (tableId==='core') {
-      if (row.n !== undefined && NUMERIC_COLUMNS.has(column) && !field) return '未提供';
+      const quantity=getQuantity(row.id,column);
+      if ((row.n!==undefined&&NUMERIC_COLUMNS.has(column)&&!field)||archivedOnly(quantity,column)) return '未收录';
       switch(column) {
         case 'id': {
           const adoption=getRecordAdoption(row.id,row.Fp);
@@ -134,31 +155,36 @@ export function initDataTables({CORE_TRANSITIONS,RYDBERG_TRANSITIONS,RYDBERG_STA
           const wavelength=getTransitionWavelength(row.id);
           const label=wavelengthLabel(wavelength);
           const value=Number.isFinite(wavelength.value)
-            ? row.approximate?'≈'+wavelength.value.toFixed(2):wavelength.value.toFixed(wavelength.sourceConflict?8:4)
-            : '待补充';
-          return `<div class="wl-cell"><span class="wl-dot" style="background:${escapeHTML(row.color)}"></span>${cellTip(label,escapeHTML(value))}</div>
+            ? row.approximate?'≈'+wavelength.value.toFixed(2):wavelength.sourceConflict?wavelength.value.toFixed(8):coreMeasurement(quantity,{unit:''})
+            : '未收录';
+          const air=getQuantity(row.id,'wavelength_air_nm');
+          return `<div class="wl-cell" data-value="${wavelength.value??''}"><span class="wl-dot" style="background:${escapeHTML(row.color)}"></span>${cellTip(label,escapeHTML(value))}</div>
             <div class="wl-sub" data-wavelength-reference="${escapeHTML(wavelength.reference)}">${escapeHTML(label)}${wavelength.sourceConflict?' · 频率推导，原表有冲突':''}</div>
-            <div class="wl-sub">空气：${Number.isFinite(row.wavelength_air_nm)?row.wavelength_air_nm.toFixed(4):'待补充'} nm</div>`;
+            <div class="wl-sub">空气：${air?.reviewStatus==='conflict-unresolved'?'原表有冲突，见来源':escapeHTML(coreMeasurement(air))}</div>`;
         }
-        case 'frequency_THz':return cellTip('跃迁频率 ν',`<span class="mono">${row.frequency_THz.toFixed(5)} THz</span>`);
-        case 'energy_eV':return cellTip('能量差 ΔE',`<span class="mono">${row.energy_eV.toFixed(4)} eV</span>`);
-        case 'lifetime_ns':return cellTip('寿命 τ',`<span class="mono">${escapeHTML(formatLifetime(row.lifetime_ns))}</span>`);
+        case 'frequency_THz':
+        case 'energy_eV':
+          return cellTip(field?.label,`<span class="mono" data-value="${quantity?.value??''}">${escapeHTML(coreMeasurement(quantity))}</span>`);
+        case 'lifetime_ns': {
+          const [scale,unit]=quantity?.value>=1e9?[1e9,'s']:quantity?.value>=1e6?[1e6,'ms']:quantity?.value>=1e3?[1e3,'µs']:[1,'ns'];
+          return cellTip('寿命 τ',`<span class="mono" data-value="${quantity?.value??''}">${escapeHTML(coreMeasurement(quantity,{scale,unit}))}</span>`);
+        }
         case 'Gamma_per_s_num': {
           const linewidth=formatLinewidthDisplay(row);
           return `<div class="mono">${cellTip('线宽频率系数',escapeHTML(linewidth.frequencyText),'linewidth_frequency_coefficient_Hz')}</div><details class="linewidth-original"><summary>Γ 与原记录</summary><p>衰减率 Γ = ${escapeHTML(linewidth.decayText)}</p><p>原记录：${escapeHTML(linewidth.originalText)}</p><p>${escapeHTML(linewidth.reviewText)}</p></details>`;
         }
-        case 'oscillator_strength_f_num':return cellTip('振子强度 f',`<span class="mono">${getQuantity(row.id,column)?.value===null?'缺失':escapeHTML(row.oscillator_strength_f)}</span>`);
+        case 'oscillator_strength_f_num':return cellTip('振子强度 f',`<span class="mono">${escapeHTML(coreMeasurement(quantity))}</span>`);
         case 'd_num': {
           const value=field?.branch
             ? createDipoleFieldViews(row.id).map(dipole=>escapeHTML(`${dipole.branch} · ${dipole.valueText}`)).join('<br>')
-            : getQuantity(row.id,'d_num')?.value===null?'缺少适用 E1 数据':escapeHTML(row.d_reduced_ea0)+' ea₀';
+            : quantity?.value===null?'未收录适用的 E1 矩阵元':escapeHTML(coreMeasurement(quantity));
           return `<div>${cellTip('约化矩阵元 d',`<span class="mono">${value}</span>`)}</div><div class="wl-sub">${escapeHTML(field?.convention||'约定待核查')}</div>`;
         }
         case 'classification':return `<span class="badge badge-${row.classification==='强'?'strong':row.classification==='弱'?'weak':row.classification?.startsWith('禁戒')?'forbidden':'ungraded'}">${escapeHTML(row.classification)}</span>`;
         case 'multipole':return `<span class="badge badge-${row.multipole.includes('M2')?'m2':'e1'}">${escapeHTML(row.multipole)}</span>`;
         case 'forbidden_reason':return `<div class="reason-text">${escapeHTML(row.forbidden_reason)}</div><div class="wl-sub">${escapeHTML(row.selection_check)}</div>`;
         case 'use':return `<div class="use-text">${escapeHTML(row.use)}</div>`;
-        case 'source':return sourceSummaryHTML(row);
+        case 'source':return sourceSummaryHTML(row,tableId);
       }
     }
     if (column==='id') return `<span class="mono">${escapeHTML(row.id)}</span>`;
@@ -174,7 +200,7 @@ export function initDataTables({CORE_TRANSITIONS,RYDBERG_TRANSITIONS,RYDBERG_STA
     if (tableId==='rydberg') {
       const isBranch=row.Fp!==undefined;
       if (column==='source') return isBranch
-        ? `<span class="record-status" data-adoption="current">R017 零场计算</span>${sourceSummaryHTML(row)}`
+        ? `<span class="record-status" data-adoption="current">R017 零场计算</span>${sourceSummaryHTML(row,tableId)}`
         : `<div class="src-text"><span class="record-status" data-adoption="historical">历史对照</span><br>${escapeHTML(source)}</div>`;
       if (isBranch && column==='wavelength_vac_nm') return cellTip('真空波长',`<span class="mono">${row.wavelength_vac_nm.toFixed(6)} nm</span>`);
       if (isBranch && column==='energy_cm') return `<span class="mono">${row.energy_cm.toFixed(6)} cm⁻¹</span>`;
@@ -186,7 +212,7 @@ export function initDataTables({CORE_TRANSITIONS,RYDBERG_TRANSITIONS,RYDBERG_STA
       if (column==='nu') return `<span class="mono">${row.nu.toFixed(8)}</span>`;
       if (column==='energy_cm'||column==='binding_cm') return `<span class="mono">${row[column].toFixed(6)}</span>`;
     }
-    if (tableId==='states-legacy'&&['lifetime_us','C6_ghz_um6','blockade_um'].includes(column)) return '<span class="mono" title="历史标度锚点缺乏适用态证据；数值归档于 data/literature，不作为预测展示">—</span>';
+    if (tableId==='states-legacy'&&['lifetime_us','C6_ghz_um6','blockade_um'].includes(column)) return '<span class="mono" title="历史标度锚点缺乏适用态证据">未收录</span>';
     if (column==='label') return `<div class="trans-label">${escapeHTML(row.label)}</div><div class="trans-pair">${escapeHTML(row.lower)} → ${escapeHTML(row.upper_full||row.upper)}</div>`;
     if (column==='wavelength_vac_nm') return `<div class="wl-cell"><span class="wl-dot" style="background:${escapeHTML(row.color)}"></span>${escapeHTML(row.wavelength_vac_nm)} nm</div>`;
     if (column==='forbidden_reason'||column==='note') return `<div class="reason-text">${escapeHTML(row[column]||'未提供')}</div>`;
