@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
-import {chooseRabiChannel, goLevelsPage, goRabiPage} from './docs-sidebar.js';
+import {chooseRabiChannel, goLevelsPage, goRabiPage, openRabiRecords, openRabiChartSettings, selectRabiUnit } from './docs-sidebar.js';
 
 // Physical comparisons use mW, Hz and µm regardless of the selected display unit.
 const unitScales = {
@@ -48,6 +48,7 @@ async function selectTransition(page, id) {
 
 async function exportConfig(page) {
   const pending = page.waitForEvent('download');
+  await openRabiRecords(page);
   const save = page.locator('#calculationRecordExport');
   if (await save.getAttribute('open') === null) await save.locator(':scope > summary').click();
   await page.locator('#configExport').click();
@@ -122,7 +123,7 @@ test('all fields convert in both directions while the three solve modes preserve
     for (const [key, [base, alternate]] of Object.entries(choices)) {
       const select = page.locator(`.rp-calc-unit[data-field="${key}"]`);
       for (const unit of [base, alternate, base]) {
-        await select.selectOption(unit);
+        await selectRabiUnit(select, unit);
         await expectPhysical(page, key, physical[key]);
         const saved = await shareWorkpoint();
         expect(saved.parameters).toEqual(original.parameters);
@@ -137,19 +138,19 @@ test('switching units preserves full input precision and restores the saved resu
   const frequency = page.locator('.rp-calc-unit[data-field="rabi"]');
   await page.locator('#rpCalcP').fill('1.2345678901234567');
   const naturalUnit = await page.locator('#rabiResult .result-unit').textContent();
-  await frequency.selectOption('kHz');
+  await selectRabiUnit(frequency, 'kHz');
   const saved = await exportConfig(page);
-  await power.selectOption('nW');
+  await selectRabiUnit(power, 'nW');
   await expectPhysical(page, 'power', 1.2345678901234567);
-  await power.selectOption('mW');
+  await selectRabiUnit(power, 'mW');
   const after = await exportConfig(page);
   expect(after.parameters).toEqual(saved.parameters);
   expect(after.result).toEqual(saved.result);
 
   await page.locator('#rpCalcW').fill('');
-  await page.locator('.rp-calc-unit[data-field="waist"]').selectOption('mm');
+  await selectRabiUnit(page.locator('.rp-calc-unit[data-field="waist"]'), 'mm');
   await expect(page.locator('#rpCalcW')).toBeEmpty();
-  await frequency.selectOption('GHz');
+  await selectRabiUnit(frequency, 'GHz');
   await expect(page.locator('#rpCalcR')).toBeEmpty();
   await expect(page.locator('#inputError')).toBeVisible();
   await importConfig(page, saved, 'saved-units.json');
@@ -174,13 +175,13 @@ test('radius, diameter and length units preserve the physical beam', async ({ pa
   await page.locator('#beamSizeKind').selectOption('diameter');
   await expectPhysical(page, 'waist', 100);
   await expectPhysical(page, 'rabi', referenceHz);
-  await page.locator('.rp-calc-unit[data-field="waist"]').selectOption('mm');
+  await selectRabiUnit(page.locator('.rp-calc-unit[data-field="waist"]'), 'mm');
   await expect(page.locator('#rpCalcW')).toHaveValue('0.1');
   await expectPhysical(page, 'rabi', referenceHz);
   await page.locator('#beamSizeKind').selectOption('radius');
   await expectPhysical(page, 'waist', 50);
   await expectPhysical(page, 'rabi', referenceHz);
-  await page.locator('.rp-calc-unit[data-field="waist"]').selectOption('µm');
+  await selectRabiUnit(page.locator('.rp-calc-unit[data-field="waist"]'), 'µm');
   await expect(page.locator('#rpCalcW')).toHaveValue('50');
   await expectPhysical(page, 'rabi', referenceHz);
   const restored = await exportConfig(page);
@@ -213,7 +214,7 @@ test('upstream total power preserves atom-plane component power through both def
   expect(config.parameters.power_W).toBeCloseTo(.001, 12);
   expect(config.enteredParameters.power_W).toBeCloseTo(.0025, 12);
 
-  await page.locator('.rp-calc-unit[data-field="power"]').selectOption('µW');
+  await selectRabiUnit(page.locator('.rp-calc-unit[data-field="power"]'), 'µW');
   await expect(page.locator('#rpCalcP')).toHaveValue('2500');
   await expectPhysical(page, 'rabi', referenceHz);
   const microwatt = await exportConfig(page);
@@ -264,7 +265,7 @@ test('all three solve directions close in raw upstream-power and intensity-diame
 
   await page.locator('#calcSolveFor').selectOption('waist');
   await expect(page.locator('#rpCalcW')).toHaveAttribute('readonly', '');
-  await page.locator('.rp-calc-unit[data-field="power"]').selectOption('mW');
+  await selectRabiUnit(page.locator('.rp-calc-unit[data-field="power"]'), 'mW');
   await page.locator('#rpCalcP').fill('1');
   await expectPhysical(page, 'waist', 50);
   const waistConfig = await exportConfig(page);
@@ -461,6 +462,7 @@ test('T3 linear polarization and the sigma-double axis do not repeat the channel
   expect(componentView.enteredParameters.power_W).toBeCloseTo(.001, 12);
   expect(componentView.parameters.power_W).toBeCloseTo(.0005, 12);
 
+  await openRabiChartSettings(page);
   await page.locator('#powerAxisConvention').selectOption('sigma-double');
   await expectPhysical(page, 'rabi', piFrequencyHz);
   await expectPhysical(page, 'power', 1);

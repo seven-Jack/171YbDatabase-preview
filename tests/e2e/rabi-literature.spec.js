@@ -1,5 +1,5 @@
 import {test,expect} from '@playwright/test';
-import {goRabiPage, openPolarizationDiagram} from './docs-sidebar.js';
+import {goRabiPage, openPolarizationDiagram, selectRabiUnit } from './docs-sidebar.js';
 
 test('Kroeze T2 benchmark passes through channel selection and all three calculator directions',async({page},testInfo)=>{
   const errors=[];
@@ -27,7 +27,7 @@ test('Kroeze T2 benchmark passes through channel selection and all three calcula
   expect(Math.abs(power-1)).toBeLessThan(2*.006/5.523);
 
   await page.locator('#calcSolveFor').selectOption('waist');
-  await page.locator('.rp-calc-unit[data-field="power"]').selectOption('mW');
+  await selectRabiUnit(page.locator('.rp-calc-unit[data-field="power"]'), 'mW');
   await page.locator('#rpCalcP').fill('1');
   await page.locator('#rpCalcR').fill('5.523');
   const waistUnit=await page.locator('.rp-calc-unit[data-field="waist"]').inputValue();

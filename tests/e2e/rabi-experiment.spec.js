@@ -1,5 +1,5 @@
 import {test,expect} from '@playwright/test';
-import {goRabiPage, openPolarizationDiagram} from './docs-sidebar.js';
+import {goRabiPage, openPolarizationDiagram, selectRabiUnit } from './docs-sidebar.js';
 
 test('the auxiliary clock operating point displays the current prediction without claiming experimental agreement',async({page},testInfo)=>{
   const errors=[];
@@ -13,7 +13,7 @@ test('the auxiliary clock operating point displays the current prediction withou
   await goRabiPage(page);
   await expect(page.locator('#selectionContext')).toHaveAttribute('data-selection-transition','T3');
   await expect(page.locator('#currentContext .selection-context-channel')).toContainText('mF′=+1/2 · π');
-  await page.locator('.rp-calc-unit[data-field="power"]').selectOption('nW');
+  await selectRabiUnit(page.locator('.rp-calc-unit[data-field="power"]'), 'nW');
   await page.locator('#rpCalcP').fill('70');
   await page.locator('#rpCalcW').fill('200');
   await expect(page.locator('.rp-calc-unit[data-field="rabi"]')).toHaveValue('Hz');

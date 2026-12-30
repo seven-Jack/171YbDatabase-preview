@@ -1,3 +1,4 @@
+import {openRabiRecords, openRabiChartSettings, showRabiChart, openRabiOutput, selectRabiUnit } from './docs-sidebar.js';
 import { expect, test } from '@playwright/test';
 
 const nsSelection = ['NS-61-F12', 0.5, 0.5, 'sigmap', '0.5|-0.5|0.5|0.5|1', null];
@@ -13,7 +14,7 @@ test('a unit switch preserves the workpoint until the entered number is reinterp
   await page.locator('#rpCalcW').fill('200');
   await page.locator('#rpCalcP').fill('70');
   const power = page.locator('.rp-calc-unit[data-field="power"]');
-  await power.selectOption('nW');
+  await selectRabiUnit(power, 'nW');
   const notice = page.locator('.rp-calc-field[data-field="power"] .rabi-unit-notice');
   await expect(notice).toContainText('70 mW = 70000000 nW');
   await expect(page.locator('#rabiResult strong')).toHaveText('13.9086 kHz');
@@ -21,7 +22,7 @@ test('a unit switch preserves the workpoint until the entered number is reinterp
   await expect(notice).toBeHidden();
   await expect(page.locator('#rpCalcP')).toHaveValue('70');
   await expect(page.locator('#rabiResult strong')).toHaveText('13.9086 Hz');
-  await power.selectOption('mW');
+  await selectRabiUnit(power, 'mW');
   await expect(notice).toBeVisible();
   await page.locator('#rpCalcP').fill('1');
   await expect(notice).toBeHidden();
@@ -31,6 +32,7 @@ test('the result marker and field styling follow all three solve directions', as
   await openSelection(page, nsSelection);
   for (const direction of ['rabi', 'power', 'waist']) {
     await page.locator('#calcSolveFor').selectOption(direction);
+    await openRabiOutput(page);
     const marked = page.locator('.rp-calc-field.auto');
     await expect(marked).toHaveCount(1);
     await expect(marked).toHaveAttribute('data-field', direction);
@@ -49,12 +51,12 @@ test('the result marker and field styling follow all three solve directions', as
 test('large results and conditions use natural units independently of the input units', async ({ page }) => {
   await openSelection(page, ['T3', .5, .5, 'pi', '0.5|0.5|0.5|0.5|0', null]);
   await page.locator('#rpCalcP').fill('70');
-  await page.locator('.rp-calc-unit[data-field="power"]').selectOption('nW');
+  await selectRabiUnit(page.locator('.rp-calc-unit[data-field="power"]'), 'nW');
   await page.locator('#calcSolveFor').selectOption('power');
   await expect(page.locator('#rpCalcP')).toHaveValue('70000000');
   await expect(page.locator('#rabiResult strong')).toHaveText('70 mW');
   await expect(page.locator('[data-result-power]')).toHaveText('70 mW');
-  await page.locator('.rp-calc-unit[data-field="rabi"]').selectOption('Hz');
+  await selectRabiUnit(page.locator('.rp-calc-unit[data-field="rabi"]'), 'Hz');
   await expect(page.locator('[data-result-target]')).toHaveText(/\d kHz/);
 });
 
@@ -80,7 +82,7 @@ test('the scan follows one temporary waist curve and shares only comparison curv
     Object.defineProperty(navigator, 'clipboard', {value:{writeText:async text => { window.rabiShared = text; }}});
   });
   await openSelection(page, ['T3', .5, .5, 'pi', '0.5|0.5|0.5|0.5|0', null]);
-  await page.locator('.rp-calc-unit[data-field="power"]').selectOption('nW');
+  await selectRabiUnit(page.locator('.rp-calc-unit[data-field="power"]'), 'nW');
   await page.locator('#rpCalcP').fill('70');
   const focused=page.locator('#rpFocusWorkpoint'), global=page.locator('#rpRestoreView');
   await expect(focused).toHaveAttribute('aria-pressed','true');
@@ -99,6 +101,8 @@ test('the scan follows one temporary waist curve and shares only comparison curv
   await expect(global).toHaveAttribute('aria-pressed','true');
   await focused.click();
   await waist.fill('83');
+  await openRabiRecords(page);
+  await page.locator('[data-record-with-chart]').check();
   await page.locator('[data-copy-record="workpoint"]').click();
   const share = await page.evaluate(() => window.rabiShared);
   const config=JSON.parse(new URLSearchParams(new URL(share).hash.slice(1)).get('workpoint'));
@@ -113,12 +117,16 @@ test('the scan follows one temporary waist curve and shares only comparison curv
 
   delete config.chartView.rangeMode;
   config.chartView.series.push({waist_um:84,visible:true,preset:false});
+  config.exportedAt='2026-12-01T00:00:00.000Z';
+  config.chartView.theme='dark';
   config.chartView.pins.curve={curveIndex:6,waist_um:84,power_mW:.00005,rabi_Hz:27};
   const oldLink=new URL(share);
   const fields=new URLSearchParams(oldLink.hash.slice(1));
+  fields.set('v','1');
   fields.set('workpoint',JSON.stringify(config));
   oldLink.hash=fields.toString();
   await restored.goto(oldLink.href);
+  await expect(restored.locator('#chartTheme')).toHaveValue('screen');
   await expect(restored.locator('#rpLegend .lg-winput').nth(6)).toHaveValue('84');
   await expect(restored.locator('#rpCurveReadout')).toHaveAttribute('data-curve-index','6');
   await expect(restored.locator('#rpCurveReadout')).toHaveAttribute('data-waist-um','84');
@@ -260,7 +268,7 @@ test('reviewed T2, T3 and NS-61-F12 hand calculations retain their results and d
   for (const { selection, hz, pi, intensity } of examples) {
     await openSelection(page, selection);
     if (selection[0] === 'T3') {
-      await page.locator('.rp-calc-unit[data-field="power"]').selectOption('nW');
+      await selectRabiUnit(page.locator('.rp-calc-unit[data-field="power"]'), 'nW');
       await page.locator('#rpCalcP').fill('70');
       await page.locator('#rpCalcW').fill('200');
     }
@@ -286,6 +294,7 @@ test('40 mW upstream case inverts to the entered power and intensity diameter', 
   await expect(page.locator('#rpCalcP')).toHaveValue('40');
   await page.locator('#calcSolveFor').selectOption('waist');
   await expect(page.locator('#rpCalcW')).toHaveValue('80');
+  await openRabiChartSettings(page);
   await page.locator('#powerAxisConvention').selectOption('sigma-double');
   await expect(page.locator('#powerConvention')).toContainText('录入 40 mW → Pq = 16 mW → 2Pq = 32 mW');
 });
@@ -295,6 +304,7 @@ test('both chart markers pin the same exact working point and explain zero on th
   const data = { power: 1, waist: 50, frequency: 252196.821665 };
   const exactFrequencies = [];
   for (const [kind, id] of [['curve', 'rpCurveCanvas'], ['heat', 'rpHeatCanvas']]) {
+    await showRabiChart(page,kind);
     const canvas = page.locator(`#${id}`);
     await canvas.scrollIntoViewIfNeeded();
     const point = await canvas.evaluate((element, {kind, data}) => {
@@ -315,6 +325,7 @@ test('both chart markers pin the same exact working point and explain zero on th
   }
   expect(exactFrequencies[0]).toBe(exactFrequencies[1]);
   await page.locator('#rpCalcP').fill('0');
+  await showRabiChart(page,'curve');
   await page.locator('#rpScaleLog').click();
   await expect(page.locator('#rpReadoutNotice')).toContainText('零功率无法在曲线的对数功率轴上标记');
 });
@@ -325,22 +336,28 @@ test('sharing and opening a saved record restore the full chart view and old fil
   });
   await openSelection(page, nsSelection);
   await page.locator('#rpScaleLog').click();
+  await openRabiChartSettings(page);
   await page.locator('#powerAxisConvention').selectOption('sigma-double');
   await page.locator('#rpCurveXUnit').selectOption('µW');
   await page.locator('#rpCurveYUnit').selectOption('kHz');
+  await showRabiChart(page,'heat');
   await page.locator('#rpHeatYUnit').selectOption('nm');
+  await showRabiChart(page,'curve');
   await page.locator('#rpCurveXMax').fill('20000');
   await page.locator('#rpCurveXMax').press('Enter');
+  await showRabiChart(page,'heat');
   await page.locator('#rpHeatYMax').fill('90000');
   await page.locator('#rpHeatYMax').press('Enter');
+  await showRabiChart(page,'curve');
   await page.locator('#rpLegend .lg-visibility').first().uncheck();
-  await page.locator('.chart-presentation summary').click();
+  await openRabiChartSettings(page);
   await page.locator('#heatColorMode').selectOption('fixed');
-  await page.locator('#heatColorLow').fill('0.01');
-  await page.locator('#heatColorHigh').fill('1');
+  await page.locator('#heatColorLow').fill('10');
+  await page.locator('#heatColorHigh').fill('1000');
   await page.locator('#heatColorApply').click();
   await page.locator('#chartRangeMode').selectOption('fixed');
   for (const kind of ['Curve', 'Heat']) {
+    await showRabiChart(page,kind.toLowerCase());
     await page.locator(`#rp${kind}Canvas`).press('ArrowRight');
     await page.locator(`#rp${kind}Canvas`).press('Enter');
     await expect(page.getByTestId(`${kind.toLowerCase()}-readout`)).toHaveAttribute('data-mode', 'pinned');
@@ -358,7 +375,9 @@ test('sharing and opening a saved record restore the full chart view and old fil
     }, fields);
   }
   const original = await chartState(page);
-  await page.getByRole('button', { name: '分享计算工作点' }).click();
+  await openRabiRecords(page);
+  await page.locator('[data-record-with-chart]').check();
+  await page.getByRole('button', { name: '复制工作点链接' }).click();
   const linkStatus = page.locator('[data-record-link-status]');
   await expect(linkStatus).toContainText('已复制');
   const shared = await context.newPage();
@@ -366,6 +385,7 @@ test('sharing and opening a saved record restore the full chart view and old fil
   await expect(shared.locator('[data-record-link-status]')).toContainText('已恢复工作点');
   expect(await chartState(shared)).toEqual(original);
 
+  await openRabiRecords(page);
   const save = page.locator('#calculationRecordExport');
   await save.locator(':scope > summary').click();
   const downloading = page.waitForEvent('download');
@@ -387,4 +407,48 @@ test('sharing and opening a saved record restore the full chart view and old fil
   await reopened.locator('#configFile').setInputFiles({ name: 'old-v2.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(old)) });
   await expect(reopened.locator('#configStatus')).toContainText('已恢复计算配置');
   await expect(reopened.locator('#rabiResult')).toHaveAttribute('data-status','valid');
+});
+
+test('the Rabi anchor opens the workspace and the narrow scan exposes one plot at a time',async ({page})=>{
+  await openSelection(page,['T2',.5,1.5,'sigmap','0.5|0.5|1.5|1.5|1',null]);
+  const anchor=page.locator('#secRabi');
+  await expect.poll(() => anchor.evaluate(element => ({top:Math.round(element.getBoundingClientRect().top), scrolled:scrollY>0})))
+    .toEqual({top:await anchor.evaluate(element=>Math.round(parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop)+parseFloat(getComputedStyle(element).scrollMarginTop))),scrolled:true});
+  await expect(page.locator('#rabiRecords > summary')).toBeVisible();
+  await expect(page.locator('#recordLinks')).toBeHidden();
+  await expect(page.locator('#rabiResult .result-number')).toHaveText('55.2367');
+  if(page.viewportSize().width<=640){
+    await expect(page.locator('[data-rabi-sticky]')).toContainText('55.2367 MHz');
+    await expect(page.locator('#rpCurveCanvas')).toBeVisible();
+    await expect(page.locator('#rpHeatCanvas')).toBeHidden();
+    await showRabiChart(page,'heat');
+    await expect(page.locator('#rpHeatCanvas')).toBeVisible();
+    await expect(page.locator('#rpCurveCanvas')).toBeHidden();
+    await expect(page.locator('[data-rabi-sticky]')).toBeInViewport({ratio:1});
+  }
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(page.viewportSize().width);
+});
+
+test('T3 links directly to the conditional Pizzocaro case and the formula and Wiki share working units',async ({page})=>{
+  await openSelection(page,['T3',.5,.5,'pi','0.5|0.5|0.5|0.5|0',null]);
+  await selectRabiUnit(page.locator('.rp-calc-unit[data-field="power"]'), 'nW');
+  await page.locator('#rpCalcP').fill('70');
+  await page.locator('#rpCalcW').fill('200');
+  const comparison=page.locator('#pizzocaroT3Comparison');
+  await page.getByRole('link',{name:'Pizzocaro 2017 条件对照'}).click();
+  await expect(page).toHaveURL(/#pizzocaroT3Comparison$/);
+  await expect(comparison).toHaveAttribute('open','');
+  await expect(comparison).toContainText('70 nW · 200 µm');
+  await expect(comparison).toContainText('13.9086 Hz · 35.9489 ms');
+  await expect(comparison).toContainText('60 ms · ≈ 8.33 Hz');
+  await expect(comparison.getByRole('link')).toHaveAttribute('href','https://arxiv.org/abs/1609.01610v2');
+  await expect(page.getByTestId('evidence-offer')).toHaveCount(1);
+  await expect(page.getByTestId('evidence-xu')).toHaveCount(1);
+  await page.locator('#rabiFormulaOpen').click();
+  const formula=page.locator('#rabiFormulaDialog');
+  await expect(formula.locator('[data-rabi-variable="power"]')).toHaveText('70 nW');
+  await expect(formula.locator('[data-rabi-variable="rabi"]')).toHaveText('13.9086 Hz');
+  await expect(formula.locator('.rabi-formula-constants')).not.toHaveAttribute('open','');
+  await formula.getByRole('link',{name:'Wiki：Rabi 振荡推导'}).click();
+  await expect(page.locator('#wikiRabiWorkpoint')).toContainText('13.9086 Hz · 理想共振 π 时间 35.9489 ms');
 });

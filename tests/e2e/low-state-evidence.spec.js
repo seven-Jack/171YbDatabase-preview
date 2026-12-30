@@ -138,7 +138,8 @@ test('switching transitions clears expanded records, retains T3, and keeps T4 an
   await openEvidence(page);
   await expect(page.getByTestId('evidence-xu')).toHaveCount(1);
   await expect(page.getByTestId('evidence-offer')).toHaveCount(1);
-  await expect(page.getByTestId('evidence-comparison')).toHaveCount(0);
+  await expect(page.getByTestId('evidence-comparison')).toHaveCount(1);
+  await expect(page.locator('#pizzocaroT3Comparison')).toHaveAttribute('data-evidence-status','conditional');
   await expect(page.getByTestId('evidence-primary-source')).toContainText('internal-t3-20260908');
 
   for (const id of ['T4','NS-65-F32']) {

@@ -37,6 +37,9 @@ test('workpoint links recover the actual channel and recalculate from the canoni
   const url = new URL(createRecordLink(page, point, versions, true));
   const fields = new URLSearchParams(url.hash.slice(1));
   const config = JSON.parse(fields.get('workpoint'));
+  assert.equal(fields.get('v'),'2');
+  assert.equal(Object.hasOwn(config,'exportedAt'),false);
+  assert.equal(Object.hasOwn(config,'chartView'),false);
   config.matrixElement.reduced_ea0 = 12;
   config.result.frequency_Hz = 1e25;
   fields.set('workpoint', JSON.stringify(config));

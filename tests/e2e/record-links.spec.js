@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { test, expect } from '@playwright/test';
 import { CORE_TRANSITIONS } from '../../src/data/catalog.js';
 import { exportCalculationConfig } from '../../src/state/config.js';
-import { chooseRabiChannel, goLevelsPage, goRabiPage } from './docs-sidebar.js';
+import { chooseRabiChannel, goLevelsPage, goRabiPage, openRabiRecords } from './docs-sidebar.js';
 
 const controls = page => page.locator('#recordLinks');
 const status = page => controls(page).locator('[data-record-link-status]');
@@ -12,9 +12,10 @@ async function ready(page) {
 }
 
 async function copy(page, action) {
+  await openRabiRecords(page);
   const drawer = controls(page);
   const save = drawer.locator('#calculationRecordExport');
-  if (action === 'citation' && await save.getAttribute('open') === null) await save.locator(':scope > summary').click();
+  if (action !== 'workpoint' && await save.getAttribute('open') === null) await save.locator(':scope > summary').click();
   await drawer.locator(`[data-copy-record="${action}"]`).click();
   await expect(status(page)).toContainText('已复制');
   return page.evaluate(() => window.copiedRecordText);
@@ -56,7 +57,7 @@ test('clock record and optional workpoint open in a new tab with the intended in
   await expect(opened.locator('#selectionContext')).toHaveAttribute('data-selection-mode', 'explicit');
   await expect(opened.locator('#rpCalcP')).toHaveValue('4');
   await expect(opened.locator('#rpCalcW')).toHaveValue('75');
-  await expect(opened.locator('#rabiResult')).toContainText('T3');
+  await expect(opened.locator('#toolsTransition')).toHaveValue('T3');
 });
 
 test('restoring the same Rydberg workpoint preserves the channel and clears invalid n and ν drafts', async ({ page, context }) => {
@@ -73,7 +74,7 @@ test('restoring the same Rydberg workpoint preserves the channel and clears inva
   await ready(opened);
   await expect(status(opened)).toContainText('已恢复工作点');
   await expect(opened.locator('#rabiResult')).toBeVisible();
-  await expect(opened.locator('#rabiResult')).toContainText('NS-66-F32');
+  await expect(opened.locator('#toolsTransition')).toHaveValue('NS-66-F32');
   await expect(opened.locator('#atlasMfFpSeg [data-fp="1.5"]')).toHaveAttribute('aria-pressed', 'true');
   await expect(opened.locator('#atlasMfCoefficientRows button[aria-pressed="true"]')).toHaveAttribute('data-channel-key', '0.5|-0.5|1.5|-0.5|0');
 
@@ -163,6 +164,7 @@ test('series and legacy R2 links distinguish both F′ choices and show older da
 test('manifest and adopted data file are served with the cited hash and manual copy works', async ({ page }) => {
   await goRabiPage(page);
   const citation = await copy(page, 'citation');
+  await openRabiRecords(page);
   const drawer = controls(page);
   const manifestUrl = await drawer.locator('[data-dataset-manifest]').getAttribute('href');
   const fileUrl = await drawer.locator('[data-dataset-record]').getAttribute('href');
@@ -176,6 +178,8 @@ test('manifest and adopted data file are served with the cited hash and manual c
   expect(createHash('sha256').update(await fileResponse.body()).digest('hex')).toBe(match.sha256);
 
   await page.evaluate(() => { window.denyRecordClipboard = true; });
+  const actions=drawer.locator('#calculationRecordExport');
+  if(await actions.getAttribute('open')===null)await actions.locator(':scope > summary').click();
   await drawer.locator('[data-copy-record="selection"]').click();
   await expect(status(page)).toContainText('请手动复制');
   await expect(drawer.locator('[data-record-link-fallback]')).toHaveValue(/^http:\/\/[^/]+\/171YbDatabase\/#record=T2/);

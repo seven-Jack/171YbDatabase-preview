@@ -2,7 +2,7 @@ import {test, expect} from '@playwright/test';
 import {readFile} from 'node:fs/promises';
 import {CORE_TRANSITIONS} from '../../src/data/catalog.js';
 import {rabiHz} from '../../src/physics/rabi.js';
-import {chooseRabiChannel, goLevelsPage, goRabiPage, openPolarizationDiagram} from './docs-sidebar.js';
+import {chooseRabiChannel, goLevelsPage, goRabiPage, openPolarizationDiagram, openRabiRecords, showRabiChart, selectRabiUnit } from './docs-sidebar.js';
 
 const browserProblems=new WeakMap();
 const t2Dipole=CORE_TRANSITIONS.find(row=>row.id==='T2').d_num/3;
@@ -10,6 +10,7 @@ const readoutFor=(page,kind='curve')=>page.getByTestId(`${kind}-readout`);
 const canvasFor=(page,kind='curve')=>page.locator(kind==='curve'?'#rpCurveCanvas':'#rpHeatCanvas');
 
 async function geometry(page,kind='curve'){
+  await showRabiChart(page,kind);
   const canvas=canvasFor(page,kind);
   await canvas.scrollIntoViewIfNeeded();
   const bounds=await canvas.boundingBox();
@@ -70,6 +71,7 @@ async function moveAway(page){
 }
 
 async function axisMaximum(page,id,value){
+  await showRabiChart(page,id.startsWith('rpHeat')?'heat':'curve');
   const control=page.locator(`#${id}`);
   await control.fill(String(value));
   await control.press('Enter');
@@ -78,6 +80,7 @@ async function axisMaximum(page,id,value){
 
 async function exportCalculation(page){
   const pending=page.waitForEvent('download');
+  await openRabiRecords(page);
   const save = page.locator('#calculationRecordExport');
   if (await save.getAttribute('open') === null) await save.locator(':scope > summary').click();
   await page.locator('#configExport').click();
@@ -171,6 +174,7 @@ test('hidden or edited waist curves cannot retain or invent pinned readings',asy
   await expect(readoutFor(page)).toHaveAttribute('data-mode','empty');
   await page.locator('#rpLegend .lg-visibility[data-idx="1"]').click();
   await pinnedCurve(page,testInfo);
+  await page.locator('.chart-legend-editor > summary').click();
   const waistInput=page.locator('#rpLegend .lg-winput[data-idx="1"]');
   await waistInput.fill('60');
   await waistInput.press('Enter');
@@ -210,6 +214,7 @@ test('both pinned readouts and the heat colorbar share the selected frequency un
   const before={curve:await reading(page),heat:await reading(page,'heat')};
   const evidenceKey=await page.getByTestId('evidence-context').getAttribute('data-context-key');
   for(const unit of ['kHz','Hz','MHz']){
+    await showRabiChart(page,'curve');
     await page.locator('#rpCurveYUnit').selectOption(unit);
     for(const kind of ['curve','heat']){
       await expect(readoutFor(page,kind)).toHaveAttribute('data-mode','pinned');
@@ -257,7 +262,7 @@ test('focus and restore change display ranges only, preserving M1 definitions, M
   const before=await exportCalculation(page);
   const diagram=await page.locator('#levelDiagram').innerHTML();
   const evidenceKey=await page.getByTestId('evidence-context').getAttribute('data-context-key');
-  const originalSize=await canvasFor(page).boundingBox();
+  const originalSize=await geometry(page);
   await axisMaximum(page,'rpCurveXMax',.05);
   await axisMaximum(page,'rpCurveYMax',.001);
   await axisMaximum(page,'rpHeatXMax',.05);
@@ -277,11 +282,11 @@ test('focus and restore change display ranges only, preserving M1 definitions, M
   expect(await page.getByTestId('evidence-context').getAttribute('data-context-key')).toBe(evidenceKey);
   await expect(page.getByTestId('evidence-row-experiment')).toHaveAttribute('data-evidence-status','not-closed');
   expect(await page.locator('#levelDiagram').innerHTML()).toBe(diagram);
-  const curveSize=await canvasFor(page).boundingBox(),heatSize=await canvasFor(page,'heat').boundingBox();
+  const curveSize=(await geometry(page)).bounds,heatSize=(await geometry(page,'heat')).bounds;
   expect(curveSize.width).toBeCloseTo(heatSize.width,1);
   expect(curveSize.height).toBeCloseTo(heatSize.height,1);
-  expect(curveSize.width).toBeCloseTo(originalSize.width,1);
-  expect(curveSize.height).toBeCloseTo(originalSize.height,1);
+  expect(curveSize.width).toBeCloseTo(originalSize.bounds.width,1);
+  expect(curveSize.height).toBeCloseTo(originalSize.bounds.height,1);
   await page.locator('#rpRestoreView').click();
   await expect(page.locator('#rpCurveXMax')).toHaveValue('0.05');
   await expect(page.locator('#rpHeatXMax')).toHaveValue('0.05');
@@ -291,7 +296,7 @@ test('focus and restore change display ranges only, preserving M1 definitions, M
 
 test('focusing a nanowatt clock point survives log and linear switches below the ordinary log floor',async({page})=>{
   await clockPiChannel(page);
-  await page.locator('.rp-calc-unit[data-field="power"]').selectOption('nW');
+  await selectRabiUnit(page.locator('.rp-calc-unit[data-field="power"]'), 'nW');
   await page.locator('#rpCalcP').fill('70');
   await page.locator('#rpCalcW').fill('200');
   await expect(page.locator('#beamNormalizedSummary')).toHaveAttribute('data-status','valid');
@@ -303,6 +308,7 @@ test('focusing a nanowatt clock point survives log and linear switches below the
   const original=await geometry(page);
   await page.locator('#rpFocusWorkpoint').click();
   for(const scale of ['log','lin','log','lin']){
+    await showRabiChart(page,'curve');
     await page.locator(scale==='log'?'#rpScaleLog':'#rpScaleLin').click();
     const curve=await geometry(page),heat=await geometry(page,'heat');
     expect(curve.scale).toBe(scale);

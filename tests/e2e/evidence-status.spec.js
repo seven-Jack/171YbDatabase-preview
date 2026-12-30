@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
-import {chooseRabiChannel, goLevelsPage, goRabiPage, openPolarizationDiagram} from './docs-sidebar.js';
+import {chooseRabiChannel, goLevelsPage, goRabiPage, openPolarizationDiagram, openRabiRecords } from './docs-sidebar.js';
 
 const browserErrors = new WeakMap();
 const rowKeys = ['source', 'formula', 'comparison', 'experiment'];
@@ -32,6 +32,7 @@ async function openDefinitions(page) {
 
 async function exportCalculation(page) {
   const pending = page.waitForEvent('download');
+  await openRabiRecords(page);
   const save = page.locator('#calculationRecordExport');
   if (await save.getAttribute('open') === null) await save.locator(':scope > summary').click();
   await page.locator('#configExport').click();
@@ -124,6 +125,7 @@ test('Xu atomic-rate support and Offer conditional inputs remain distinct from i
   const sourceLinks = page.getByTestId('evidence-review').locator('.evidence-source-links a');
   const hrefs = await sourceLinks.evaluateAll(links => links.map(link => link.getAttribute('href')));
   expect([...new Set(hrefs)].sort()).toEqual([
+    'https://arxiv.org/abs/1609.01610v2',
     'https://doi.org/10.1103/PhysRevLett.113.033003',
     'https://doi.org/10.1364/OPTICA.584095',
     'https://doi.org/10.6084/m9.figshare.31537450.v2',
@@ -132,7 +134,7 @@ test('Xu atomic-rate support and Offer conditional inputs remain distinct from i
   for (const href of hrefs) {
     const url = new URL(href);
     expect(url.protocol).toBe('https:');
-    expect(url.hostname).toBe('doi.org');
+    expect(['doi.org','arxiv.org']).toContain(url.hostname);
     expect(decodeURIComponent(href)).not.toMatch(/file:|localhost|127\.0\.0\.1|\/Users\/|references\/papers|data\/literature/i);
   }
 

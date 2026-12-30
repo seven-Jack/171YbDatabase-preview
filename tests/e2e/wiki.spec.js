@@ -152,7 +152,7 @@ for (const topic of newTopics) {
     const dialog = tool.locator(`#${topic.dialog}`);
     await tool.locator(`button[aria-controls="${topic.dialog}"]`).click();
     await expect(dialog).toBeVisible();
-    const reverseLink = dialog.getByRole('link', {name:/^在 Wiki 查看推导/}).and(dialog.locator(`a[href="#${topic.id}"]`));
+    const reverseLink = dialog.getByRole('link', {name:/Wiki/}).and(dialog.locator(`a[href="#${topic.id}"]`));
     await reverseLink.click();
     await expect(dialog).toBeHidden();
     await expect(page).toHaveURL(new RegExp(`#${topic.id}$`));

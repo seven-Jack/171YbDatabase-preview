@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import {readFile} from 'node:fs/promises';
-import {chooseRabiChannel, goIndexPage, goRabiPage, sidebarLink, openPolarizationDiagram} from './docs-sidebar.js';
+import {chooseRabiChannel, goIndexPage, goRabiPage, sidebarLink, openPolarizationDiagram, openRabiRecords, showRabiChart } from './docs-sidebar.js';
 
 const transitionIds = ['T1','T2','T3','T4','T5','T6','T7','NS-65-F32'];
 const lineFor = (page,id) => page.locator(`#levelDiagram .transition-line[data-id="${id}"]`);
@@ -104,6 +104,7 @@ test('effective F, unsupported M2 and calculated Rydberg evidence remain distinc
   ]) {
     await chooseRabiChannel(page, key);
     await expect(page.locator('#rabiResult [data-result-dipole]')).toHaveText(`${magnitude} ea₀`);
+    await openRabiRecords(page);
     const menu=page.locator('#calculationRecordExport');
     if (await menu.getAttribute('open') === null) await menu.locator('summary').click();
     const [download]=await Promise.all([page.waitForEvent('download'), page.locator('#recordExportJSON').click()]);
@@ -253,7 +254,7 @@ test('page frame uses the DIRAC palette while preserving the current layout',asy
   await expect(page.locator('#docsSearch')).toHaveCSS('border-radius','10px');
   await expect(sidebar.locator('[data-menu-page="properties"] .docs-menu-row > a')).toHaveCSS('color',rgb('#d9d9d9'));
   await expect(sidebar.locator('[data-menu-page="levels"]')).toHaveCSS('background-color','rgba(0, 0, 0, 0)');
-  await expect(sidebar.locator('[data-menu-page="levels"] .docs-menu-row > a')).toHaveCSS('background-color',rgb('#fcfcfc'));
+  await expect(sidebar.locator('[data-menu-page="levels"] .docs-menu-row')).toHaveCSS('background-color',rgb('#fcfcfc'));
   await expect(sidebar.locator('[data-menu-page="levels"] a[aria-current="location"]')).toHaveCSS('background-color',rgb('#c9c9c9'));
   await expect(page.locator('.original-diagram-wrap')).toHaveCSS('color-scheme','light');
   await expect(page.locator('.original-diagram-wrap')).toHaveCSS('background-color',rgb('#f6f8fa'));
@@ -297,6 +298,7 @@ const calculationIdentity=page=>page.evaluate(()=>({
   selectedState:document.querySelector('[data-selection-channel]').textContent
 }));
 async function setAxisMaximum(page,id,value){
+  await showRabiChart(page,id.startsWith('rpHeat')?'heat':'curve');
   const input=page.locator(`#${id}`);
   await input.fill(String(value));
   await input.press('Enter');
@@ -311,6 +313,7 @@ test('axis power units convert manual limits in both plots without changing the 
   const before=await calculationIdentity(page);
   await setAxisMaximum(page,'rpCurveXMax',400);
   await setAxisMaximum(page,'rpHeatXMax',600);
+  await showRabiChart(page,'curve');
   await page.locator('#rpCurveXUnit').selectOption('W');
   await expectAxisNumber(page,'rpCurveXMax',.4);
   await expectAxisNumber(page,'rpHeatXMax',.6);
@@ -318,6 +321,7 @@ test('axis power units convert manual limits in both plots without changing the 
   await expect(page.locator('#rpHeatXUnit')).toHaveValue('W');
 
   // The unit in either power-axis title controls the same display convention.
+  await showRabiChart(page,'heat');
   await page.locator('#rpHeatXUnit').selectOption('µW');
   await expectAxisNumber(page,'rpCurveXMax',400000);
   await expectAxisNumber(page,'rpHeatXMax',600000);
@@ -347,6 +351,7 @@ test('invalid endpoint limits preserve the last valid display range and clearing
   await powerMaximum.press('Enter');
   await expect(powerMaximum).toHaveAttribute('aria-invalid','true');
   // A unit conversion exposes the retained range, rather than accepting zero.
+  await showRabiChart(page,'curve');
   await page.locator('#rpCurveXUnit').selectOption('W');
   await expectAxisNumber(page,'rpCurveXMax',.4);
   await expect(powerMaximum).not.toHaveAttribute('aria-invalid','true');
@@ -355,6 +360,7 @@ test('invalid endpoint limits preserve the last valid display range and clearing
   await expect(powerMaximum).toHaveAttribute('data-axis-mode','auto');
   await expect.poll(async()=>Number(await powerMaximum.inputValue())).toBeGreaterThan(0);
 
+  await showRabiChart(page,'heat');
   const waistMaximum=page.locator('#rpHeatYMax');
   await setAxisMaximum(page,'rpHeatYMax',300);
   await waistMaximum.fill('1');

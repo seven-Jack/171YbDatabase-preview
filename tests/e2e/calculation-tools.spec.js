@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { goRabiPage } from './docs-sidebar.js';
+import { goRabiPage, openRabiRecords, selectRabiUnit } from './docs-sidebar.js';
 
 async function selectChannel(page, transition, key) {
   await page.goto('./#secLevel');
@@ -91,10 +91,11 @@ for (const [transition, channel, frequencyHz] of [
     await expect(page.locator('#currentContext [data-selection-transition]')).toContainText(transition);
     await page.locator('#rpCalcP').fill('1');
     await page.locator('#rpCalcW').fill('50');
-    await page.locator('.rp-calc-unit[data-field="rabi"]').selectOption('Hz');
+    await selectRabiUnit(page.locator('.rp-calc-unit[data-field="rabi"]'), 'Hz');
     const readout = page.locator('#rpCalcR');
     await expect(readout).not.toHaveValue('');
     expect(Number(await readout.inputValue())).toBeCloseTo(frequencyHz, 2);
+    await openRabiRecords(page);
     await expect(page.locator('#rabiRecords #recordLinks')).toBeVisible();
   });
 }

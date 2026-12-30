@@ -1,6 +1,6 @@
 import {test, expect} from '@playwright/test';
 import {readFile} from 'node:fs/promises';
-import {chooseRabiChannel, goRabiPage, goIndexPage, sidebarLink, openPolarizationDiagram} from './docs-sidebar.js';
+import {chooseRabiChannel, goRabiPage, goIndexPage, sidebarLink, openPolarizationDiagram, openRabiRecords, selectRabiUnit } from './docs-sidebar.js';
 
 const problems=new WeakMap();
 const coreRows=page=>page.locator('table[data-table="core"] tbody tr[data-row-id]');
@@ -21,6 +21,7 @@ async function choose(page,id,channel){
 async function config(page){
   await goRabi(page);
   const pending=page.waitForEvent('download');
+  await openRabiRecords(page);
   const save = page.locator('#calculationRecordExport');
   if (await save.getAttribute('open') === null) await save.locator(':scope > summary').click();
   await page.locator('#configExport').click();
@@ -31,6 +32,7 @@ async function config(page){
 }
 async function record(page){
   await goRabi(page);
+  await openRabiRecords(page);
   const menu=page.locator('#calculationRecordExport');
   if(await menu.getAttribute('open')===null)await menu.locator(':scope > summary').click();
   const pending=page.waitForEvent('download');
@@ -149,8 +151,8 @@ test('comparison uses M1 normalized component power and radius and updates with 
   await page.locator('#beamLinearOrientation').selectOption('manual');
   await page.locator('#beamManualFraction').fill('50');
   await page.locator('#beamSizeKind').selectOption('diameter');
-  await page.locator(unit('power')).selectOption('mW');
-  await page.locator(unit('waist')).selectOption('µm');
+  await selectRabiUnit(page.locator(unit('power')), 'mW');
+  await selectRabiUnit(page.locator(unit('waist')), 'µm');
   await page.locator('#rpCalcP').fill('1');
   await page.locator('#rpCalcW').fill('100');
   const reference=await config(page);
@@ -241,7 +243,7 @@ test('loading a comparison explicitly restores its shared work point and makes M
   await expect(page).toHaveURL(/#secRabi$/);
   await expect(page.locator('#selectionContext')).toHaveAttribute('data-selection-transition','T2');
   await expect(page.locator('#selectionContext')).toHaveAttribute('data-selection-mode','explicit');
-  await expect(page.locator('#secRabi h2')).toBeFocused();
+  await expect(page.locator('#rabiToolTitle')).toBeFocused();
   const after=await record(page);
   expect(after.transition.id).toBe('T2');
   expect(after.configuration.parameters.power_W).toBe(before.configuration.parameters.power_W);

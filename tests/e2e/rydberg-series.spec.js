@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { CORE_TRANSITIONS, RYDBERG_SERIES_TRANSITIONS } from '../../src/data/catalog.js';
 import { exportCalculationConfig } from '../../src/state/config.js';
-import { chooseRabiChannel, goLevelsPage, goRabiPage, openPolarizationDiagram} from './docs-sidebar.js';
+import { chooseRabiChannel, goLevelsPage, goRabiPage, openPolarizationDiagram, openRabiRecords } from './docs-sidebar.js';
 
 test.beforeEach(async ({ page }) => {
   await page.goto('./');
@@ -90,7 +90,7 @@ test('switches n in the branch records and uses the chosen R017 channel for Rabi
   await expect(fp32).toHaveAttribute('aria-pressed', 'false');
   await expect(page.locator('#rydbergNu')).toHaveValue('24.5448869845');
   await expect(page.locator('#atlasMfCoefficientRows tr[data-key]')).toHaveCount(10);
-  await expect(page.locator('#rabiResult')).toContainText('NS-29-F12');
+  await expect(page.locator('#toolsTransition')).toHaveValue('NS-29-F12');
   await expect(page.locator('#sourcePanel [data-source-field="d_num"]')).toContainText('+9.560902015 × 10⁻³');
   expect(Number(await page.locator('#rpCalcR').inputValue())).not.toBeCloseTo(frequency, 6);
 
@@ -314,7 +314,7 @@ test('the compact branch form still validates n and ν and opens the chosen bran
   await expect(context).toHaveAttribute('data-selection-mode', 'explicit');
   await goRabiPage(page);
   await expect(page.locator('#rabiResult')).toBeVisible();
-  await expect(page.locator('#rabiResult .result-channel')).toContainText('π');
+  await expect(page.locator('#toolsChannel option:checked')).toContainText('π');
   await expect(context).toHaveAttribute('data-selection-transition', target.id);
 });
 
@@ -455,6 +455,7 @@ test('restores legacy R2 and round-trips the new selected branch', async ({ page
   await goRabiPage(page);
   await chooseRabiChannel(page, '0.5|-0.5|1.5|-0.5|0');
   const pending = page.waitForEvent('download');
+  await openRabiRecords(page);
   const save = page.locator('#calculationRecordExport');
   if (await save.getAttribute('open') === null) await save.locator(':scope > summary').click();
   await page.locator('#configExport').click();
@@ -469,7 +470,7 @@ test('restores legacy R2 and round-trips the new selected branch', async ({ page
   await upload(saved);
   await expect(line).toHaveAttribute('data-id', 'NS-65-F32');
   const result = page.locator('#rabiResult');
-  await expect(result).toContainText('NS-65-F32');
+  await expect(page.locator('#toolsTransition')).toHaveValue('NS-65-F32');
 
   await goLevelsPage(page);
   const nu = page.locator('#rydbergNu');

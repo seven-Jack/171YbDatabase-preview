@@ -1,6 +1,6 @@
 import {test,expect} from '@playwright/test';
 import {readFile} from 'node:fs/promises';
-import {chooseRabiChannel, goRabiPage} from './docs-sidebar.js';
+import {chooseRabiChannel, goRabiPage, showRabiChart } from './docs-sidebar.js';
 
 const axes = page=>page.locator('#rpCurveCanvas,#rpHeatCanvas').evaluateAll(nodes=>
   nodes.map(node=>['xMin','xMax','yMin','yMax'].map(key=>node.dataset[key])));
@@ -25,7 +25,16 @@ test('paper figure settings and stable axes and colour limits preserve the physi
   await page.locator('#heatColorLow').fill('1');
   await page.locator('#heatColorHigh').fill('60');
   await page.locator('#heatColorApply').click();
+  await page.locator('#rpCurveYUnit').selectOption('kHz');
+  await expect(page.locator('#heatColorLow')).toHaveValue('1000');
+  await expect(page.locator('#heatColorHigh')).toHaveValue('60000');
+  await expect(page.locator('[data-color-unit]').first()).toHaveText('kHz');
+  await page.locator('#rpCurveYUnit').selectOption('MHz');
+  await expect(page.locator('#heatColorLow')).toHaveValue('1');
+  const series = () => page.locator('#rpLegend line').evaluateAll(lines => lines.map(line => [line.getAttribute('stroke'),line.getAttribute('stroke-dasharray')]));
+  const screenSeries = await series();
   await page.locator('#chartTheme').selectOption('paper');
+  expect(await series()).toEqual(screenSeries);
   await expect(page.locator('#heatScaleNote')).toContainText('固定色标');
   expect(await axes(page)).toEqual(originalAxes);
   expect(await page.locator('#rpCalcP').inputValue()).toBe(originalP);
@@ -52,7 +61,7 @@ test('paper figure settings and stable axes and colour limits preserve the physi
   expect(doc.record.configuration.parameters.power_W).toBe(.002);
   expect(doc.record.configuration.parameters.waist_m).toBeCloseTo(37e-6,12);
   const curves=(await exportPlot(page,'curve','SVG')).toString('utf8');
-  expect(curves).toContain('stroke="#0072B2"');
+  expect(curves).toContain('stroke="#2472a4"');
   expect(curves).toContain('stroke-dasharray="7 3"');
   const png=await exportPlot(page,'heat','PNG');
   expect([png.readUInt32BE(16),png.readUInt32BE(20)]).toEqual([1520,1240]);
@@ -71,6 +80,7 @@ test('model probes support keyboard-only selection on both figures',async({page}
   await goRabiPage(page);
   await chooseRabiChannel(page);
   for(const kind of ['Curve','Heat']){
+    await showRabiChart(page,kind.toLowerCase());
     const canvas=page.locator('#rp'+kind+'Canvas'),reading=page.locator('#rp'+kind+'Readout');
     await canvas.focus();
     await canvas.press('ArrowRight');

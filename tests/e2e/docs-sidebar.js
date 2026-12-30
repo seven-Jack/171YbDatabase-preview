@@ -37,3 +37,31 @@ export async function openPolarizationDiagram(page) {
   });
   await page.locator('#atlasMfPanel').waitFor({state: 'visible'});
 }
+
+export async function openRabiRecords(page) {
+  const drawer = page.locator('#rabiRecords');
+  if (await drawer.getAttribute('open') === null) {
+    await drawer.locator(':scope > summary').click();
+  }
+}
+
+export async function showRabiChart(page, kind) {
+  const button = page.locator(`[data-show-chart="${kind}"]`);
+  if (await button.isVisible() && await button.getAttribute('aria-pressed') !== 'true') await button.click();
+}
+
+export async function openRabiChartSettings(page) {
+  const drawer = page.locator('.chart-presentation');
+  if (await drawer.getAttribute('open') === null) await drawer.locator(':scope > summary').click();
+}
+
+export async function openRabiOutput(page) {
+  const drawer=page.locator('[data-rabi-output]');
+  if(await drawer.getAttribute('open')===null)await drawer.locator(':scope > summary').click();
+}
+
+export async function selectRabiUnit(control, value) {
+  const drawer=control.locator('xpath=ancestor::details[@data-rabi-output]');
+  if(await drawer.count() && await drawer.getAttribute('open')===null)await drawer.locator(':scope > summary').click();
+  return control.selectOption(value);
+}

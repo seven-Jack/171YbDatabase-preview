@@ -1,11 +1,11 @@
 import {test,expect} from '@playwright/test';
 import {readFile} from 'node:fs/promises';
 import {rabiHz} from '../../src/physics/rabi.js';
-import {chooseRabiChannel, goLevelsPage, goRabiPage, goIndexPage, openPolarizationDiagram} from './docs-sidebar.js';
+import {chooseRabiChannel, goLevelsPage, goRabiPage, goIndexPage, openPolarizationDiagram, openRabiRecords, selectRabiUnit } from './docs-sidebar.js';
 
 const problems=new WeakMap();
 const goRabi=page=>goRabiPage(page);
-async function menu(page,id){const details=page.locator('#'+id);if(await details.getAttribute('open')===null)await details.locator(':scope > summary').click();return details;}
+async function menu(page,id){if(id==='calculationRecordExport')await openRabiRecords(page);const details=page.locator('#'+id);if(await details.getAttribute('open')===null)await details.locator(':scope > summary').click();return details;}
 async function download(page,id){const pending=page.waitForEvent('download');await page.locator('#'+id).click();const value=await pending;return{filename:value.suggestedFilename(),bytes:await readFile(await value.path())};}
 async function record(page){await menu(page,'calculationRecordExport');return JSON.parse((await download(page,'recordExportJSON')).bytes.toString('utf8'));}
 async function config(page){await menu(page,'calculationRecordExport');const value=JSON.parse((await download(page,'configExport')).bytes.toString('utf8'));delete value.exportedAt;return value;}
@@ -98,7 +98,7 @@ test('all solve directions export M1 upstream total power and diameter as separa
   await page.locator('#beamPowerPlane').selectOption('upstream');await page.locator('#beamTransmission').fill('80');
   await page.locator('#beamPowerBasis').selectOption('linear-total');await page.locator('#beamLinearOrientation').selectOption('perpendicular');
   await page.locator('#beamSizeKind').selectOption('diameter');
-  await page.locator('.rp-calc-unit[data-field="power"]').selectOption('mW');await page.locator('.rp-calc-unit[data-field="waist"]').selectOption('µm');
+  await selectRabiUnit(page.locator('.rp-calc-unit[data-field="power"]'), 'mW');await selectRabiUnit(page.locator('.rp-calc-unit[data-field="waist"]'), 'µm');
   await page.locator('#rpCalcP').fill('1');await page.locator('#rpCalcW').fill('100');
   for(const direction of ['rabi','power','waist']){
     await page.locator('#calcSolveFor').selectOption(direction);const reference=await record(page);

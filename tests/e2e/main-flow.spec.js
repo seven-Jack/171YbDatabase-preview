@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import {chooseRabiChannel, goLevelsPage, goRabiPage, openPolarizationDiagram} from './docs-sidebar.js';
+import {chooseRabiChannel, goLevelsPage, goRabiPage, openPolarizationDiagram, openRabiRecords, selectRabiUnit } from './docs-sidebar.js';
 
 const expectedTransitions = ['NS-65-F32', 'T1', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
 const lineFor = (page, id) => page.locator(`#levelDiagram .transition-line[data-id="${id}"]`);
@@ -108,15 +108,16 @@ test('mobile atlas zoom and touch selection lead from the 556 nm line to its cha
   await expect(page.locator('#atlasSelectionDetails')).toContainText('F=1/2');
   await goRabiPage(page);
   const result = page.locator('#rabiResult');
-  const channel = result.locator('.result-channel');
+  const channel = page.locator('#toolsChannel option:checked');
   await expect(page).toHaveURL(/#secRabi$/);
   await result.scrollIntoViewIfNeeded();
   await expect(result.locator('strong')).toHaveText('55.2367 MHz');
   await expect(result.locator('.result-unit')).toHaveText('MHz');
   await expect(channel).toContainText('F=1/2, mF=+1/2 → F′=3/2, mF′=+3/2 · σ⁺');
-  await expect(channel).toBeInViewport({ratio: 1});
+  await expect(page.locator('#toolsChannel')).toBeVisible();
   await expect(result.locator('strong')).toBeInViewport({ratio: 1});
-  await expect(result.locator('.result-conditions')).toContainText('原子处 Pq=1 mW');
+  await expect(result.locator('.result-conditions')).toBeHidden();
+  await expect(page.locator('#beamNormalizedSummary')).toContainText('Pq = 1 mW');
   await expect(result.locator('.result-conditions')).toContainText('w₀=50 µm');
   expect(await pageOverflow()).toBeLessThanOrEqual(1);
 });
@@ -190,7 +191,7 @@ test('invalid beam input has an error, and valid input recovers', async ({ page 
   await goRabiPage(page);
   await chooseRabiChannel(page);
   const result = page.locator('#rabiResult');
-  await expect(result.locator('.result-channel-mode')).toContainText('手动选定');
+  await expect(page.locator('#toolsChannel')).not.toHaveValue('');
   await expect(page.locator('#calcSolveFor')).toHaveValue('rabi');
   await expect(page.locator('#rpCalcR')).toHaveAttribute('readonly', '');
   await page.locator('#rpCalcW').fill('50');
@@ -241,7 +242,7 @@ test('atlas and Rabi share explicit channel selection and keep the reference fre
     await expect(atlas).toHaveAttribute('data-selection-mode', 'explicit');
     await expect(page.locator('#rpCalcP')).toHaveValue('1');
     await expect(page.locator('#rpCalcW')).toHaveValue('50');
-    await page.locator('.rp-calc-unit[data-field="rabi"]').selectOption('Hz');
+    await selectRabiUnit(page.locator('.rp-calc-unit[data-field="rabi"]'), 'Hz');
     await expect(page.locator('#rpCalcR')).toHaveValue(hertz);
     await expect(result.locator('[data-result-dipole]')).toHaveText(dipole);
   }
@@ -312,6 +313,7 @@ test('versioned configuration can restore a prior transition and inputs', async 
   await page.locator('#rpCalcW').fill('50');
   await page.locator('#rpCalcP').fill('1');
   const downloadEvent = page.waitForEvent('download');
+  await openRabiRecords(page);
   const save = page.locator('#calculationRecordExport');
   if (await save.getAttribute('open') === null) await save.locator(':scope > summary').click();
   await page.locator('#configExport').click();
@@ -347,7 +349,7 @@ test('choosing a coefficient row or its keyboard button sets the selected channe
   expect(readout.y).toBeGreaterThanOrEqual(sticky.y + sticky.height);
   await expect(page.locator('#selectionContext')).toHaveAttribute('data-selection-transition', 'T2');
   await expect(page.locator('#selectionContext')).toHaveAttribute('data-selection-mode', 'explicit');
-  await expect(result.locator('small').first()).toContainText('F=1/2, mF=+1/2 → F′=3/2, mF′=+1/2 · π');
+  await expect(page.locator('#toolsChannel option:checked')).toContainText('F=1/2, mF=+1/2 → F′=3/2, mF′=+1/2 · π');
   await expect(reading).toHaveText(/\d.*Hz$/);
   const piReading = await reading.innerText();
 
@@ -362,7 +364,7 @@ test('choosing a coefficient row or its keyboard button sets the selected channe
   await expect(page).toHaveURL(/#secRabi$/);
   await result.scrollIntoViewIfNeeded();
   await expect(reading).toBeInViewport({ ratio: 1 });
-  await expect(result.locator('small').first()).toContainText('F=1/2, mF=+1/2 → F′=3/2, mF′=+3/2 · σ⁺');
+  await expect(page.locator('#toolsChannel option:checked')).toContainText('F=1/2, mF=+1/2 → F′=3/2, mF′=+3/2 · σ⁺');
   await expect(reading).toHaveText(/\d.*Hz$/);
   await expect(reading).not.toHaveText(piReading);
 });
@@ -418,7 +420,7 @@ test('choosing a clock-line mF component sets its Rabi result and updates the re
   const [readout, sticky] = await Promise.all([reading.boundingBox(), page.locator('#docsTopbar:visible, .docs-breadcrumbs').first().boundingBox()]);
   expect(readout.y).toBeGreaterThanOrEqual(sticky.y + sticky.height);
   await expect(selectedKey(piKey)).toHaveAttribute('aria-pressed', 'true');
-  await expect(result.locator('small').first()).toContainText('F=1/2, mF=+1/2 → F′=1/2, mF′=+1/2 · π');
+  await expect(page.locator('#toolsChannel option:checked')).toContainText('F=1/2, mF=+1/2 → F′=1/2, mF′=+1/2 · π');
   await expect(page.locator('#selectionContext')).toHaveAttribute('data-selection-transition','T3');
   await expect(page.locator('#selectionContext')).toHaveAttribute('data-selection-mode','explicit');
   await expect(reading).toHaveText(/\d.*Hz$/);
@@ -435,7 +437,7 @@ test('choosing a clock-line mF component sets its Rabi result and updates the re
   await result.scrollIntoViewIfNeeded();
   await expect(reading).toBeInViewport({ratio:1});
   await expect(selectedKey(sigmaKey)).toHaveAttribute('aria-pressed', 'true');
-  await expect(result.locator('small').first()).toContainText('F=1/2, mF=−1/2 → F′=1/2, mF′=+1/2 · σ⁺');
+  await expect(page.locator('#toolsChannel option:checked')).toContainText('F=1/2, mF=−1/2 → F′=1/2, mF′=+1/2 · σ⁺');
   await expect(page.locator('#currentContext [data-selection-channel]')).toContainText('σ⁺');
   await expect(reading).toHaveText(/\d.*Hz$/);
   await expect(reading).not.toHaveText(piReading);
@@ -463,7 +465,8 @@ test('chart controls live on the axes without duplicate transition strips or sep
     });
     expect(title.axis).toBe(axis);
     expect(title.text).toMatch(/\([^]*\)/);
-    expect(title.compact).toBe(await page.locator(".rabi-viz-grid").getAttribute("data-compact") === "true");
+    expect(title.compact).toBe(true);
+    await expect(input.locator('xpath=following-sibling::*')).toHaveText('✎');
   }
   await expect(page.locator('#selectionContext')).toHaveAttribute('data-selection-transition','T2');
 });

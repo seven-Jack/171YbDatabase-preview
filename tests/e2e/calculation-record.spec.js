@@ -1,7 +1,7 @@
 import {test, expect} from '@playwright/test';
 import {readFile} from 'node:fs/promises';
 import {EVIDENCE_VERSION} from '../../src/data/evidence.js';
-import {chooseRabiChannel, goLevelsPage, goRabiPage, openPolarizationDiagram} from './docs-sidebar.js';
+import {chooseRabiChannel, goLevelsPage, goRabiPage, openPolarizationDiagram, openRabiRecords, selectRabiUnit } from './docs-sidebar.js';
 
 const problems = new WeakMap();
 const unit = field => `.rp-calc-unit[data-field="${field}"]`;
@@ -15,6 +15,7 @@ async function choose(page, id, channel) {
 }
 
 async function menu(page) {
+  await openRabiRecords(page);
   const control = page.locator('#calculationRecordExport');
   if (await control.getAttribute('open') === null) await control.locator(':scope > summary').click();
   return control;
@@ -33,6 +34,7 @@ async function downloadRecord(page, format = 'json') {
 
 async function downloadConfig(page) {
   const pending = page.waitForEvent('download');
+  await openRabiRecords(page);
   const save = page.locator('#calculationRecordExport');
   if (await save.getAttribute('open') === null) await save.locator(':scope > summary').click();
   await page.locator('#configExport').click();
@@ -125,8 +127,8 @@ test('M1 upstream total power and diameter keep entered and normalized SI values
   await page.locator('#beamLinearOrientation').selectOption('manual');
   await page.locator('#beamManualFraction').fill('50');
   await page.locator('#beamSizeKind').selectOption('diameter');
-  await page.locator(unit('power')).selectOption('mW');
-  await page.locator(unit('waist')).selectOption('µm');
+  await selectRabiUnit(page.locator(unit('power')), 'mW');
+  await selectRabiUnit(page.locator(unit('waist')), 'µm');
   await page.locator('#rpCalcP').fill('1');
   await page.locator('#rpCalcW').fill('100');
   const record=await downloadRecord(page), config=record.configuration;
@@ -143,13 +145,13 @@ test('power and waist inverse solutions can be saved and restored through the ex
   await choose(page,'T3','0.5|0.5|0.5|0.5|0');
   for(const solveFor of ['power','waist']){
     await page.locator('#calcSolveFor').selectOption(solveFor);
-    await page.locator(unit('rabi')).selectOption('kHz');
+    await selectRabiUnit(page.locator(unit('rabi')), 'kHz');
     await page.locator('#rpCalcR').fill('10');
     if(solveFor==='power'){
-      await page.locator(unit('waist')).selectOption('µm');
+      await selectRabiUnit(page.locator(unit('waist')), 'µm');
       await page.locator('#rpCalcW').fill('50');
     } else {
-      await page.locator(unit('power')).selectOption('mW');
+      await selectRabiUnit(page.locator(unit('power')), 'mW');
       await page.locator('#rpCalcP').fill('1');
     }
     const record=await downloadRecord(page);
@@ -216,6 +218,7 @@ test('zero power records zero frequency and an infinite pi time without inventin
 
 test('the compact menu supports keyboard dismissal and exports the selected R017 calculation record', async ({page}) => {
   await chooseRabiChannel(page);
+  await openRabiRecords(page);
   const control=page.locator('#calculationRecordExport'), summary=control.locator(':scope > summary');
   await summary.focus();
   await summary.press('Enter');
@@ -242,9 +245,9 @@ test('clock inverse card names the solved definition and preserves normalized co
   test.slow(); // Three solve directions plus file downloads through the real workbench.
   await choose(page,'T3','0.5|0.5|0.5|0.5|0');
   await page.locator('#calcSolveFor').selectOption('power');
-  await page.locator(unit('rabi')).selectOption('kHz');
+  await selectRabiUnit(page.locator(unit('rabi')), 'kHz');
   await page.locator('#rpCalcR').fill('100');
-  await page.locator(unit('waist')).selectOption('µm');
+  await selectRabiUnit(page.locator(unit('waist')), 'µm');
   await page.locator('#rpCalcW').fill('15');
   const card=page.locator('#rabiResult');
   await expect(card).toHaveAccessibleName('当前工作点的所需原子处分量功率');
