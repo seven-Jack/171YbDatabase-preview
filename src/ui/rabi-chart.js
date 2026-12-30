@@ -491,7 +491,7 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
       Pmin: Pmin, Pmax: Pmax, yMax: yMax,
       pf: pf, rf: rf, scale: curveScale,
       plotW: plotW, plotH: plotH,
-      pUnit: pUnit, rUnit: rUnit,
+      pUnit: pUnit, rUnit: rUnit, workpointCurveId:workpointCurve?.id,
       d_ea0: d_ea0,left:pad.left,top:pad.top,curves:probeCurves,unitPowerFactor:pwrFactor(pUnit)
     };
     publishGeometry(curveCanvas,curveGeom,'curve');

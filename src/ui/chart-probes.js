@@ -37,13 +37,13 @@ export function initChartProbes({calculator,getGeometry,buildTooltip,showCompact
     const y=g.top+g.plotH-(value-minimum)/(maximum-minimum)*g.plotH;
     return {x,y,visible:Number.isFinite(x)&&Number.isFinite(y)&&inPlot(g,x,y)};
   }
-  function probe(kind,event){
+  function probe(kind,event,snapWorkpoint=true){
     if(!canRead())return null;
     const g=getGeometry(kind);if(!g)return null;
     const rect=slots[kind].canvas.getBoundingClientRect();
     const x=event.clientX-rect.left,y=event.clientY-rect.top;
     const point=getWorkpoint();
-    if(point){
+    if(point&&snapWorkpoint){
       const marker=coordinates(g,point,kind);
       if(marker.visible&&Math.hypot(marker.x-x,marker.y-y)<=12)return {...point,workpoint:true};
     }
@@ -75,11 +75,11 @@ export function initChartProbes({calculator,getGeometry,buildTooltip,showCompact
     if(kind==='heat'){
       const rect=slot.canvas.getBoundingClientRect();
       return probe(kind,{clientX:rect.left+clamp(x+dx*g.plotW/20,g.left,g.left+g.plotW),
-        clientY:rect.top+clamp(y+dy*g.plotH/20,g.top,g.top+g.plotH)});
+        clientY:rect.top+clamp(y+dy*g.plotH/20,g.top,g.top+g.plotH)},false);
     }
     const visible=g.curves.filter(curve=>curve.visible&&curve.points.some(point=>inPlot(g,point.x,point.y)));
     if(!visible.length)return null;
-    const currentSeries=Math.max(0,visible.findIndex(curve=>curve.id===current?.curveIndex));
+    const currentSeries=Math.max(0,visible.findIndex(curve=>curve.id===(current?.curveIndex??g.workpointCurveId)));
     const series=visible[(currentSeries+dy+visible.length)%visible.length];
     const samples=series.samples.filter((sample,i)=>inPlot(g,series.points[i].x,series.points[i].y));
     const targetPower=powerAtX(g,x);
