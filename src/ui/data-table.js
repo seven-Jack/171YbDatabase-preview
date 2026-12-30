@@ -76,6 +76,7 @@ export function initDataTables({CORE_TRANSITIONS,RYDBERG_TRANSITIONS,RYDBERG_STA
   if (tabs&&initialized.has(tabs)) return initialized.get(tabs);
   const cleanups=[];
   const coreRenderListeners=new Set();
+  const coreSortListeners=new Set();
   const searchable=new Map([...CORE_TRANSITIONS,...RYDBERG_SERIES_TRANSITIONS].map(row=>[row.id,row]));
   const rydbergRows=RYDBERG_SERIES_TRANSITIONS.map(row=>({
     ...row,energy_cm:1e7/row.wavelength_vac_nm,excitation:'单光子',
@@ -215,6 +216,7 @@ export function initDataTables({CORE_TRANSITIONS,RYDBERG_TRANSITIONS,RYDBERG_STA
     });
     applyColumnVisibility(table,columns,tableId);attachTableInfoTooltips(table);
     if(tableId==='core')for(const listener of coreRenderListeners)listener(table);
+    return sorted.map(row=>row.id);
   }
 
   definitions.forEach(([tableId,data,columns,isRyd])=>{
@@ -258,30 +260,38 @@ export function initDataTables({CORE_TRANSITIONS,RYDBERG_TRANSITIONS,RYDBERG_STA
       header.scope='col';header.dataset.column=columns[index];
       if (!header.dataset.sort) return;
       const button=document.createElement('button');button.type='button';button.className='table-sort-button';button.textContent=header.textContent;header.replaceChildren(button);
-      bind(button,'click',()=>{const previous=sortStates[tableId];sortStates[tableId]={col:header.dataset.sort,dir:previous.col===header.dataset.sort&&previous.dir==='asc'?'desc':'asc'};renderTable(tableId,data,columns,isRyd);});
+      bind(button,'click',()=>{
+        const previous=sortStates[tableId];
+        sortStates[tableId]={col:header.dataset.sort,dir:previous.col===header.dataset.sort&&previous.dir==='asc'?'desc':'asc'};
+        renderTable(tableId,data,columns,isRyd);
+        if(tableId==='core') for(const listener of coreSortListeners) listener();
+      });
     });
     if (tableId!=='rydberg') renderTable(tableId,data,columns,isRyd);
   });
 
   const tabButtons=Array.from(document.querySelectorAll('#tableTabs .tab-btn'));
   if (tabs) {tabs.setAttribute('role','tablist');tabs.setAttribute('aria-label','数据类别');}
-  function selectTab(button) {
-    tabButtons.forEach(tab=>{const active=tab===button;tab.classList.toggle('active',active);tab.setAttribute('aria-selected',String(active));const panel=document.getElementById('tab-'+tab.dataset.tab);if(panel){panel.classList.toggle('active',active);panel.hidden=!active;}});
+  function selectTab(button,recordLocation=false) {
+    tabButtons.forEach(tab=>{const active=tab===button;tab.classList.toggle('active',active);tab.setAttribute('aria-selected',String(active));tab.tabIndex=active?0:-1;const panel=document.getElementById('tab-'+tab.dataset.tab);if(panel){panel.classList.toggle('active',active);panel.hidden=!active;}});
     if (button.dataset.tab==='rydberg'&&!rydbergTableRendered) {
       renderTable('rydberg',rydbergRows,rydCols,true);
       rydbergTableRendered=true;
     }
+    const hash=button.dataset.tab==='core'?'#secData':`#tab-${button.dataset.tab}`;
+    if (recordLocation&&location.hash!==hash) history.pushState(history.state,'',hash);
   }
   tabButtons.forEach((button,index)=>{
     button.id ||= `data-tab-${button.dataset.tab}`;button.type='button';button.setAttribute('role','tab');button.setAttribute('aria-controls','tab-'+button.dataset.tab);button.setAttribute('aria-selected',String(button.classList.contains('active')));
+    button.tabIndex=button.classList.contains('active')?0:-1;
     const panel=document.getElementById('tab-'+button.dataset.tab);if(panel){panel.setAttribute('role','tabpanel');panel.setAttribute('aria-labelledby',button.id);panel.hidden=!button.classList.contains('active');}
-    bind(button,'click',()=>selectTab(button));
-    bind(button,'keydown',event=>{let target;if(event.key==='ArrowRight')target=(index+1)%tabButtons.length;else if(event.key==='ArrowLeft')target=(index+tabButtons.length-1)%tabButtons.length;else if(event.key==='Home')target=0;else if(event.key==='End')target=tabButtons.length-1;else return;event.preventDefault();tabButtons[target].focus();selectTab(tabButtons[target]);});
+    bind(button,'click',()=>selectTab(button,true));
+    bind(button,'keydown',event=>{let target;if(event.key==='ArrowRight')target=(index+1)%tabButtons.length;else if(event.key==='ArrowLeft')target=(index+tabButtons.length-1)%tabButtons.length;else if(event.key==='Home')target=0;else if(event.key==='End')target=tabButtons.length-1;else return;event.preventDefault();tabButtons[target].focus();selectTab(tabButtons[target],true);});
   });
   // Page-level shortcuts and the global search announce the table they need.
   bind(document,'docs-database-tab',event=>{
     const button=tabButtons.find(tab=>tab.dataset.tab===event.detail?.tab);
-    if(button&&button.getAttribute('aria-selected')!=='true')button.click();
+    if(button&&button.getAttribute('aria-selected')!=='true')selectTab(button);
   });
   const zeroFieldPair=getRydbergPair(65);
   const zeroFieldRows=document.getElementById('ryd65BranchRows');
@@ -294,7 +304,8 @@ export function initDataTables({CORE_TRANSITIONS,RYDBERG_TRANSITIONS,RYDBERG_STA
     note.hidden=false;
   }
   const initialTab=document.getElementById(location.hash.slice(1))?.closest('[data-route-database-tab]')?.dataset.routeDatabaseTab;
-  if (initialTab) tabButtons.find(tab=>tab.dataset.tab===initialTab)?.click();
+  const initialButton=tabButtons.find(tab=>tab.dataset.tab===initialTab);
+  if (initialButton) selectTab(initialButton);
   const counts={core:CORE_TRANSITIONS.length,rydberg:rydbergRows.length,states:rydbergLevelRows.length,defects:QUANTUM_DEFECTS.length};
   tabButtons.forEach(button=>{const count=button.querySelector('.count');if(count)count.textContent=counts[button.dataset.tab];});
   const list=document.getElementById('refList');
@@ -334,14 +345,20 @@ export function initDataTables({CORE_TRANSITIONS,RYDBERG_TRANSITIONS,RYDBERG_STA
   const referenceCount=document.getElementById('referenceCount');
   if(referenceCount) referenceCount.textContent=`${REFERENCES.length} 项文献 · ${DIAGRAM_SUPPLEMENTAL_SOURCE_COUNT} 项数据记录`;
   const api=Object.freeze({
-    setCoreFilter(ids=null,limit=Infinity){coreLimit=limit;coreFilterIds=ids===null?null:new Set(ids);renderTable('core',CORE_TRANSITIONS,coreCols,false);},
+    setCoreFilter(ids=null,limit=Infinity){coreLimit=limit;coreFilterIds=ids===null?null:new Set(ids);return renderTable('core',CORE_TRANSITIONS,coreCols,false);},
+    getCoreSort(){return {...sortStates.core};},
+    restoreCoreSort(col,dir){
+      const allowed=coreCols.includes(col)&&document.querySelector(`table[data-table="core"] th[data-sort="${col}"]`);
+      sortStates.core=allowed&&['asc','desc'].includes(dir)?{col,dir}:{col:null,dir:null};
+    },
+    onCoreSort(listener){coreSortListeners.add(listener);return()=>coreSortListeners.delete(listener);},
     onCoreRender(listener){
       coreRenderListeners.add(listener);
       const table=document.querySelector('table[data-table="core"]');
       if(table)listener(table);
       return()=>coreRenderListeners.delete(listener);
     },
-    destroy(){coreRenderListeners.clear();cleanups.forEach(cleanup=>cleanup());if(tabs)initialized.delete(tabs);}
+    destroy(){coreRenderListeners.clear();coreSortListeners.clear();cleanups.forEach(cleanup=>cleanup());if(tabs)initialized.delete(tabs);}
   });
   if(tabs)initialized.set(tabs,api);
   return api;

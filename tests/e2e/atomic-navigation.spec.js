@@ -152,11 +152,12 @@ test('database quick tags open the requested comparison tab without losing the p
     link.getAttribute('href'), link.dataset.databaseTab ?? null,
   ]))).toEqual([
     ['#secData', 'core'],
-    ['#secData', 'rydberg'],
-    ['#secData', 'states'],
-    ['#secData', 'defects'],
+    ['#tab-rydberg', 'rydberg'],
+    ['#tab-states', 'states'],
+    ['#tab-defects', 'defects'],
     ['#pageLifetime', null],
     ['#pagePolarizability', null],
+    ['#pageMagnetic', null],
     ['#pageInteraction', null],
   ]);
   await tags.filter({hasText: '里德堡跃迁'}).click();

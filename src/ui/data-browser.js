@@ -30,7 +30,7 @@ export function initDataBrowser({transitions=[],calculator,tables,versions={},on
   browser.setAttribute('aria-labelledby','dataBrowserTitle');
   browser.innerHTML=`<div class="data-browser-header"><h3 id="dataBrowserTitle">检索与比较</h3><p>输入波长、态名或批次检索核心跃迁和 nS 零场系列。最多选择 ${COMPARISON_LIMIT} 条比较同一通道。</p></div>
     <div class="data-browser-toolbar">
-      <label class="data-browser-search" for="dataSearch"><span>搜索跃迁</span><input id="dataSearch" type="search" placeholder="556、65S 或记录 ID" autocomplete="off" spellcheck="false" aria-controls="core-data-table"></label>
+      <label class="data-browser-search" for="dataSearch"><span>搜索跃迁</span><input id="dataSearch" type="search" placeholder="556、65S 或记录 ID" autocomplete="off" spellcheck="false" maxlength="160" aria-controls="core-data-table"></label>
       <details class="data-browser-filters"><summary>筛选</summary><div class="data-browser-filter-panel">
         <label>波段<select id="dataRegion"><option value="all">全部波段</option><option value="visible">可见光</option><option value="UV">紫外 UV</option><option value="IR">红外 IR</option></select></label>
         <label>原记录分级<select id="dataStrength"><option value="all">全部类别</option><option value="strong">强</option><option value="weak">弱</option><option value="forbidden">禁戒 / 诱导</option><option value="unknown">耦合强度未分级</option></select></label>
@@ -54,6 +54,41 @@ export function initDataBrowser({transitions=[],calculator,tables,versions={},on
   const filterState=()=>({query:search.value,region:region.value,strength:strength.value,evidence:evidence.value});
   const reset=browser.querySelector('#dataSearchReset'),feedback=browser.querySelector('#dataBrowserFeedback');
   const bind=(element,type,listener)=>{element.addEventListener(type,listener);cleanups.push(()=>element.removeEventListener(type,listener));};
+  const filterControls={region,strength,evidence,scope};
+  const hasLocation=['http:','https:'].includes(view.location.protocol);
+  const stateKey=()=>JSON.stringify([filterState(),scope.value,tables.getCoreSort()]);
+
+  function saveLocation() {
+    if (!hasLocation) return;
+    const url=new URL(view.location.href);
+    const {col,dir}=tables.getCoreSort();
+    const entries={
+      'data-q':search.value.trim(),
+      ...Object.fromEntries(Object.entries(filterControls).map(([key,select])=>[`data-${key}`,select.value===select.options[0].value?'':select.value])),
+      'data-sort':col&&dir?`${col}.${dir}`:'',
+    };
+    for (const [key,value] of Object.entries(entries)) {
+      if (value) url.searchParams.set(key,value);
+      else url.searchParams.delete(key);
+    }
+    if (url.href!==view.location.href) view.history.replaceState(view.history.state,'',url);
+  }
+  function restoreLocation() {
+    if (!hasLocation) return;
+    const previous=stateKey();
+    const params=new URL(view.location.href).searchParams;
+    search.value=(params.get('data-q')??'').slice(0,search.maxLength);
+    for (const [key,select] of Object.entries(filterControls)) {
+      const value=params.get(`data-${key}`);
+      select.value=[...select.options].some(option=>option.value===value)?value:select.options[0].value;
+    }
+    const [col,dir]=(params.get('data-sort')??'').split('.');
+    tables.restoreCoreSort(col,dir);
+    if (stateKey()!==previous) {
+      visibleLimit=16;
+      renderResults();
+    }
+  }
 
   function syncRowActions() {
     for(const row of host.querySelectorAll('table[data-table="core"] tbody tr[data-row-id]')){
@@ -127,7 +162,9 @@ export function initDataBrowser({transitions=[],calculator,tables,versions={},on
     for(const detail of comparison.querySelectorAll('details[data-comparison-source]'))detail.open=openSources.has(detail.dataset.comparisonSource);
   }
   const unsubscribeTable=tables.onCoreRender(syncRowActions);
-  const refresh=()=>{visibleLimit=16;renderResults();};
+  const unsubscribeSort=tables.onCoreSort(saveLocation);
+  const refresh=()=>{visibleLimit=16;renderResults();saveLocation();};
+  bind(view,'popstate',restoreLocation);
   bind(search,'input',refresh);
   bind(more,'click',()=>{visibleLimit+=16;renderResults();if(more.hidden)search.focus();});
   for(const select of [region,strength,evidence,scope])bind(select,'change',refresh);
@@ -182,7 +219,7 @@ export function initDataBrowser({transitions=[],calculator,tables,versions={},on
     }
   });
   const unsubscribeCalculator=calculator.onChange(state=>{currentState=state;syncRowActions();renderComparison();});
-  renderResults();renderComparison();
-  const api=Object.freeze({getComparisonIds:()=>[...selectedIds],destroy(){unsubscribeTable?.();unsubscribeCalculator?.();cleanups.forEach(cleanup=>cleanup());tables.setCoreFilter(null);host.querySelectorAll('.data-row-actions').forEach(node=>node.remove());browser.remove();comparison.remove();activeBrowsers.delete(host);}});
+  restoreLocation();renderResults();renderComparison();
+  const api=Object.freeze({getComparisonIds:()=>[...selectedIds],destroy(){unsubscribeTable?.();unsubscribeSort?.();unsubscribeCalculator?.();cleanups.forEach(cleanup=>cleanup());tables.setCoreFilter(null);host.querySelectorAll('.data-row-actions').forEach(node=>node.remove());browser.remove();comparison.remove();activeBrowsers.delete(host);}});
   activeBrowsers.set(host,api);return api;
 }

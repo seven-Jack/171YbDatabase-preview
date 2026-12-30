@@ -765,9 +765,9 @@
     <p class="docs-lead">按基础数据、跃迁、原子物性和里德堡物理组织可追溯记录。每条记录保留单位、适用条件、证据状态与来源定位；尚未核查的量保持为空，不用估算值补位。</p>
     <nav class="docs-quick-tags" aria-label="数据库直达入口">
       <a href="#secData" data-database-tab="core">核心跃迁 <span data-db-count="core-transitions">8</span></a>
-      <a href="#secData" data-database-tab="rydberg">里德堡跃迁记录 <span data-db-count="rydberg-transitions">144</span></a>
-      <a href="#secData" data-database-tab="states">里德堡态参数 <span data-db-count="rydberg-states">144</span></a>
-      <a href="#secData" data-database-tab="defects">量子缺陷 <span data-db-count="quantum-defects">6</span></a>
+      <a href="#tab-rydberg" data-database-tab="rydberg">里德堡跃迁记录 <span data-db-count="rydberg-transitions">144</span></a>
+      <a href="#tab-states" data-database-tab="states">里德堡态参数 <span data-db-count="rydberg-states">144</span></a>
+      <a href="#tab-defects" data-database-tab="defects">量子缺陷 <span data-db-count="quantum-defects">6</span></a>
       <a href="#pageLifetime">寿命与衰变记录</a>
       <a href="#pagePolarizability">极化率与魔幻工作点</a>
       <a href="#pageMagnetic">磁响应与 g 因子</a>
@@ -876,12 +876,12 @@
       <article class="docs-directory-card">
         <h3>里德堡跃迁记录</h3>
         <p><strong data-db-count="rydberg-transitions">144</strong> 条 R017 零场分支，n = 29–100，含 F′ = 1/2 与 3/2 两支。</p>
-        <a href="#secData" data-database-tab="rydberg">打开里德堡跃迁表 →</a>
+        <a href="#tab-rydberg" data-database-tab="rydberg">打开里德堡跃迁表 →</a>
       </article>
       <article class="docs-directory-card">
         <h3>里德堡态参数</h3>
         <p><strong data-db-count="rydberg-states">144</strong> 个态的 ν、能量与结合能；量子缺陷档案 <strong data-db-count="quantum-defects">6</strong> 条。</p>
-        <a href="#secData" data-database-tab="states">打开里德堡态参数 →</a>
+        <a href="#tab-states" data-database-tab="states">打开里德堡态参数 →</a>
       </article>
     </div>
   </section>
@@ -958,17 +958,17 @@
       <article class="docs-directory-card">
         <h3>里德堡跃迁记录</h3>
         <p>逐条查看 n、F′、波长、频率与约化矩阵元。</p>
-        <a href="#secData" data-database-tab="rydberg">打开跃迁表 →</a>
+        <a href="#tab-rydberg" data-database-tab="rydberg">打开跃迁表 →</a>
       </article>
       <article class="docs-directory-card">
         <h3>里德堡态参数</h3>
         <p>查看零场态的 ν、能量与结合能。</p>
-        <a href="#secData" data-database-tab="states">打开态参数表 →</a>
+        <a href="#tab-states" data-database-tab="states">打开态参数表 →</a>
       </article>
       <article class="docs-directory-card">
         <h3>量子缺陷</h3>
         <p>查看系列、δ₀ 范围与逐条审查状态。</p>
-        <a href="#secData" data-database-tab="defects">打开量子缺陷表 →</a>
+        <a href="#tab-defects" data-database-tab="defects">打开量子缺陷表 →</a>
       </article>
     </div>
     <nav class="docs-related" aria-label="相关里德堡数据">
@@ -1072,7 +1072,7 @@
     </div>
 
     <!-- Rydberg States Table -->
-    <div class="tab-panel" id="tab-states">
+    <div class="tab-panel" id="tab-states" data-route-database-tab="states">
       <aside class="science-scope" aria-label="里德堡态参数更新记录">
         <p data-public-update="r017-state-parameters"></p>
         <p>能级以中性原子基态为零点。ν 与束缚波数以离子芯 F<sub>c</sub>=1 的电离阈值为基准。表中为 <a href="#diagram-source-internal-r017-ns-20261111">R017 模型值</a>，物理不确定度未评估。</p>
@@ -1127,7 +1127,7 @@
     </div>
 
     <!-- Quantum Defects Table -->
-    <div class="tab-panel" id="tab-defects">
+    <div class="tab-panel" id="tab-defects" data-route-database-tab="defects">
       <div class="table-wrap">
         <div class="table-scroll" style="max-width: 800px">
           <table class="data-table" data-table="defects">

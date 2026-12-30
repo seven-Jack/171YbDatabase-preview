@@ -55,18 +55,18 @@ export function buildSearchIndex() {
   for (const state of rydbergLevelRows) {
     database(`里德堡态 n = ${state.n} · F′ = ${fraction(state.Fp)}`,
       `ν = ${number(state.nu, 10)} · E/hc = ${number(state.energy_cm, 10)} cm⁻¹`,
-      '#secData', {keywords:`里德堡态 ${state.n}S ${state.n}s F′ ${fraction(state.Fp)} ${state.nu} ${state.id}`, tab:'states', rowId:state.id});
+      '#tab-states', {keywords:`里德堡态 ${state.n}S ${state.n}s F′ ${fraction(state.Fp)} ${state.nu} ${state.id}`, tab:'states', rowId:state.id});
   }
   for (const transition of RYDBERG_SERIES_TRANSITIONS) {
     database(`${transition.id} · ${transition.upper}`,
       `${number(transition.wavelength_vac_nm, 10)} nm · ${transition.branchLabel || transition.label}`,
-      '#secData', {keywords:`里德堡跃迁 ${transition.id} ${transition.label} ${transition.n} ${fraction(transition.Fp)} ${transition.branchLabel || ''}`, tab:'rydberg', rowId:transition.id});
+      '#tab-rydberg', {keywords:`里德堡跃迁 ${transition.id} ${transition.label} ${transition.n} ${fraction(transition.Fp)} ${transition.branchLabel || ''}`, tab:'rydberg', rowId:transition.id});
   }
   QUANTUM_DEFECTS.forEach((defect, index) => {
     database(`量子缺陷 · ${defect.series}`,
       defect.reviewStatus === 'definition-needs-review' ? 'δ₀ 未收录 · 历史对照 · 缺原始依据'
         : `δ₀ = ${defect.delta0} · ${defect.range} · ¹⁷⁴Yb 文献对照`,
-      '#secData', {keywords:`量子缺陷 ${defect.series} ${defect.term} ${defect.source}`, tab:'defects', rowId:`defect-${index}`});
+      '#tab-defects', {keywords:`量子缺陷 ${defect.series} ${defect.term} ${defect.source}`, tab:'defects', rowId:`defect-${index}`});
   });
   for (const row of buildAtlasHyperfineRows()) {
     entries.push(entry('database', 'levels', `超精细参数 · ${row.term}`,
@@ -386,8 +386,7 @@ export function initGlobalSearch({documentRef = document, view = window, navigat
     if (!tab) return;
     const reset = documentRef.getElementById('dataSearchReset');
     if (reset && !reset.hidden) reset.click();
-    const button = documentRef.getElementById(`data-tab-${tab}`);
-    if (button && button.getAttribute('aria-selected') !== 'true') button.click();
+    documentRef.dispatchEvent(new CustomEvent('docs-database-tab', {detail: {tab}}));
   }
 
   function navigate(item) {

@@ -99,3 +99,32 @@ test('量子缺陷无原始依据时只在历史对照保留旧数值', async ({
     }
   }
 });
+
+test('复现组合筛选、排序与标签深链接', async ({page, context}) => {
+  await openData(page, 'secData');
+  await page.locator('#dataSearch').fill('65S');
+  await page.locator('.data-browser-filters summary').click();
+  await page.locator('#dataRegion').selectOption('UV');
+  await page.locator('#dataEvidence').selectOption('internal-calculation');
+  await page.locator('.data-browser-filters summary').click();
+  const sort = page.locator('#core-data-table th[data-sort="wavelength_vac_nm"]');
+  await sort.locator('button').click();
+  const link = page.url();
+  const restored = await context.newPage();
+  await restored.goto(link);
+  await expect(restored.locator('#dataSearch')).toHaveValue('65S');
+  await expect(restored.locator('#dataRegion')).toHaveValue('UV');
+  await expect(restored.locator('#dataEvidence')).toHaveValue('internal-calculation');
+  await expect(restored.locator('#core-data-table th[data-sort="wavelength_vac_nm"]')).toHaveAttribute('aria-sort', 'ascending');
+  await expect(restored.locator('#core-data-table > tbody > tr')).toHaveCount(2);
+  await expect(restored.locator('#core-data-table > tbody > tr').first()).toHaveAttribute('data-row-id','NS-65-F32');
+  await page.getByRole('tab', {name:/里德堡态参数/}).click();
+  await expect(page).toHaveURL(/#tab-states$/);
+  await page.reload();
+  await expect(page.getByRole('tab', {name:/里德堡态参数/})).toHaveAttribute('aria-selected', 'true');
+  await page.goBack();
+  await expect(page.locator('#dataSearch')).toHaveValue('65S');
+  await page.locator('#dataSearchReset').click();
+  await expect(page.locator('#dataResultCount')).toHaveText('8 / 8 条');
+  expect(new URL(page.url()).searchParams.has('data-q')).toBe(false);
+});
