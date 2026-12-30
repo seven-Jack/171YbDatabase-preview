@@ -64,7 +64,8 @@ export function buildSearchIndex() {
   }
   QUANTUM_DEFECTS.forEach((defect, index) => {
     database(`量子缺陷 · ${defect.series}`,
-      `δ₀ = ${defect.delta0} · ${defect.range} · ${defect.reviewStatus}`,
+      defect.reviewStatus === 'definition-needs-review' ? 'δ₀ 未收录 · 历史对照 · 缺原始依据'
+        : `δ₀ = ${defect.delta0} · ${defect.range} · ¹⁷⁴Yb 文献对照`,
       '#secData', {keywords:`量子缺陷 ${defect.series} ${defect.term} ${defect.source}`, tab:'defects', rowId:`defect-${index}`});
   });
   for (const row of buildAtlasHyperfineRows()) {

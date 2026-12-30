@@ -80,3 +80,22 @@ test('同位素汇编原值和独立核磁矩在查询、工具及 Wiki 一致',
   await openData(page, 'wikiGyromagnetic');
   await expect(page.locator('#wikiGyroNuclearMoment')).toContainText(moment.sourcePrintedValue);
 });
+
+test('量子缺陷无原始依据时只在历史对照保留旧数值', async ({ page }) => {
+  const {quantumDefects} = readData('estimates.json');
+  await openData(page, 'secData');
+  await page.getByRole('tab', {name: /量子缺陷/}).click();
+  const table = page.locator('[data-table="defects"]');
+  for (const [index, record] of quantumDefects.entries()) {
+    const row = table.locator(`[data-row-id="defect-${index}"]`);
+    const value = row.locator('[data-column="delta0"]');
+    if (record.isotope === 174) {
+      await expect(value).toHaveText(String(record.delta0));
+      await expect(row).toContainText('¹⁷⁴Yb 文献对照');
+    } else {
+      await expect(value).toHaveText('未收录');
+      await row.getByText('历史对照 · 缺原始依据').click();
+      await expect(row.locator('details')).toContainText(`旧 δ₀ = ${record.delta0}`);
+    }
+  }
+});

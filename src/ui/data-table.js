@@ -93,7 +93,13 @@ export function initDataTables({CORE_TRANSITIONS,RYDBERG_TRANSITIONS,RYDBERG_STA
   const stateCols=['n','Fp','nu','energy_cm','binding_cm','source'];
   const legacyStateCols=['series','n','nstar','energy_cm','binding_cm','radius_um','lifetime_us','C6_ghz_um6','blockade_um','source'];
   const defectCols=['series','term','delta0','delta2','range','note','source'];
-  const definitions=[['core',CORE_TRANSITIONS,coreCols,false],['rydberg',rydbergRows,rydCols,true],['states',rydbergLevelRows,stateCols,true],['states-legacy',RYDBERG_STATES,legacyStateCols,true],['defects',QUANTUM_DEFECTS,defectCols,true]];
+  const defectRows=QUANTUM_DEFECTS.map((row,index)=>{
+    const id=`defect-${index}`;
+    return row.reviewStatus==='definition-needs-review'
+      ? {...row,id,delta0:null,historicalDelta0:row.delta0,range:null,historicalRange:row.range}
+      : {...row,id};
+  });
+  const definitions=[['core',CORE_TRANSITIONS,coreCols,false],['rydberg',rydbergRows,rydCols,true],['states',rydbergLevelRows,stateCols,true],['states-legacy',RYDBERG_STATES,legacyStateCols,true],['defects',defectRows,defectCols,true]];
 
   function infoTip(model,content) {
     return `<button type="button" class="info-tip" aria-label="${escapeHTML(model.title)}，查看来源说明" data-tooltip="${escapeHTML(JSON.stringify(model))}">${content}</button>`;
@@ -155,6 +161,15 @@ export function initDataTables({CORE_TRANSITIONS,RYDBERG_TRANSITIONS,RYDBERG_STA
       }
     }
     if (column==='id') return `<span class="mono">${escapeHTML(row.id)}</span>`;
+    if (tableId==='defects') {
+      if (column==='note'&&row.historicalDelta0!==undefined) {
+        return `<details class="table-source-details"><summary>历史对照 · 缺原始依据</summary><p>旧 δ₀ = ${escapeHTML(row.historicalDelta0)}，旧范围 ${escapeHTML(row.historicalRange)}。${escapeHTML(row.note)}</p></details>`;
+      }
+      if (column==='source'&&row.isotope===174) {
+        return `<span class="record-status" data-adoption="historical">¹⁷⁴Yb 文献对照</span><div class="src-text"><a href="https://arxiv.org/abs/2211.04748v2">Halter 等原文</a></div>`;
+      }
+      if (['delta0','delta2','range'].includes(column)&&[null,'—'].includes(row[column])) return '未收录';
+    }
     if (tableId==='rydberg') {
       const isBranch=row.Fp!==undefined;
       if (column==='source') return isBranch
