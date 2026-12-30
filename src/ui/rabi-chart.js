@@ -1298,6 +1298,7 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
     const selection=rabiChannelSelection(calculator.getState());
     try{
       if(editedField){
+        showDefinitionNotice('');
         const entered=calcFields[editedField].valueAsNumber;
         fieldValues[editedField]=null;
         if(editedField==='power')pendingComponentPower=null;
@@ -1441,6 +1442,7 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
   for(const [key,control] of Object.entries(definitionControls)){
     control.addEventListener(control.tagName==='INPUT'?'input':'change',()=>{
       clearUnitNotices(key==='sizeKind'?'waist':'power');
+      showDefinitionNotice('');
       if(key==='sizeKind'){
         if(Number.isFinite(fieldValues.waist)){
           const oldFactor=getSizeFactor({sizeKind:displayedSizeKind});
@@ -1455,9 +1457,9 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
             showDefinitionNotice(error.message);
             return;
           }
+          showDefinitionNotice('尺寸显示已换算，1/e² 强度半径保持不变。');
         }
         displayedSizeKind=control.value;
-        showDefinitionNotice('尺寸显示已换算，1/e² 强度半径保持不变。');
       }else if(['powerPlane','powerBasis'].includes(key)&&direction.value!=='power'&&pendingComponentPower===null&&fieldValues.power>=0&&Number.isFinite(fieldValues.power)){
         const pol=calculator.getState().pol;
         try{
@@ -1468,7 +1470,12 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
       calculate();
     });
   }
-  direction.addEventListener('change',()=>{clearUnitNotices();calculate();});
+  direction.addEventListener('change',()=>{
+    clearUnitNotices();
+    showDefinitionNotice('');
+    pendingComponentPower=null;
+    calculate();
+  });
   document.getElementById('powerAxisConvention').addEventListener('change',redrawAll);
   chartProbes=initChartProbes({calculator,getGeometry:kind=>kind==='curve'?curveGeom:heatGeom,
     buildTooltip:buildRabiProbeTooltip,showCompactTooltip,scheduleTooltipHide,hideTooltip,getWorkpoint,
@@ -1542,10 +1549,14 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
   direction.value='rabi';
   calculator.onChange(state=>{
     if(refreshing)return;
-    if(state.pol!==lastPolarization&&definitionControls.powerBasis.value==='linear-total'&&definitionControls.linearOrientation.value==='manual'){
+    if(state.pol!==lastPolarization){
       clearUnitNotices('power');
-      definitionControls.manualFraction.value='';
-      showDefinitionNotice('偏振分量已改变，请重新填写当前分量的功率占比。');
+      showDefinitionNotice('');
+      pendingComponentPower=null;
+      if(definitionControls.powerBasis.value==='linear-total'&&definitionControls.linearOrientation.value==='manual'){
+        definitionControls.manualFraction.value='';
+        showDefinitionNotice('偏振分量已改变，请重新填写当前分量的功率占比。');
+      }
     }
     lastPolarization=state.pol;
     calculate();

@@ -210,6 +210,35 @@ test('upstream total power preserves atom-plane component power through both def
   expect(microwatt.parameters.power_W).toBeCloseTo(.001, 12);
 });
 
+test('beam definition notices expire when the physical inputs or solve direction change', async ({ page }) => {
+  await openDefinitions(page);
+  const notice = page.locator('#beamDefinitionNotice');
+  await page.locator('#beamPowerPlane').selectOption('upstream');
+  await expect(notice).toContainText('补齐功率定义');
+  const transmission = page.locator('#beamTransmission');
+  await transmission.fill('80');
+  await expect(notice).toContainText('保持不变');
+  await transmission.fill('60');
+  await expect(notice).toBeHidden();
+  await page.locator('#beamPowerPlane').selectOption('atoms');
+  await expect(notice).toContainText('保持不变');
+  await page.locator('#rpCalcP').fill('8');
+  await expect(notice).toBeHidden();
+  await page.locator('#beamPowerBasis').selectOption('linear-total');
+  await page.locator('#beamLinearOrientation').selectOption('parallel');
+  await expect(notice).toContainText('保持不变');
+  await page.locator('#beamLinearOrientation').selectOption('perpendicular');
+  await expect(notice).toBeHidden();
+  await page.locator('#beamSizeKind').selectOption('diameter');
+  await expect(notice).toContainText('半径保持不变');
+  await page.locator('#rpCalcW').fill('80');
+  await expect(notice).toBeHidden();
+  await page.locator('#beamSizeKind').selectOption('radius');
+  await expect(notice).toBeVisible();
+  await page.locator('#calcSolveFor').selectOption('power');
+  await expect(notice).toBeHidden();
+});
+
 test('all three solve directions close in raw upstream-power and intensity-diameter coordinates', async ({ page }) => {
   await setAdvancedBeam(page);
   const referenceHz = await physicalField(page, 'rabi');
