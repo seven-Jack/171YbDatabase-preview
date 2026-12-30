@@ -81,6 +81,9 @@ test('rabi distinguishes pending, forbidden and mismatched selection links', asy
   const pending = nsSelection.with(4, null);
   await openSelection(page, pending);
   await expect(result).toHaveAttribute('data-status', 'needs-channel');
+  await expect(result).toContainText('还差一步：请选择具体的 mF 通道');
+  await expect(channel.locator('optgroup').first()).toHaveAttribute('label','F′=1/2 · σ⁺');
+  await expect(page.locator('#toolsTransition optgroup')).toHaveCount(3);
   await expect(page.locator('#inputError')).toBeHidden();
   await expect(page.locator('#rabiScanStatus')).toContainText('扫描需要所选 mF 通道');
   await result.getByRole('button', { name: '选择 mF 通道' }).click();
@@ -109,6 +112,20 @@ test('rabi distinguishes pending, forbidden and mismatched selection links', asy
     await expect(result.locator('.result-number')).toHaveText('—');
     await page.locator('#rpCalcP').fill('3');
     expect(page.url()).toBe(mismatchUrl);
+    if (mismatch[0] === 'NS-legacy') {
+      await result.getByRole('button', {name:'选择库中跃迁'}).click();
+      await expect(page.locator('#toolsTransition')).toBeFocused();
+      expect(page.url()).toBe(mismatchUrl);
+      await page.locator('#toolsTransition').selectOption('NS-61-F12');
+      await expect(result).toHaveAttribute('data-status', 'needs-channel');
+    } else {
+      await result.getByRole('button', {name:'重新选择 mF 通道'}).click();
+      await expect(channel).toBeFocused();
+      expect(page.url()).toBe(mismatchUrl);
+    }
+    await channel.selectOption(nsSelection[4]);
+    await expect(result).toHaveAttribute('data-status', 'valid');
+    expect(new URL(page.url()).searchParams.get('selection')).toBe(JSON.stringify(nsSelection));
   }
 });
 

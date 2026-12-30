@@ -335,7 +335,7 @@ export function initSourcePanel(calculator,decoratedCoreTransitions=[]) {
       context.innerHTML=`<strong data-selection-transition>${escapeHTML(transition.id)} · ${escapeHTML(transition.lower)} → ${escapeHTML(transition.upper)}</strong>
         <span data-wavelength-reference="${escapeHTML(wavelength.reference)}">${escapeHTML(waveText)}</span>
         ${offset?`<span data-zero-field-offset>零场频移（相对重心） ${escapeHTML(offset)}</span>`:''}
-        <span class="selection-context-channel" data-selection-channel>${escapeHTML(view.channel)}</span>${view.status==='needs-channel'?'':`<span class="context-status">${escapeHTML(view.statusText)}</span>`}
+        <span class="selection-context-channel" data-selection-channel>${view.status==='needs-channel'?'候选分支 · ':''}${escapeHTML(view.channel)}</span>${view.status==='needs-channel'?'':`<span class="context-status">${escapeHTML(view.statusText)}</span>`}
         ${source?`<a href="#selectedSource">来源 · ${escapeHTML(source.title)}</a>`:''}`;
     }
     if (details) details.hidden=Boolean(issue && issue.requested?.transitionId!==state.transition.id);

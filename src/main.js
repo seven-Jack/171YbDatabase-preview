@@ -28,7 +28,7 @@ import { initWorkflowNavigation } from './ui/workflow-navigation.js';
 import { initDiagramNavigation } from './ui/transition-navigation.js';
 import { initRydbergSelection } from './ui/rydberg-selection.js';
 import { initTransitionKnowledge } from './ui/transition-knowledge.js';
-import { buildSelectionContext, initSelectionContext, initToolSelection } from './ui/selection-context.js';
+import { buildSelectionContext, initSelectionContext, initToolSelection, toolTransitionUnavailable } from './ui/selection-context.js';
 import { initSelectionLocation } from './ui/selection-location.js';
 import { createChannelNavigation } from './ui/channel-navigation.js';
 import { preventNumberInputWheelChanges } from './ui/number-input-wheel.js';
@@ -156,7 +156,6 @@ export function start() {
   const conditions=result.querySelector('.result-conditions'), error=result.querySelector('.result-error');
   const channelAction=document.getElementById('rabiChannelAction');
   const chooseChannel=document.getElementById('rabiChooseChannel');
-  chooseChannel.addEventListener('click',()=>document.getElementById('toolsChannel').focus());
   const power=result.querySelector('[data-result-power]'), waist=result.querySelector('[data-result-waist]');
   const dipoleValue=result.querySelector('[data-result-dipole]'), target=result.querySelector('[data-result-target]');
   const dipoleFactor=result.querySelector('[data-result-dipole-factor]');
@@ -185,10 +184,15 @@ export function start() {
     mode.textContent=selection.channel?selection.mode:'';
     channel.textContent=selection.channel?selection.channelText:'';
     channel.hidden=!selection.channel;
-    error.hidden=valid||pending;
-    error.textContent=valid||pending?'':state.inputError||'请选择适用跃迁与输入';
-    channelAction.hidden=!pending&&issue?.status!=='forbidden';
-    chooseChannel.textContent=issue?.status==='forbidden'?'改选允许的 mF 通道':'选择 mF 通道';
+    error.hidden=valid;
+    error.textContent=valid?'':pending?`还差一步：请选择具体的 mF 通道。当前分支为 ${selection.channelText}。`:state.inputError||'请选择适用跃迁与输入';
+    const missingTransition=issue&&toolTransitionUnavailable(state);
+    const canChooseChannel=pending||issue?.status==='forbidden'||issue?.status==='mismatch';
+    channelAction.hidden=!canChooseChannel;
+    channelAction.querySelector('a').hidden=Boolean(missingTransition);
+    chooseChannel.dataset.toolFocus=missingTransition?'toolsTransition':'toolsChannel';
+    chooseChannel.textContent=missingTransition?'选择库中跃迁':issue?.status==='forbidden'?'改选允许的 mF 通道'
+      : issue?.status==='mismatch'?'重新选择 mF 通道':'选择 mF 通道';
     conditions.hidden=!valid;
     const hasTarget=valid && solved.key!=='rabi';
     target.parentElement.hidden=!hasTarget;
