@@ -178,15 +178,21 @@ export function initChartProbes({calculator,getGeometry,buildTooltip,showCompact
     hideTooltip?.();
     focusButton.disabled=!canRead()||!(state.P_mW>0&&state.w_um>0&&state.fR_MHz>0)||(canFocusWorkpoint&&!canFocusWorkpoint());
     const locked=document.getElementById('chartRangeMode')?.value==='fixed';
+    focusButton.setAttribute('aria-pressed',String(isFocused()));
+    restoreButton.setAttribute('aria-pressed',String(!isFocused()));
     focusButton.title=locked?'先解除坐标锁定即可聚焦':focusButton.disabled?'需有效、非零且可显示的功率、束腰与耦合强度':'仅调整两图的显示范围';
-    restoreButton.disabled=!isFocused();
-    notice.textContent=canRead()&&state.P_mW===0&&getGeometry('curve')?.scale==='log'
+    restoreButton.disabled=locked;
+    const text=canRead()&&state.P_mW===0&&getGeometry('curve')?.scale==='log'
       ?'零功率无法在曲线的对数功率轴上标记。切换到线性轴可查看该工作点。'
       :locked?'两图已锁定坐标范围，可直接比较不同工作点。':focusButton.disabled?'工作点不可聚焦：请提供有效、非零且可显示的功率、束腰与耦合强度。':isFocused()?'已聚焦工作点 · 点击标记可固定精确读数。':'点击工作点标记固定精确读数。';
+    if(notice.textContent!==text)notice.textContent=text;
   }
   return Object.freeze({
     sync,
-    getPins:()=>Object.fromEntries(kinds.map(kind=>[kind,slots[kind].pinned ? {...slots[kind].pinned} : null])),
+    getPins:(savedSeriesCount)=>Object.fromEntries(kinds.map(kind=>{
+      const point=slots[kind].pinned;
+      return [kind,point && (point.curveIndex===undefined || point.curveIndex<savedSeriesCount) ? {...point} : null];
+    })),
     restorePins(pins){
       const state=calculator.getState();
       for(const kind of kinds){

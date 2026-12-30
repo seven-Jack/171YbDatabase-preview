@@ -111,6 +111,7 @@ test.beforeEach(async({page})=>{
   await expect(page.locator('html')).toHaveAttribute('data-app-ready','true');
   await goRabiPage(page);
   await chooseRabiChannel(page);
+  await page.locator('#rpRestoreView').click();
 });
 
 test.afterEach(async({page})=>{
@@ -339,7 +340,7 @@ test('leaving a focused log view restores a valid original linear range below th
     expect(heat.xMin).toBe(0);
     expect(heat.xMax).toBeCloseTo(.05,12);
     await expect(page.locator('#rpScaleLin')).toHaveClass(/active/);
-    await expect(page.locator('#rpRestoreView')).toBeDisabled();
+    await expect(page.locator('#rpRestoreView')).toHaveAttribute('aria-pressed','true');
     await hoverCurve(page);
     await expect(readoutFor(page)).toHaveAttribute('data-mode','hover');
     expect((await reading(page)).waist).toBe(50);
@@ -356,6 +357,11 @@ test('leaving a focused log view restores a valid original linear range below th
   expect((await geometry(page)).scale).toBe('log');
   await page.locator('#rpCalcP').fill('2');
   await expect(page.locator('#beamNormalizedSummary')).toHaveAttribute('data-status','valid');
+  await expect(page.locator('#rpFocusWorkpoint')).toHaveAttribute('aria-pressed','true');
+  const changedRange=await geometry(page);
+  expect(changedRange.scale).toBe('log');
+  expect(changedRange.xMax/changedRange.xFactor).toBeCloseTo(20,9);
+  await page.locator('#rpRestoreView').click();
   await assertOriginalRange();
   const changed=await exportCalculation(page);
   expect(changed.parameters.power_W).toBeCloseTo(.002,12);

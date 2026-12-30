@@ -75,6 +75,55 @@ test('the T2 card identifies the fixed literature case only for its matched chan
   await expect(result.locator('details')).not.toContainText('表 10');
 });
 
+test('the scan follows one temporary waist curve and shares only comparison curves', async ({ page, context }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', {value:{writeText:async text => { window.rabiShared = text; }}});
+  });
+  await openSelection(page, ['T3', .5, .5, 'pi', '0.5|0.5|0.5|0.5|0', null]);
+  await page.locator('.rp-calc-unit[data-field="power"]').selectOption('nW');
+  await page.locator('#rpCalcP').fill('70');
+  const focused=page.locator('#rpFocusWorkpoint'), global=page.locator('#rpRestoreView');
+  await expect(focused).toHaveAttribute('aria-pressed','true');
+  const maxPower = () => page.locator('#rpCurveCanvas').evaluate(({dataset}) => Number(dataset.xMax)/Number(dataset.xFactor));
+  expect(await maxPower()).toBeCloseTo(.00014,10);
+  const waist = page.locator('#rpCalcW');
+  await waist.fill('');
+  await waist.pressSequentially('1234');
+  await expect(page.locator('#rpWorkpointCurve')).toHaveText('工作点曲线 · w₀=1.234 mm');
+  await expect(page.locator('#rpLegend .lg-winput')).toHaveCount(6);
+  await page.locator('#rpCalcP').fill('140');
+  expect(await maxPower()).toBeCloseTo(.00028,10);
+  await global.click();
+  expect(await maxPower()).toBeGreaterThan(100);
+  await page.locator('#rpCalcP').fill('70');
+  await expect(global).toHaveAttribute('aria-pressed','true');
+  await focused.click();
+  await waist.fill('83');
+  await page.locator('[data-copy-record="workpoint"]').click();
+  const share = await page.evaluate(() => window.rabiShared);
+  const config=JSON.parse(new URLSearchParams(new URL(share).hash.slice(1)).get('workpoint'));
+  expect(config.chartView.rangeMode).toBe('workpoint');
+  expect(config.parameters.waist_m).toBeCloseTo(83e-6,12);
+  expect(config.chartView.series.map(row=>row.waist_um)).toEqual([25,50,75,100,150,200]);
+  const restored = await context.newPage();
+  await restored.goto(share);
+  await expect(restored.locator('#rpFocusWorkpoint')).toHaveAttribute('aria-pressed','true');
+  await expect(restored.locator('#rpWorkpointCurve')).toHaveText('工作点曲线 · w₀=83 µm');
+  await expect(restored.locator('#rpLegend .lg-winput')).toHaveCount(6);
+
+  delete config.chartView.rangeMode;
+  config.chartView.series.push({waist_um:84,visible:true,preset:false});
+  config.chartView.pins.curve={curveIndex:6,waist_um:84,power_mW:.00005,rabi_Hz:27};
+  const oldLink=new URL(share);
+  const fields=new URLSearchParams(oldLink.hash.slice(1));
+  fields.set('workpoint',JSON.stringify(config));
+  oldLink.hash=fields.toString();
+  await restored.goto(oldLink.href);
+  await expect(restored.locator('#rpLegend .lg-winput').nth(6)).toHaveValue('84');
+  await expect(restored.locator('#rpCurveReadout')).toHaveAttribute('data-curve-index','6');
+  await expect(restored.locator('#rpCurveReadout')).toHaveAttribute('data-waist-um','84');
+});
+
 test('rabi distinguishes pending, forbidden and mismatched selection links', async ({ page }) => {
   const result = page.locator('#rabiResult');
   const channel = page.locator('#toolsChannel');

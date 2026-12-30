@@ -475,3 +475,22 @@
 
 #secRabi .rp-calc-field > #inputError { grid-column: 1 / -1; margin: 0; }
 #secRabi .beam-definition-grid > #inputError { grid-column: 1 / -1; }
+
+#secRabi .chart-readout-tools button[aria-pressed="true"] {
+  border-color: var(--apple-blue);
+  background: var(--apple-blue-tint);
+  color: var(--apple-blue);
+}
+
+#rpWorkpointCurve {
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+#rpWorkpointCurve::before {
+  content: "";
+  display: inline-block;
+  width: 25px;
+  margin: 0 6px 3px 0;
+  border-top: 3px solid var(--rabi-workpoint-stroke);
+}

@@ -522,8 +522,10 @@
     <div id="rabiScanCharts">
     <div class="calculation-toolbar"><label for="powerAxisConvention">图表功率轴</label><select id="powerAxisConvention"><option value="component">原子处分量功率 Pq</option><option value="sigma-double">原子处等强 σ± 参考总功率 2Pq</option></select></div><p id="powerConvention" class="status-message"></p>
     <div class="chart-readout-tools" aria-label="图表读数与工作点">
-      <button type="button" id="rpFocusWorkpoint" disabled>聚焦当前工作点</button>
-      <button type="button" id="rpRestoreView" disabled>恢复原视图</button>
+      <div role="group" aria-label="扫描范围">
+        <button type="button" id="rpFocusWorkpoint" aria-pressed="true">围绕工作点</button>
+        <button type="button" id="rpRestoreView" aria-pressed="false">全局范围</button>
+      </div>
       <span id="rpReadoutNotice" class="chart-readout-notice" role="status">靠近可见曲线自动吸附，点击固定读数。</span>
     </div>
     <div class="rabi-viz-grid" data-chart-layout="matched">

@@ -142,8 +142,9 @@ function restoreAgainstCatalog(config) {
 
 function validateChartView(view) {
   const root = 'chartView';
-  object(view, root, ['scale', 'powerAxis', 'theme', 'units', 'maxima', 'autoAxes', 'autoUnits', 'series', 'fixedAxes', 'focus', 'color', 'pins']);
+  object(view, root, ['scale', 'rangeMode', 'powerAxis', 'theme', 'units', 'maxima', 'autoAxes', 'autoUnits', 'series', 'fixedAxes', 'focus', 'color', 'pins']);
   option(view.scale, `${root}.scale`, ['lin', 'log']);
+  if (view.rangeMode !== undefined) option(view.rangeMode, `${root}.rangeMode`, ['workpoint', 'global']);
   option(view.powerAxis, `${root}.powerAxis`, ['component', 'sigma-double']);
   option(view.theme, `${root}.theme`, ['dark', 'paper']);
   const units = object(view.units, `${root}.units`, ['power', 'rabi', 'waist']);
