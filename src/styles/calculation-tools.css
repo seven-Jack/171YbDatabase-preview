@@ -466,7 +466,7 @@
   padding: .2em .5em;
 }
 
-#secRabi .rp-calc-field.auto input[type="number"] {
+#secRabi .rp-calc-mini .rp-calc-field.auto input[type="number"] {
   background: var(--apple-blue-tint);
   color: var(--apple-blue);
 }
