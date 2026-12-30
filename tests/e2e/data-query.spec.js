@@ -128,3 +128,32 @@ test('复现组合筛选、排序与标签深链接', async ({page, context}) =>
   await expect(page.locator('#dataResultCount')).toHaveText('8 / 8 条');
   expect(new URL(page.url()).searchParams.has('data-q')).toBe(false);
 });
+
+test('CSV、JSON 与引用保留原值、出处及构建版本', async ({page}) => {
+  await page.addInitScript(() => Object.defineProperty(navigator, 'clipboard', {value:{writeText:async text=>{window.dataCitation=text;}}}));
+  await openData(page, 'secData');
+  await page.locator('#dataSearch').fill('重泵');
+  await page.locator('#core-data-table th[data-sort="wavelength_vac_nm"] button').click();
+  async function download(id) {
+    const pending = page.waitForEvent('download');
+    await page.locator(id).click();
+    return readFileSync(await (await pending).path(), 'utf8');
+  }
+  const json = JSON.parse(await download('#dataExportFiltered'));
+  const csv = await download('#dataExportFilteredCSV');
+  const tableOrder = await page.locator('#core-data-table > tbody > tr').evaluateAll(rows=>rows.map(row=>row.dataset.rowId));
+  expect(json.records.map(record=>record.id)).toEqual(tableOrder);
+  expect(json.versions.appCommit).toMatch(/^[a-f0-9]{40}$/);
+  for (const key of ['app_commit', 'dataset_version', 'dataset_sha256', 'formula_version', 'uncertainty', 'source_locator']) {
+    expect(csv.split('\r\n')[0]).toContain(`"${key}"`);
+  }
+  expect(csv).toContain(`"${json.versions.appCommit}"`);
+  expect(csv).toContain(`"${json.versions.datasetHash}"`);
+  expect(csv.indexOf(`"${tableOrder[0]}"`)).toBeLessThan(csv.indexOf(`"${tableOrder[1]}"`));
+  await page.locator('#dataSearch').fill('T2');
+  const row = page.locator('#core-data-table [data-row-id="T2"]');
+  await row.locator('.table-source-details summary').first().click();
+  await row.locator('[data-data-cite]').click();
+  await expect.poll(()=>page.evaluate(()=>window.dataCitation)).toContain(json.versions.datasetHash);
+  await expect.poll(()=>page.evaluate(()=>window.dataCitation)).toContain('Table 10');
+});

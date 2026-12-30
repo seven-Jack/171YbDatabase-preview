@@ -263,8 +263,8 @@ export function initDataTables({CORE_TRANSITIONS,RYDBERG_TRANSITIONS,RYDBERG_STA
       bind(button,'click',()=>{
         const previous=sortStates[tableId];
         sortStates[tableId]={col:header.dataset.sort,dir:previous.col===header.dataset.sort&&previous.dir==='asc'?'desc':'asc'};
-        renderTable(tableId,data,columns,isRyd);
-        if(tableId==='core') for(const listener of coreSortListeners) listener();
+        const sortedIds=renderTable(tableId,data,columns,isRyd);
+        if(tableId==='core') for(const listener of coreSortListeners) listener(sortedIds);
       });
     });
     if (tableId!=='rydberg') renderTable(tableId,data,columns,isRyd);
