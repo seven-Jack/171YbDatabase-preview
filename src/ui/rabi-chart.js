@@ -1162,6 +1162,8 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
   const calcR=document.getElementById('rpCalcR');
   const calcW=document.getElementById('rpCalcW');
   const calcFields={power:calcP,rabi:calcR,waist:calcW};
+  const unitNotices=Object.fromEntries(Object.entries(calcFields).map(([key,input])=>
+    [key,input.parentElement.querySelector('.rabi-unit-notice')]));
   const calcUnitSels={
     power:document.querySelector('.rp-calc-unit[data-field="power"]'),
     rabi:document.querySelector('.rp-calc-unit[data-field="rabi"]'),
@@ -1249,6 +1251,7 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
     displayedPowerDefinition=def;
     pendingComponentPower=null;
     valueError=null;
+    clearUnitNotices();
     updateDefinitionUI();
     return def;
   }
@@ -1262,6 +1265,13 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
     document.getElementById('powerConvention').textContent=`图表横轴为${axis}。${relation}`;
   }
   function showDefinitionNotice(text){definitionNotice.textContent=text;definitionNotice.hidden=!text;}
+  function clearUnitNotices(key){
+    for(const notice of key?[unitNotices[key]]:Object.values(unitNotices)){
+      notice.hidden=true;
+      notice.querySelector('span').textContent='';
+      notice.querySelector('button').onclick=null;
+    }
+  }
   function showNormalizedSummary(raw,normalized,definition,factors,pol){
     const label=({pi:'π',sigmap:'σ⁺',sigmam:'σ⁻'})[pol];
     normalizedSummary.dataset.status='valid';
@@ -1404,10 +1414,13 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
   for(const [key,input] of Object.entries(calcFields)){
     input.addEventListener('input',()=>{
       if(key===direction.value)return;
+      clearUnitNotices(key);
       calculate(key);
     });
     calcUnitSels[key].addEventListener('change',()=>{
       const previous=calcUnits[key];
+      const entered=input.value;
+      clearUnitNotices(key);
       manualUnits.add(key);
       calcUnits[key]=calcUnitSels[key].value;
       try{
@@ -1419,10 +1432,23 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
         return;
       }
       calculate();
+      if(!input.readOnly&&entered!==''&&input.value!==''&&previous!==calcUnits[key]&&valueError?.fieldKey!==key){
+        const notice=unitNotices[key],button=notice.querySelector('button');
+        notice.hidden=false;
+        notice.querySelector('span').textContent=`已换算：${entered} ${previous} = ${input.value} ${calcUnits[key]}`;
+        button.textContent=`改为 ${entered} ${calcUnits[key]}`;
+        button.onclick=()=>{
+          input.value=entered;
+          clearUnitNotices(key);
+          calculate(key);
+          input.focus();
+        };
+      }
     });
   }
   for(const [key,control] of Object.entries(definitionControls)){
     control.addEventListener(control.tagName==='INPUT'?'input':'change',()=>{
+      clearUnitNotices(key==='sizeKind'?'waist':'power');
       if(key==='sizeKind'){
         if(Number.isFinite(fieldValues.waist)){
           const oldFactor=getSizeFactor({sizeKind:displayedSizeKind});
@@ -1450,7 +1476,7 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
       calculate();
     });
   }
-  direction.addEventListener('change',()=>calculate());
+  direction.addEventListener('change',()=>{clearUnitNotices();calculate();});
   document.getElementById('powerAxisConvention').addEventListener('change',redrawAll);
   chartProbes=initChartProbes({calculator,getGeometry:kind=>kind==='curve'?curveGeom:heatGeom,
     buildTooltip:buildRabiProbeTooltip,showCompactTooltip,scheduleTooltipHide,hideTooltip,getWorkpoint,
@@ -1525,6 +1551,7 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
   calculator.onChange(state=>{
     if(refreshing)return;
     if(state.pol!==lastPolarization&&definitionControls.powerBasis.value==='linear-total'&&definitionControls.linearOrientation.value==='manual'){
+      clearUnitNotices('power');
       definitionControls.manualFraction.value='';
       showDefinitionNotice('偏振分量已改变，请重新填写当前分量的功率占比。');
     }

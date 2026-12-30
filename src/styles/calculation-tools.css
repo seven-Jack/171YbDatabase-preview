@@ -455,3 +455,13 @@
   #secRabi .calculation-toolbar.rabi-record-actions { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
   #secRabi .rabi-record-actions .calculation-record-export[open] { grid-column: 1 / -1; }
 }
+.rabi-unit-notice {
+  grid-column: 1 / -1;
+  font-size: .85rem;
+  overflow-wrap: anywhere;
+}
+
+.rabi-unit-notice .rabi-formula-open {
+  height: auto;
+  padding: .2em .5em;
+}

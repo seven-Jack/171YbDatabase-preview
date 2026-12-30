@@ -8,6 +8,25 @@ async function openSelection(page, selection) {
   expect(new URL(page.url()).searchParams.get('selection')).toBe(JSON.stringify(selection));
 }
 
+test('a unit switch preserves the workpoint until the entered number is reinterpreted', async ({ page }) => {
+  await openSelection(page, ['T3', .5, .5, 'pi', '0.5|0.5|0.5|0.5|0', null]);
+  await page.locator('#rpCalcW').fill('200');
+  await page.locator('#rpCalcP').fill('70');
+  const power = page.locator('.rp-calc-unit[data-field="power"]');
+  await power.selectOption('nW');
+  const notice = page.locator('.rp-calc-field[data-field="power"] .rabi-unit-notice');
+  await expect(notice).toContainText('70 mW = 70000000 nW');
+  await expect(page.locator('#rabiResult strong')).toHaveText('13.9086 kHz');
+  await notice.getByRole('button', { name:'改为 70 nW' }).click();
+  await expect(notice).toBeHidden();
+  await expect(page.locator('#rpCalcP')).toHaveValue('70');
+  await expect(page.locator('#rabiResult strong')).toHaveText('13.9086 Hz');
+  await power.selectOption('mW');
+  await expect(notice).toBeVisible();
+  await page.locator('#rpCalcP').fill('1');
+  await expect(notice).toBeHidden();
+});
+
 test('rabi distinguishes pending, forbidden and mismatched selection links', async ({ page }) => {
   const result = page.locator('#rabiResult');
   const channel = page.locator('#toolsChannel');
