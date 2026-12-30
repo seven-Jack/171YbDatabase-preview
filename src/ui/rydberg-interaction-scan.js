@@ -1,11 +1,11 @@
 import { interpolatePairShift, isContinuousPairSegment, rydbergCautionDistance } from '../physics/rydberg-interaction.js';
-import { toolNumber } from './calculation-scan.js';
+import { createCalculationScan, toolNumber } from './calculation-scan.js';
 
 const fineLabel = 'RydCalc 对角化 · 细档 L ≤ 2';
 const extendedLabel = 'RydCalc 对角化 · 73S 扩展档 L ≤ 4';
 const logLinearFloorMHz = -8;
 
-export function renderRydbergInteractionScan(row, { distance, pairShiftMHz, blockadeUm, pairBlockadeUm, pairBlockadeShiftMHz, potential }) {
+export function renderRydbergInteractionScan(row, { distance, shiftMHz, pairShiftMHz, blockadeUm, pairBlockadeUm, pairBlockadeShiftMHz, potential, distanceWarning, blockadeWarning }) {
   const { c6_GHz_um6: c6, rc_um: rc } = row;
   const points = potential?.points ?? [];
   const pairLabel = potential?.cutoff.maximumL === 4 ? extendedLabel : fineLabel;
@@ -31,7 +31,7 @@ export function renderRydbergInteractionScan(row, { distance, pairShiftMHz, bloc
     : singleScale({ c6, logShift, min, max, top, bottom });
   const y = logDistance => scale.atLogShift(logShift(logDistance));
   const cutoff = Math.max(min, Math.min(max, Math.log10(rc)));
-  const cautionCutoff = Math.log10(caution);
+  const cautionCutoff = Math.max(cutoff, Math.min(max, Math.log10(caution)));
   const xPositions = potential ? [2, 5, 10, 25, 50, 100, 250].map(Math.log10)
     : Array.from({ length: 5 }, (_, index) => min + (max - min) * index / 4);
   const xTicks = xPositions.map(logDistance => {
@@ -49,8 +49,9 @@ export function renderRydbergInteractionScan(row, { distance, pairShiftMHz, bloc
     return `<path class="rydberg-interaction-curve" d="${d}" stroke-dasharray="${dash}"/>`;
   }
 
-  return `<figure class="calculation-scan-card rydberg-interaction-scan">
+  return createCalculationScan(`<figure class="calculation-scan-card rydberg-interaction-scan">
     <figcaption>对态频移 V(R)/h</figcaption>
+    <p class="tool-scan-workpoint">${Number.isFinite(distance) ? `当前 R = ${toolNumber(distance, 9)} µm` : '当前距离未设定'}</p>
     <svg viewBox="0 0 404 209" role="img" aria-label="对态频移随原子间距的变化。阴影为 C₆/R⁶ 近似的警告区域。${potential ? pairLabel : ''}">
       <rect class="rydberg-invalid-band" data-rydberg-invalid-band x="${left}" y="${top}" width="${x(cutoff) - left}" height="${bottom - top}"/>
       ${caution > rc ? `<rect class="rydberg-caution-band" data-rydberg-caution-band x="${x(cutoff)}" y="${top}" width="${x(cautionCutoff) - x(cutoff)}" height="${bottom - top}"/>` : ''}
@@ -80,13 +81,31 @@ export function renderRydbergInteractionScan(row, { distance, pairShiftMHz, bloc
       ${caution > rc ? `<li><i class="rydberg-caution-band"></i> ${r10 === undefined
         ? `R<sub>c</sub> 至 ${gridEnd} µm，偏差超过 10%`
         : `R<sub>c</sub> ≤ R &lt; R<sub>10%</sub>（${toolNumber(r10)} µm），偏差超过 10%`}</li>` : ''}
-      ${markers.map(({ id, label, value }) => `<li><i class="rydberg-scan-${id}"></i> ${label} = ${toolNumber(value)} µm</li>`).join('')}
+      ${markers.filter(({id}) => id !== 'distance').map(({ id, label, value }) => `<li><i class="rydberg-scan-${id}"></i> ${label} = ${toolNumber(value)} µm</li>`).join('')}
+      ${markers.some(({id}) => id === 'distance') ? '<li><i class="rydberg-scan-distance"></i> 虚线 · 当前距离</li>' : ''}
     </ul>
     ${potential && Number.isFinite(distance) && (distance < gridStart || distance > gridEnd) ? `<p data-rydberg-scan-status>当前距离超出对态势能网格（${gridStart}–${gridEnd} µm）。</p>` : ''}
     <p>${scale.description}</p>
     ${potential ? `<p>每个网格点选取与裸目标态平方重叠最大的本征态。相邻本征态之间的平方重叠低于 0.5 时，曲线断开。${potential.cutoff.maximumL === 2
       ? '依据 73S 的档间比较，细档截断不确定度在 5 µm 约 1%、10 µm 约 0.2%；其余态沿用该估计。' : ''}</p>` : ''}
-  </figure>`;
+  </figure>`, {
+    filename:`171yb-${row.id}-interaction`,
+    columns:['state_id', 'model', 'point', 'distance_um', 'shift_mhz', 'target_overlap', 'continuous_to_next', 'validity', 'rydcalc_commit'],
+    rows:() => [
+      ...Array.from({length:101}, (_, index) => {
+        const position = min + (max - min) * index / 100;
+        const value = Math.sign(c6) * 10 ** logShift(position);
+        return {model:'C6/R^6', point:'sample', distance_um:10 ** position, shift_mhz:Number.isFinite(value) && value !== 0 ? value : null,
+          validity:position < Math.log10(rc) ? 'invalid' : position < Math.log10(caution) ? 'caution' : ''};
+      }).filter(item => Number.isFinite(item.distance_um) && item.distance_um > 0),
+      ...points.map((point, index) => ({model:pairLabel, point:'grid', distance_um:point.R_um, shift_mhz:point.V_over_h_MHz,
+        target_overlap:point.targetOverlap, continuous_to_next:index < points.length - 1 ? isContinuousPairSegment(point) : null})),
+      ...(Number.isFinite(distance) ? [{model:'C6/R^6', point:'workpoint', distance_um:distance, shift_mhz:shiftMHz, validity:distanceWarning}] : []),
+      ...(showPairWorkpoint ? [{model:pairLabel, point:'workpoint', distance_um:distance, shift_mhz:pairShiftMHz}] : []),
+      ...(Number.isFinite(blockadeUm) ? [{model:'C6/R^6', point:'blockade', distance_um:blockadeUm, validity:blockadeWarning}] : []),
+      ...(Number.isFinite(pairBlockadeUm) ? [{model:pairLabel, point:'blockade', distance_um:pairBlockadeUm, shift_mhz:pairBlockadeShiftMHz}] : []),
+    ].map(item => ({state_id:row.id, rydcalc_commit:item.model === 'C6/R^6' ? row.rydcalcCommit : potential.rydcalcCommit, ...item})),
+  });
 }
 
 function singleScale({ c6, logShift, min, max, top, bottom }) {

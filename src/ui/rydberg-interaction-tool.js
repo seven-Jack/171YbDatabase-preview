@@ -1,8 +1,8 @@
 import { evaluateRydbergInteraction, evaluateRydbergPairPotential } from '../physics/rydberg-interaction.js';
 import { channelKey } from '../physics/angular.js';
-import { calculationInputKey, calculationInputValue, restoreCalculationInput, validCalculationInput } from './calculation-input.js';
-import { initCalculationToolRecords } from './calculation-tool-records.js';
-import { toolNumber } from './calculation-scan.js';
+import { calculationInputKey, calculationInputValue, restoreCalculationInput, showCalculationFeedback, validCalculationInput } from './calculation-input.js';
+import { announceCalculationResult, initCalculationToolRecords } from './calculation-tool-records.js';
+import { signedToolNumber, toolNumber } from './calculation-scan.js';
 import { renderRydbergInteractionScan } from './rydberg-interaction-scan.js';
 import { escapeHTML as esc } from './source-panel.js';
 import { getDipoleQuantity } from '../data/catalog.js';
@@ -27,7 +27,7 @@ function cutoffs(row) {
 
 function provenance(row, tiers, pairSources) {
   return `<details class="calculation-level rydberg-provenance">
-    <summary>来源与截断参数</summary>
+    <summary>RydCalc 来源、网格与截断参数</summary>
     <p>计算日期 ${esc(row.calculationDate)} · RydCalc 提交 <code>${esc(row.rydcalcCommit)}</code></p>
     <p>MQDT 模型 ${esc(row.model)}。有效主量子数 ν 的参考阈值为离子芯 F<sub>c</sub> = 1。</p>
     <p>角向截断（三档共用）${esc(tiers[0].angular)}。</p>
@@ -37,6 +37,7 @@ function provenance(row, tiers, pairSources) {
       </table>
     </div>
     <p>采用最宽档。相对变化为三档极差除以最宽档 |C₆|，阈值为 1×10⁻⁴。物理不确定度尚未评估。</p>
+    <p><a href="#pageInteraction" data-selection-link>查看数据库相互作用记录</a></p>
     ${pairSources.length ? `<h4>对态势能来源</h4>
       <dl class="rydberg-source-fields">${pairSources.map(({ label, value }) =>
         `<div><dt>${esc(label)}</dt><dd>${esc(value)}</dd></div>`).join('')}</dl>` : ''}
@@ -76,12 +77,13 @@ export function initRydbergInteractionTool({ calculator, versions, selectionId }
   const missingPotential = host.querySelector('[data-pair-potential-missing]');
   const useRabi = host.querySelector('#rydbergUseRabi');
   const transferStatus = host.querySelector('#rydbergRabiTransferStatus');
+  const feedback = host.querySelector('#rydbergInputFeedback');
   let data, loading, loadFailed, record, renderKey, transferKey;
 
   function render(state = calculator.getState()) {
     const id = selectionId(state);
     const nextTransferKey = JSON.stringify([state.transition?.id, id, state.selectedChannel && channelKey(state.selectedChannel),
-      state.selectionIssue, state.inputStatus, state.rabiWorkpoint?.fR, rabiInput.value]);
+      state.selectionIssue, state.inputStatus, state.rabiWorkpoint?.fR, calculationInputKey([rabiInput, tierInput])]);
     if (nextTransferKey !== transferKey) {
       transferStatus.hidden = true;
       transferKey = nextTransferKey;
@@ -94,6 +96,10 @@ export function initRydbergInteractionTool({ calculator, versions, selectionId }
     const optionalRabi = rabiInput.value === '' && !rabiInput.validity.badInput;
     const distanceValid = validCalculationInput(distanceInput, distanceValue);
     const rabiValid = validCalculationInput(rabiInput, optionalRabi ? null : rabiValue);
+    showCalculationFeedback(feedback, [
+      [distanceInput, distanceValid ? '' : '原子间距须为可表示的正数。'],
+      [rabiInput, rabiValid ? '' : 'Rabi 频率须为可表示的正数，也可留空。'],
+    ]);
     const distance = distanceValid ? distanceValue : NaN;
     const rabi = rabiValid ? rabiValue : NaN;
     const parameters = [
@@ -102,13 +108,14 @@ export function initRydbergInteractionTool({ calculator, versions, selectionId }
     ];
     if (toolTransitionUnavailable(state)) {
       tierControl.hidden = missingPotential.hidden = true;
+      tierInput.disabled = true;
       result.innerHTML = renderToolSelectionStatus(state);
       chart.innerHTML = '<p>选择可用跃迁后显示扫描。</p>';
       record = null;
       return;
     }
     const row = data?.getRydbergC6(id);
-    tierControl.hidden = id !== 'NS-73-F32';
+    tierControl.hidden = tierInput.disabled = id !== 'NS-73-F32';
     const tier = tierControl.hidden ? 'fine' : tierInput.value;
     const tierLabel = tier === 'extended' ? '扩展档' : '细档';
     const potential = data?.getRydbergPairPotential(id, tier);
@@ -118,10 +125,10 @@ export function initRydbergInteractionTool({ calculator, versions, selectionId }
       if (!data && id?.startsWith('NS-')) {
         record = null;
         result.innerHTML = loadFailed
-          ? '<p>RydCalc 数据暂时无法读取，请刷新页面后重试。</p>'
-          : '<p>正在读取 RydCalc 数据…</p>';
+          ? '<p data-tool-selection-status="missing-data">RydCalc 数据暂时无法读取，请刷新页面后重试。</p>'
+          : '<p data-tool-selection-status="loading">正在读取 RydCalc 数据…</p>';
         loading ??= import('../data/rydberg-c6.js').then(module => { data = module; }, () => { loadFailed = true; })
-          .then(() => render());
+          .then(() => { render(); announceCalculationResult(host); });
         return;
       }
       const isNS = id?.startsWith('NS-');
@@ -135,7 +142,7 @@ export function initRydbergInteractionTool({ calculator, versions, selectionId }
     const { shiftMHz, shiftOutOfRange, blockadeUm, distanceWarning, blockadeWarning } = evaluated;
     const pairResult = potential && evaluateRydbergPairPotential(potential, distance, rabi);
     const sample = pairResult?.sample;
-    const pairShift = sample ? quantity(sample.shiftMHz, 'MHz') : '—';
+    const pairShift = sample ? `${signedToolNumber(sample.shiftMHz)} MHz` : '—';
     const sampleLabel = sample ? (sample.interpolated ? '线性插值' : '计算网格点') : '';
     const rMin = potential?.points[0].R_um;
     const rMax = potential?.points.at(-1).R_um;
@@ -147,7 +154,7 @@ export function initRydbergInteractionTool({ calculator, versions, selectionId }
       : '';
     const f = fraction(row.Fp);
     const c6 = quantity(row.c6_GHz_um6, 'GHz·µm⁶', 12);
-    const shift = shiftOutOfRange ? '超出数值范围' : quantity(shiftMHz, 'MHz');
+    const shift = shiftOutOfRange ? '超出数值范围' : Number.isFinite(shiftMHz) ? `${signedToolNumber(shiftMHz)} MHz` : '—';
     const blockade = quantity(blockadeUm, 'µm');
     const rc = quantity(row.rc_um, 'µm');
     const detuning = quantity(row.closestForsterChannel.delta_GHz * 1000, 'MHz');
@@ -155,10 +162,12 @@ export function initRydbergInteractionTool({ calculator, versions, selectionId }
     const convergence = `${row.convergenceFlag ? '收敛不佳' : '通过截断收敛检查'} · 相对变化 ${toolNumber(row.relativeChange)}`;
     const tiers = cutoffs(row);
     const pairSources = potentialSources(potential, tierLabel);
-    const detailsOpen = result.querySelector('details')?.open;
-    result.innerHTML = `<p>${esc(row.evidenceStatus)} · ${row.n}S，F = ${f}，m<sub>F</sub> = +${f}（每个原子）</p>
+    const exactOpen = result.querySelector('[data-rydberg-exact]')?.open;
+    const detailsOpen = result.querySelector('.rydberg-provenance')?.open;
+    result.innerHTML = `<div class="tool-key-result"><span>范德瓦耳斯系数 C₆/h</span><strong data-rydberg-c6="${row.c6_GHz_um6}">${c6}</strong></div>
+      <p class="tool-working-condition">${row.n}S，F = ${f}，m<sub>F</sub> = +${f}（每个原子）${distanceValid ? ` · R = ${quantity(distance, 'µm', 9)}` : ''}</p>
+      <p>${esc(row.evidenceStatus)} · ${esc(row.id)}</p>
       ${state.transition.id === 'R2' ? `<p>相互作用采用独立归档的 <strong>${esc(row.id)}</strong>。旧 R2 的 Rabi 频率不可直接带入。</p>` : ''}
-      <div class="tool-key-result"><span>范德瓦耳斯系数 C₆/h</span><strong data-rydberg-c6="${row.c6_GHz_um6}">${c6}</strong></div>
       <dl class="tool-decay-metrics rydberg-metrics"${potential ? ' data-pair-metrics' : ''}>
         <div><dt>频移 V(R)/h · C₆/R⁶ 近似</dt><dd data-rydberg-shift="${shiftMHz ?? ''}">${shift}</dd>
           ${warningLine('distance', distanceWarning, potential)}</div>
@@ -168,6 +177,7 @@ export function initRydbergInteractionTool({ calculator, versions, selectionId }
           ${sample?.mixed ? '<dd class="rydberg-warning" data-rydberg-mixing>此处有态混合或避免交叉</dd>' : ''}
           ${sample?.branchChange ? '<dd>两端本征态的平方重叠低于 0.5，插值仅供参考。</dd>' : ''}</div>` : ''}
         <div><dt>阻塞半径 R<sub>b</sub> · C₆/R⁶ 近似</dt><dd data-rydberg-blockade="${blockadeUm ?? ''}">${blockade}</dd>
+          ${optionalRabi ? '<dd>填写 Rabi 频率后计算</dd>' : ''}
           ${warningLine('blockade', blockadeWarning, potential)}</div>
         ${potential ? `<div><dt>阻塞半径 R<sub>b</sub> · 对角化</dt>
           <dd data-rydberg-pair-blockade="${pairBlockadeUm ?? ''}">${pairBlockade}</dd>
@@ -180,18 +190,19 @@ export function initRydbergInteractionTool({ calculator, versions, selectionId }
       ${specialValidity ? `<p class="rydberg-warning" data-rydberg-validity>${specialValidity}</p>`
         : !potential ? '<p data-rydberg-validity>R<sub>c</sub> 由最近耦合通道估计。F = 1/2 的对态尚未做对角化验证。</p>' : ''}
       <p>阻塞条件为 |V(R<sub>b</sub>)|/h = Ω/2π。${potential ? '对角化结果沿连续曲线段线性求交。' : ''}</p>
-      ${distanceValid && rabiValid ? '' : '<p class="rydberg-warning">请填写可表示且大于零的距离和 Rabi 频率。Rabi 频率也可留空。</p>'}
-      <div class="calculation-level">
-        <strong>最近 Förster 通道</strong>
+      <details class="calculation-source" data-rydberg-exact ${exactOpen ? 'open' : ''}>
+        <summary>精确读数与最近 Förster 通道</summary>
+        <p>C₆/h = ${row.c6_GHz_um6} GHz·µm⁶。${Number.isFinite(r10) ? `R<sub>10%</sub> = ${r10} µm。` : ''}</p>
         <p data-rydberg-forster>${esc(pair.join(' ＋ '))}</p>
         <p>Förster 失谐 Δ<sub>F</sub>/h = (E<sub>PP</sub> − E<sub>SS</sub>)/h = <strong data-rydberg-detuning>${detuning}</strong></p>
-        <p data-rydberg-convergence class="${row.convergenceFlag ? 'rydberg-warning' : ''}">${convergence}</p>
-      </div>${provenance(row, tiers, pairSources)}`;
-    if (detailsOpen) result.querySelector('details').open = true;
-    chart.innerHTML = renderRydbergInteractionScan(row, {
-      distance, pairShiftMHz: sample?.branchChange ? null : sample?.shiftMHz, blockadeUm,
-      pairBlockadeUm, pairBlockadeShiftMHz: pairResult?.blockadeShiftMHz, potential,
-    });
+      </details>
+      <p data-rydberg-convergence class="${row.convergenceFlag ? 'rydberg-warning' : ''}">${convergence}</p>
+      ${provenance(row, tiers, pairSources)}`;
+    if (detailsOpen) result.querySelector('.rydberg-provenance').open = true;
+    chart.replaceChildren(renderRydbergInteractionScan(row, {
+      distance, shiftMHz, pairShiftMHz: sample?.branchChange ? null : sample?.shiftMHz, blockadeUm,
+      pairBlockadeUm, pairBlockadeShiftMHz: pairResult?.blockadeShiftMHz, potential, distanceWarning, blockadeWarning,
+    }));
     const source = `${data.RYDBERG_C6_DATASET} · ${row.id} · ${row.evidenceStatus}`;
     const model = `${row.model} · RydCalc ${row.rydcalcCommit} · ${row.calculationDate}`;
     const truncations = tiers.map(tier => `Δν ±${tier.nu} · 对态能窗 ±${tier.window} GHz · ${tier.angular} · C₆/h ${quantity(tier.c6, 'GHz·µm⁶', 12)}`);
@@ -217,11 +228,11 @@ export function initRydbergInteractionTool({ calculator, versions, selectionId }
     };
   }
 
-  calculator.onChange(render);
-  for (const input of inputs) input.addEventListener('input', () => render());
   useRabi.addEventListener('click', async () => {
     const message = text => { transferStatus.textContent = text; transferStatus.hidden = false; };
+    const requestedWorkpoint = transferKey;
     await loading;
+    if (transferKey !== requestedWorkpoint || host.hidden) return;
     const state = calculator.getState();
     const id = selectionId(state);
     const row = data?.getRydbergC6(id);
@@ -258,7 +269,7 @@ export function initRydbergInteractionTool({ calculator, versions, selectionId }
       return;
     }
     restoreCalculationInput(rabiInput, MHz);
-    render(state);
+    rabiInput.dispatchEvent(new Event('input', {bubbles:true}));
     message(`已带入 ${quantity(MHz, 'MHz')}。`);
   });
   return initCalculationToolRecords({

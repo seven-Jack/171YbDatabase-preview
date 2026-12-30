@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
 import { goRabiPage, openRabiRecords, selectRabiUnit } from './docs-sidebar.js';
 
 async function selectChannel(page, transition, key) {
@@ -297,7 +298,7 @@ test('Zeeman retains both reviewed clock slopes and separates the field from the
   const result = tool.locator('[data-transition-shift-hz]');
   await expect(result).toHaveText('−0.19955 kHz');
   await page.locator('#toolsChannel').selectOption('0.5|-0.5|0.5|-0.5|0');
-  await expect(result).toHaveText('0.19955 kHz');
+  await expect(result).toHaveText('+0.19955 kHz');
   const provenance = tool.locator('[data-zeeman-nuclear]');
   await provenance.locator('summary').click();
   await expect(provenance).toContainText('无量纲，以 μB');
@@ -311,7 +312,7 @@ test('Zeeman retains both reviewed clock slopes and separates the field from the
   }
   await tool.getByLabel('磁场单位').selectOption('mT');
   await expect(tool.locator('#zeemanField')).toHaveValue('0.1');
-  await expect(result).toHaveText('0.19955 kHz');
+  await expect(result).toHaveText('+0.19955 kHz');
   await tool.getByLabel('扫描半宽单位').selectOption('mT');
   await tool.locator('#zeemanScanWidth').fill('0.05');
   await expect(tool.locator('[data-tool-scan-status]')).toContainText('超出扫描区间');
@@ -323,7 +324,7 @@ test('Zeeman retains both reviewed clock slopes and separates the field from the
   await expect(restored.locator('#zeemanField')).toHaveValue('0.1');
   await expect(restored.getByLabel('磁场单位')).toHaveValue('mT');
   await expect(restored.locator('#zeemanScanWidth')).toHaveValue('0.05');
-  await expect(restored.locator('[data-transition-shift-hz]')).toHaveText('0.19955 kHz');
+  await expect(restored.locator('[data-transition-shift-hz]')).toHaveText('+0.19955 kHz');
   await tool.getByRole('button', {name:'仅分享通道'}).click();
   await expect(tool.locator('[data-tool-status]')).toContainText('已复制通道');
   const link = new URL(await page.evaluate(() => window.toolLink));
@@ -368,6 +369,7 @@ test('polarizability distinguishes static comparison, resonance and invalid scan
   await page.goto(selectedUrl('secPolarizabilityTool'));
   const tool = page.locator('#secPolarizabilityTool');
   await expect(tool.locator('[data-tool-result]')).toContainText('偏差 Δλ = 模型交点 − 实验参考波长');
+  await tool.getByText('静态极化率与来源', {exact:true}).click();
   await tool.locator('[data-polarizability-static] summary').click();
   await expect(tool.locator('[data-static-model-alpha]').first()).toHaveText('141.326 a.u.');
   await expect(tool.locator('[data-static-model-alpha]').last()).toHaveText('278.918 a.u.');
@@ -401,6 +403,91 @@ test('polarizability distinguishes static comparison, resonance and invalid scan
   await expect(tool.locator('[data-magic-reference="magic-intercombination-486"] .magic-related')).toBeVisible();
   await expect(tool.locator('[data-magic-reference="magic-clock-459"] .magic-related')).toBeHidden();
   await expect(tool.locator('[data-polarizability-scan]')).toBeHidden();
+});
+
+test('Zeeman selects a level locally and exports the signed channel at the included field', async ({page}) => {
+  await page.goto(selectedUrl('secZeeman'));
+  const tool = page.locator('#secZeeman');
+  const level = page.getByLabel('查看能级');
+  await level.selectOption({index:1});
+  await expect(tool.locator('[data-zeeman-level]')).toHaveCount(1);
+  await expect(tool.locator('[data-zeeman-slope-hz-per-gauss]')).toHaveText('−199.55 Hz/G');
+  await tool.locator('#zeemanField').fill('12');
+  await expect(tool.locator('[data-tool-scan-status]')).toBeVisible();
+  await tool.getByRole('button', {name:'将当前磁场纳入扫描'}).click();
+  await expect(tool.locator('#zeemanScanWidth')).toBeFocused();
+  await expect(tool.locator('[data-tool-scan-status]')).toBeHidden();
+  const [download] = await Promise.all([page.waitForEvent('download'), tool.getByRole('button', {name:/导出 CSV：所选通道/}).click()]);
+  const csv = await readFile(await download.path(), 'utf8');
+  const row = csv.split('\r\n').find(line => line.includes('"workpoint",12,"G",'));
+  expect(Number(row?.split(',').at(-2))).toBeCloseTo(-2.3946, 8);
+  expect(row).toMatch(/,"kHz"$/);
+});
+
+test('lifetime changes the decay evidence independently of the driven upper state and marks invalid parameters', async ({page}) => {
+  await page.goto(selectedUrl('secLifetimeTool'));
+  const tool = page.locator('#secLifetimeTool');
+  await page.locator('#toolsTransition').selectOption('T5');
+  await page.locator('#toolsChannel').selectOption('0.5|0.5|1.5|1.5|1');
+  const scattering = tool.locator('[data-scattering-rate]');
+  const rate = await scattering.getAttribute('data-scattering-rate');
+  const evidence = tool.getByText('寿命与分支的来源和条件', {exact:true});
+  await evidence.click();
+  await expect(tool.locator('[data-decay-branch="3d1-3p0"]')).toBeVisible();
+  await page.getByLabel('查看能级').selectOption({index:1});
+  await expect(tool.locator('[data-lifetime-ns]')).not.toHaveAttribute('data-lifetime-ns', '332');
+  await expect(tool.locator('[data-decay-branch="3d1-3p0"]')).toHaveCount(0);
+  await expect(scattering).toHaveAttribute('data-scattering-rate', rate);
+  const saturation = tool.locator('#lifetimeSaturation');
+  await saturation.fill('-1');
+  await expect(saturation).toHaveAttribute('aria-invalid','true');
+  await expect(tool.locator('#lifetimeInputFeedback')).toBeVisible();
+  await expect(scattering).toHaveAttribute('data-scattering-rate','');
+});
+
+test('polarizability keeps invalid frequency feedback local and can bring a valid workpoint into the CSV scan', async ({page, context}) => {
+  await context.addInitScript(() => {
+    Object.defineProperty(navigator,'clipboard',{value:{writeText:async text => { window.polarizabilityLink = text; }}});
+  });
+  await page.goto(selectedUrl('secPolarizabilityTool'));
+  const tool = page.locator('#secPolarizabilityTool');
+  const frequency = tool.locator('#polarizabilityFrequency');
+  await frequency.fill('-1');
+  await expect(frequency).toHaveAttribute('aria-invalid', 'true');
+  await expect(tool.locator('#polarizabilityWavelength')).toHaveValue('');
+  await tool.locator('#polarizabilityIntensity').fill('2');
+  await expect(frequency).toHaveValue('-1');
+  await tool.locator('#polarizabilityWavelength').fill('1000');
+  await expect(frequency).not.toHaveAttribute('aria-invalid','true');
+  await tool.getByRole('button', {name:'将当前波长纳入扫描'}).click();
+  await expect(tool.locator('.polarizability-workpoint')).toHaveCount(2);
+  const [download] = await Promise.all([page.waitForEvent('download'), tool.getByRole('button', {name:/导出 CSV：¹S₀/}).click()]);
+  const csv = await readFile(await download.path(), 'utf8');
+  expect(csv).toContain('"T3","workpoint","unknown",1000,');
+  await tool.locator('[data-parameter="scanMinNm"]').fill('1');
+  await page.locator('#toolsTransition').selectOption('T2');
+  await tool.getByRole('button', {name:'分享计算工作点'}).click();
+  const shared = new URL(await page.evaluate(() => window.polarizabilityLink));
+  expect(JSON.parse(shared.searchParams.get('calculation')).parameters).toMatchObject({scanMinNm:420, scanMaxNm:820});
+});
+
+test('Rydberg workpoints only save available tiers and export the corresponding potential grid', async ({page, context}) => {
+  await context.addInitScript(() => {
+    Object.defineProperty(navigator,'clipboard',{value:{writeText:async text => { window.interactionLink = text; }}});
+  });
+  await page.goto('./#secRydbergInteraction');
+  const tool = page.locator('#secRydbergInteraction');
+  const transition = page.locator('#toolsTransition');
+  await transition.selectOption('NS-73-F32');
+  await tool.getByLabel('对角化网格').selectOption('extended');
+  const [download] = await Promise.all([page.waitForEvent('download'), tool.getByRole('button', {name:/导出 CSV：对态频移/}).click()]);
+  const csv = await readFile(await download.path(), 'utf8');
+  expect(csv).toContain('"NS-73-F32","RydCalc 对角化 · 73S 扩展档 L ≤ 4","grid",');
+  await transition.selectOption('NS-65-F32');
+  await tool.getByRole('button',{name:'分享计算工作点'}).click();
+  const url = new URL(await page.evaluate(() => window.interactionLink));
+  const parameters = JSON.parse(url.searchParams.get('calculation')).parameters;
+  expect(parameters).not.toHaveProperty('potentialTier');
 });
 
 test('four calculation tools keep their cards, formula navigation and record actions within the viewport', async ({page}) => {

@@ -1,9 +1,9 @@
 import { getTransitionRecord } from '../data/catalog.js';
 import { CLOCK_MAGIC_REFERENCES, PROPERTIES, PROPERTIES_VERSION, getDynamicPolarizabilityModel, getPropertySource, getStaticPolarizability } from '../data/properties.js';
 import { compareMagicWavelengths, createScalarPolarizabilityModel, wavelengthFrequency } from '../physics/polarizability.js';
-import { calculationInputKey, calculationInputValue, validCalculationInput } from './calculation-input.js';
-import { initCalculationToolRecords } from './calculation-tool-records.js';
-import { toolNumber } from './calculation-scan.js';
+import { calculationInputKey, calculationInputValue, showCalculationFeedback, validCalculationInput } from './calculation-input.js';
+import { announceCalculationResult, initCalculationToolRecords } from './calculation-tool-records.js';
+import { signedToolNumber, toolNumber } from './calculation-scan.js';
 import { renderPolarizabilityScan } from './polarizability-scan.js';
 import { renderToolSelectionStatus, toolTransitionUnavailable } from './selection-context.js';
 import { escapeHTML as esc } from './source-panel.js';
@@ -105,7 +105,7 @@ function modelSources() {
   };
   const source = getPropertySource(modelRecord.sourceIds[0]);
   return `<details class="calculation-source">
-    <summary>模型输入与使用条件</summary>
+    <summary>模型来源、条件与求和项</summary>
     <p>${esc(modelRecord.conditions.join(' '))} ${esc(modelRecord.boundary)}</p>
     <p>远失谐二阶 E1 求和包含共振项和反旋项。差分 Δα = α<sub>上</sub> − α<sub>下</sub>，Δν = −IΔα/(2hcε₀)，代入 SI 单位。</p>
     <p>每个极点 ±${clockModel.resonanceHalfWidthNm} nm 为本工具的共振屏蔽区。模型矢量和张量项为零，¹⁷¹Yb 超精细介导的矢量项未建模。所选 F、m<sub>F</sub> 与线偏振角随工作点保存。</p>
@@ -117,7 +117,7 @@ function modelSources() {
   </details>`;
 }
 
-function dynamicComparison(current, source, comparisons, supportingSources, intensityError, angleError) {
+function dynamicComparison(current, nm, source, comparisons, supportingSources) {
   const messages = {
     resonance: '当前波长落在共振屏蔽区；远失谐模型在此区间不报告数值。发散发生在模型极点上。',
     'out-of-range': `请输入有效波长。文献模型的光学适用下限为 ${modelRecord.wavelengthMinNm} nm。`,
@@ -129,12 +129,15 @@ function dynamicComparison(current, source, comparisons, supportingSources, inte
     ['差分光频移 Δν', current.shiftHz, 'Hz', 'shift'],
   ];
   return `<section aria-label="文献动态极化率模型">
-    <div class="tool-key-result"><span>差分光频移 Δν</span><strong>${Number.isFinite(current.shiftHz) ? `${toolNumber(current.shiftHz, 8)} Hz` : '—'}</strong></div>
+    <div class="tool-key-result"><span>差分极化率 Δα = α<sub>上</sub> − α<sub>下</sub></span>
+      <strong>${Number.isFinite(current.delta) ? `${signedToolNumber(current.delta, 8)} a.u.` : '—'}</strong></div>
+    <p class="tool-working-condition">${Number.isFinite(nm) ? `λ = ${toolNumber(nm, 12)} nm` : '真空波长未设定'} · Höhn ¹⁷⁴Yb 钟跃迁标量模型</p>
+    <p>差分光频移 Δν <strong>${Number.isFinite(current.shiftHz) ? `${signedToolNumber(current.shiftHz, 8)} Hz` : '—'}</strong></p>
     <p data-polarizability-model-source>${esc(source)}</p>
-    <p>¹⁷⁴Yb 电子标量模型。所选 ¹⁷¹Yb 的 F、m<sub>F</sub> 和线偏振角随工作点保存。</p>
+    <p>光学适用下限 ${modelRecord.wavelengthMinNm} nm。所选 ¹⁷¹Yb 通道和线偏振角随工作点保存，标量模型与两者无关。</p>
     ${messages[current.status] ? `<p data-polarizability-status>${messages[current.status]}</p>` : ''}
-    ${intensityError ? `<p data-intensity-error>${intensityError}</p>` : ''}
-    ${angleError ? '<p>线偏振角应在 0° 至 90°；标量模型与该角度无关。</p>' : ''}
+    <details class="calculation-source">
+    <summary>动态极化率明细</summary>
     <div class="table-scroll" role="region" tabindex="0" aria-label="动态极化率与 AMBiT 对照">
       <table class="polarizability-table">
         <thead><tr><th scope="col">量</th><th scope="col">文献经验模型</th><th scope="col">本项目 AMBiT</th></tr></thead>
@@ -143,9 +146,10 @@ function dynamicComparison(current, source, comparisons, supportingSources, inte
           ${key === 'lower' ? '<td rowspan="4">AMBiT 结果尚未收录</td>' : ''}
         </tr>`).join('')}</tbody>
       </table>
-    </div>
-    ${comparisons}
+    </div></details>
+    <details class="calculation-source"><summary>魔幻波长模型交点与实验偏差</summary>${comparisons}
     <p>模型交点只用来看大致位置，精确值以实验记录为准。</p>
+    </details>
     ${supportingSources}
   </section>`;
 }
@@ -163,27 +167,36 @@ export function initPolarizabilityTool({ calculator, versions }) {
   const referenceItems = [...references.querySelectorAll('[data-magic-reference]')];
   const scanFields = host.querySelector('[data-polarizability-scan-inputs]');
   const chart = host.querySelector('[data-polarizability-scan]');
+  const notice = host.querySelector('[data-polarizability-scan-notice]');
+  const include = notice.querySelector('button');
+  const feedback = host.querySelector('#polarizabilityInputFeedback');
+  const scanFeedback = host.querySelector('#polarizabilityScanFeedback');
+  const scanLimits = [Number(scanMin.min), Number(scanMax.max)];
   const magicCitations = PROPERTIES.magicWavelengths.map(record => `${record.transitionLabel} · ${citation(record)} · ${record.conditions.join('；')}`);
   const modelSource = modelRecord && `${citation(modelRecord)} · ¹⁷⁴Yb`;
   const comparisons = modelRecord && rootComparisons();
   const supportingSources = modelRecord && modelSources();
   let record = { snapshot: [], citations: [] };
-  let renderKey, scanKey, scan;
+  let renderKey, scanKey, scan, enteredAsFrequency, convertedWavelength, lastTransitionId;
 
-  function render(state = calculator.getState(), editedFrequency = false) {
+  function render(state = calculator.getState()) {
     const nmInput = calculationInputValue(wavelength);
     const nm = validCalculationInput(wavelength, nmInput) ? nmInput : NaN;
     const thz = wavelengthFrequency(nm);
-    if (!editedFrequency) frequency.value = thz === null ? '' : String(Number(thz.toPrecision(15)));
+    if (wavelength.value !== convertedWavelength) enteredAsFrequency = false;
+    if (!enteredAsFrequency) frequency.value = thz === null ? '' : String(Number(thz.toPrecision(15)));
     current.hidden = !inAxis(nm);
     if (!current.hidden) current.style.setProperty('--position', `${wavelengthPosition(nm)}%`);
     workpoint.textContent = Number.isFinite(nm) ? `当前波长 ${toolNumber(nm, 12)} nm` : '请输入有效的真空波长或频率。';
-    const key = JSON.stringify([state.transition?.id, state.selectionIssue, calculationInputKey(inputs)]);
+    const key = JSON.stringify([state.transition?.id, state.selectionIssue, enteredAsFrequency, calculationInputKey([...inputs, frequency])]);
     if (renderKey === key) return;
     renderKey = key;
     if (toolTransitionUnavailable(state)) {
+      lastTransitionId = null;
       result.innerHTML = renderToolSelectionStatus(state);
-      scanFields.hidden = chart.hidden = true;
+      scanFields.hidden = chart.hidden = notice.hidden = true;
+      scanMin.disabled = scanMax.disabled = true;
+      showCalculationFeedback(feedback, [[wavelength, ''], [frequency, ''], [intensity, ''], [angle, '']]);
       for (const item of referenceItems) item.querySelector('.magic-related').hidden = true;
       record = {snapshot:[], citations:[]};
       return;
@@ -194,35 +207,57 @@ export function initPolarizabilityTool({ calculator, versions }) {
       { label: state.transition.upper, record: getStaticPolarizability(upperLevelId), position: 'upper' },
     ];
     const showModel = clockModel && state.transition.id === modelRecord.transitionId;
+    scanMin.disabled = scanMax.disabled = !showModel;
     for (const [index, item] of referenceItems.entries()) {
       const levels = PROPERTIES.magicWavelengths[index].transitionLabel.split(' ↔ ');
       item.querySelector('.magic-related').hidden = !levels.includes(state.transition.lower) || !levels.includes(state.transition.upper);
     }
     scanFields.hidden = chart.hidden = !showModel;
+    notice.hidden = true;
     const localIntensity = calculationInputValue(intensity);
     const intensityValid = validCalculationInput(intensity, localIntensity);
     const evaluated = showModel ? clockModel.at(nm, intensityValid ? localIntensity : NaN) : null;
     const intensityError = !intensityValid ? '请输入非负的有限光强。'
       : evaluated?.status === 'ok' && evaluated.shiftHz === null ? '差分光频移超出可表示的数值范围。' : '';
+    feedback.toggleAttribute('data-intensity-error', Boolean(intensityError));
     const angleValue = calculationInputValue(angle);
-    const angleError = !validCalculationInput(angle, angleValue);
-    const openDetails = new Set([...result.querySelectorAll('details[open]')].map(details => details.querySelector('summary').textContent));
-    result.innerHTML = (showModel ? dynamicComparison(evaluated, modelSource, comparisons, supportingSources, intensityError, angleError)
+    const coordinateError = thz === null ? '请输入可换算的正波长或正频率。' : '';
+    showCalculationFeedback(feedback, [
+      [wavelength, enteredAsFrequency ? '' : coordinateError],
+      [frequency, enteredAsFrequency ? coordinateError : ''],
+      [intensity, intensityError],
+      [angle, !validCalculationInput(angle, angleValue) ? '线偏振角须在 0° 至 90° 之间。' : ''],
+    ]);
+    const sameTransition = state.transition.id === lastTransitionId;
+    const openDetails = sameTransition ? new Set([...result.querySelectorAll('details[open]')].map(details => details.querySelector('summary').textContent)) : null;
+    lastTransitionId = state.transition.id;
+    result.innerHTML = (showModel ? dynamicComparison(evaluated, nm, modelSource, comparisons, supportingSources)
       : `<p data-tool-selection-status="missing-data">${state.transition.id === 'T2'
         ? 'T2 仅有已收录的实验魔幻工作点和静态理论参考。移动工作点不会生成动态曲线或光频移。'
-        : '所选跃迁暂无可计算的动态极化率文献模型。'}</p>`) + staticComparison(levels, showModel);
-    for (const details of result.querySelectorAll('details')) details.open = openDetails.has(details.querySelector('summary').textContent);
+        : '所选跃迁暂无可计算的动态极化率文献模型。'}</p>`)
+      + `<details class="calculation-source" ${showModel ? '' : 'open'}><summary>静态极化率与来源</summary>${staticComparison(levels, showModel)}</details>`;
+    if (openDetails) for (const details of result.querySelectorAll('details')) details.open = openDetails.has(details.querySelector('summary').textContent);
     if (showModel) {
       const min = scanMin.valueAsNumber, max = scanMax.valueAsNumber;
-      if (validCalculationInput(scanMin, min) && validCalculationInput(scanMax, max) && min < max) {
+      const minValid = validCalculationInput(scanMin, min), maxValid = validCalculationInput(scanMax, max);
+      const orderValid = min < max;
+      const scanRangeError = `扫描端点须在 ${scanLimits[0]} 至 ${scanLimits[1]} nm 之间。`;
+      showCalculationFeedback(scanFeedback, [[scanMin, minValid ? '' : scanRangeError],
+        [scanMax, !maxValid ? scanRangeError : minValid && !orderValid ? '终止波长须大于起始波长。' : '']]);
+      if (minValid && maxValid && orderValid) {
         if (scanKey !== `${min}|${max}`) {
           scan = clockModel.scan(min, max);
           scanKey = `${min}|${max}`;
         }
-        chart.innerHTML = renderPolarizabilityScan({
+        chart.replaceChildren(renderPolarizabilityScan({
           min, max, scan, references: CLOCK_MAGIC_REFERENCES, current: { wavelength: nm, ...evaluated },
-          source: modelSource, comparisons,
-        });
+          source: modelSource, comparisons, transitionId:state.transition.id,
+        }));
+        notice.hidden = !Number.isFinite(nm) || nm >= min && nm <= max;
+        include.hidden = nm < scanLimits[0] || nm > scanLimits[1];
+        notice.querySelector('p').textContent = include.hidden
+          ? `当前波长超出 ${scanLimits[0]}–${scanLimits[1]} nm 的可扫描范围。`
+          : '当前波长超出扫描区间。';
       } else chart.innerHTML = '<p>请输入有效的扫描区间，终止波长须大于起始波长。</p>';
     }
 
@@ -247,12 +282,23 @@ export function initPolarizabilityTool({ calculator, versions }) {
     };
   }
 
-  calculator.onChange(render);
-  for (const input of inputs) input.addEventListener('input', () => render());
+  wavelength.addEventListener('input', () => { enteredAsFrequency = false; });
   frequency.addEventListener('input', () => {
-    const nm = wavelengthFrequency(calculationInputValue(frequency));
-    wavelength.value = nm === null ? '' : String(Number(nm.toPrecision(15)));
-    render(calculator.getState(), true);
+    const value = calculationInputValue(frequency);
+    const nm = validCalculationInput(frequency, value) ? wavelengthFrequency(value) : null;
+    wavelength.value = convertedWavelength = nm === null ? '' : String(Number(nm.toPrecision(15)));
+    enteredAsFrequency = true;
+    render();
+    announceCalculationResult(host);
+  });
+  include.addEventListener('click', () => {
+    const half = (scanMax.valueAsNumber - scanMin.valueAsNumber) / 2;
+    const nm = calculationInputValue(wavelength);
+    const start = Math.max(scanLimits[0], Math.min(scanLimits[1] - 2 * half, nm - half));
+    scanMin.value = start;
+    scanMax.value = Math.min(scanLimits[1], start + 2 * half);
+    scanMax.dispatchEvent(new Event('input', {bubbles:true}));
+    scanMin.focus();
   });
   return initCalculationToolRecords({
     host, calculator, tool: 'polarizability', versions: { ...versions, propertiesVersion: PROPERTIES_VERSION, formulaVersion: '1.0.0' },

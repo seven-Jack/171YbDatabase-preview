@@ -1,5 +1,5 @@
 import { channelKey } from '../physics/angular.js';
-import { CORE_TRANSITIONS, RYDBERG_QC_TRANSITIONS, RYDBERG_SERIES_TRANSITIONS, getDipoleQuantity, getLevelRecord, getRydbergPair, getTransitionRecord } from '../data/catalog.js';
+import { CATALOG, CORE_TRANSITIONS, RYDBERG_QC_TRANSITIONS, RYDBERG_SERIES_TRANSITIONS, getDipoleQuantity, getLevelRecord, getRydbergPair, getTransitionRecord } from '../data/catalog.js';
 import { getRecordAdoption } from './record-adoption.js';
 import { selectionTransitions } from '../state/selection.js';
 import { escapeHTML, rabiChannelSelection } from './source-panel.js';
@@ -54,6 +54,34 @@ function transitionGroup(label, rows) {
   group.label = label;
   group.append(...rows.map(row => new Option(`${row.id} · ${row.lower} → ${row.upper}`, row.id)));
   return group;
+}
+
+function initToolLevelPicker(context, calculator) {
+  const host = context.querySelector('[data-tool-level-picker]');
+  const picker = host.querySelector('select');
+  const coreIds = new Set(CATALOG.levels.coreLevelIds);
+  let optionKey;
+  function sync(state = calculator.getState()) {
+    const active = context.parentElement.querySelector(':scope > :is(#secZeeman, #secLifetimeTool):not([hidden])');
+    host.hidden = !active || toolTransitionUnavailable(state);
+    if (host.hidden) return;
+    const { lowerLevelId, upperLevelId } = getTransitionRecord(state.transition.id);
+    const ids = [...new Set([lowerLevelId, upperLevelId, state.toolLevelId])].filter(id => coreIds.has(id));
+    const key = JSON.stringify([active.id, lowerLevelId, upperLevelId, ids]);
+    if (key !== optionKey) {
+      optionKey = key;
+      const label = active.id === 'secZeeman' ? '跃迁两端' : '跃迁上能级';
+      picker.replaceChildren(new Option(label, ''), ...ids.map(id => {
+        const { config, term } = getLevelRecord(id).attributes;
+        const position = id === lowerLevelId ? ' · 下能级' : id === upperLevelId ? ' · 上能级' : ' · 图谱所选';
+        return new Option(`${config} ${term}${position}`, id);
+      }));
+    }
+    picker.value = state.toolLevelId ?? '';
+  }
+  picker.addEventListener('change', () => calculator.patchInputs({toolLevelId:picker.value || null}));
+  context.addEventListener('docs-tool-change', () => sync());
+  calculator.onChange(sync);
 }
 
 function initRabiTransitionPicker(picker, calculator) {
@@ -163,13 +191,14 @@ export function initToolSelection({calculator, host = document.getElementById('t
   const transitionLabel = transitionField.querySelector('label');
   const picker = initRabiTransitionPicker(transitionField.querySelector('.rabi-transition-picker'), calculator);
   const context = host.closest('.tools-context-section');
+  initToolLevelPicker(context, calculator);
   const levelChoice = document.getElementById('toolsLevelChoice');
   if (levelChoice) {
     levelChoice.querySelector('button').addEventListener('click', () => calculator.patchInputs({toolLevelId:null}));
     calculator.onChange(state => {
       const level = getLevelRecord(state.toolLevelId);
       levelChoice.hidden = !level || toolTransitionUnavailable(state);
-      levelChoice.querySelector('span').textContent = level ? `图谱已选能级 · ${level.attributes.config} ${level.attributes.term}` : '';
+      levelChoice.querySelector('span').textContent = level ? `已选能级 · ${level.attributes.config} ${level.attributes.term}` : '';
     });
   }
   const placeholder = new Option('请选择跃迁', '', true, true);

@@ -315,10 +315,6 @@
   <section class="section docs-article tools-context-section" id="toolsContextSection" aria-labelledby="toolsContextTitle">
     <h2 class="section-title" id="toolsContextTitle">计算对象</h2>
     <div id="currentContext" class="current-context" data-testid="current-context" aria-live="polite"></div>
-    <div class="tools-level-choice" id="toolsLevelChoice" hidden>
-      <span id="toolsZeemanLevel" aria-live="polite"></span>
-      <button type="button" id="toolsResetLevel">恢复跃迁默认能级</button>
-    </div>
     <div class="tools-selection" id="toolsSelection">
       <div class="tools-transition-field">
         <label id="toolsTransitionLabel" for="toolsTransition">跃迁</label>
@@ -345,6 +341,13 @@
       </div>
       <label><span>m<sub>F</sub> 通道</span><select id="toolsChannel"></select></label>
     </div>
+    <div class="tools-level-choice" data-tool-level-picker hidden>
+      <label for="toolsLevel">查看能级</label><select id="toolsLevel"></select>
+    </div>
+    <div class="tools-level-choice" id="toolsLevelChoice" hidden>
+      <span id="toolsZeemanLevel" aria-live="polite"></span>
+      <button type="button" id="toolsResetLevel">恢复跃迁默认能级</button>
+    </div>
     <div class="tools-context-actions">
       <a href="#secLevel" data-selection-link>在原子图谱更换跃迁</a>
       <a href="#atlasMfPanel" data-selection-link>在图谱查看偏振与通道</a>
@@ -362,7 +365,7 @@
     <h2 class="section-title" id="zeemanToolTitle">塞曼位移与旋磁比</h2>
     <section class="calculation-block" aria-labelledby="zeemanParametersTitle">
       <div class="tool-block-heading">
-        <h3 id="zeemanParametersTitle">参数与结果</h3>
+        <h3 id="zeemanParametersTitle">工作点</h3>
         <button type="button" class="rabi-formula-open" data-tool-formula aria-haspopup="dialog" aria-controls="zeemanFormula">计算公式 ⓘ</button>
       </div>
       <dialog class="rabi-formula-panel" id="zeemanFormula" aria-labelledby="zeemanFormulaTitle">
@@ -379,18 +382,24 @@
         </div>
       </dialog>
       <div class="tool-parameter-grid">
-        <div class="tool-input-card">
+        <div class="tool-input-card" role="group" aria-label="工作点输入">
           <div class="tool-unit-input"><label for="zeemanField">磁场 B</label><input id="zeemanField" data-parameter="fieldGauss" value="1" type="number" min="-1000000" max="1000000" step="any" required>
             <select data-unit-for="zeemanField" data-parameter="fieldUnit" aria-label="磁场单位"><option data-factor="1">G</option><option data-factor="10">mT</option></select></div>
           <div class="tool-unit-input"><label for="zeemanScanWidth">扫描半宽</label><input id="zeemanScanWidth" data-parameter="scanWidthGauss" value="10" type="number" min="0.000001" max="1000000" step="any" required>
             <select data-unit-for="zeemanScanWidth" data-parameter="scanWidthUnit" aria-label="扫描半宽单位"><option data-factor="1">G</option><option data-factor="10">mT</option></select></div>
-          <p>默认显示跃迁的两个能级，也可在图谱点选能级或聚焦能级后按回车。</p>
+          <p>磁场沿量子化轴。扫描区间以零场为中心。</p>
+          <p id="zeemanInputFeedback" class="tool-input-feedback" role="status" hidden></p>
         </div>
-        <div class="tool-result-card" data-tool-result aria-live="polite"></div>
+        <div class="tool-result-card" data-tool-result></div>
+        <p class="sr-only" data-tool-announcement role="status"></p>
       </div>
     </section>
     <section class="calculation-block" aria-labelledby="zeemanScanTitle">
-      <h3 id="zeemanScanTitle">参数扫描</h3>
+      <h3 id="zeemanScanTitle">磁场扫描</h3>
+      <div class="tool-scan-notice" data-zeeman-scan-notice hidden>
+        <p data-tool-scan-status>当前磁场超出扫描区间。</p>
+        <button type="button" data-include-field>将当前磁场纳入扫描</button>
+      </div>
       <div class="calculation-scan-grid" data-tool-scans></div>
     </section>
     <section class="calculation-block" aria-labelledby="zeemanRecordsTitle">
@@ -657,7 +666,7 @@
     <h2 class="section-title" id="lifetimeToolTitle">寿命与分支比</h2>
     <section class="calculation-block" aria-labelledby="lifetimeParametersTitle">
       <div class="tool-block-heading">
-        <h3 id="lifetimeParametersTitle">参数与结果</h3>
+        <h3 id="lifetimeParametersTitle">工作点</h3>
         <button type="button" class="rabi-formula-open" data-tool-formula aria-haspopup="dialog" aria-controls="lifetimeFormula">计算公式 ⓘ</button>
       </div>
       <dialog class="rabi-formula-panel" id="lifetimeFormula" aria-labelledby="lifetimeFormulaTitle">
@@ -672,17 +681,19 @@
         </div>
       </dialog>
       <div class="tool-parameter-grid">
-        <div class="tool-input-card">
+        <div class="tool-input-card" role="group" aria-label="工作点输入">
           <div class="tool-unit-input"><label for="lifetimeDetuning">失谐 Δ/2π</label><input id="lifetimeDetuning" data-parameter="detuningKHz" value="0" min="-1000000000" max="1000000000" type="number" step="any" required>
             <select data-unit-for="lifetimeDetuning" data-parameter="detuningUnit" aria-label="失谐单位"><option data-factor="1">kHz</option><option data-factor="0.001">Hz</option><option data-factor="1000">MHz</option></select></div>
           <label>饱和参数 s（无量纲）<input id="lifetimeSaturation" data-parameter="saturation" value="1" min="0" max="1000000000" type="number" step="any" required></label>
-          <p>里德堡态寿命尚未收录。</p>
+          <p>失谐与饱和参数用于所选通道的稳态散射率。</p>
+          <p id="lifetimeInputFeedback" class="tool-input-feedback" role="status" hidden></p>
         </div>
-        <div class="tool-result-card" data-tool-result aria-live="polite"></div>
+        <div class="tool-result-card" data-tool-result></div>
+        <p class="sr-only" data-tool-announcement role="status"></p>
       </div>
     </section>
     <section class="calculation-block" aria-labelledby="lifetimeScanTitle">
-      <h3 id="lifetimeScanTitle">参数扫描</h3>
+      <h3 id="lifetimeScanTitle">双能级散射率扫描</h3>
       <div class="calculation-scan-grid" data-tool-scans></div>
     </section>
     <section class="calculation-block" aria-labelledby="lifetimeRecordsTitle">
@@ -695,7 +706,7 @@
     <h2 class="section-title" id="polarizabilityToolTitle">动态极化率与魔幻波长</h2>
     <section class="calculation-block" aria-labelledby="polarizabilityParametersTitle">
       <div class="tool-block-heading">
-        <h3 id="polarizabilityParametersTitle">参数与结果</h3>
+        <h3 id="polarizabilityParametersTitle">工作点</h3>
         <button type="button" class="rabi-formula-open" data-tool-formula aria-haspopup="dialog" aria-controls="polarizabilityFormula">计算公式 ⓘ</button>
       </div>
       <dialog class="rabi-formula-panel" id="polarizabilityFormula" aria-labelledby="polarizabilityFormulaTitle">
@@ -707,22 +718,29 @@
         </div>
       </dialog>
       <div class="tool-parameter-grid">
-        <div class="tool-input-card">
+        <div class="tool-input-card" role="group" aria-label="工作点输入">
           <label>真空波长 λ（nm）<input id="polarizabilityWavelength" data-parameter="wavelengthNm" value="759.3560633" min="0.000001" type="number" step="any" required></label>
-          <label>普通频率 ν（THz）<input id="polarizabilityFrequency" min="0" type="number" step="any" required></label>
+          <label>普通频率 ν（THz）<input id="polarizabilityFrequency" min="5e-324" type="number" step="any" required></label>
           <div class="tool-unit-input"><label for="polarizabilityIntensity">局域光强 I</label><input id="polarizabilityIntensity" data-parameter="intensityWcm2" value="1" min="0" type="number" step="any" required>
             <select data-unit-for="polarizabilityIntensity" data-parameter="intensityUnit" aria-label="光强单位"><option data-factor="1">W/cm²</option><option data-factor="0.0001">W/m²</option></select></div>
           <label>线偏振角 θ（°）<input id="polarizabilityAngle" data-parameter="angleDeg" value="0" min="0" max="90" type="number" step="any" required></label>
-          <p>波长与频率可任选一项修改。θ 是光电场与量子化轴的夹角，0° 为平行，90° 为垂直。</p>
+          <p>修改波长或频率可同步另一项。θ 为光电场与量子化轴的夹角。</p>
+          <p id="polarizabilityInputFeedback" class="tool-input-feedback" role="status" hidden></p>
         </div>
-        <div class="tool-result-card" data-tool-result aria-live="polite"></div>
+        <div class="tool-result-card" data-tool-result></div>
+        <p class="sr-only" data-tool-announcement role="status"></p>
       </div>
     </section>
     <section class="calculation-block" aria-labelledby="polarizabilityScanTitle">
-      <h3 id="polarizabilityScanTitle">参数扫描</h3>
+      <h3 id="polarizabilityScanTitle">波长扫描与魔幻波长对照</h3>
       <div class="polarizability-scan-inputs" data-polarizability-scan-inputs hidden>
         <label>起始波长（nm）<input data-parameter="scanMinNm" value="420" min="420" max="1500" type="number" step="any" required></label>
         <label>终止波长（nm）<input data-parameter="scanMaxNm" value="820" min="420" max="1500" type="number" step="any" required></label>
+        <p id="polarizabilityScanFeedback" class="tool-input-feedback" role="status" hidden></p>
+      </div>
+      <div class="tool-scan-notice" data-polarizability-scan-notice hidden>
+        <p>当前波长超出扫描区间。</p>
+        <button type="button" data-include-wavelength>将当前波长纳入扫描</button>
       </div>
       <div data-polarizability-scan hidden></div>
       <div class="calculation-scan-card" data-magic-references></div>
@@ -737,7 +755,7 @@
     <h2 class="section-title" id="rydbergInteractionTitle">里德堡相互作用 C₃/C₆</h2>
     <section class="calculation-block" aria-labelledby="rydbergInteractionParametersTitle">
       <div class="tool-block-heading">
-        <h3 id="rydbergInteractionParametersTitle">参数与结果</h3>
+        <h3 id="rydbergInteractionParametersTitle">工作点</h3>
         <button type="button" class="rabi-formula-open" data-tool-formula aria-haspopup="dialog" aria-controls="rydbergInteractionFormula">计算公式 ⓘ</button>
       </div>
       <dialog class="rabi-formula-panel" id="rydbergInteractionFormula" aria-labelledby="rydbergInteractionFormulaTitle">
@@ -750,27 +768,29 @@
         </div>
       </dialog>
       <div class="tool-parameter-grid">
-        <div class="tool-input-card">
+        <div class="tool-input-card" role="group" aria-label="工作点输入">
           <div class="tool-unit-input"><label for="rydbergPairDistance">原子间距 R</label><input id="rydbergPairDistance" data-parameter="distanceUm" value="20" min="5e-324" type="number" step="any" required>
             <select data-unit-for="rydbergPairDistance" data-parameter="distanceUnit" aria-label="原子间距单位"><option data-factor="1">µm</option><option data-factor="0.001">nm</option></select></div>
           <div class="tool-unit-input"><label for="rydbergPairRabi">Rabi 频率 Ω/2π（可选）</label><input id="rydbergPairRabi" data-parameter="rabiMHz" min="5e-324" type="number" step="any">
             <select data-unit-for="rydbergPairRabi" data-parameter="rabiUnit" aria-label="Rabi 频率单位"><option data-factor="1">MHz</option><option data-factor="0.001">kHz</option><option data-factor="0.000001">Hz</option></select></div>
           <button type="button" id="rydbergUseRabi">使用当前 Rabi 频率</button>
           <p id="rydbergRabiTransferStatus" role="status" hidden></p>
+          <label class="rydberg-tier" data-rydberg-tier-control hidden>对角化网格
+            <select data-parameter="potentialTier">
+              <option value="fine">细档（L ≤ 2）</option>
+              <option value="extended">扩展档（L ≤ 4）</option>
+            </select>
+          </label>
+          <p id="rydbergInputFeedback" class="tool-input-feedback" role="status" hidden></p>
           <p>两个原子均取所选跃迁末态的同一 nS 拉伸态 m<sub>F</sub> = +F。磁场和电场均为零，量子化轴沿原子连线。</p>
         </div>
-        <div class="tool-result-card" data-tool-result aria-live="polite"></div>
+        <div class="tool-result-card" data-tool-result></div>
+        <p class="sr-only" data-tool-announcement role="status"></p>
       </div>
-      <p class="rydberg-c3-note"><strong>C₃</strong> 同态 nS 对态的一阶偶极—偶极对角矩阵元为零。近共振的异态耦合由对态模型描述。<span data-pair-potential-missing>对态势能曲线尚未收录。</span></p>
+      <p class="rydberg-c3-note"><strong>C₃/h = 0（GHz·µm³）</strong>。同态 nS 对态的一阶偶极—偶极对角矩阵元为零。近共振的异态耦合由对态模型描述。<span data-pair-potential-missing>对态势能曲线尚未收录。</span></p>
     </section>
     <section class="calculation-block" aria-labelledby="rydbergInteractionScanTitle">
-      <h3 id="rydbergInteractionScanTitle">参数扫描</h3>
-      <label class="rydberg-tier" data-rydberg-tier-control hidden>对角化网格
-        <select data-parameter="potentialTier">
-          <option value="fine">细档（L ≤ 2）</option>
-          <option value="extended">扩展档（L ≤ 4）</option>
-        </select>
-      </label>
+      <h3 id="rydbergInteractionScanTitle">距离扫描</h3>
       <div data-rydberg-scan></div>
     </section>
     <section class="calculation-block" aria-labelledby="rydbergInteractionRecordsTitle">

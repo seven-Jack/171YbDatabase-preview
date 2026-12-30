@@ -1,7 +1,7 @@
-import { toolNumber } from './calculation-scan.js';
+import { createCalculationScan, toolNumber } from './calculation-scan.js';
 import { escapeHTML as esc } from './source-panel.js';
 
-export function renderPolarizabilityScan({ min, max, scan, references, current, source, comparisons }) {
+export function renderPolarizabilityScan({ min, max, scan, references, current, source, comparisons, transitionId }) {
   const left = 77, right = 463, top = 20, bottom = 235;
   const x = wavelength => left + (right - left) * (wavelength - min) / (max - min);
   const transform = alpha => Math.asinh(alpha / 200);
@@ -9,7 +9,8 @@ export function renderPolarizabilityScan({ min, max, scan, references, current, 
   const visibleReferences = references.filter(record =>
     visible(record.wavelength.value) && Number.isFinite(record.alpha1S0.value));
   const ordinate = alpha => Math.abs(transform(alpha));
-  const extent = 1.1 * Math.max(transform(200),
+  const atWorkpoint = visible(current.wavelength) && current.status === 'ok';
+  const extent = 1.1 * Math.max(transform(200), ...(atWorkpoint ? [ordinate(current.lower), ordinate(current.upper)] : []),
     ...visibleReferences.map(record => ordinate(record.alpha1S0.value)),
     ...scan.curves.flatMap(curve => curve.map(point => Math.max(ordinate(point.lower), ordinate(point.upper)))));
   const y = alpha => (top + bottom) / 2 - (bottom - top) / 2 * transform(alpha) / extent;
@@ -17,8 +18,9 @@ export function renderPolarizabilityScan({ min, max, scan, references, current, 
   const paths = ['lower', 'upper'].map(side => scan.curves.map(curve =>
     `<path class="polarizability-${side}" d="${curve.map((point, index) =>
       `${index ? 'L' : 'M'}${x(point.wavelength).toFixed(2)} ${y(point[side]).toFixed(2)}`).join(' ')}"/>`).join('')).join('');
-  return `<figure class="calculation-scan-card polarizability-scan">
+  return createCalculationScan(`<figure class="calculation-scan-card polarizability-scan">
     <figcaption>¹S₀ 与 ³P₀ 的动态标量极化率</figcaption>
+    <p class="tool-scan-workpoint">${Number.isFinite(current.wavelength) ? `当前波长 ${toolNumber(current.wavelength, 12)} nm${visible(current.wavelength) ? '' : '（图外）'}` : '当前波长未设定'}</p>
     <p>${esc(source)}</p>
     <svg viewBox="0 0 492 283" role="img" aria-label="文献模型极化率扫描，横轴真空波长，纵轴极化率，带有共振屏蔽区、模型交点和实验参考点">
       ${scan.blocked.map(guard => {
@@ -42,7 +44,7 @@ export function renderPolarizabilityScan({ min, max, scan, references, current, 
       }).join('')}
       ${scan.roots.map(({wavelength, alpha}) => `<circle class="polarizability-root" data-model-root="${wavelength}" cx="${x(wavelength)}" cy="${y(alpha)}" r="4"><title>${toolNumber(wavelength, 10)} nm · 模型交点</title></circle>`).join('')}
       ${visible(current.wavelength) ? `<path class="calculation-working-line" d="M${x(current.wavelength)} ${top} V${bottom}"/>` : ''}
-      ${visible(current.wavelength) && current.status === 'ok' ? ['lower', 'upper'].map(side =>
+      ${atWorkpoint ? ['lower', 'upper'].map(side =>
         `<circle class="polarizability-${side} polarizability-workpoint" cx="${x(current.wavelength)}" cy="${y(current[side])}" r="5">
           <title>${toolNumber(current.wavelength, 8)} nm · ${toolNumber(current[side], 8)} a.u.</title></circle>`).join('') : ''}
       <text x="${(left + right) / 2}" y="280" text-anchor="middle">真空波长 λ（nm）</text>
@@ -52,5 +54,19 @@ export function renderPolarizabilityScan({ min, max, scan, references, current, 
       <li data-series="lower">¹S₀</li><li data-series="upper">³P₀</li><li>○ 模型交点</li><li>＋ 实验参考点</li><li>阴影 · 共振屏蔽区</li><li>虚线 · 当前波长</li>
     </ul>
     <p>阴影为共振屏蔽区。实验参考点的横坐标取实验波长，纵坐标取汇编中的 ¹S₀ 半经验模型值。</p>
-    ${comparisons}`;
+    ${comparisons}
+  </figure>`, {
+    filename:`171yb-${transitionId}-polarizability`,
+    columns:['transition_id', 'point', 'segment', 'wavelength_nm', 'wavelength_end_nm', 'alpha_lower_au', 'alpha_upper_au', 'delta_alpha_au', 'source'],
+    rows:() => [
+      ...scan.curves.flatMap((curve, segment) => curve.map(({wavelength, lower, upper}) =>
+        ({point:'sample', segment:segment+1, wavelength_nm:wavelength, alpha_lower_au:lower, alpha_upper_au:upper, delta_alpha_au:upper-lower}))),
+      ...scan.blocked.map(band => ({point:'resonance_mask', wavelength_nm:Math.max(min, band.min), wavelength_end_nm:Math.min(max, band.max)})),
+      ...scan.roots.map(({wavelength, alpha}) => ({point:'model_root', wavelength_nm:wavelength, alpha_lower_au:alpha, alpha_upper_au:alpha, delta_alpha_au:0})),
+      ...visibleReferences.map(record => ({point:'experimental_reference', wavelength_nm:record.wavelength.value,
+        alpha_lower_au:record.alpha1S0.value, source:record.sourceLocator})),
+      ...(Number.isFinite(current.wavelength) ? [{point:visible(current.wavelength) ? 'workpoint' : 'workpoint_off_plot',
+        wavelength_nm:current.wavelength, alpha_lower_au:current.lower, alpha_upper_au:current.upper, delta_alpha_au:current.delta}] : []),
+    ].map(row => ({transition_id:transitionId, source, ...row})),
+  });
 }

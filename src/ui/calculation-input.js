@@ -75,3 +75,19 @@ export function restoreCalculationInput(input, value) {
 export function calculationInputKey(inputs) {
   return inputs.map(input => [input.value, input.validity.badInput, calculationUnit(input)?.value]);
 }
+
+export function showCalculationFeedback(feedback, fields) {
+  const messages = [];
+  for (const [input, error] of fields) {
+    if (error) {
+      input.setAttribute('aria-invalid', 'true');
+      input.setAttribute('aria-describedby', feedback.id);
+      if (!messages.includes(error)) messages.push(error);
+    } else {
+      input.removeAttribute('aria-invalid');
+      input.removeAttribute('aria-describedby');
+    }
+  }
+  feedback.textContent = messages.join(' ');
+  feedback.hidden = !messages.length;
+}

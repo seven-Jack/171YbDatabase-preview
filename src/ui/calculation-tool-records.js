@@ -3,6 +3,16 @@ import { bindCalculationUnit, calculationInputValue, calculationUnit, restoreCal
 
 const maxConfigLength = 50000;
 
+export function announceCalculationResult(host) {
+  const announcement = host.querySelector('[data-tool-announcement]');
+  const result = host.querySelector('[data-tool-result]');
+  const key = result.querySelector('.tool-key-result');
+  const status = result.querySelector('[data-tool-selection-status]');
+  const reading = [...(key?.children ?? []), status].filter(Boolean)
+    .map(node => node.textContent.trim().replace(/\s+/g, ' ')).join('。');
+  if (announcement.textContent !== reading) announcement.textContent = reading;
+}
+
 export function initCalculationToolRecords({host, calculator, tool, versions, inputs, render, getResult, validateParameters}) {
   const units = [...host.querySelectorAll('[data-unit-for]')];
   for (const unit of units) bindCalculationUnit(inputs.find(input => input.id === unit.dataset.unitFor), unit);
@@ -34,7 +44,15 @@ export function initCalculationToolRecords({host, calculator, tool, versions, in
   const snapshot = toolbar.querySelector('[data-tool-snapshot]');
   const saveMenu = toolbar.querySelector('.calculation-record-export');
   let saved;
-  for (const unit of units) unit.addEventListener('change', () => render());
+  for (const unit of units) unit.addEventListener('change', () => updateResult());
+  function updateResult(...args) {
+    render(...args);
+    announceCalculationResult(host);
+  }
+  calculator.onChange(updateResult);
+  host.addEventListener('input', event => {
+    if (inputs.includes(event.target)) updateResult();
+  });
 
   function readRecord(text) {
     if (typeof text !== 'string' || text.length > maxConfigLength) throw Error('计算配置太长。');
@@ -65,11 +83,12 @@ export function initCalculationToolRecords({host, calculator, tool, versions, in
     const parameters = {};
     for (const [id, input] of Object.entries(fieldById)) {
       if (input.options) {
-        if (input.value !== input.options[0].value) parameters[id] = input.value;
+        if (!input.disabled && input.value !== input.options[0].value) parameters[id] = input.value;
       } else {
         const unit = calculationUnit(input);
         if (unit && unit.value !== unit.options[0].value) parameters[unit.dataset.parameter] = unit.value;
-        parameters[id] = input.value === '' && !input.validity.badInput ? null : calculationInputValue(input);
+        if (input.disabled) parameters[id] = Number(input.defaultValue);
+        else parameters[id] = input.value === '' && !input.validity.badInput ? null : calculationInputValue(input);
       }
     }
     const config = {schemaVersion:1, tool, versions, selection:saveSelection(state), parameters};
@@ -103,7 +122,7 @@ export function initCalculationToolRecords({host, calculator, tool, versions, in
       }
     }
     calculator.restore(selection);
-    render();
+    updateResult();
     const changed = Object.keys(versions).some(key => versions[key] !== record.versions[key]);
     status.textContent = changed ? '版本有变动，已按当前数据与公式重算。' : '已使用当前版本重算。';
   }
