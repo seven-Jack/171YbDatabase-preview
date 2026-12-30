@@ -3,8 +3,10 @@ import { PROPERTIES_VERSION, getPropertySource } from '../data/properties.js';
 import { getZeemanLevel, nuclearG, nuclearMoment } from '../data/zeeman.js';
 import { channelKey } from '../physics/angular.js';
 import { zeemanShiftHz, zeemanSublevels, zeemanTransitionHz } from '../physics/zeeman.js';
+import { calculationInputKey, calculationInputValue, validCalculationInput } from './calculation-input.js';
 import { renderCalculationScan, toolNumber as num } from './calculation-scan.js';
 import { initCalculationToolRecords } from './calculation-tool-records.js';
+import { renderToolSelectionStatus, toolTransitionUnavailable } from './selection-context.js';
 import { escapeHTML as esc } from './source-panel.js';
 
 const CALCULATOR_FORMULA_VERSION = '1.0.0';
@@ -28,7 +30,9 @@ function renderLevel(id, term, level, field) {
       : `g<sub>J</sub> = ${num(gJ, 8)}${measurement.uncertainty !== null ? ` ± ${num(measurement.uncertainty)}` : ''}（无量纲）；A/h = ${num(level.hyperfineHz / 1e6, 8)} MHz。`}
       <span class="calculation-evidence">${experiment ? '实验汇编' : '理论（LS）'}</span></p>
     <div class="table-scroll" role="region" tabindex="0" aria-label="${esc(term)} 的磁子态频移">
-      <table><thead><tr><th>F</th><th>m<sub>F</sub></th><th>g<sub>F</sub></th><th>γ<sub>F</sub>/2π（kHz/G）</th><th>ΔE/h（kHz）</th></tr></thead>
+      <table><thead><tr><th scope="col">F</th><th scope="col">m<sub>F</sub></th>
+        <th scope="col">g<sub>F</sub><small>弱场</small></th><th scope="col">γ<sub>F</sub>/2π<small>弱场 · kHz/G</small></th>
+        <th scope="col">ΔE/h<small>kHz</small></th></tr></thead>
       <tbody>${rows.map(({F, m, gF, gamma, shiftHz}) => `<tr data-f="${F}" data-mf="${m}"><td>${fraction(F)}</td><td>${signedMagnetic(m)}</td><td>${num(gF)}</td><td>${num(gamma.khzPerGauss)}</td><td data-shift-hz="${shiftHz}">${num(shiftHz / 1000, 8)}</td></tr>`).join('')}</tbody></table>
     </div>
     <details class="calculation-source"><summary>来源与适用条件</summary>
@@ -60,7 +64,8 @@ function initAtlasLevelChoice(calculator) {
 
 export function initZeemanTool({calculator, versions}) {
   const host = document.getElementById('secZeeman');
-  const [field, scanWidth] = host.querySelectorAll('[data-parameter]');
+  const inputs = [...host.querySelectorAll('input[data-parameter]')];
+  const [field, scanWidth] = inputs;
   const result = host.querySelector('[data-tool-result]');
   const scans = host.querySelector('[data-tool-scans]');
   let record = {snapshot:[], citations:[]};
@@ -68,21 +73,18 @@ export function initZeemanTool({calculator, versions}) {
   let lastRenderKey;
 
   function render(state = calculator.getState()) {
-    const renderKey = JSON.stringify([state.transition?.id, state.toolLevelId, state.selectedChannel && channelKey(state.selectedChannel), field.value, scanWidth.value]);
+    const renderKey = JSON.stringify([state.transition?.id, state.toolLevelId, state.selectedChannel && channelKey(state.selectedChannel), state.selectionIssue, calculationInputKey(inputs)]);
     if (lastRenderKey === renderKey) return;
     lastRenderKey = renderKey;
     const transition = getTransitionRecord(state.transition?.id);
-    const B = field.valueAsNumber;
-    const extent = Math.max(scanWidth.valueAsNumber, Math.abs(B) * 1.15);
-    const valid = transition && Number.isFinite(B) && Number.isFinite(extent) && field.checkValidity() && scanWidth.checkValidity();
-    const levelLabel = document.getElementById('toolsZeemanLevel');
+    const B = calculationInputValue(field);
+    const extent = calculationInputValue(scanWidth);
+    const fieldValid = validCalculationInput(field, B);
+    const scanValid = validCalculationInput(scanWidth, extent);
     const atlasLevel = getLevelRecord(state.toolLevelId);
-    levelLabel.hidden = !atlasLevel;
-    levelLabel.textContent = atlasLevel ? `图谱已选能级 · ${atlasLevel.attributes.config} ${atlasLevel.attributes.term}` : '';
-    if (!valid) {
-      const message = transition ? '请输入有效的磁场和扫描半宽。' : '请先在原子图谱选择跃迁。';
-      result.innerHTML = `<p>${message}</p>`;
-      scans.innerHTML = '';
+    if (toolTransitionUnavailable(state) || !fieldValid) {
+      result.innerHTML = toolTransitionUnavailable(state) ? renderToolSelectionStatus(state) : '<p>请输入有效的有限磁场。</p>';
+      scans.innerHTML = '<p>得到有效磁场工作点后显示扫描。</p>';
       record = {snapshot:[], citations:[]};
       return;
     }
@@ -93,19 +95,36 @@ export function initZeemanTool({calculator, versions}) {
     const channel = state.selectedChannel;
     const at = value => zeemanTransitionHz(lower, upper, channel, value);
     const shift = at(B);
-    const shiftText = Number.isFinite(shift) ? `${num(shift / 1000, 8)} kHz` : '未收录';
+    const shiftText = Number.isFinite(shift) ? `${num(shift / 1000, 8)} kHz` : '—';
+    const status = lower && upper ? (!channel && renderToolSelectionStatus(state))
+      : '<p data-tool-selection-status="missing-data">所选跃迁缺少至少一个能级的塞曼参数。</p>';
+    const nuclearSource = getPropertySource(nuclearG.sourceIds[0]);
+    const openStates = new Map([...result.querySelectorAll('[data-zeeman-level]')].map(node =>
+      [node.dataset.zeemanLevel, [node.open, node.querySelector('.calculation-source').open]]));
     result.innerHTML = `<div class="tool-key-result">
       <span>所选通道的跃迁频移 Δν</span>
-      <strong data-transition-shift-hz="${shift ?? ''}">${!channel && lower && upper ? '请先选择 mF 通道' : shiftText}</strong>
+      <strong data-transition-shift-hz="${shift ?? ''}">${shiftText}</strong>
     </div>
-    <p>有效核 g<sub>I</sub><sup>(B)</sup> = ${num(nuclearG.measurement.value, 8)}（无量纲）。${esc(nuclearG.boundary)}</p>
-    <p>独立核磁矩 ${num(nuclearMoment.measurement.value)}。</p>
+    ${status || ''}
+    <p>g<sub>F</sub> 和 γ<sub>F</sub> 为零场附近的斜率系数；ΔE/h 在所输磁场计算。J = 0 保留一阶项；J 非零采用孤立 J 能级模型。</p>
+    <details class="calculation-source" data-zeeman-nuclear ${result.querySelector('[data-zeeman-nuclear]')?.open ? 'open' : ''}>
+      <summary>有效核 g<sub>I</sub><sup>(B)</sup> 与来源</summary>
+      <p>g<sub>I</sub><sup>(B)</sup> = ${num(nuclearG.measurement.value, 8)} ± ${num(nuclearG.measurement.uncertainty, 3)}（无量纲，以 μ<sub>B</sub> 写入哈密顿量）。${esc(nuclearG.boundary)}</p>
+      <p>${esc(nuclearMoment.measurement.missingReason)}。<a href="${esc(nuclearSource.url)}" target="_blank" rel="noopener noreferrer">${esc(nuclearG.sourceLocator)}</a></p>
+    </details>
     ${levels.map(({id, term, level}) => renderLevel(id, term, level, B)).join('')}`;
-    scans.innerHTML = [
+    for (const node of result.querySelectorAll('[data-zeeman-level]')) {
+      const previous = openStates.get(node.dataset.zeemanLevel);
+      if (previous) [node.open, node.querySelector('.calculation-source').open] = previous;
+    }
+    const plots = [
       ...(shift === null ? [] : [{ title:'所选通道的跃迁频移', yLabel:'Δν（kHz）', series:[{label:'上能级 − 下能级', at:value => at(value) / 1000}] }]),
       ...levels.filter(({level}) => level).map(({term, level}) => ({title:`${term} 磁子态位移`, yLabel:'ΔE/h（kHz）',
         series:zeemanSublevels(level, B).map(row => ({label:sublevelLabel(row), at:value => zeemanShiftHz(level,row.F,row.m,value) / 1000}))})),
-    ].map(plot => renderCalculationScan({...plot, xLabel:'磁场 B（G）', min:-extent, max:extent, x:B})).join('') || '<p>有限磁场下的扫描参数未收录。</p>';
+    ];
+    scans.innerHTML = !scanValid ? '<p>请输入有效且大于零的扫描半宽。</p>'
+      : `${Math.abs(B) > extent ? '<p data-tool-scan-status>当前磁场超出扫描区间；工作点数值仍见上方。</p>' : ''}
+        ${plots.map(plot => renderCalculationScan({...plot, xLabel:'磁场 B（G）', yUnit:'kHz', min:-extent, max:extent, x:B})).join('') || '<p>有限磁场下的扫描参数未收录。</p>'}`;
     const sources = [...new Map([lower, upper, ...levels.map(({level}) => level)].filter(Boolean).map(level => [level.source.id, level])).values()];
     record = {
       snapshot:[workpoint('磁场 B', B, 'G'), workpoint('跃迁频移 Δν', shift, 'Hz'),

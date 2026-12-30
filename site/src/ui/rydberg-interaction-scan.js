@@ -1,11 +1,11 @@
-import { isContinuousPairSegment, rydbergCautionDistance } from '../physics/rydberg-interaction.js';
+import { interpolatePairShift, isContinuousPairSegment, rydbergCautionDistance } from '../physics/rydberg-interaction.js';
 import { toolNumber } from './calculation-scan.js';
 
-const fineLabel = '对态势能曲线（RydCalc 对角化，细档 L≤2；不确定度 5 µm 约 1%、10 µm 约 0.2%，依据 73S 扩展档对照）';
-const extendedLabel = '对态势能曲线（RydCalc 对角化，73S 扩展档 L≤4）';
+const fineLabel = 'RydCalc 对角化 · 细档 L ≤ 2';
+const extendedLabel = 'RydCalc 对角化 · 73S 扩展档 L ≤ 4';
 const logLinearFloorMHz = -8;
 
-export function renderRydbergInteractionScan(row, { distance, blockadeUm, pairBlockadeUm, pairBlockadeShiftMHz, potential }) {
+export function renderRydbergInteractionScan(row, { distance, pairShiftMHz, blockadeUm, pairBlockadeUm, pairBlockadeShiftMHz, potential }) {
   const { c6_GHz_um6: c6, rc_um: rc } = row;
   const points = potential?.points ?? [];
   const pairLabel = potential?.cutoff.maximumL === 4 ? extendedLabel : fineLabel;
@@ -18,6 +18,7 @@ export function renderRydbergInteractionScan(row, { distance, blockadeUm, pairBl
     { id: 'blockade', label: '阻塞半径（C₆/R⁶）', value: blockadeUm },
     { id: 'pair-blockade', label: '阻塞半径（对角化）', value: pairBlockadeUm },
   ].filter(({ value }) => Number.isFinite(value) && value > 0 && (!potential || (value >= gridStart && value <= gridEnd)));
+  const showPairWorkpoint = Number.isFinite(pairShiftMHz) && markers.some(marker => marker.id === 'distance');
   const caution = rydbergCautionDistance(row, potential);
   const positions = (potential ? [gridStart, gridEnd] : [rc, caution, ...markers.map(({ value }) => value)]).map(Math.log10);
   const padding = potential ? 0.06 : 0.22;
@@ -58,6 +59,7 @@ export function renderRydbergInteractionScan(row, { distance, blockadeUm, pairBl
       ${c6Path(min, cutoff, '3 4')}
       ${caution > rc ? c6Path(cutoff, cautionCutoff, '7 3') : ''}
       ${c6Path(cautionCutoff, max, potential && r10 === undefined ? '7 3' : '')}
+      ${potential ? renderPairPoints(points, x, scale.atValue, [showPairWorkpoint ? distance : null, pairBlockadeUm]) : ''}
       ${markers.map(({ id, label, value }) => {
         const logDistance = Math.log10(value);
         const shiftY = id === 'pair-blockade' ? scale.atValue(pairBlockadeShiftMHz) : y(logDistance);
@@ -65,9 +67,9 @@ export function renderRydbergInteractionScan(row, { distance, blockadeUm, pairBl
           <title>${label} = ${toolNumber(value)} µm</title>
           <path d="M${x(logDistance)} ${top} V${bottom}"/>
           <circle cx="${x(logDistance)}" cy="${shiftY}" r="3.5"/>
+          ${id === 'distance' && showPairWorkpoint ? `<circle class="rydberg-pair-workpoint" cx="${x(logDistance)}" cy="${scale.atValue(pairShiftMHz)}" r="3.5" data-rydberg-pair-workpoint="${pairShiftMHz}"><title>对角化 V/h = ${toolNumber(pairShiftMHz)} MHz</title></circle>` : ''}
         </g>`;
       }).join('')}
-      ${potential ? renderPairPoints(points, x, scale.atValue) : ''}
       <text x="${(left + right) / 2}" y="203" text-anchor="middle">R（µm，对数刻度）</text>
       <text x="11" y="87" text-anchor="middle" transform="rotate(-90 11 87)">V(R)/h（MHz）</text>
     </svg>
@@ -80,9 +82,10 @@ export function renderRydbergInteractionScan(row, { distance, blockadeUm, pairBl
         : `R<sub>c</sub> ≤ R &lt; R<sub>10%</sub>（${toolNumber(r10)} µm），偏差超过 10%`}</li>` : ''}
       ${markers.map(({ id, label, value }) => `<li><i class="rydberg-scan-${id}"></i> ${label} = ${toolNumber(value)} µm</li>`).join('')}
     </ul>
+    ${potential && Number.isFinite(distance) && (distance < gridStart || distance > gridEnd) ? `<p data-rydberg-scan-status>当前距离超出对态势能网格（${gridStart}–${gridEnd} µm）。</p>` : ''}
     <p>${scale.description}</p>
     ${potential ? `<p>每个网格点选取与裸目标态平方重叠最大的本征态。相邻本征态之间的平方重叠低于 0.5 时，曲线断开。${potential.cutoff.maximumL === 2
-      ? '图例中的截断不确定度来自 73S 的档间比较，其余态沿用该估计。' : ''}</p>` : ''}
+      ? '依据 73S 的档间比较，细档截断不确定度在 5 µm 约 1%、10 µm 约 0.2%；其余态沿用该估计。' : ''}</p>` : ''}
   </figure>`;
 }
 
@@ -123,11 +126,23 @@ function pairScale({ c6, points, logShift, min, max, top, bottom }) {
   };
 }
 
-function renderPairPoints(points, x, y) {
+function renderPairPoints(points, x, y, workpoints) {
   const coords = points.map(point => [x(Math.log10(point.R_um)), y(point.V_over_h_MHz)]);
   const path = coords.map(([px, py], index) => {
-    const continuous = index > 0 && isContinuousPairSegment(points[index - 1]);
-    return `${continuous ? 'L' : 'M'}${px.toFixed(2)} ${py.toFixed(2)}`;
+    const outer = points[index], inner = points[index - 1];
+    if (!inner || !isContinuousPairSegment(inner)) return `M${px.toFixed(2)} ${py.toFixed(2)}`;
+    const span = outer.R_um - inner.R_um;
+    const interior = workpoints
+      .filter(distance => distance > inner.R_um && distance < outer.R_um)
+      .map(distance => (distance - inner.R_um) / span);
+    const zero = -inner.V_over_h_MHz / (outer.V_over_h_MHz - inner.V_over_h_MHz);
+    const weights = [...Array.from({length: 8}, (_, step) => (step + 1) / 8), ...interior];
+    if (zero > 0 && zero < 1) weights.push(zero);
+    return weights.sort((a, b) => a - b).map(weight => {
+      const distance = inner.R_um + weight * span;
+      const shift = interpolatePairShift(inner, outer, weight);
+      return `L${x(Math.log10(distance)).toFixed(2)} ${y(shift).toFixed(2)}`;
+    }).join(' ');
   }).join(' ');
   return `<g data-rydberg-pair-curve>
     <path class="rydberg-pair-curve" d="${path}"/>

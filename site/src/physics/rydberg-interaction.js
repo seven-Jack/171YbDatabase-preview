@@ -16,9 +16,18 @@ export function evaluateRydbergInteraction(row, distanceUm, rabiMHz, potential) 
   // Both sides of |V(R_b)|/h = Ω/2π are ordinary frequencies in MHz.
   const blockadeUm = hasRabi ? 10 ** ((Math.log10(Math.abs(c6) * mhzPerGhz) - Math.log10(rabiMHz)) / 6) : null;
   const caution = rydbergCautionDistance(row, potential);
-  const warningAt = distance => distance < rc ? 'invalid' : distance < caution ? 'caution' : null;
+  const gridEnd = potential?.points.at(-1).R_um;
+  const warningAt = distance => {
+    if (gridEnd !== undefined && distance > gridEnd) return 'outside-grid';
+    if (distance < rc) return 'invalid';
+    if (distance < caution || distance === caution && potential && !potential.tenPercentDeviationCrossing) return 'caution';
+    return null;
+  };
+  const shift = hasDistance ? rydbergInteractionShift(c6, distanceUm) : null;
+  const shiftOutOfRange = shift !== null && (!Number.isFinite(shift) || shift === 0 && c6 !== 0);
   return {
-    shiftMHz: hasDistance ? rydbergInteractionShift(c6, distanceUm) : null,
+    shiftMHz: shiftOutOfRange ? null : shift,
+    shiftOutOfRange,
     blockadeUm,
     distanceWarning: hasDistance ? warningAt(distanceUm) : null,
     blockadeWarning: blockadeUm === null ? null : warningAt(blockadeUm),
@@ -27,6 +36,7 @@ export function evaluateRydbergInteraction(row, distanceUm, rabiMHz, potential) 
 
 // The scan was calculated from large to small R, so the lower-R point stores the overlap for each segment.
 export const isContinuousPairSegment = inner => inner.overlapWithPreviousR >= 0.5;
+export const interpolatePairShift = (inner, outer, weight) => inner.V_over_h_MHz + weight * (outer.V_over_h_MHz - inner.V_over_h_MHz);
 
 function samplePairPotential(points, distanceUm) {
   const index = points.findIndex(point => point.R_um >= distanceUm);
@@ -37,7 +47,7 @@ function samplePairPotential(points, distanceUm) {
   if (index < 1) return null;
   const inner = points[index - 1];
   const weight = (distanceUm - inner.R_um) / (outer.R_um - inner.R_um);
-  const shiftMHz = inner.V_over_h_MHz + weight * (outer.V_over_h_MHz - inner.V_over_h_MHz);
+  const shiftMHz = interpolatePairShift(inner, outer, weight);
   const branchChange = !isContinuousPairSegment(inner);
   return { shiftMHz, interpolated: true, branchChange, mixed: branchChange || Math.min(inner.targetOverlap, outer.targetOverlap) < 0.5 };
 }

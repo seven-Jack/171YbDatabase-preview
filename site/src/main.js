@@ -81,6 +81,10 @@ export function start() {
   const charts=initRabiCharts(calculator,tooltips);
   initWikiRabiWorkpoint(calculator);
   preventNumberInputWheelChanges(document.querySelector('[data-page="tools"]'));
+  document.querySelector('[data-page="tools"]').addEventListener('click', event => {
+    const target = event.target.closest('[data-tool-focus]')?.dataset.toolFocus;
+    if (target) document.getElementById(target).focus();
+  });
   preventNumberInputWheelChanges(document.getElementById('rydbergSelection'));
   const tables=initDataTables(data,tooltips);
   initSourcePanel(calculator,CORE_TRANSITIONS);

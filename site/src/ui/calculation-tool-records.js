@@ -1,15 +1,24 @@
-import { resolveSelection, saveSelection } from '../state/selection.js';
+import { encodeSelection, resolveSelection, saveSelection } from '../state/selection.js';
+import { bindCalculationUnit, calculationInputValue, calculationUnit, restoreCalculationInput, validCalculationInput } from './calculation-input.js';
 
 const maxConfigLength = 50000;
 
-export function initCalculationToolRecords({host, calculator, tool, versions, inputs, render, getResult}) {
+export function initCalculationToolRecords({host, calculator, tool, versions, inputs, render, getResult, validateParameters}) {
+  const units = [...host.querySelectorAll('[data-unit-for]')];
+  for (const unit of units) bindCalculationUnit(inputs.find(input => input.id === unit.dataset.unitFor), unit);
   const fieldById = Object.fromEntries(inputs.map(input => [input.dataset.parameter, input]));
   const toolbar = host.querySelector('[data-tool-records]');
   toolbar.innerHTML = `<div class="calculation-toolbar">
-      <button type="button" data-record-action="link">复制工作点链接</button>
-      <button type="button" data-record-action="cite">复制数据引用</button>
-      <button type="button" data-record-action="export">导出计算配置</button>
-      <button type="button" data-record-action="import">打开保存的记录</button>
+      <button type="button" data-record-action="selection">仅分享通道</button>
+      <button type="button" data-record-action="link">分享计算工作点</button>
+      <details class="calculation-record-export">
+        <summary>保存记录</summary>
+        <div class="calculation-record-export-panel">
+          <button type="button" data-record-action="export">导出计算配置</button>
+          <button type="button" data-record-action="cite">复制数据引用</button>
+        </div>
+      </details>
+      <button type="button" data-record-action="import">打开记录</button>
       <input type="file" accept="application/json,.json" hidden>
     </div>
     <p role="status" data-tool-status></p>
@@ -22,8 +31,10 @@ export function initCalculationToolRecords({host, calculator, tool, versions, in
   const status = toolbar.querySelector('[data-tool-status]');
   const clipboard = toolbar.querySelector('textarea');
   const file = toolbar.querySelector('input[type="file"]');
-  const snapshot = toolbar.querySelector('details');
+  const snapshot = toolbar.querySelector('[data-tool-snapshot]');
+  const saveMenu = toolbar.querySelector('.calculation-record-export');
   let saved;
+  for (const unit of units) unit.addEventListener('change', () => render());
 
   function readRecord(text) {
     if (typeof text !== 'string' || text.length > maxConfigLength) throw Error('计算配置太长。');
@@ -36,38 +47,34 @@ export function initCalculationToolRecords({host, calculator, tool, versions, in
     }
     for (const [id, input] of Object.entries(fieldById)) {
       const value = record.parameters[id];
-      if (input.options) {
-        if (value === undefined || [...input.options].some(option => option.value === value)) continue;
+      const unit = input.options ? input : calculationUnit(input);
+      const unitValue = input.options ? value : unit && record.parameters[unit.dataset.parameter];
+      if (unit && unitValue !== undefined && ![...unit.options].some(option => option.value === unitValue)) {
         throw Error('配置中的计算选项超出有效范围。');
       }
-      if (value === null && !input.required) continue;
-      if (!Number.isFinite(value) || (input.min !== '' && value < Number(input.min)) || (input.max !== '' && value > Number(input.max))) {
+      if (!input.options && !validCalculationInput(input, value, unitValue ?? unit?.options[0].value)) {
         throw Error('配置中的计算参数超出有效范围。');
       }
     }
-    return { record, selection:resolveSelection(record.selection) };
+    const selection = resolveSelection(record.selection);
+    validateParameters?.(record.parameters, selection);
+    return { record, selection };
   }
 
-  function currentRecord() {
-    const state = calculator.getState();
-    if (!state.transition || inputs.some(input => !input.checkValidity())) {
-      throw Error('请选择跃迁并填写有效的参数。');
-    }
-    const result = getResult();
+  function currentRecord(state) {
     const parameters = {};
     for (const [id, input] of Object.entries(fieldById)) {
       if (input.options) {
         if (input.value !== input.options[0].value) parameters[id] = input.value;
       } else {
-        parameters[id] = input.value === '' ? null : input.valueAsNumber;
+        const unit = calculationUnit(input);
+        if (unit && unit.value !== unit.options[0].value) parameters[unit.dataset.parameter] = unit.value;
+        parameters[id] = input.value === '' && !input.validity.badInput ? null : calculationInputValue(input);
       }
     }
-    return {
-      schemaVersion:1, tool, versions,
-      selection:saveSelection(state),
-      parameters,
-      snapshot:result.snapshot, citations:result.citations,
-    };
+    const config = {schemaVersion:1, tool, versions, selection:saveSelection(state), parameters};
+    validate(config);
+    return {...config, ...getResult()};
   }
 
   function display(record) {
@@ -87,7 +94,13 @@ export function initCalculationToolRecords({host, calculator, tool, versions, in
 
   function recompute({record, selection}) {
     for (const [id, input] of Object.entries(fieldById)) {
-      input.value = record.parameters[id] ?? input.options?.[0]?.value ?? '';
+      if (input.options) {
+        input.value = record.parameters[id] ?? input.options[0].value;
+      } else {
+        const unit = calculationUnit(input);
+        if (unit) unit.value = record.parameters[unit.dataset.parameter] ?? unit.options[0].value;
+        restoreCalculationInput(input, record.parameters[id]);
+      }
     }
     calculator.restore(selection);
     render();
@@ -115,15 +128,24 @@ export function initCalculationToolRecords({host, calculator, tool, versions, in
       clipboard.hidden = true;
       if (action === 'import') { file.click(); return; }
       if (action === 'recompute') { recompute(saved); return; }
-      const record = currentRecord();
+      const state = calculator.getState();
+      if (!state.transition || state.selectionIssue) throw Error('请先选择当前版本中可用的跃迁与通道。');
+      const url = new URL(location.href);
+      url.hash = host.id;
+      url.searchParams.set('selection', encodeSelection(state));
+      if (action === 'selection') {
+        if (!state.selectedChannel) throw Error('请先选择 mF 通道。');
+        url.searchParams.delete('calculation');
+        await copy(url.href, '通道链接');
+        return;
+      }
+      const record = currentRecord(state);
       if (action === 'cite') {
         await copy([`¹⁷¹Yb 原子物理数据库，${host.querySelector('h2').textContent}，${record.selection.transitionId}`,
           `数据版本 ${versions.datasetVersion} · 公式版本 ${versions.formulaVersion}`, ...record.citations].join('\n'), '数据引用');
       } else if (action === 'link') {
-        const url = new URL(location.href);
         const {snapshot: _snapshot, citations: _citations, ...config} = record;
         url.searchParams.set('calculation', JSON.stringify(config));
-        url.hash = host.id;
         await copy(url.href, '工作点链接');
       } else if (action === 'export') {
         const text = JSON.stringify(record, null, 2) + '\n';
@@ -137,9 +159,20 @@ export function initCalculationToolRecords({host, calculator, tool, versions, in
         setTimeout(() => URL.revokeObjectURL(url), 1000);
         status.textContent = '已导出计算配置和当前快照。';
       }
-    } catch (error) {
-      status.textContent = error.message;
-    }
+      if (clipboard.hidden && saveMenu.open) {
+        saveMenu.open = false;
+        saveMenu.querySelector('summary').focus({preventScroll:true});
+      }
+    } catch (error) { status.textContent = error.message; }
+  });
+  document.addEventListener('click', event => {
+    if (!saveMenu.contains(event.target)) saveMenu.open = false;
+  });
+  saveMenu.addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || !saveMenu.open) return;
+    event.preventDefault();
+    saveMenu.open = false;
+    saveMenu.querySelector('summary').focus({preventScroll:true});
   });
 
   file.addEventListener('change', async () => {
