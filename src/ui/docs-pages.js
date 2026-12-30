@@ -162,7 +162,7 @@ export function renderInteractionPage(host=document) {
     ['来源',anchor.sourceLocator]
   ];
   facts.innerHTML=entries.map(([term,value])=>`<div><dt>${esc(term)}</dt><dd>${esc(value)}</dd></div>`).join('');
-  if(details)details.innerHTML=`<div class="docs-admonition docs-admonition-warning" role="note"><p class="docs-admonition-title">历史标度模型仍保持隔离</p><p>旧记录把 ${esc(legacy.value_GHz_um6)} GHz·µm⁶ 误映射为 n = ${esc(legacy.n)} 的 ¹⁷¹Yb 通用锚点；Fig. 6 中该 n = 57 曲线属于对比用 Rb。本站不生成 n¹¹ 外推或阻塞半径。</p></div><p class="docs-source-note">${propertySourceMarks(anchor.sourceIds)} · Properties ${esc(PROPERTIES_VERSION)}</p>`;
+  if(details)details.innerHTML=`<p class="docs-source-note">${propertySourceMarks(anchor.sourceIds)} · 物性数据 ${esc(PROPERTIES_VERSION)}</p><details class="docs-detail"><summary>历史标度对照</summary><p>旧记录把 ${esc(legacy.value_GHz_um6)} GHz·µm⁶ 误映射为 n = ${esc(legacy.n)} 的 ¹⁷¹Yb 通用锚点。Fig. 6 中该 n = 57 曲线属于对比用 Rb。</p></details>`;
 }
 
 function factEntries(entries) {
@@ -219,7 +219,7 @@ export function renderDatabaseOverview(host=document) {
     ['不确定度',`逐量记录；原文未给出时明确写“未给出”，不以估计值补位。当前性质数据版本 ${PROPERTIES_VERSION}。`],
     ['证据等级','文献原值、汇编、理论、推导与标度估算分别标注；审查状态保留在每条记录中。'],
     ['来源定位','每条量记录来源编号与 locator；参考文献与数据来源分开编号。'],
-    ['里德堡相互作用','RydCalc C₆ 覆盖 n = 50–80 的同态拉伸对，73S F = 3/2 另有对角化对态势能。逐态里德堡寿命与阻塞误差尚未收录。']
+    ['里德堡相互作用','<a href="#interactionCatalog">RydCalc 零场同态拉伸对</a>收录 n = 50–80 的 F = 1/2、3/2 两支 C₆，以及 F = 3/2 同态拉伸对的对角化对态势能。逐态里德堡寿命与阻塞误差尚未收录。']
   ]);
 
   const coverage=host.getElementById('aboutCoverageRows');
@@ -275,6 +275,25 @@ export function initDocsPages(versions) {
   renderLifetimePage();
   renderPolarizabilityPage();
   renderInteractionPage();
+  const interactions = document.getElementById('interactionCatalog');
+  if (interactions) {
+    const load = () => import('./interaction-catalog.js')
+      .then(({ renderInteractionCatalog }) => renderInteractionCatalog(interactions))
+      .catch(() => {
+        interactions.setAttribute('aria-busy', 'false');
+        interactions.querySelector('[role="status"]').textContent = '暂时无法读取 RydCalc 记录。请刷新页面重试。';
+      });
+    if (typeof IntersectionObserver === 'undefined') load();
+    else {
+      const observer = new IntersectionObserver(entries => {
+        if (entries.some(entry => entry.isIntersecting)) {
+          observer.disconnect();
+          load();
+        }
+      }, { rootMargin: '250px' });
+      observer.observe(interactions);
+    }
+  }
   renderDatabaseOverview();
   renderAboutVersions(document, versions);
   renderDevelopmentPage();

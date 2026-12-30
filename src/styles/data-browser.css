@@ -186,3 +186,46 @@
 #secData .catalog-copy { width: 100%; color: #dededf; background: #161618; }
 #secData #catalogMore { margin-top: 8px; }
 @media (max-width: 680px) { #secData .catalog-action { min-height: 44px; } }
+
+[data-page="properties"] .query-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: end;
+  margin: 12px 0;
+}
+[data-page="properties"] .query-controls label:not([hidden]) {
+  display: grid;
+  gap: 4px;
+}
+[data-page="properties"] .query-controls :is(select,button) {
+  min-height: 40px;
+  max-width: 100%;
+  padding: 6px 10px;
+  border: 1px solid var(--docs-border);
+  border-radius: var(--ui-radius-control);
+  background: var(--docs-panel, #f5f7f8);
+  color: inherit;
+  font: inherit;
+}
+[data-page="properties"] .query-controls button { cursor: pointer; }
+[data-page="properties"] .query-table-scroll {
+  max-height: 30rem;
+  margin-block: 12px;
+  overflow: auto;
+}
+[data-page="properties"] .query-table-scroll thead th {
+  position: sticky;
+  top: 0;
+  background: var(--docs-panel, #f5f7f8);
+}
+[data-page="properties"] .query-number {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+#interactionCatalog .docs-source-note { overflow-wrap: anywhere; }
+#interactionCatalog details.docs-detail { margin-top: 10px; padding: 10px 0; }
+@media (max-width: 680px) {
+  [data-page="properties"] .query-controls :is(select,button) { min-height: 44px; }
+}
