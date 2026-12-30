@@ -135,6 +135,12 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
     const pf=getPFactor()*pwrFactor(curveAxis.x.unit),rf=rabiFactor(curveAxis.y.unit),wf=waistFactor(heatAxis.yUnit);
     if(!hasFiniteRange(range.powerMin*pf,range.powerMax*pf)||scale==='log'&&!(range.powerMin*pf>0)
       ||!hasFiniteRange(0,range.rabiMax*rf)||!(range.waistMin*wf>0)||!hasFiniteRange(range.waistMin*wf,range.waistMax*wf))return null;
+    try {
+      rabiHz(state.dEff,range.powerMax,range.waistMin);
+    } catch(error) {
+      if(!(error instanceof PhysicsInputError))throw error;
+      return null;
+    }
     return range;
   }
   function refreshFocusedView(state) {
@@ -428,6 +434,7 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
       legendWorkpoint.style.setProperty('--rabi-workpoint-stroke',workpointCurve.color);
       legendWorkpoint.textContent=`工作点曲线 · w₀=${currentWaist}`;
     }
+    const temporaryWaistCalibration=workpointCurve?.id===waistSeries.length?rabiHz(d_ea0,1,1):null;
     ctx.save();ctx.beginPath();ctx.rect(pad.left,pad.top,plotW,plotH);ctx.clip();
     const plotCurve=({id,waist_um:w,visible,color,points,samples})=>{
       if (!visible) return;
@@ -444,10 +451,14 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
           P = Pmin + (i / nPts)**2 * (Pmax - Pmin);
         }
         var P_mW = P / pf;
-        var fR_Hz = rabiHz(d_ea0, P_mW, w);
+        // The temporary curve may extend beyond the working point's representable
+        // intensity. Scale the frequency at 1 mW and 1 µm directly for that curve.
+        const fR_Hz = id===waistSeries.length
+          ? temporaryWaistCalibration * Math.sqrt(P_mW) / w : rabiHz(d_ea0, P_mW, w);
         var fR = fR_Hz / 1e6 * rf;
         var x = xScale(P);
         var y = yScale(fR);
+        if(![fR_Hz,x,y].every(Number.isFinite))break;
         points.push({x,y});
         samples.push({power_mW:P_mW,waist_um:w,rabi_Hz:fR_Hz,power_display:P,rabi_display:fR});
         if (i === 0) ctx.moveTo(x, y);

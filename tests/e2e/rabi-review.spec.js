@@ -179,6 +179,8 @@ test('rabi distinguishes pending, forbidden and mismatched selection links', asy
 });
 
 test('rabi reports extreme conversions and distinguishes zero inverse waist cases', async ({ page }) => {
+  const browserErrors=[];
+  page.on('pageerror', error=>browserErrors.push(error.message));
   await openSelection(page, nsSelection);
   const error = page.locator('#inputError');
   const power = page.locator('#rpCalcP');
@@ -199,6 +201,11 @@ test('rabi reports extreme conversions and distinguishes zero inverse waist case
     await expect(waist).toHaveAttribute('aria-invalid', 'true');
     await expect(waist).toHaveAccessibleDescription(/下溢或溢出/);
   }
+  await power.fill('0');
+  await expect(page.locator('#rabiResult > strong')).toHaveText('0 Hz');
+  await expect(page.locator('#rpWorkpointCurve')).toBeVisible();
+  expect(browserErrors).toEqual([]);
+  await power.fill('1');
   await waist.fill('50');
   await page.locator('#calcSolveFor').selectOption('waist');
   await power.fill('0');
