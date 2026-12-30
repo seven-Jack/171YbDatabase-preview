@@ -487,7 +487,10 @@
       <!-- Rabi vs Power multi-curve chart -->
       <div class="rabi-chart-card" id="rabiCurveCard" data-rabi-chart="curve">
         <div class="rabi-chart-heading">
-          <div class="chart-title-row"><h3>功率与耦合强度</h3><div class="compact-axis-selectors"></div></div>
+          <div class="chart-title-row"><h3>功率与耦合强度</h3><div class="compact-axis-selectors">
+              <label class="chart-axis-title chart-axis-title-x" data-axis-title="x"><span>功率 <span data-power-axis-label>P</span></span><span>(</span><select id="rpCurveXUnit" aria-label="曲线及热图横轴功率单位" title="点击切换功率单位"><option value="µW">µW</option><option value="mW" selected>mW</option><option value="W">W</option></select><span>)</span></label>
+              <label class="chart-axis-title chart-axis-title-y" data-axis-title="y"><span>Ω/2π</span><span>(</span><select id="rpCurveYUnit" aria-label="曲线及热图色标 Rabi 频率单位" title="点击切换曲线与热图色标的频率单位"><option value="GHz">GHz</option><option value="Hz">Hz</option><option value="kHz">kHz</option><option value="MHz" selected>MHz</option></select><span>)</span></label>
+          </div></div>
           <div class="chart-sub">每条曲线对应一个束腰 w₀ (1/e² 强度半径)</div>
           <div class="chart-toolbar" role="group" aria-label="功率轴：线性／对数">
             <span>功率轴</span>
@@ -499,10 +502,8 @@
           <div class="rabi-canvas-wrap" id="rpCurveWrap">
             <canvas id="rpCurveCanvas" tabindex="0" aria-label="功率与耦合强度曲线；靠近曲线显示读数，点击或回车固定悬浮点，Esc清除"></canvas>
             <div class="chart-axis-layer" data-chart-axis-controls>
-              <input class="chart-axis-max chart-axis-max-x" type="number" id="rpCurveXMax" step="any" placeholder="自动" aria-label="曲线功率轴最大值，单位见横轴括号；清空恢复自动" title="点击编辑最大值；清空恢复自动">
-              <input class="chart-axis-max chart-axis-max-y" type="number" id="rpCurveYMax" step="any" placeholder="自动" aria-label="曲线 Rabi 频率轴最大值，单位见纵轴括号；清空恢复自动" title="点击编辑最大值；清空恢复自动">
-              <label class="chart-axis-title chart-axis-title-x" data-axis-title="x"><span>功率 <span data-power-axis-label>P</span></span><span>(</span><select id="rpCurveXUnit" aria-label="曲线及热图横轴功率单位" title="点击切换功率单位"><option value="µW">µW</option><option value="mW" selected>mW</option><option value="W">W</option></select><span>)</span></label>
-              <label class="chart-axis-title chart-axis-title-y" data-axis-title="y"><span>Ω/2π</span><span>(</span><select id="rpCurveYUnit" aria-label="曲线及热图色标 Rabi 频率单位" title="点击切换曲线与热图色标的频率单位"><option value="GHz">GHz</option><option value="Hz">Hz</option><option value="kHz">kHz</option><option value="MHz" selected>MHz</option></select><span>)</span></label>
+              <span class="chart-axis-endpoint chart-axis-endpoint-x"><input class="chart-axis-max chart-axis-max-x" type="number" id="rpCurveXMax" step="any" placeholder="自动" aria-label="曲线功率轴最大值，单位见横轴括号；清空恢复自动" title="点击编辑最大值；清空恢复自动"><span class="chart-axis-edit" aria-hidden="true">✎</span></span>
+              <span class="chart-axis-endpoint chart-axis-endpoint-y"><input class="chart-axis-max chart-axis-max-y" type="number" id="rpCurveYMax" step="any" placeholder="自动" aria-label="曲线 Rabi 频率轴最大值，单位见纵轴括号；清空恢复自动" title="点击编辑最大值；清空恢复自动"><span class="chart-axis-edit" aria-hidden="true">✎</span></span>
             </div>
             <div class="chart-tooltip" id="rpCurveTip"></div>
           </div>
@@ -518,17 +519,18 @@
       <!-- Power-Waist heatmap -->
       <div class="rabi-chart-card" id="rabiHeatCard" data-rabi-chart="heat">
         <div class="rabi-chart-heading">
-          <div class="chart-title-row"><h3>功率 × 束腰</h3><div class="compact-axis-selectors"></div></div>
+          <div class="chart-title-row"><h3>功率 × 束腰</h3><div class="compact-axis-selectors">
+              <label class="chart-axis-title chart-axis-title-x" data-axis-title="x"><span>功率 <span data-power-axis-label>P</span></span><span>(</span><select id="rpHeatXUnit" aria-label="热图及曲线横轴功率单位" title="点击切换功率单位"><option value="µW">µW</option><option value="mW" selected>mW</option><option value="W">W</option></select><span>)</span></label>
+              <label class="chart-axis-title chart-axis-title-y" data-axis-title="y"><span>束腰 w₀</span><span>(</span><select id="rpHeatYUnit" aria-label="热图纵轴束腰单位" title="点击切换束腰单位"><option value="nm">nm</option><option value="µm" selected>µm</option><option value="mm">mm</option></select><span>)</span></label>
+          </div></div>
           <p class="heat-scale-summary"><span id="heatColorQuantity">颜色 = Ω/2π；单位见色标</span><span class="chart-scale-note" id="heatScaleNote">色标：当前网格 2%–98% 分位；≤/≥ 饱和，数值不变；悬浮读数。</span></p>
         </div>
         <div class="chart-frame">
           <div class="rabi-canvas-wrap" id="rpHeatWrap">
             <canvas id="rpHeatCanvas" tabindex="0" aria-label="功率与束腰参数图；悬浮显示模型值，点击或回车固定悬浮点，Esc清除"></canvas>
             <div class="chart-axis-layer" data-chart-axis-controls>
-              <input class="chart-axis-max chart-axis-max-x" type="number" id="rpHeatXMax" step="any" placeholder="自动" aria-label="热图功率轴最大值，单位见横轴括号；清空跟随曲线范围" title="点击编辑最大值；清空恢复自动">
-              <input class="chart-axis-max chart-axis-max-y" type="number" id="rpHeatYMax" step="any" placeholder="自动" aria-label="热图束腰轴最大值，单位见纵轴括号；清空恢复自动" title="点击编辑最大值；清空恢复自动">
-              <label class="chart-axis-title chart-axis-title-x" data-axis-title="x"><span>功率 <span data-power-axis-label>P</span></span><span>(</span><select id="rpHeatXUnit" aria-label="热图及曲线横轴功率单位" title="点击切换功率单位"><option value="µW">µW</option><option value="mW" selected>mW</option><option value="W">W</option></select><span>)</span></label>
-              <label class="chart-axis-title chart-axis-title-y" data-axis-title="y"><span>束腰 w₀</span><span>(</span><select id="rpHeatYUnit" aria-label="热图纵轴束腰单位" title="点击切换束腰单位"><option value="nm">nm</option><option value="µm" selected>µm</option><option value="mm">mm</option></select><span>)</span></label>
+              <span class="chart-axis-endpoint chart-axis-endpoint-x"><input class="chart-axis-max chart-axis-max-x" type="number" id="rpHeatXMax" step="any" placeholder="自动" aria-label="热图功率轴最大值，单位见横轴括号；清空跟随曲线范围" title="点击编辑最大值；清空恢复自动"><span class="chart-axis-edit" aria-hidden="true">✎</span></span>
+              <span class="chart-axis-endpoint chart-axis-endpoint-y"><input class="chart-axis-max chart-axis-max-y" type="number" id="rpHeatYMax" step="any" placeholder="自动" aria-label="热图束腰轴最大值，单位见纵轴括号；清空恢复自动" title="点击编辑最大值；清空恢复自动"><span class="chart-axis-edit" aria-hidden="true">✎</span></span>
             </div>
             <div class="chart-tooltip" id="rpHeatTip"></div>
           </div>

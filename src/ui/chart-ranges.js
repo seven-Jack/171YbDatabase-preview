@@ -36,3 +36,34 @@ export function bindAxisMaximumInput(input,{commit,sync}={}) {
     input.removeEventListener('keydown',keydown);
   }});
 }
+
+/** Round up to a 1, 2 or 5 multiple of a power of ten. */
+export function niceAxisMaximum(value) {
+  if (!Number.isFinite(value) || value <= 0) return value;
+  const order = 10 ** Math.floor(Math.log10(value));
+  if (!order) return value;
+  const mantissa = value / order;
+  const rounded = (mantissa <= 1 ? 1 : mantissa <= 2 ? 2 : mantissa <= 5 ? 5 : 10) * order;
+  return Number.isFinite(rounded) ? rounded : value;
+}
+
+export function linearChartTicks(minimum, maximum, length, spacing) {
+  if (!hasFiniteRange(minimum, maximum)) return [];
+  const count = Math.max(2, Math.min(6, Math.floor(length / spacing)));
+  const step = niceAxisMaximum((maximum - minimum) / count);
+  if (!(step > 0)) return minimum === 0 ? [0] : [];
+  const first = Math.ceil(minimum / step - 1e-12) * step;
+  const ticks = [];
+  for (let index = 0; index <= count + 1; index++) {
+    const tick = Number((first + index * step).toPrecision(14));
+    if (tick >= maximum) break;
+    if (tick >= minimum && tick !== ticks.at(-1)) ticks.push(tick);
+  }
+  return ticks;
+}
+
+export function formatChartTick(value) {
+  if (!Number.isFinite(value)) return '—';
+  const scale = Math.abs(value) >= 1e6 ? 1e6 : Math.abs(value) >= 1e3 ? 1e3 : 1;
+  return String(Number((value / scale).toPrecision(4))) + (scale === 1e6 ? 'M' : scale === 1e3 ? 'k' : '');
+}

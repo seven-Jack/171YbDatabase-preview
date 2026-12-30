@@ -1,6 +1,7 @@
 import {serializeCSV,formatWorkingPointLines} from './result-export.js';
 import {convert} from '../physics/units.js';
 import {FIGURE_FONTS} from './chart-presentation.js';
+import {formatChartTick, linearChartTicks} from './chart-ranges.js';
 
 const escape=value=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[ch]));
 const num=value=>Number.isFinite(value)?String(Number(value.toPrecision(7))):'—';
@@ -53,7 +54,12 @@ function textLines(lines,x,y,{size=12,color='#b9cee8',width=500,lineHeight=18}={
   const all=lines.flatMap(line=>wrap(line,Math.max(10,width/size)));
   return {svg:all.map((line,index)=>`<text x="${x}" y="${y+index*lineHeight}" fill="${escape(color)}" font-size="${size}">${escape(line)}</text>`).join(''),height:all.length*lineHeight};
 }
-function tickLabel(value){return num(value);}
+function heatTicks(g) {
+  return {
+    x: linearChartTicks(g.Pmin, g.Pmax, g.plotW, 56).map(value => ({value, position:g.left + g.plotW * (value - g.Pmin) / (g.Pmax - g.Pmin)})),
+    y: linearChartTicks(g.Wmin, g.Wmax, g.plotH, 42).map(value => ({value, position:g.top + g.plotH * (g.Wmax - value) / (g.Wmax - g.Wmin)})),
+  };
+}
 
 /** Curves, axes and text are vector; only the sampled heat field/colour strip are embedded rasters. */
 export function renderChartSVG(snapshot,record) {
@@ -108,21 +114,27 @@ export function renderChartSVG(snapshot,record) {
     const png=/^data:image\/png;base64,[A-Za-z0-9+/=]+$/;
     if(!png.test(snapshot.raster?.grid||'')||!png.test(snapshot.raster?.colorbar||''))throw Error('热图采样位图无效。');
     parts.push(`<image x="${g.left}" y="${g.top}" width="${g.plotW}" height="${g.plotH}" href="${snapshot.raster.grid}" preserveAspectRatio="none"/>`);
-    const nx=Math.max(1,Math.min(5,Math.floor(g.plotW/60))),ny=Math.max(2,Math.min(4,Math.floor(g.plotH/48)));
-    for(let i=0;i<nx;i++){const x=g.left+g.plotW*i/nx;parts.push(line(x,g.top,x,g.top+g.plotH));parts.push(`<text x="${x}" y="${g.top+g.plotH+20}" text-anchor="middle">${escape(tickLabel(g.Pmin+(g.Pmax-g.Pmin)*i/nx))}</text>`);}
-    for(let i=0;i<ny;i++){const y=g.top+g.plotH-g.plotH*i/ny;parts.push(line(g.left,y,g.left+g.plotW,y));parts.push(`<text x="${g.left-8}" y="${y+4}" text-anchor="end">${escape(tickLabel(g.Wmin+(g.Wmax-g.Wmin)*i/ny))}</text>`);}
+    const ticks = snapshot.ticks ?? heatTicks(g);
+    for (const {position:x,value,label} of ticks.x) {
+      parts.push(line(x,g.top,x,g.top+g.plotH));
+      parts.push(`<text x="${x}" y="${g.top+g.plotH+20}" text-anchor="middle">${escape(label ?? formatChartTick(value))}</text>`);
+    }
+    for (const {position:y,value,label} of ticks.y) {
+      parts.push(line(g.left,y,g.left+g.plotW,y));
+      parts.push(`<text x="${g.left-8}" y="${y+4}" text-anchor="end">${escape(label ?? formatChartTick(value))}</text>`);
+    }
     const cbX=g.left+g.plotW+16;parts.push(`<image x="${cbX}" y="${g.top}" width="8" height="${g.plotH}" href="${snapshot.raster.colorbar}" preserveAspectRatio="none"/>`);
     for(const fraction of [0,.25,.5,.75,1]){const value=(snapshot.grid.colorLo_MHz+fraction*(snapshot.grid.colorHi_MHz-snapshot.grid.colorLo_MHz))*g.rf,y=g.top+g.plotH*(1-fraction);parts.push(`<text x="${cbX+14}" y="${y+4}" font-size="10">${fraction===0?'≤ ':fraction===1?'≥ ':''}${escape(num(value))} ${escape(g.rUnit)}</text>`);}
     parts.push(`<text x="${cbX+4}" y="${g.top-5}" text-anchor="middle" font-size="10">Ω/2π</text>`);
   }
   for(const [point,pinned]of [[snapshot.workPoint,false],[snapshot.pinned,true]])if(point){const p=pointPosition(snapshot,point);if(p.visible){parts.push(`<g clip-path="url(#plot-clip)">${pinned?`<line x1="${p.x}" x2="${p.x}" y1="${p.y}" y2="${g.top+g.plotH}" stroke="${pinColor}" stroke-dasharray="3 4"/>`:''}<circle cx="${p.x}" cy="${p.y}" r="${pinned?5:6}" stroke="${pinned?pinColor:escape(theme.calloutBorder||'#91b9f2')}" stroke-width="2" fill="${escape(theme.background||'#0e1a2b')}"/></g>`);}}
   parts.push(`<rect x="${g.left}" y="${g.top}" width="${g.plotW}" height="${g.plotH}" fill="none" stroke="${escape(theme.axis||'#4e6684')}"/>`);
-  parts.push(`<text x="${g.left+g.plotW}" y="${g.top+g.plotH+20}" text-anchor="end">${escape(num(g.Pmax))}</text>`);
-  parts.push(`<text x="${g.left-8}" y="${g.top+4}" text-anchor="end">${escape(num(snapshot.kind==='curve'?g.yMax:g.Wmax))}</text>`);
+  parts.push(`<text x="${g.left+g.plotW}" y="${g.top+g.plotH+20}" text-anchor="end">${escape(formatChartTick(g.Pmax))}</text>`);
+  parts.push(`<text x="${g.left-8}" y="${g.top+4}" text-anchor="end">${escape(formatChartTick(snapshot.kind==='curve'?g.yMax:g.Wmax))}</text>`);
   parts.push(`<text x="${g.left+g.plotW/2}" y="${snapshot.height-12}" text-anchor="middle">${escape(snapshot.xTitle)}</text>`);
   parts.push(`<text transform="translate(15 ${g.top+g.plotH/2}) rotate(-90)" text-anchor="middle">${escape(snapshot.yTitle)}</text>`);
   const metadata={kind:'171yb-chart-export',schemaVersion:1,record,view:{kind:snapshot.kind,geometry:{...g,curves:undefined},powerConvention:snapshot.powerConvention,
-    axesLocked:!!snapshot.axesLocked,displayTheme:snapshot.viewTheme??'dark',figure:{width:outWidth,height:outHeight,font,background:theme.background??'#0b1421'},
+    axesLocked:!!snapshot.axesLocked,displayTheme:snapshot.viewTheme??'screen',figure:{width:outWidth,height:outHeight,font,background:theme.background??'#0b1421'},
     visibleWaists_um:visible.map(curve=>curve.waist_um),visibleSeries:visible.map(curve=>({waist_um:curve.waist_um,color:curve.color,dash:curve.dash??[]})),colorMode,colorQuantiles:colorMode==='quantile'?[.02,.98]:null,colorLimits_MHz:snapshot.kind==='heat'?[snapshot.grid.colorLo_MHz,snapshot.grid.colorHi_MHz]:null,pinned:snapshot.pinned??null}};
   return `<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" width="${outWidth}" height="${outHeight}" viewBox="0 0 ${outWidth} ${outHeight}" role="img" aria-labelledby="chart-title chart-desc"><title id="chart-title">${escape(title+' · '+record.transition.id)}</title><desc id="chart-desc">${escape(snapshot.kind==='heat'?'坐标和文字为矢量，采样热图为嵌入位图；颜色饱和不修改模型数值。':'曲线、坐标和文字为矢量。')} 固定模型换算，非独立实验验证。</desc><metadata>${escape(JSON.stringify(metadata))}</metadata><rect width="100%" height="100%" fill="${escape(theme.background||'#0b1421')}"/><g transform="translate(${insetX} ${insetY}) scale(${scale})" font-family="${escape(font)}">${headerText.svg}${legend}<g transform="translate(${offset} ${chartY})" fill="${escape(theme.text||'#b9cee8')}" font-size="12"><defs><clipPath id="plot-clip"><rect x="${g.left}" y="${g.top}" width="${g.plotW}" height="${g.plotH}"/></clipPath></defs>${parts.join('')}</g>${footerText.svg}</g></svg>\n`;
 }

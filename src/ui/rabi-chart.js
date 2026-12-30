@@ -3,13 +3,13 @@ import { PhysicsInputError } from '../physics/constants.js';
 import { evaluateRabiWorkpoint, solveRabiPower, solveRabiWaist } from '../physics/rabi-workpoint.js';
 import { checkedMagnitude, convert, fromSI, toSI } from '../physics/units.js';
 import { displayQuantity, naturalRabiQuantity } from './solved-quantity.js';
-import { parseAxisMaximum, hasFiniteRange, bindAxisMaximumInput } from './chart-ranges.js';
+import { parseAxisMaximum, hasFiniteRange, bindAxisMaximumInput, niceAxisMaximum, linearChartTicks, formatChartTick } from './chart-ranges.js';
 import { getDipoleQuantity } from '../data/catalog.js';
 import { createDipoleFieldView, rabiChannelSelection } from './source-panel.js';
 import { DEFAULT_BEAM_DEFINITION, validateBeamDefinition, getBeamFactors, getSizeFactor, normalizeBeamInput, denormalizeSolvedInput } from '../physics/beam-conventions.js';
 import {buildFocusRanges} from './chart-readout.js';
 import {initChartProbes} from './chart-probes.js';
-import {createChartPresentation, PAPER_SERIES, PAPER_THEME, PAPER_DASHES} from './chart-presentation.js';
+import {createChartPresentation, PAPER_THEME, SERIES_DASHES} from './chart-presentation.js';
 
 // A supplied waist identifies a model point on a curve; legacy coordinate-only
 // consumers remain explicitly labelled. Citations always belong to the input d.
@@ -35,19 +35,21 @@ export function buildRabiProbeTooltip({state,kind,powerText,waistText,rabiText,w
 export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHide,hideTooltip}={}) {
   const style=typeof getComputedStyle==='function'?getComputedStyle(document.documentElement):null;
   const token=(name,fallback)=>style?.getPropertyValue(name).trim()||fallback;
-  const darkTheme={
-    text:token('--chart-text','#5d5d62'),background:token('--chart-background','#ffffff'),
-    font:`${token('--chart-axis-size','12px')} ${token('--chart-font','-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif')}`,
-    grid:token('--chart-grid','rgba(29,29,31,0.09)'),axis:token('--chart-axis','rgba(29,29,31,0.35)'),
-    calloutBackground:token('--chart-callout-bg','#ffffff'),
-    calloutText:token('--chart-callout-text','#0057b8'),
-    calloutBorder:token('--chart-callout-border','#0071e3')
+  const fontFamily = token('--font-ui', 'system-ui, sans-serif');
+  const screenTheme = {
+    text:token('--calc-muted','#505050'),background:token('--calc-card','#ffffff'),
+    font:`${token('--calc-note-size','12px')} ${fontFamily}`,
+    grid:token('--calc-chart-grid','#e1e4e5'),axis:token('--calc-chart-axis','#626262'),
+    calloutBackground:token('--calc-card','#ffffff'),
+    calloutText:token('--calc-accent','#2472a4'),calloutBorder:token('--calc-accent','#2472a4'),
   };
+  const paperTheme = {...screenTheme,...PAPER_THEME,font:`13px ${fontFamily}`};
   const presentation=createChartPresentation();
-  const chartGrid=document.querySelector('#secRabi .rabi-viz-grid');
-  let chartTheme=darkTheme;
-  const seriesDash=i=>PAPER_DASHES[i%PAPER_DASHES.length];
+  const chartGrid=document.querySelector('.rabi-viz-grid');
+  let chartTheme=screenTheme;
+  const seriesDash=i=>SERIES_DASHES[i%SERIES_DASHES.length];
   let fixedColor=null;
+  let colorInputUnit;
   let lockedAxes=null;
   // ---- Display helpers: read from HFCalc state ----
   function getPFactor() {
@@ -97,9 +99,8 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
   var curveScale = 'lin'; // 'lin' or 'log'
   var waistDefaults = [25, 50, 75, 100, 150, 200]; // µm — 默认束腰，非法输入回退到此
   var waistSeries = waistDefaults.slice(); // µm — 当前生效束腰（可由图例输入控件编辑）
-  const darkSeries = ['#0066cc', '#147d50', '#b45f06', '#7844ba', '#c53635', '#087f91']
-    .map((fallback,index)=>token(`--chart-series-${index+1}`,fallback));
-  let curveColors=darkSeries;
+  const curveColors = ['#2472a4', '#2e7d5b', '#c2601d', '#7a4fa0', '#6b6b6b']
+    .map((fallback,index)=>token(`--calc-series-${index+1}`,fallback));
   // 每条束腰曲线默认可见。
   var curveVisible = waistSeries.map(function() { return true; });
   // 标记每条束腰线是否为默认预设（true=默认 25/50/75/100/150/200µm，false=用户修改或新增）
@@ -183,7 +184,8 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
     if(lockedAxes)return {minimum:lockedAxes.curveMin*pf,maximum:lockedAxes.curveMax*pf};
     if(focusedView)return {minimum:focusedView.powerMin*pf,maximum:focusedView.powerMax*pf};
     const minimum = (curveScale === 'log' ? 0.1 : 0) * pf;
-    const maximum = curveAxis.x.max ?? (curveScale === 'log' ? 5000 : 1000) * pf;
+    const requested = curveAxis.x.max ?? (curveScale === 'log' ? 5000 : 1000) * pf;
+    const maximum = autoAxis.x ? niceAxisMaximum(requested) : requested;
     return safeAxisRange('curveX', minimum, maximum, pf);
   }
   function getHeatRange() {
@@ -209,7 +211,7 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
       Pmax = heatAxis.xMax;
       Pmin = Pmin_mW * pf;
     } else if (curveAxis.x.max !== null && isFinite(curveAxis.x.max) && curveAxis.x.max > 0) {
-      Pmax = curveAxis.x.max;
+      Pmax = getCurvePowerRange().maximum;
       Pmin = Pmin_mW * pf;
     } else {
       Pmax = defaultPmax_mW * pf;
@@ -254,28 +256,16 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
   // Chart dimensions (in pixels, computed on resize)
   // Reserve the same colour-bar gutter in both charts, so their axes and
   // plotted data rectangles match as well as their outer canvases.
-  var pad = { left: 60, right: 116, top: 20, bottom: 60 };
+  var pad = { left: 68, right: 116, top: 27, bottom: 50 };
   // Heatmap labels include saturation signs and units; reserve their full width.
   let compactCharts=false;
 
   function pwrFactor(unit) { return convert(1,'power','mW',unit); }
   function rabiFactor(unit) { return convert(1,'frequency','MHz',unit); }
   function waistFactor(unit) { return convert(1,'length','µm',unit); }
-  function formatPlotTick(value){
-    if(!Number.isFinite(value))return '—';
-    const scale=Math.abs(value)>=1e6?1e6:Math.abs(value)>=1e3?1e3:1;
-    return Number((value/scale).toPrecision(3)).toString()+(scale===1e6?'M':scale===1e3?'k':'');
-  }
-  function niceCeil(x) {
-    if (x <= 0 || !isFinite(x)) return 1;
-    var p = Math.pow(10, Math.floor(Math.log10(x)));
-    var n = x / p;
-    var step = n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10;
-    return step * p;
-  }
   // Ceil to 2 significant figures — tight rounding so the value stays within
   // ~9% of the input. Used for axis max when we want the top curve endpoint
-  // close to the plot corner (diagonal effect). niceCeil can jump up to 2×
+  // close to the plot corner (diagonal effect). The 1–2–5 scheme can jump up to 2×
   // (e.g. 55→100), pushing the curve far below the diagonal.
   function ceil2sf(x) {
     if (x <= 0 || !isFinite(x)) return 1;
@@ -338,7 +328,8 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
     });
     if (maxRabi <= 0) maxRabi = 1;
     var yMax = safeAxisRange('curveY', 0,
-      lockedAxes?lockedAxes.rabiMax*rf:focusedView?focusedView.rabiMax*rf:curveAxis.y.max ?? niceCeil(maxRabi), rf).maximum;
+      lockedAxes?lockedAxes.rabiMax*rf:focusedView?focusedView.rabiMax*rf
+        :autoAxis.y ? niceAxisMaximum(Math.max(curveAxis.y.max ?? 0, maxRabi)) : curveAxis.y.max, rf).maximum;
     drawnLimits.curveX = Pmax;
     drawnLimits.curveY = yMax;
     updatePowerAxisLabels(isSigma);
@@ -364,37 +355,31 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
     ctx.textAlign = 'right';
     ctx.textBaseline = 'middle';
     ctx.lineWidth = 1;
-    var ySteps = Math.max(2,Math.min(5,Math.floor(plotH/48)));
-    for (var i = 0; i <= ySteps; i++) {
-      var yVal = (i / ySteps) * yMax;
+    for (const yVal of linearChartTicks(0, yMax, plotH, 42)) {
       var y = yScale(yVal);
       ctx.beginPath();
       ctx.moveTo(pad.left, y);
       ctx.lineTo(pad.left + plotW, y);
       ctx.stroke();
-      if (i < ySteps) {ctx.fillText(fmtRabi(yVal), pad.left - 8, y);exportYTicks.push({value:yVal,position:y,label:fmtRabi(yVal)});}
+      if (y - pad.top >= 18) {
+        const label = formatChartTick(yVal);
+        ctx.fillText(label, pad.left - 8, y);
+        exportYTicks.push({value:yVal,position:y,label});
+      }
     }
 
     // X axis grid + labels (in display power)
     ctx.textAlign = 'center';
     ctx.textBaseline = 'top';
-    function fmtPwr(p) {
-      return formatPlotTick(p);
-    }
-    function fmtRabi(v) {
-      return formatPlotTick(v);
-    }
     var xTicks;
     if (curveScale === 'log') {
       xTicks=[];
-      const firstExponent=Math.floor(Math.log10(Pmin)-Math.log10(pf)),lastExponent=Math.ceil(Math.log10(Pmax)-Math.log10(pf));
+      const firstExponent=Math.floor(Math.log10(Pmin)),lastExponent=Math.ceil(Math.log10(Pmax));
       for(let exponent=firstExponent;Number.isFinite(exponent)&&exponent<=lastExponent;exponent++){
-        for(const mantissa of [1,3]){const tick=mantissa*10**exponent*pf;if(tick>=Pmin&&tick<=Pmax)xTicks.push(tick);}
+        for(const mantissa of [1,2,5]){const tick=mantissa*10**exponent;if(tick>=Pmin&&tick<=Pmax)xTicks.push(tick);}
       }
     } else {
-      xTicks = [];
-      var nTicks = Math.max(1,Math.min(5,Math.floor(plotW/60)));
-      for (var ti = 0; ti <= nTicks; ti++) xTicks.push(Pmin + (Pmax - Pmin) * ti / nTicks);
+      xTicks = linearChartTicks(Pmin, Pmax, plotW, 56);
     }
     var lastXLabel=-Infinity;
     xTicks.forEach(function(p) {
@@ -405,7 +390,7 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
       ctx.lineTo(x, pad.top + plotH);
       ctx.strokeStyle = chartTheme.grid;
       ctx.stroke();
-      if(x-lastXLabel>=48&&pad.left+plotW-x>=48){ctx.fillText(fmtPwr(p),x,pad.top+plotH+8);lastXLabel=x;exportXTicks.push({value:p,position:x,label:fmtPwr(p)});}
+      if(x-lastXLabel>=48&&pad.left+plotW-x>=48){ctx.fillText(formatChartTick(p),x,pad.top+plotH+8);lastXLabel=x;exportXTicks.push({value:p,position:x,label:formatChartTick(p)});}
     });
 
     // Axis titles and endpoint maxima are accessible HTML controls on the axes.
@@ -420,11 +405,11 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
 
     // Draw curves
     var nPts = 200;
-    const probeCurves=waistSeries.map((waist_um,id)=>({id,waist_um,visible:curveVisible[id],color:curveColors[id%curveColors.length],points:[],samples:[]}));
+    const probeCurves=waistSeries.map((waist_um,id)=>({id,waist_um,visible:curveVisible[id],color:curveColors[id%curveColors.length],dash:seriesDash(id),points:[],samples:[]}));
     let workpointCurve=workpoint&&probeCurves.find(curve=>curve.visible&&Math.abs(curve.waist_um/workpoint.waist_um-1)<=1e-12);
     if(workpoint&&!workpointCurve){
       const id=probeCurves.length;
-      workpointCurve={id,waist_um:workpoint.waist_um,visible:true,color:curveColors[id%curveColors.length],points:[],samples:[]};
+      workpointCurve={id,waist_um:workpoint.waist_um,visible:true,color:curveColors[id%curveColors.length],dash:seriesDash(id),points:[],samples:[]};
       probeCurves.push(workpointCurve);
     }
     const legendWorkpoint=document.getElementById('rpWorkpointCurve');
@@ -514,22 +499,30 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
   function buildLegend() {
     var legend = document.getElementById('rpLegend');
     legend.innerHTML = '';
+    const strip = document.createElement('div');
+    strip.className = 'chart-legend-strip';
+    const editor = document.createElement('details');
+    editor.className = 'chart-legend-editor';
+    editor.innerHTML = '<summary>编辑对照束腰</summary><div class="chart-legend-fields"></div>';
+    const fields = editor.lastElementChild;
+    const workpointLabel = document.createElement('span');
+    workpointLabel.id = 'rpWorkpointCurve';
+    workpointLabel.className = 'rabi-workpoint-curve';
+    workpointLabel.hidden = true;
+    strip.append(workpointLabel);
     waistSeries.forEach(function(w, i) {
-      var item = document.createElement('div');
+      const item = document.createElement('label');
       item.className = 'lg-item' + (curveVisible[i] ? '' : ' lg-hidden');
-      item.innerHTML =
-        '<input class="lg-visibility" type="checkbox" data-idx="' + i + '"' + (curveVisible[i] ? ' checked' : '') +
-        ' aria-label="显示束腰 ' + w + ' 微米曲线">' +
-        '<svg width="25" height="8" viewBox="0 0 25 8" class="lg-line" aria-hidden="true"><line x1="0" y1="4" x2="25" y2="4" stroke-width="2" stroke-dasharray="'+(seriesDash(i).join(' ')||'none')+'" stroke="' + curveColors[i % curveColors.length] + '"/></svg>' +
-        '<input class="lg-winput" type="number" min="0" step="any" value="' + w + '" data-idx="' + i + '" aria-label="束腰 w' + (i + 1) + '，单位微米">' +
-        '<span class="lg-unit">µm</span>';
-      legend.appendChild(item);
+      item.innerHTML = `<input class="lg-visibility" type="checkbox" data-idx="${i}" ${curveVisible[i] ? 'checked' : ''} aria-label="显示束腰 ${w} 微米曲线">
+        <svg width="25" height="8" viewBox="0 0 25 8" class="lg-line" aria-hidden="true"><line x1="0" y1="4" x2="25" y2="4" stroke-width="2" stroke-dasharray="${seriesDash(i).join(' ') || 'none'}" stroke="${curveColors[i % curveColors.length]}"/></svg>
+        <span class="lg-label">${formatChartTick(w)} µm</span>`;
+      const field = document.createElement('label');
+      field.className = 'lg-field';
+      field.innerHTML = `w<sub>${i+1}</sub> <input class="lg-winput" type="number" min="0" step="any" value="${w}" data-idx="${i}" aria-label="束腰 w${i+1}，单位微米"> µm`;
+      strip.append(item);
+      fields.append(field);
     });
-    const workpointLabel=document.createElement('span');
-    workpointLabel.id='rpWorkpointCurve';
-    workpointLabel.className='rabi-workpoint-curve';
-    workpointLabel.hidden=true;
-    legend.append(workpointLabel);
+    legend.append(strip, editor);
     legend.querySelectorAll('.lg-visibility').forEach(function(u) {
       u.addEventListener('change', function() {
         var idx = parseInt(u.getAttribute('data-idx'), 10);
@@ -604,6 +597,7 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
     var items = legend.querySelectorAll('.lg-item');
     items.forEach(function(item, i) {
       item.classList.toggle('lg-hidden', !curveVisible[i]);
+      item.querySelector('.lg-label').textContent = `${formatChartTick(waistSeries[i])} µm`;
       const toggle=item.querySelector('.lg-visibility');
       toggle.checked=curveVisible[i];
       toggle.setAttribute('aria-label','显示束腰 '+waistSeries[i]+' 微米曲线');
@@ -942,7 +936,7 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText('数据待补，无法生成 Rabi-P 热力图', pad.left + plotW / 2, pad.top + plotH / 2);
-      drawHeatAxes(ctx, plotW, plotH, pad, xScale, yScale, Pmin, Pmax, Wmin, Wmax, W, H, pUnit, wUnit, isSigma);
+      drawHeatAxes(ctx, plotW, plotH, pad, xScale, yScale, Pmin, Pmax, Wmin, Wmax);
       return;
     }
 
@@ -982,7 +976,7 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
     if (!isFinite(colorLo) || colorLo >= colorHi) colorLo = 0;
     var colorRange = colorHi - colorLo;
     document.getElementById('heatScaleNote').textContent = fixedColor
-      ? `固定色标 ${formatPlotTick(colorLo*rf)}–${formatPlotTick(colorHi*rf)} ${rUnit} · ≤/≥ 为饱和区间，采样值保留。`
+      ? `固定色标 ${formatChartTick(colorLo*rf)}–${formatChartTick(colorHi*rf)} ${rUnit} · ≤/≥ 为饱和区间，采样值保留。`
       : '当前网格 2%–98% 分位 · ≤/≥ 为饱和区间，采样值保留。';
 
     var imgW = nx, imgH = ny;
@@ -1024,7 +1018,7 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
       ctx.fill();
     }
 
-    drawHeatAxes(ctx, plotW, plotH, pad, xScale, yScale, Pmin, Pmax, Wmin, Wmax, W, H, pUnit, wUnit, isSigma);
+    const ticks = drawHeatAxes(ctx, plotW, plotH, pad, xScale, yScale, Pmin, Pmax, Wmin, Wmax);
 
     var cbX = pad.left + plotW + 16;
     var cbW = 8;
@@ -1047,8 +1041,8 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
     cbCtx.putImageData(cbImg, 0, 0);
     if(!compactCharts)ctx.drawImage(cbCanvas, cbX, cbTop, cbW, cbH);
     document.getElementById('heatColorBar').hidden=!compactCharts;
-    document.getElementById('heatColorBarLow').textContent=`≤ ${formatPlotTick(colorLo*rf)} ${rUnit}`;
-    document.getElementById('heatColorBarHigh').textContent=`≥ ${formatPlotTick(colorHi*rf)} ${rUnit}`;
+    document.getElementById('heatColorBarLow').textContent=`≤ ${formatChartTick(colorLo*rf)} ${rUnit}`;
+    document.getElementById('heatColorBarHigh').textContent=`≥ ${formatChartTick(colorHi*rf)} ${rUnit}`;
 
     ctx.fillStyle = chartTheme.text;
     ctx.strokeStyle = chartTheme.text;
@@ -1084,55 +1078,48 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
     ctx.fillStyle = chartTheme.text;
     heatRaster={grid:offCanvas,colorbar:cbCanvas};
     heatExport={kind:'heat',width:W,height:H,geometry:heatGeom,theme:{...chartTheme},
-      grid:{nx,ny,values_MHz:grid,colorLo_MHz:colorLo,colorHi_MHz:colorHi,colorMode:fixedColor?'fixed':'quantile'},
+      ticks, grid:{nx,ny,values_MHz:grid,colorLo_MHz:colorLo,colorHi_MHz:colorHi,colorMode:fixedColor?'fixed':'quantile'},
       powerConvention:isSigma?'2Pq':'Pq',xTitle:`功率 ${isSigma?'2Pq':'Pq'} (${pUnit})`,yTitle:`束腰 w₀ (${wUnit})`,
       workPoint:exportWorkPoint};
   }
 
-  function drawHeatAxes(ctx, plotW, plotH, pad, xScale, yScale, Pmin, Pmax, Wmin, Wmax, W, H, pUnit, wUnit, isSigma) {
+  function drawHeatAxes(ctx, plotW, plotH, pad, xScale, yScale, Pmin, Pmax, Wmin, Wmax) {
     ctx.strokeStyle = chartTheme.axis;
     ctx.lineWidth = 1;
     ctx.strokeRect(pad.left, pad.top, plotW, plotH);
-
     ctx.fillStyle = chartTheme.text;
+    ctx.strokeStyle = chartTheme.grid;
     ctx.font = chartTheme.font;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'top';
-    var nXTicks = Math.max(1,Math.min(5,Math.floor(plotW/60)));
-    for (var xi = 0; xi <= nXTicks; xi++) {
-      var pDisp = Pmin + (Pmax - Pmin) * xi / nXTicks;
-      var x = xScale(pDisp);
+    const ticks = {x:[],y:[]};
+    for (const value of linearChartTicks(Pmin, Pmax, plotW, 56)) {
+      const position = xScale(value);
       ctx.beginPath();
-      ctx.moveTo(x, pad.top);
-      ctx.lineTo(x, pad.top + plotH);
-      ctx.strokeStyle = chartTheme.grid;
+      ctx.moveTo(position, pad.top);
+      ctx.lineTo(position, pad.top + plotH);
       ctx.stroke();
-      if(xi<nXTicks)ctx.fillText(fmtAxisNum(pDisp), x, pad.top + plotH + 8);
+      if (pad.left + plotW - position < 48) continue;
+      const label = formatChartTick(value);
+      ctx.fillText(label, position, pad.top + plotH + 8);
+      ticks.x.push({value,position,label});
     }
-
     ctx.textAlign = 'right';
     ctx.textBaseline = 'middle';
-    var nYTicks = Math.max(2,Math.min(4,Math.floor(plotH/48)));
-    for (var yi = 0; yi <= nYTicks; yi++) {
-      var wDisp = Wmin + (Wmax - Wmin) * yi / nYTicks;
-      var y = yScale(wDisp);
+    for (const value of linearChartTicks(Wmin, Wmax, plotH, 42)) {
+      const position = yScale(value);
       ctx.beginPath();
-      ctx.moveTo(pad.left, y);
-      ctx.lineTo(pad.left + plotW, y);
-      ctx.strokeStyle = chartTheme.grid;
+      ctx.moveTo(pad.left, position);
+      ctx.lineTo(pad.left + plotW, position);
       ctx.stroke();
-      if(yi<nYTicks)ctx.fillText(fmtAxisNum(wDisp), pad.left - 8, y);
+      if (position - pad.top < 18) continue;
+      const label = formatChartTick(value);
+      ctx.fillText(label, pad.left - 8, position);
+      ticks.y.push({value,position,label});
     }
-
-    // HTML titles keep the units selectable inside their parentheses.
+    return ticks;
   }
 
-  function fmtAxisNum(v) {
-    return formatPlotTick(v);
-  }
-  // Heatmap and curve probes share the same pinning and context lifecycle.
-
-  // ===== Redraw =====
   function redrawAll() {
     var state = calculator ? calculator.getState() : null;
     if (!state) return;
@@ -1158,11 +1145,7 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
       compactCharts=compact;
       chartGrid.dataset.compact=String(compact);
       pad.right=compact?32:116;
-      for(const card of chartGrid.querySelectorAll('.rabi-chart-card')){
-        const previous=card.querySelector(compact?'.chart-axis-layer':'.compact-axis-selectors');
-        const next=card.querySelector(compact?'.compact-axis-selectors':'.chart-axis-layer');
-        next.append(...previous.querySelectorAll('[data-axis-title]'));
-      }
+
     }
     document.querySelectorAll('[data-chart-axis-controls]').forEach(controls=>{controls.hidden=false;});
     autoAdjustAxes();
@@ -1172,6 +1155,7 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
     updateTopLegends();
     updateAxisUI();
     updateHeatAxisUI();
+    syncColorInputs();
     chartProbes?.sync();
     lastDrawnKey=workingPointKey(state);
   }
@@ -1558,14 +1542,8 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
     restoreView(){scanRange='global';leaveFocusedView();redrawAll();}
   });
   function applyChartTheme(){
-    const paper=presentation.theme.value==='paper';
     chartGrid.dataset.chartTheme=presentation.theme.value;
-    chartTheme=paper?{...darkTheme,...PAPER_THEME}:darkTheme;
-    curveColors=paper?PAPER_SERIES:darkSeries;
-    for(const [i,line] of [...document.querySelectorAll('#rpLegend .lg-line line')].entries()){
-      line.setAttribute('stroke',curveColors[i%curveColors.length]);
-      line.setAttribute('stroke-dasharray',seriesDash(i).join(' ')||'none');
-    }
+    chartTheme=presentation.theme.value==='paper' ? paperTheme : screenTheme;
   }
   presentation.theme.addEventListener('change',()=>{applyChartTheme();redrawAll();});
 
@@ -1585,29 +1563,35 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
     reflectRangeMode();
     redrawAll();
   });
+  function syncColorInputs(force = false) {
+    const unit = curveAxis.y.unit;
+    if (!force && colorInputUnit === unit) return;
+    colorInputUnit = unit;
+    for (const label of presentation.colorUnits) label.textContent = unit;
+    const factor = rabiFactor(unit);
+    presentation.low.value = fixedColor ? String(Number((fixedColor.low * factor).toPrecision(15))) : '';
+    presentation.high.value = fixedColor ? String(Number((fixedColor.high * factor).toPrecision(15))) : '';
+    presentation.status.textContent = '';
+  }
   presentation.colorMode.addEventListener('change',()=>{
     const grid=heatExport?.grid;
-    if(presentation.colorMode.value==='fixed'&&grid){
-      fixedColor={low:grid.colorLo_MHz,high:grid.colorHi_MHz};
-      presentation.low.value=String(fixedColor.low);
-      presentation.high.value=String(fixedColor.high);
-    }else{
-      fixedColor=null;
-      presentation.colorMode.value='auto';
-    }
+    fixedColor=presentation.colorMode.value==='fixed'&&grid
+      ? {low:grid.colorLo_MHz,high:grid.colorHi_MHz} : null;
+    presentation.colorMode.value=fixedColor?'fixed':'auto';
     presentation.colorLimits.hidden=!fixedColor;
-    presentation.status.textContent='';
+    syncColorInputs(true);
     redrawAll();
   });
   presentation.apply.addEventListener('click',()=>{
-    const low=presentation.low.valueAsNumber,high=presentation.high.valueAsNumber;
+    const factor=rabiFactor(curveAxis.y.unit);
+    const low=presentation.low.valueAsNumber/factor,high=presentation.high.valueAsNumber/factor;
     if(!Number.isFinite(low)||!Number.isFinite(high)||low<0||high<=low){
-      presentation.status.textContent='请输入两个有限数，满足 0 ≤ 下限 < 上限；图中沿用上次色限。';
+      presentation.status.textContent=`请输入以 ${curveAxis.y.unit} 为单位的有限数，满足 0 ≤ 下限 < 上限；图中沿用上次色限。`;
       return;
     }
     fixedColor={low,high};
     redrawAll();
-    presentation.status.textContent=`已应用 ${low}–${high} MHz。`;
+    presentation.status.textContent=`已应用 ${presentation.low.value}–${presentation.high.value} ${curveAxis.y.unit}。`;
   });
   setDefinitionControls(DEFAULT_BEAM_DEFINITION);
   showField('power');showField('waist');
@@ -1667,10 +1651,9 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
     fixedColor=view.color?{...view.color}:null;
     presentation.colorMode.value=fixedColor?'fixed':'auto';
     presentation.colorLimits.hidden=!fixedColor;
-    presentation.low.value=fixedColor?.low??'';
-    presentation.high.value=fixedColor?.high??'';
+    syncColorInputs(true);
     presentation.status.textContent='';
-    presentation.theme.value=view.theme;
+    presentation.theme.value=view.theme==='dark'?'screen':view.theme;
     rebuildLegend();
     applyChartTheme();
     reflectRangeMode();
@@ -1694,12 +1677,7 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
       if(image){
         snapshot.figure=presentation.exportOptions();
         const background=snapshot.figure.background==='view'?snapshot.viewTheme:snapshot.figure.background;
-        snapshot.theme={...darkTheme,...(background==='paper'?PAPER_THEME:{})};
-        if(kind==='curve')snapshot.geometry.curves.forEach((curve,i)=>{
-          const palette=background==='paper'?PAPER_SERIES:darkSeries;
-          curve.color=palette[i%palette.length];
-          curve.dash=seriesDash(i);
-        });
+        snapshot.theme={...(background==='paper'?paperTheme:screenTheme)};
       }
       snapshot.context={transitionId:state.transition.id,P_mW:state.P_mW,w_um:state.w_um,dEff_ea0:state.dEff,pol:state.pol,F:state.F_lower,Fp:state.F_upper,
         selectedChannel:state.selectedChannel?Object.fromEntries(['F','m','Fp','mp','q'].map(key=>[key,state.selectedChannel[key]])):null};

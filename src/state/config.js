@@ -146,7 +146,7 @@ function validateChartView(view) {
   option(view.scale, `${root}.scale`, ['lin', 'log']);
   if (view.rangeMode !== undefined) option(view.rangeMode, `${root}.rangeMode`, ['workpoint', 'global']);
   option(view.powerAxis, `${root}.powerAxis`, ['component', 'sigma-double']);
-  option(view.theme, `${root}.theme`, ['dark', 'paper']);
+  option(view.theme, `${root}.theme`, ['screen', 'paper', 'dark']);
   const units = object(view.units, `${root}.units`, ['power', 'rabi', 'waist']);
   option(units.power, `${root}.units.power`, ['µW', 'mW', 'W']);
   option(units.rabi, `${root}.units.rabi`, ['Hz', 'kHz', 'MHz', 'GHz']);
