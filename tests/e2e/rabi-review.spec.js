@@ -65,7 +65,7 @@ test('the T2 card identifies the fixed literature case only for its matched chan
   const result = page.locator('#rabiResult');
   await expect(result.locator('.result-validation')).toContainText('该通道的固定文献算例已复现');
   await expect(result.locator('strong')).toHaveText('55.2367 MHz');
-  const evidence = result.locator('details');
+  const evidence = result.locator('.result-evidence details');
   await evidence.locator('summary').click();
   for (const value of ['表 10', 'σ⁺ 分量功率 1 mW', '500 µm', '5.52367 MHz', '5.523(6) MHz']) {
     await expect(evidence).toContainText(value);
@@ -74,7 +74,7 @@ test('the T2 card identifies the fixed literature case only for its matched chan
   await expect(result.locator('strong')).toHaveText('5.52367 MHz');
   await page.locator('#toolsChannel').selectOption('0.5|-0.5|1.5|0.5|1');
   await expect(result.locator('.result-validation')).not.toContainText('已复现');
-  await expect(result.locator('details')).not.toContainText('表 10');
+  await expect(evidence).not.toContainText('表 10');
 });
 
 test('the scan follows one temporary waist curve and shares only comparison curves', async ({ page, context }) => {

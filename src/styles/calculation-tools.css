@@ -613,12 +613,13 @@ html[data-guide-active="true"] .rabi-viz-section .guide-target:not(tr, line) { o
 @media (max-width: 640px) {
   .rabi-viz-section :is(button, summary, select, input:not([type="checkbox"])), .rabi-formula-panel :is(button, summary) { min-height: var(--calc-touch-height); }
   .rabi-viz-section :is(button, summary, a), .rabi-formula-panel :is(button, summary, a) { min-width: var(--calc-touch-height); }
-  .rabi-viz-section :is(.current-context, .tools-context-actions, .result-evidence, .result-channel-action, .rabi-records) a, .rabi-formula-panel a { display: inline-flex; align-items: center; min-height: var(--calc-touch-height); }
+  .rabi-viz-section :is(.current-context, .tools-context-actions, .result-evidence, .result-channel-action, .rabi-records, .rabi-sources-slot) a, .rabi-formula-panel a { display: inline-flex; align-items: center; min-height: var(--calc-touch-height); }
   .rabi-object-slot .tools-context-section { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .rabi-object-slot .tools-selection { grid-column: 1 / -1; grid-template-columns: minmax(0, 1fr); }
   .rabi-object-slot .current-context { grid-column: 1; grid-row: 3; }
   .rabi-object-slot .tools-context-actions { grid-column: 2; grid-row: 3; }
   .rabi-object-slot .tools-context-actions a:first-child { display: none; }
+  .rabi-object-slot .tools-selection select { font-size: var(--calc-body-size); }
   .rabi-sticky-result:not([hidden]) { display: block; position: sticky; top: var(--selection-nav-height, 56px); z-index: 10; margin-block: 8px 0; padding: 8px 10px; border: 1px solid var(--calc-rule); border-radius: 8px; color: var(--calc-ink); background: var(--calc-accent-tint); font-weight: 600; overflow-wrap: anywhere; }
   .rabi-sticky-result + .calculation-block { margin-top: 12px; }
   .rabi-chart-switch { display: flex; margin-bottom: 10px; }
