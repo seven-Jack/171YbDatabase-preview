@@ -186,6 +186,10 @@ test('零场跃迁和态参数使用同一源，分支筛选可重现', async ({
   const source = readData('rydberg-series.json');
   await openData(page, 'tab-rydberg');
   const ryd = page.locator('#tab-rydberg');
+  const publicLink = await ryd.getByRole('link',{name:'发布的 R017 分支数据'}).getAttribute('href');
+  const published = await page.request.get(new URL(publicLink,page.url()).href);
+  expect(published.status()).toBe(200);
+  expect((await published.json()).sourceSha256).toBe(source.sourceSha256);
   const states = page.locator('#tab-states');
   const samples = [[29,0.5], [65,0.5], [100,1.5]];
   for (const [n,Fp] of samples) {

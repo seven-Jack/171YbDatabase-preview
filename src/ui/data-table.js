@@ -220,7 +220,7 @@ export function initDataTables({CORE_TRANSITIONS,RYDBERG_TRANSITIONS,RYDBERG_STA
       if (column==='source') {
         const energy=getLevelRecord(row.id).quantities.energy_eV;
         return `<details class="table-source-details"><summary>${escapeHTML(source)}</summary>
-          <p><a href="#diagram-source-${escapeHTML(energy.sourceId)}">R017 来源与模型</a></p>
+          <p><a href="#diagram-source-${escapeHTML(energy.sourceId)}">R017 来源与模型</a> · <a href="./data/rydberg-series.json">发布的分支数据</a></p>
           <p><code>${escapeHTML(energy.sourceLocator)}</code></p>
           <p>B = 0、E = 0；物理不确定度未评估。</p></details>`;
       }
