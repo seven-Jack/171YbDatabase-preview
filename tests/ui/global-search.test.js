@@ -40,7 +40,7 @@ test('queries return grouped records in the documented group order', () => {
 test('normalized searches find transition ids, Rydberg states and topics', () => {
   for (const [query, group, href] of [
     ['T1', 'database', '#secData'],
-    ['65s', 'database', '#secData'],
+    ['65s', 'database', '#tab-rydberg'],
     ['魔幻', 'database', '#property-magic-clock-459'],
     ['旋磁比', 'wiki', '#wikiGyromagnetic'],
     ['参考文献', 'reference', '#secBibliography'],
