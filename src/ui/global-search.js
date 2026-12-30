@@ -91,6 +91,17 @@ export function buildSearchIndex() {
       `${measurement(record.wavelength) || '—'} · ${record.state} · ${record.polarizationAngle.label}`,
       `#property-${record.id}`, {keywords:`魔幻 magic 波长 ${record.transitionLabel} ${record.specialType} ${record.state}`});
   }
+  for (const record of PROPERTIES.magneticResponse) {
+    const state = levelById.get(record.stateId)?.attributes.term ?? '¹⁷¹Yb';
+    const label = {
+      'electron-g': '电子 gJ', 'linear-zeeman': '弱场塞曼系数',
+      'nuclear-g-effective': '有效核 gI⁽ᴮ⁾', 'nuclear-moment': '独立核磁矩',
+    }[record.quantity];
+    database(`磁响应 · ${state} ${label}`, measurement(record.measurement) ?? '未收录',
+      `#magnetic-${record.id}`, {keywords:`磁响应 塞曼 Zeeman 磁矩 g 因子 ${record.sourceLocator}`});
+  }
+  database('RydCalc 逐态 C₆ 与对态势能', 'n = 50–80 零场同态拉伸对。', '#interactionCatalog',
+    {keywords:'C6 C₆ RydCalc MQDT 范德瓦耳斯 对态 势能'});
   for (const anchor of PROPERTIES.interactionAnchors) {
     database('里德堡 C₆ 文献锚点',
       `${anchor.pairState} · C₆/h ${measurement(anchor.c6OverH)}`,

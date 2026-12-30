@@ -46,18 +46,12 @@ export function buildExplorerRecords(transitions=[]) {
       :String(transition.classification || '').startsWith('强')?'strong':'unknown';
     const dipole=fields.d_num;
     const adoption=getRecordAdoption(transition.id,transition.Fp);
-    // Search precise nS wavelengths as whole tokens so fractional digits do not match unrelated wavelengths.
-    const wavelengthAliases=transition.n!==undefined&&Number.isFinite(wavelength)?[
-      String(wavelength),wavelength.toFixed(4),wavelength.toFixed(6),fields.wavelength_vac_nm.valueText.replace(/ nm$/,''),
-    ]:[];
     const searchText=normalizeSearch([
       transition.id,transition.lower,transition.upper,transition.label,
       adoption.label,adoption.batchId,adoption.sourceId,
       transition.n!==undefined?`nS ${transition.n}S F′=${transition.Fp*2}/2`:null,
       transition.id==='R2'?'65S 历史批次':null,
       transition.purpose,transition.use,transition.id==='R2'?'E1 允许 耦合强度未分级':transition.classification,transition.multipole,
-      transition.n===undefined?wavelength:null,Number.isFinite(wavelength)?wavelength.toFixed(1):'',
-      Number.isFinite(wavelength)?Math.round(wavelength):'',
       spectrum.label,dipole.conventionText,dipole.evidenceText,
       dipole.evidenceKind,dipole.reviewText,
       /MOT/i.test(transition.label || '')?'冷却 磁光阱':'',
@@ -69,14 +63,29 @@ export function buildExplorerRecords(transitions=[]) {
     return Object.freeze({
       id:transition.id,index,transition,fields,wavelength,adoption,
       region:spectrum.region,strength,evidenceKind:dipole.evidenceKind,
-      convention:dipole.convention,searchText,wavelengthAliases:Object.freeze(wavelengthAliases)
+      convention:dipole.convention,searchText
     });
   });
 }
 
+function matchesToken(record, token) {
+  if (/^(?:[tr]\d+|ns-\d+-f\d+)$/.test(token)) return record.id.toLowerCase()===token;
+  const wavelengthToken=/^(nm:)?(\d+(?:\.\d+)?)$/.exec(token);
+  if (wavelengthToken && (wavelengthToken[1] || /^\d{3,4}(?:\.\d+)?$/.test(token))) {
+    if (!Number.isFinite(record.wavelength)) return false;
+    const [,explicit,decimal]=wavelengthToken;
+    const places=Math.min(decimal.split('.')[1]?.length ?? 0,20);
+    const target=Number(decimal);
+    // Bare integer searches also support the catalog's truncated wavelength aliases.
+    return Number(record.wavelength.toFixed(places))===target
+      || (!explicit && places===0 && Math.trunc(record.wavelength)===target);
+  }
+  return record.searchText.includes(token);
+}
+
 export function filterExplorerRecords(records,{query='',region='all',strength='all',evidence='all',sort='default'}={}) {
-  const tokens=normalizeSearch(query).replace(/(^|\s)(\d+(?:\.\d+)?)\s*nm(?=\s|$)/g,'$1$2').split(' ').filter(Boolean);
-  const matches=records.filter(record=>tokens.every(token=>record.searchText.includes(token)||record.wavelengthAliases.includes(token))
+  const tokens=normalizeSearch(query).replace(/(^|\s)(\d+(?:\.\d+)?)\s*nm(?=\s|$)/g,'$1nm:$2').split(' ').filter(Boolean);
+  const matches=records.filter(record=>tokens.every(token=>matchesToken(record,token))
     &&(region==='all'||record.region===region)
     &&(strength==='all'||record.strength===strength)
     &&(evidence==='all'||(evidence==='missing'?record.fields.d_num.missing:record.evidenceKind===evidence)));

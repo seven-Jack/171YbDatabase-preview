@@ -41,6 +41,9 @@ test('nS wavelength search accepts catalogue, series and source display precisio
   for (const query of ['770','770 nm']) {
     assert.deepEqual(ids(filterExplorerRecords(catalogue,{query})),['T7'],query);
   }
+  assert.deepEqual(ids(filterExplorerRecords(catalogue,{query:'ｎｓ－６５－ｆ３２'})),['NS-65-F32']);
+  assert.deepEqual(ids(filterExplorerRecords(catalogue,{query:'T2 555.80068663 nm'})),['T2']);
+  assert.deepEqual(ids(filterExplorerRecords(catalogue,{query:'55.8 nm'})),[]);
 });
 
 test('independent filters combine region, class and matrix-element evidence',()=>{
