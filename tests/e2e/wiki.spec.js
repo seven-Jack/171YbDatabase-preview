@@ -7,9 +7,9 @@ const newTopics = [
   {id:'wikiScattering', card:'wikiTopicScattering', title:'散射率与饱和', group:'wikiLightAndAtoms',
     tool:'secLifetimeTool', dialog:'lifetimeFormula', transition:'T2', channel:'0.5|0.5|1.5|1.5|1'},
   {id:'wikiBlockade', card:'wikiTopicBlockade', title:'里德堡相互作用与阻塞', group:'wikiRydbergPhysics',
-    tool:'secRydbergInteraction', dialog:'rydbergInteractionFormula', transition:'NS-73-F32', channel:'0.5|0.5|1.5|1.5|1'},
+    tool:'secRydbergInteraction', dialog:'rydbergInteractionFormula', n:73, transition:'NS-73-F32', channel:'0.5|0.5|1.5|1.5|1'},
   {id:'wikiQuantumDefect', card:'wikiTopicQuantumDefect', title:'里德堡态与量子亏损', group:'wikiRydbergPhysics',
-    tool:'atlasRydbergConvergence', dialog:'rydbergSeriesFormula', transition:'NS-73-F32', channel:'0.5|0.5|1.5|1.5|1'},
+    tool:'atlasRydbergConvergence', dialog:'rydbergSeriesFormula', n:73, transition:'NS-73-F32', channel:'0.5|0.5|1.5|1.5|1'},
 ];
 const chapterTitles = ['物理图像', '理论推导', '量子力学基础', '¹⁷¹Yb 计算与实验', '适用范围'];
 const chapterSuffixes = ['Picture', 'Theory', 'Quantum', 'Yb', 'Limits'];
@@ -141,6 +141,7 @@ for (const topic of newTopics) {
   test(`${topic.title}的目录、双向链接、当前选择与检索`, async ({page}) => {
     await page.goto('./#secRabi');
     await expect(page.locator('html')).toHaveAttribute('data-app-ready', 'true');
+    if (topic.n) await page.locator('#rabiRydbergN').fill(String(topic.n));
     await page.locator('#toolsTransition').selectOption(topic.transition);
     await page.locator('#toolsChannel').selectOption(topic.channel);
     const selection = () => new URL(page.url()).searchParams.get('selection');

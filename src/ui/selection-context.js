@@ -1,5 +1,5 @@
 import { channelKey } from '../physics/angular.js';
-import { CORE_TRANSITIONS, RYDBERG_QC_TRANSITIONS, RYDBERG_SERIES_TRANSITIONS, getDipoleQuantity, getLevelRecord, getTransitionRecord } from '../data/catalog.js';
+import { CORE_TRANSITIONS, RYDBERG_QC_TRANSITIONS, RYDBERG_SERIES_TRANSITIONS, getDipoleQuantity, getLevelRecord, getRydbergPair, getTransitionRecord } from '../data/catalog.js';
 import { getRecordAdoption } from './record-adoption.js';
 import { selectionTransitions } from '../state/selection.js';
 import { escapeHTML, rabiChannelSelection } from './source-panel.js';
@@ -21,13 +21,16 @@ function channelOptions(calculator) {
     new Option(formatChannelLabel(item, item.q === 0 ? 'pi' : item.q === 1 ? 'sigmap' : 'sigmam'), channelKey(item)));
 }
 
-function groupedToolChannels(calculator, state) {
-  const { F_lower, F_upper, pol, selectionIssue } = state;
+function groupedToolChannels(calculator, state, rabi) {
+  const { F_lower, F_upper, pol, selectionIssue, transition } = state;
+  const fixedUpper = rabi ? transition.Fp : undefined;
   const inPair = item => item.F === F_lower && item.Fp === F_upper;
   const polFor = q => q === 0 ? 'pi' : q === 1 ? 'sigmap' : 'sigmam';
   const priority = item => (inPair(item) ? 0 : 2) + (polFor(item.q) === pol ? 0 : 1);
   const channels = calculator.channels()
-    .filter(item => Math.abs(item.matEl) > 0 && (selectionIssue?.status !== 'forbidden' || inPair(item)))
+    .filter(item => Math.abs(item.matEl) > 0 &&
+      (fixedUpper === undefined || item.Fp === fixedUpper) &&
+      (selectionIssue?.status !== 'forbidden' || inPair(item)))
     .sort((a,b) => priority(a)-priority(b) || a.Fp-b.Fp || b.q-a.q);
   const groups = Map.groupBy(channels, item => `F′=${fraction(item.Fp)} · ${polarization[polFor(item.q)]}`);
   return [...groups].map(([label, items]) => {
@@ -38,8 +41,26 @@ function groupedToolChannels(calculator, state) {
   });
 }
 
+function transitionLabel(row, rabi) {
+  if (rabi && row.n !== undefined) return `R${row.n} · ${row.lower} → ${row.upper}`;
+  const legacyNS = rabi && row.upper.match(/^(\d+)[¹³]S/);
+  if (legacyNS) return `R${legacyNS[1]} · ${row.lower} → ${legacyNS[1]}S · 历史 ${row.id}`;
+  return `${row.id} · ${row.lower} → ${row.upper}`;
+}
+
+function transitionGroup(label, rows, rabi = false) {
+  const group = document.createElement('optgroup');
+  group.label = label;
+  group.append(...rows.map(row => new Option(transitionLabel(row, rabi), row.id)));
+  return group;
+}
+
 export function initToolSelection({calculator, host = document.getElementById('toolsSelection')}) {
   const [transition, channel] = host.querySelectorAll('select');
+  const search = host.querySelector('.rabi-rydberg-search');
+  const nInput = search.querySelector('input');
+  const status = search.querySelector('[role="status"]');
+  const context = host.closest('.tools-context-section');
   const levelChoice = document.getElementById('toolsLevelChoice');
   if (levelChoice) {
     levelChoice.querySelector('button').addEventListener('click', () => calculator.patchInputs({toolLevelId:null}));
@@ -49,41 +70,97 @@ export function initToolSelection({calculator, host = document.getElementById('t
       levelChoice.querySelector('span').textContent = level ? `图谱已选能级 · ${level.attributes.config} ${level.attributes.term}` : '';
     });
   }
-  const placeholder = new Option('请选择跃迁', '');
+  const placeholder = new Option('', '');
   placeholder.disabled = true;
-  transition.append(placeholder);
-  for (const [label, rows] of [
-    ['主跃迁', CORE_TRANSITIONS],
-    ['里德堡 R 跃迁', RYDBERG_QC_TRANSITIONS],
-    ['里德堡 nS 系列', RYDBERG_SERIES_TRANSITIONS],
-  ]) {
-    const group = document.createElement('optgroup');
-    group.label = label;
-    for (const row of rows) {
-      group.append(new Option(`${row.id} · ${row.lower} → ${row.upper}`, row.id));
+  const lowStates = CORE_TRANSITIONS.filter(row => row.id.startsWith('T'));
+  const directOptions = transitionGroup('主跃迁', lowStates, true);
+  const allOptions = [
+    transitionGroup('主跃迁', CORE_TRANSITIONS),
+    transitionGroup('里德堡 R 跃迁', RYDBERG_QC_TRANSITIONS),
+    transitionGroup('里德堡 nS 系列', RYDBERG_SERIES_TRANSITIONS),
+  ];
+  const results = transitionGroup('里德堡 nS 检索结果', []);
+  const retained = new Option();
+  // Keep a restored or previously selected line visible in the closed control.
+  retained.hidden = true;
+  let rabi;
+  let transitionId = '';
+  let optionContext;
+
+  function syncTransition() {
+    const row = selectionTransitions.get(transitionId);
+    const listed = [...transition.options].some(option => option !== retained && option.value === transitionId);
+    if (rabi && row && !listed) {
+      retained.value = row.id;
+      retained.textContent = transitionLabel(row, true);
+      if (!retained.parentNode) transition.append(retained);
+    } else {
+      retained.remove();
     }
-    transition.append(group);
+    transition.value = transitionId;
   }
+
+  function searchRydberg() {
+    const query = nInput.value.trim();
+    const n = /^\d+$/.test(query) ? Number(query) : NaN;
+    const valid = Number.isSafeInteger(n) && n > 0;
+    const matches = valid ? getRydbergPair(n) : [];
+    status.textContent = !query ? '输入整数 n 查找 nS 跃迁。'
+      : !valid ? '请输入正整数 n。'
+      : matches.length ? `找到 ${matches.length} 条 ${n}S 跃迁，可在「跃迁」中选择。`
+      : `未收录 ${n}S 跃迁。`;
+    results.replaceChildren(...matches.map(row => new Option(transitionLabel(row, true), row.id)));
+    if (matches.length) transition.append(results);
+    else results.remove();
+    syncTransition();
+  }
+
+  function syncTool() {
+    const active = Boolean(host.closest('#secRabi'));
+    if (rabi === active) return;
+    rabi = active;
+    search.hidden = !rabi;
+    placeholder.textContent = rabi ? '选择跃迁线' : '请选择跃迁';
+    transition.replaceChildren(placeholder, ...(rabi ? [directOptions] : allOptions));
+    if (rabi) searchRydberg();
+    else syncTransition();
+    syncChannels(calculator.getState());
+  }
+
+  function syncChannels(state) {
+    const key = JSON.stringify([rabi, transitionId, state.F_lower, state.F_upper, state.pol, state.selectionIssue?.status]);
+    if (optionContext !== key) {
+      optionContext = key;
+      const groups = transitionId ? groupedToolChannels(calculator, state, rabi) : [];
+      const placeholder = new Option('请选择通道', '');
+      placeholder.disabled = true;
+      channel.replaceChildren(placeholder, ...groups);
+      channel.disabled = groups.length === 0;
+    }
+    channel.value = state.selectedChannel ? channelKey(state.selectedChannel) : '';
+  }
+
+  context.addEventListener('docs-tool-change', syncTool);
+  nInput.addEventListener('input', searchRydberg);
+  nInput.addEventListener('keydown', event => {
+    if (event.key !== 'Enter' || event.isComposing || !results.childElementCount) return;
+    event.preventDefault();
+    transition.focus();
+    transition.showPicker?.();
+  });
+  syncTool();
   transition.addEventListener('change', () => {
     const row = selectionTransitions.get(transition.value);
     if (row) calculator.loadTransition(row);
   });
   channel.addEventListener('change', () => calculator.selectChannel(channel.value));
-  let optionContext;
   calculator.onChange(state => {
-    const issue=state.selectionIssue;
-    const hasTransition=!toolTransitionUnavailable(state);
-    const transitionId=hasTransition?state.transition.id:'';
-    const key=JSON.stringify([transitionId,state.F_lower,state.F_upper,state.pol,issue?.status]);
-    if (optionContext !== key) {
-      optionContext = key;
-      transition.value = transitionId;
-      const groups = hasTransition ? groupedToolChannels(calculator, state) : [];
-      channel.replaceChildren(new Option('请选择通道', ''), ...groups);
-      channel.options[0].disabled = true;
-      channel.disabled = groups.length === 0;
+    const nextId = toolTransitionUnavailable(state) ? '' : state.transition.id;
+    if (transitionId !== nextId) {
+      transitionId = nextId;
+      syncTransition();
     }
-    channel.value = state.selectedChannel ? channelKey(state.selectedChannel) : '';
+    syncChannels(state);
   });
 }
 

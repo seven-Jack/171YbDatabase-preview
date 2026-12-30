@@ -131,7 +131,10 @@ export function initDocsNavigation({documentRef = document, view = window, mobil
         tools[0].before(toolContext);
         toolContext.append(toolSources);
       }
-      if (changed) view.requestAnimationFrame?.(() => view.dispatchEvent(new Event('resize')));
+      if (changed) {
+        toolContext.dispatchEvent(new Event('docs-tool-change'));
+        view.requestAnimationFrame?.(() => view.dispatchEvent(new Event('resize')));
+      }
     }
     const tab = target?.closest('[data-route-database-tab]')?.dataset.routeDatabaseTab ?? (hash === '#secData' ? 'core' : null);
     if (tab) documentRef.dispatchEvent(new CustomEvent('docs-database-tab', {detail: {tab}}));
