@@ -102,10 +102,21 @@ test.afterEach(async ({ page }) => {
 
 test('all fields convert in both directions while the three solve modes preserve the workpoint', async ({ page }) => {
   await chooseRabiChannel(page, '0.5|0.5|1.5|1.5|1');
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, 'clipboard', {
+      value: {writeText: async text => { window.beamWorkpoint = text; }},
+    });
+  });
+  const shareWorkpoint = () => page.locator('[data-copy-record="workpoint"]').evaluate(button => {
+    window.beamWorkpoint = '';
+    button.click();
+    const fields = new URLSearchParams(new URL(window.beamWorkpoint).hash.slice(1));
+    return JSON.parse(fields.get('workpoint'));
+  });
   const choices = { power: ['mW', 'µW'], rabi: ['MHz', 'Hz'], waist: ['µm', 'mm'] };
   for (const direction of ['rabi', 'power', 'waist']) {
     await page.locator('#calcSolveFor').selectOption(direction);
-    const original = await exportConfig(page);
+    const original = await shareWorkpoint();
     const physical = {};
     for (const key of Object.keys(choices)) physical[key] = await physicalField(page, key);
     for (const [key, [base, alternate]] of Object.entries(choices)) {
@@ -113,7 +124,7 @@ test('all fields convert in both directions while the three solve modes preserve
       for (const unit of [base, alternate, base]) {
         await select.selectOption(unit);
         await expectPhysical(page, key, physical[key]);
-        const saved = await exportConfig(page);
+        const saved = await shareWorkpoint();
         expect(saved.parameters).toEqual(original.parameters);
         expect(saved.result).toEqual(original.result);
       }
