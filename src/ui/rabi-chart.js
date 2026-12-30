@@ -775,8 +775,8 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
     if (rpCurveXUnit) rpCurveXUnit.value = curveAxis.x.unit;
     if (rpCurveYUnit) rpCurveYUnit.value = curveAxis.y.unit;
     if (rpHeatXUnit) rpHeatXUnit.value = curveAxis.x.unit;
-    updateAxisNumber(rpCurveXMax, drawnLimits.curveX ?? curveAxis.x.max, !lockedAxes&&!focusedView&&autoAxis.x);
-    updateAxisNumber(rpCurveYMax, drawnLimits.curveY ?? curveAxis.y.max, !lockedAxes&&!focusedView&&autoAxis.y);
+    updateAxisNumber(rpCurveXMax, drawnLimits.curveX ?? curveAxis.x.max, !lockedAxes&&(!!focusedView||autoAxis.x));
+    updateAxisNumber(rpCurveYMax, drawnLimits.curveY ?? curveAxis.y.max, !lockedAxes&&(!!focusedView||autoAxis.y));
   }
   function rangeMinimum(key) {
     if (key === 'curveX') return ((focusBaseScale??curveScale) === 'log' ? 0.1 : 0) * getPFactor() * pwrFactor(curveAxis.x.unit);
@@ -833,8 +833,8 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
     const range=getHeatRange();
     rpHeatXUnit.value=curveAxis.x.unit;
     rpHeatYUnit.value=heatAxis.yUnit;
-    updateAxisNumber(axisInputs.heatX, range.Pmax, !lockedAxes&&!focusedView&&heatAxis.xMax === null);
-    updateAxisNumber(axisInputs.heatY, range.Wmax, !lockedAxes&&!focusedView&&heatAxis.yMax === null);
+    updateAxisNumber(axisInputs.heatX, range.Pmax, !lockedAxes&&(!!focusedView||heatAxis.xMax === null));
+    updateAxisNumber(axisInputs.heatY, range.Wmax, !lockedAxes&&(!!focusedView||heatAxis.yMax === null));
   }
   for (const [inputKey, stateKey] of [['heatX', 'xMax'], ['heatY', 'yMax']]) {
     const input = axisInputs[inputKey];
