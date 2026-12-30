@@ -7,6 +7,7 @@ import { toolNumber } from './calculation-scan.js';
 import { renderPolarizabilityScan } from './polarizability-scan.js';
 import { renderToolSelectionStatus, toolTransitionUnavailable } from './selection-context.js';
 import { escapeHTML as esc } from './source-panel.js';
+import { formatEstimatedRange } from './format.js';
 
 const referenceKind = {
   magic: '魔幻',
@@ -23,6 +24,7 @@ const comparisonValues = clockModel && compareMagicWavelengths(clockModel, CLOCK
 
 function measurement(quantity) {
   if (!Number.isFinite(quantity?.value)) return quantity?.missingReason ?? '未收录';
+  if (quantity.range) return formatEstimatedRange(quantity);
   const uncertainty = Number.isFinite(quantity.uncertainty) ? ` ± ${toolNumber(quantity.uncertainty, 5)}` : '';
   return `${toolNumber(quantity.value, 12)}${uncertainty} ${quantity.unit}`;
 }
@@ -48,7 +50,7 @@ function referencePoints() {
       <span>${axisMax} nm</span>
     </div>
     <p data-magic-workpoint></p>
-    <p>蓝点为实验汇编波长，竖线为当前波长。α(¹S₀) 是汇编采用的半经验模型值。</p>
+    <p>蓝点为文献参考波长，竖线为当前波长。α(¹S₀) 是汇编采用的半经验模型值。</p>
     <ul class="magic-reference-list" aria-label="魔幻工作点文献数据">
       ${records.map(record => `<li data-magic-reference="${esc(record.id)}">
         <strong>${propertyLink(record, record.transitionLabel)}</strong><span>${esc(referenceKind[record.specialType])}</span>

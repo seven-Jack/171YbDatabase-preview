@@ -7,7 +7,7 @@ import { formatDecayBranch, renderDecayDetails, renderDecaySourceMarks } from '.
 import { escapeHTML as esc } from './source-panel.js';
 import { PHYSICS_TOPICS } from '../wiki/physics-topics.js';
 import { toolNumber } from './calculation-scan.js';
-import { formatMeasurementWithUncertainty } from './format.js';
+import { formatEstimatedRange, formatMeasurementWithUncertainty } from './format.js';
 
 const levelById = new Map(CATALOG.levels.records.map(level => [level.id, level]));
 const lifetimeByLevel = new Map();
@@ -24,6 +24,7 @@ const publicURL = value => {
 
 function formattedMeasurement(quantity, {scale=1, unit=quantity?.unit ?? '', approximate=quantity?.approximate===true}={}) {
   if (!quantity || !Number.isFinite(quantity.value)) return '—';
+  if (quantity.range) return formatEstimatedRange(quantity);
   const value=quantity.value/scale;
   const uncertainty=Number.isFinite(quantity.uncertainty)?quantity.uncertainty/scale:null;
   const prefix=approximate?'≈ ':'';
@@ -141,7 +142,7 @@ export function renderPolarizabilityPage(host=document) {
       <dl class="docs-facts docs-property-facts">
         <div><dt>参考值</dt><dd>${esc(values)}</dd></div>
         <div><dt>适用条件</dt><dd>${esc(record.conditions.join('；'))}</dd></div>
-        <div><dt>证据状态</dt><dd>${esc(`${record.evidenceKind} · ${record.reviewStatus}`)}</dd></div>
+        <div><dt>证据状态</dt><dd>${esc(record.evidenceKind==='measurement-based-estimate'?'单波长测量后估计的魔幻范围':`${record.evidenceKind} · ${record.reviewStatus}`)}</dd></div>
         <div><dt>使用边界</dt><dd>${esc(record.boundary)}</dd></div>
         <div><dt>来源</dt><dd>${propertySourceMarks(record.sourceIds)}<small>${esc(record.sourceLocator)}</small></dd></div>
       </dl>

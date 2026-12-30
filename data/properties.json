@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "propertiesVersion": "2026.12.30.1",
+  "propertiesVersion": "2026.12.30.2",
   "reviewedAt": "2026-12-30",
   "definition": "物性参考记录必须同时保存数值、量的类型、适用态、条件、证据类型、来源和使用边界；未知量保持 null，不以零或标度估算补位。",
   "sources": [
@@ -23,6 +23,15 @@
         "Table 7, PDF/printed p.23; magic wavelengths and ¹S₀ model polarizability",
         "表 5，第 21 页，电子 g_J 与弱场塞曼系数",
         "表 2，第 20 页，¹⁷¹Yb 同位素质量、天然丰度与独立核磁矩"
+      ]
+    },
+    {
+      "id": "ma-2022-prx",
+      "title": "Ma 等，Universal Gate Operations on Nuclear Spin Qubits in an Optical Tweezer Array of ¹⁷¹Yb Atoms",
+      "doi": "10.1103/PhysRevX.12.021028",
+      "url": "https://doi.org/10.1103/PhysRevX.12.021028",
+      "locations": [
+        "第 II 节，刊版第 021028-2 页，图 1(d)"
       ]
     },
     {
@@ -374,21 +383,23 @@
       "specialType": "magic",
       "wavelength": {
         "value": 486.78,
-        "uncertainty": 0.01,
+        "uncertainty": null,
         "unit": "nm",
-        "approximate": false
+        "approximate": false,
+        "range": {"min": 486.68, "max": 486.88}
       },
       "frequency": {
         "value": 615.868,
-        "uncertainty": 0.013,
+        "uncertainty": null,
         "unit": "THz",
-        "approximate": false
+        "approximate": false,
+        "range": {"min": 615.742, "max": 615.995}
       },
       "alpha1S0": {
         "value": 370,
         "uncertainty": null,
         "unit": "a.u.",
-        "uncertaintyNote": "半经验模型值；原表未给出不确定度"
+        "uncertaintyNote": "Kroeze 表 7 的半经验模型值；原表未给出不确定度"
       },
       "polarizationAngle": {
         "value": null,
@@ -396,17 +407,20 @@
         "unit": "deg",
         "label": "未报告"
       },
-      "evidenceKind": "compilation-of-measurements",
-      "reviewStatus": "reference-compilation",
+      "evidenceKind": "measurement-based-estimate",
+      "reviewStatus": "specific-state-reference",
       "sourceIds": [
+        "ma-2022-prx",
         "kroeze-2026-arxiv"
       ],
-      "sourceLocator": "Kroeze et al. (2026), Table 7 row 6, PDF/printed p.23",
+      "sourceLocator": "Ma 等（2022），第 II 节，刊版第 021028-2 页，图 1(d)；¹S₀ 极化率取 Kroeze 等表 7 第 6 行，第 23 页。",
       "conditions": [
         "真空波长",
+        "在 486.78 nm 单波长测量后估计的魔幻范围为 ±0.1 nm，未报告该范围的统计置信度",
+        "频率区间用 ν = c/λ 分别换算波长两端",
         "偏振相对量子化轴角度未报告"
       ],
-      "boundary": "适用性依赖 F、mF 和偏振；370 a.u. 是 ¹S₀ 半经验模型值，不是 ³P₁ 的独立测量。"
+      "boundary": "Kroeze 表 7 的 ±0.01 nm 为转录误差。370 a.u. 为 Kroeze 表 7 的 ¹S₀ 半经验极化率。"
     },
     {
       "id": "operational-magic-1036",

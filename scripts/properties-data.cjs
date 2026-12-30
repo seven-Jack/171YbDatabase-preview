@@ -4,7 +4,7 @@ const path = require('node:path');
 const rootDirectory = path.resolve(__dirname, '..');
 const ID = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,95}$/;
 const VERSION = /^\d+\.\d+\.\d+(?:\.\d+)?$/;
-const EVIDENCE = ['theory','compilation-of-measurements','model-benchmarked-by-measurement','derived','pending'];
+const EVIDENCE = ['theory','compilation-of-measurements','measurement-based-estimate','model-benchmarked-by-measurement','derived','pending'];
 const STATUSES = ['reference-only','reference-compilation','specific-state-reference','pending'];
 
 /** Validate the public properties reference dataset without evaluating a physics model. */
@@ -65,11 +65,12 @@ function validateProperties(data, {levels} = {}) {
     try {const url=new URL(source.url);if(url.protocol!=='https:'||url.username||url.password||!url.hostname.includes('.'))throw Error();}catch{error(`${at}.url`,'expected public HTTPS URL without credentials');}
   },1);
   const refs=(value,at)=>{list(value,at,(id,key)=>{text(id,key,ID);if(!sourceIds.has(id))error(key,'unknown source');},1);};
-  const measurement=(value,at,{allowNull=false,approximate=false}={})=>{
+  const measurement=(value,at,{allowNull=false,approximate=false,allowRange=false}={})=>{
     const keys=['value','uncertainty','unit'];
     if(allowNull&&value?.value===null)keys.push('missingReason');
     else if(value&&Object.hasOwn(value,'missingReason'))keys.push('missingReason');
     if(approximate)keys.push('approximate');
+    if(allowRange&&value&&Object.hasOwn(value,'range'))keys.push('range');
     // Optional explanatory fields are explicit and bounded.
     if (value&&Object.hasOwn(value,'uncertaintyNote'))keys.push('uncertaintyNote');
     if (!exact(value,keys,at)) return;
@@ -78,6 +79,11 @@ function validateProperties(data, {levels} = {}) {
     if(value.uncertainty===null&&value.value!==null&&!value.uncertaintyNote&&!approximate)error(`${at}.uncertaintyNote`,'unknown uncertainty needs a note');
     if(Object.hasOwn(value,'uncertaintyNote'))text(value.uncertaintyNote,`${at}.uncertaintyNote`);
     if(approximate&&typeof value.approximate!=='boolean')error(`${at}.approximate`,'expected boolean');
+    if(allowRange&&Object.hasOwn(value,'range')&&exact(value.range,['min','max'],`${at}.range`)) {
+      number(value.range.min,`${at}.range.min`,{min:Number.MIN_VALUE,max:value.value});
+      number(value.range.max,`${at}.range.max`,{min:value.value});
+      if(value.uncertainty!==null)error(`${at}.uncertainty`,'estimated range is not a statistical uncertainty');
+    }
   };
   const provenance=(row,at)=>{
     enumeration(row.evidenceKind,EVIDENCE,`${at}.evidenceKind`);enumeration(row.reviewStatus,STATUSES,`${at}.reviewStatus`);refs(row.sourceIds,`${at}.sourceIds`);
@@ -117,10 +123,18 @@ function validateProperties(data, {levels} = {}) {
   list(data.magicWavelengths,'magicWavelengths',(row,at)=>{
     if(!exact(row,['id','transitionLabel','state','specialType','wavelength','frequency','alpha1S0','polarizationAngle','evidenceKind','reviewStatus','sourceIds','sourceLocator','conditions','boundary'],at))return;
     text(row.id,`${at}.id`,ID);for(const key of ['transitionLabel','state','specialType'])text(row[key],`${at}.${key}`);
-    measurement(row.wavelength,`${at}.wavelength`,{approximate:true});measurement(row.frequency,`${at}.frequency`,{approximate:true});measurement(row.alpha1S0,`${at}.alpha1S0`);
+    const estimated = row.evidenceKind==='measurement-based-estimate';
+    measurement(row.wavelength,`${at}.wavelength`,{approximate:true,allowRange:estimated});
+    measurement(row.frequency,`${at}.frequency`,{approximate:true,allowRange:estimated});
+    measurement(row.alpha1S0,`${at}.alpha1S0`);
     if(!exact(row.polarizationAngle,['value','uncertainty','unit','label'],`${at}.polarizationAngle`))return;
     number(row.polarizationAngle.value,`${at}.polarizationAngle.value`,{nullable:true});number(row.polarizationAngle.uncertainty,`${at}.polarizationAngle.uncertainty`,{min:0,nullable:true});text(row.polarizationAngle.unit,`${at}.polarizationAngle.unit`);text(row.polarizationAngle.label,`${at}.polarizationAngle.label`);
-    provenance(row,at);if(row.evidenceKind!=='compilation-of-measurements'||row.reviewStatus!=='reference-compilation')error(at,'magic point must remain a reference compilation');
+    provenance(row,at);
+    if(estimated) {
+      if(row.reviewStatus!=='specific-state-reference'||!row.wavelength?.range||!row.frequency?.range)error(at,'estimated magic point requires a sourced wavelength and frequency range');
+    } else if(row.evidenceKind!=='compilation-of-measurements'||row.reviewStatus!=='reference-compilation') {
+      error(at,'invalid magic point evidence or review status');
+    }
   });
   unique(data.magicWavelengths,'magicWavelengths');
   list(data.interactionAnchors,'interactionAnchors',(row,at)=>{

@@ -26,6 +26,10 @@ export function formatMeasurementWithUncertainty({value, uncertainty, unit}) {
   return `${center}(${Math.round(uncertainty * 10 ** places)})${suffix}`;
 }
 
+export function formatEstimatedRange({value, unit, range}) {
+  return `${value} ${unit}（估计范围 ${range.min}–${range.max} ${unit}）`;
+}
+
 
 export function dipoleSourceName(source, transitionId) {
   if (!source) return '';

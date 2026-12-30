@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {createRequire} from 'node:module';
 import {PROPERTIES,PROPERTIES_VERSION,getInteractionAnchor,getPropertySource,getStaticPolarizability} from '../../src/data/properties.js';
+import {wavelengthFrequency} from '../../src/physics/polarizability.js';
 
 const require=createRequire(import.meta.url);
 const {validateProperties,prepareProperties,exportProperties}=require('../../scripts/properties-data.cjs');
@@ -13,7 +14,7 @@ const clone=()=>structuredClone(input);
 
 test('properties references are independently versioned, immutable and generated deterministically',()=>{
   assert.deepEqual(validateProperties(input),{valid:true,errors:[]});
-  assert.equal(PROPERTIES_VERSION,'2026.12.30.1');
+  assert.equal(PROPERTIES_VERSION,'2026.12.30.2');
   assert.deepEqual(PROPERTIES,input);
   assert.equal(prepareProperties(input),fs.readFileSync(new URL('../../src/data/generated-properties.js',import.meta.url),'utf8'));
   assert.equal(exportProperties({check:true}).changed,false);
@@ -55,7 +56,25 @@ test('magic points retain isotope, hyperfine, polarization and model-polarizabil
   assert.match(operational.conditions.join(' '),/宽带/);
   assert.equal(operational.polarizationAngle.value,null);
   assert.equal(operational.polarizationAngle.label,'未报告');
-  assert.ok(PROPERTIES.magicWavelengths.every(row=>row.evidenceKind==='compilation-of-measurements'&&row.reviewStatus==='reference-compilation'));
+  const compiled=PROPERTIES.magicWavelengths.filter(row=>row.id!=='magic-intercombination-486');
+  assert.ok(compiled.every(row=>row.evidenceKind==='compilation-of-measurements'&&row.reviewStatus==='reference-compilation'));
+});
+
+test('Ma 486 nm reports an estimated wavelength range, propagated as frequency endpoints',()=>{
+  const record=PROPERTIES.magicWavelengths.find(row=>row.id==='magic-intercombination-486');
+  assert.equal(record.wavelength.value,486.78);
+  assert.deepEqual(record.wavelength.range,{min:486.68,max:486.88});
+  assert.equal(record.wavelength.uncertainty,null);
+  assert.deepEqual(record.frequency.range,{
+    min:Number(wavelengthFrequency(record.wavelength.range.max).toFixed(3)),
+    max:Number(wavelengthFrequency(record.wavelength.range.min).toFixed(3)),
+  });
+  assert.equal(record.frequency.uncertainty,null);
+  assert.equal(record.evidenceKind,'measurement-based-estimate');
+  assert.equal(getPropertySource(record.sourceIds[0]).doi,'10.1103/PhysRevX.12.021028');
+  assert.equal(record.alpha1S0.value,370);
+  assert.match(record.alpha1S0.uncertaintyNote,/Kroeze/);
+  assert.match(record.boundary,/±0\.01 nm 为转录误差/);
 });
 
 test('C6 is a single conditional literature anchor and cannot become an n-scaling prediction',()=>{
@@ -82,6 +101,8 @@ test('public validator rejects unsafe provenance, false evidence upgrades and lo
     data=>{data.staticPolarizabilities[0].evidenceKind='experiment';},
     data=>{data.magicWavelengths[0].reviewStatus='verified';},
     data=>{data.magicWavelengths[0].polarizationAngle={value:0,uncertainty:null,unit:'deg'};},
+    data=>{data.magicWavelengths.find(row=>row.id==='magic-intercombination-486').wavelength.uncertainty=0.1;},
+    data=>{data.magicWavelengths.find(row=>row.id==='magic-intercombination-486').frequency.range.min=616;},
     data=>{data.dynamicPolarizabilityModels=null;},
     data=>{data.dynamicPolarizabilityModels[0].levels[0].lines[0].partialWidthMHz=null;},
     data=>{data.dynamicPolarizabilityModels[0].evidenceKind='compilation-of-measurements';},

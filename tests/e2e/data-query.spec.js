@@ -8,6 +8,22 @@ async function openData(page, hash) {
   await expect(page.locator('html')).toHaveAttribute('data-app-ready', 'true');
 }
 
+test('486 nm 魔幻点在查询与极化率工具使用原文估计范围', async ({ page }) => {
+  const wavelength = '486.78 nm（估计范围 486.68–486.88 nm）';
+  const frequency = '615.868 THz（估计范围 615.742–615.995 THz）';
+  await openData(page, 'property-magic-intercombination-486');
+  await expect(page.locator('#magicWavelengthRows [data-property-id="magic-intercombination-486"]')).toContainText(wavelength);
+  const details = page.locator('#property-magic-intercombination-486');
+  await expect(details).toContainText(frequency);
+  await expect(details).toContainText('单波长测量后估计的魔幻范围');
+  await expect(details).toContainText('±0.01 nm 为转录误差');
+  await expect(details.getByRole('link', {name: /Ma 等/})).toHaveAttribute('href', 'https://doi.org/10.1103/PhysRevX.12.021028');
+  await openData(page, 'secPolarizabilityTool');
+  const point = page.locator('[data-magic-reference="magic-intercombination-486"]');
+  await expect(point).toContainText(wavelength);
+  await expect(point).toContainText(frequency);
+});
+
 test('物性页与计算工具共享逐态 C₆ 和势能档案', async ({ page }) => {
   const c6 = readData('literature/rydcalc-c6/rydberg-c6.json');
   const fine = readData('literature/rydcalc-c6/rydberg-pair-potentials-f32-fine.json');
