@@ -459,8 +459,8 @@
           <span class="result-field" hidden><span>目标 Ω/2π</span><span class="result-equals">=</span><b data-result-target></b></span>
           <span class="result-field"><span>原子处 Pq</span><span class="result-equals">=</span><b data-result-power></b></span>
           <span class="result-field"><span>w₀</span><span class="result-equals">=</span><b data-result-waist></b></span>
-          <span class="result-dipole-line">|d_eff| = <b data-result-dipole></b> = <span data-result-dipole-factor></span> × |d_red| · <a href="#selectedSource" data-result-dipole-source></a></span>
         </span>
+        <span class="result-dipole-line" hidden>|<var>d<sub>eff</sub></var>| = <b data-result-dipole></b> = <span data-result-dipole-factor></span> × |<var data-result-dipole-symbol></var>|</span>
       </small>
       <div class="result-evidence"></div>
     </div>
@@ -558,38 +558,42 @@
       </div>
       <div class="rabi-formula-content">
       <div class="rabi-formula-main">
-        <math xmlns="http://www.w3.org/1998/Math/MathML" displaystyle="true" aria-label="Rabi 频率 Ω 除以 2π 等于有效偶极矩阵元除以 2πℏ，乘以 4P 除以 πw₀²cε₀ 的平方根">
+        <math xmlns="http://www.w3.org/1998/Math/MathML" displaystyle="true" aria-label="Rabi 频率 Ω 除以 2π 等于有效偶极矩阵元的绝对值除以 2πℏ，乘以 4P 除以 πw₀²cε₀ 的平方根">
           <mfrac><mi>Ω</mi><mrow><mn>2</mn><mi>π</mi></mrow></mfrac><mo>=</mo>
-          <mfrac><msub><mi>d</mi><mtext>eff</mtext></msub><mrow><mn>2</mn><mi>π</mi><mi>ℏ</mi></mrow></mfrac>
-          <msqrt><mfrac><mrow><mn>4</mn><mi>P</mi></mrow><mrow><mi>π</mi><msubsup><mi>w</mi><mn>0</mn><mn>2</mn></msubsup><mi>c</mi><msub><mi>ε</mi><mn>0</mn></msub></mrow></mfrac></msqrt>
+          <mfrac><mrow><mo>|</mo><msub><mi>d</mi><mtext>eff</mtext></msub><mo>|</mo></mrow><mrow><mn>2</mn><mi>π</mi><mi>ℏ</mi></mrow></mfrac>
+          <msqrt><mfrac><mrow><mn>4</mn><msub><mi>P</mi><mi>q</mi></msub></mrow><mrow><mi>π</mi><msubsup><mi>w</mi><mn>0</mn><mn>2</mn></msubsup><mi>c</mi><msub><mi>ε</mi><mn>0</mn></msub></mrow></mfrac></msqrt>
         </math>
       </div>
       <div class="rabi-formula-caption">高斯光束中心 · 单光子耦合 · Ω/2π ∝ √P / w₀</div>
         <div class="rabi-formula-body">
           <dl class="rabi-formula-params">
-            <dt>P</dt><dd>原子处所选 π、σ⁺ 或 σ⁻ 分量的功率，单位为 W。光束全部功率都在所选分量时，P 等于总功率。线偏振垂直于量子化轴时，σ⁺ 和 σ⁻ 各占总功率的一半。</dd>
-            <dt>w₀</dt><dd>腰部的 1/e² 强度半径（不是直径），SI 单位为 m。</dd>
-            <dt>d<sub>eff</sub></dt><dd>对应偏振与跃迁通道的有效偶极矩阵元绝对值，SI 单位为 C·m；页面采用 ea₀。</dd>
-            <dt>Ω/2π</dt><dd>普通 Rabi 频率，单位为 Hz；图中可切换 Hz / kHz / MHz。</dd>
-            <dt>c</dt><dd>真空光速：2.99792458 × 10<sup>8</sup> m·s<sup>−1</sup>。</dd>
-            <dt>ε₀</dt><dd>真空介电常数：8.8541878128 × 10<sup>−12</sup> F·m<sup>−1</sup>。</dd>
-            <dt>ℏ</dt><dd>约化普朗克常数：1.054571817 × 10<sup>−34</sup> J·s（ℏ = h/2π）。</dd>
-            <dt>h</dt><dd>普朗克常数：6.62607015 × 10<sup>−34</sup> J·s。</dd>
-            <dt>e</dt><dd>元电荷：1.602176634 × 10<sup>−19</sup> C。</dd>
-            <dt>a₀</dt><dd>玻尔半径：5.29177210903 × 10<sup>−11</sup> m；ea₀ 是电偶极矩的原子单位（a.u.）。</dd>
+            <dt><var>P<sub>q</sub></var></dt><dd><b data-rabi-variable="power">—</b> · 原子处所选偏振分量的功率。</dd>
+            <dt><var>w<sub>0</sub></var></dt><dd><b data-rabi-variable="waist">—</b> · 腰部 1/e² 强度半径。</dd>
+            <dt>|<var>d<sub>eff</sub></var>|</dt><dd><b data-rabi-variable="dipole">—</b> · 所选磁子态通道的偶极矩阵元幅值，已含完整角向因子。</dd>
+            <dt>Ω/2π</dt><dd><b data-rabi-variable="rabi">—</b> · 普通 Rabi 频率，可用 <span data-rabi-frequency-units></span>。</dd>
           </dl>
-          <p><strong>矩阵元选择：</strong>选中具体跃迁通道时使用该通道的 |d|；请在原子图谱选择具体的 m<sub>F</sub> 通道。有效矩阵元已包含角向因子，无需再次乘 CG 系数。</p>
-          <p><strong>适用条件：</strong>圆对称高斯光束腰部中心、单光子电偶极耦合。曲线给出耦合强度，未加入失谐、原子偏离光束中心或退相干修正。</p>
-          <p>Rabi 振荡 <a href="#wikiRabi" data-selection-link aria-label="在 Wiki 查看推导：Rabi 振荡与光场耦合">在 Wiki 查看推导</a></p>
-          <p>钟跃迁 <a href="#wikiClock" data-selection-link aria-label="在 Wiki 查看推导：钟跃迁与超精细混合">在 Wiki 查看推导</a></p>
           <details class="rabi-formula-derivation">
             <summary>查看推导</summary>
             <p>所选偏振分量的高斯强度分布为 <span class="rabi-formula-inline">I(r)=I<sub>0</sub>exp(−2r<sup>2</sup>/w<sub>0</sub><sup>2</sup>)</span>。</p>
             <p>对光束横截面积分，得到该偏振分量的功率 <span class="rabi-formula-inline">P=πw<sub>0</sub><sup>2</sup>I<sub>0</sub>/2</span>。</p>
             <p>因此，中心强度为 <span class="rabi-formula-inline">I<sub>0</sub>=2P/(πw<sub>0</sub><sup>2</sup>)</span>。</p>
             <p>周期平均强度满足 <span class="rabi-formula-inline">I<sub>0</sub>=cε<sub>0</sub>E<sub>0</sub><sup>2</sup>/2</span>，由此得到电场振幅 <span class="rabi-formula-inline">E<sub>0</sub>=√[4P/(πw<sub>0</sub><sup>2</sup>cε<sub>0</sub>)]</span>。</p>
-            <p>代入 <span class="rabi-formula-inline">Ω=d<sub>eff</sub>E<sub>0</sub>/ℏ</span>，再除以 2π，即得到上方公式。旋波近似的哈密顿量耦合项为 ℏΩ/2，Ω 本身无需再除以 2。</p>
+            <p>代入 <span class="rabi-formula-inline">Ω=|d<sub>eff</sub>|E<sub>0</sub>/ℏ</span>，再除以 2π，即得到上方公式。旋波近似的哈密顿量耦合项为 ℏΩ/2，Ω 本身无需再除以 2。</p>
           </details>
+          <p>空间峰值 <var>I<sub>0,q</sub></var> 是腰部中心所选偏振分量的周期平均光强。理想共振二能级模型给出 <var>t<sub>π</sub></var> = 1/(2<var>f<sub>R</sub></var>)，其中 <var>f<sub>R</sub></var> = Ω/2π。</p>
+          <p>模型采用圆对称高斯光束与单光子电偶极耦合。失谐、束心偏移和退相干需要另外处理。</p>
+          <details class="rabi-formula-constants">
+            <summary>物理常数</summary>
+            <dl class="rabi-formula-params">
+              <dt>c</dt><dd>2.99792458 × 10<sup>8</sup> m·s<sup>−1</sup></dd>
+              <dt>ε₀</dt><dd>8.8541878128 × 10<sup>−12</sup> F·m<sup>−1</sup></dd>
+              <dt>ℏ</dt><dd>1.054571817 × 10<sup>−34</sup> J·s（ℏ = h/2π）</dd>
+              <dt>h</dt><dd>6.62607015 × 10<sup>−34</sup> J·s</dd>
+              <dt>e</dt><dd>1.602176634 × 10<sup>−19</sup> C</dd>
+              <dt>a₀</dt><dd>5.29177210903 × 10<sup>−11</sup> m；ea₀ 为电偶极矩原子单位。</dd>
+            </dl>
+          </details>
+          <p class="rabi-formula-links"><a href="#wikiRabi" data-selection-link>Wiki：Rabi 振荡推导</a> <a href="#wikiClock" data-selection-link>Wiki：钟跃迁超精细混合</a></p>
         </div>
       </div>
     </dialog>

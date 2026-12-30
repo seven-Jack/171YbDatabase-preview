@@ -97,7 +97,7 @@ function renderAtomicSupport(support, sources, transitionId) {
     <summary><span>${text(support.title || '原子参数与数据链')}</span><span class="evidence-detail-status">${text(support.statusText)}</span></summary>
     <div class="evidence-detail-body">
       <p>${text(support.summary)}</p>
-      ${quantities.length ? `<dl class="evidence-quantities">${quantities.map(quantity => `<div><dt>${text(quantity.label)}</dt><dd><strong>${text(numberText(quantity.value,10))}${quantity.unit ? ` ${text(quantity.unit)}` : ''}</strong>${quantity.evidenceKind ? `<span>${text(evidenceKindText(quantity.evidenceKind))}</span>` : ''}</dd></div>`).join('')}</dl>` : ''}
+      ${quantities.length ? `<dl class="evidence-quantities">${quantities.map(quantity => `<div><dt>${text(quantity.label)}</dt><dd><strong>${text(numberText(quantity.value,10))}${quantity.unit ? ` ${text(quantity.unit === 'e*a0' ? 'ea₀' : quantity.unit)}` : ''}</strong>${quantity.evidenceKind ? `<span>${text(evidenceKindText(quantity.evidenceKind))}</span>` : ''}</dd></div>`).join('')}</dl>` : ''}
       ${support.boundary ? `<p class="evidence-boundary">${text(support.boundary)}</p>` : ''}
       ${renderSources(support.sourceIds,sources)}
     </div>
@@ -130,22 +130,29 @@ function renderComparison(comparison, sources, transitionId) {
   const kind = comparison.kind || (comparison.id === 'offer-578-conditional' ? 'conditional-power' : null);
   const theory = kind === 'theory-benchmark';
   const conditional = kind === 'conditional-power';
+  const workpoint = kind === 'conditional-workpoint';
   const reference = comparison.reference || {};
   const rows = list(comparison.rows);
-  const allowedStatus = theory ? ['theory-compatible','needs-review'] : conditional ? ['conditional','needs-review'] : [];
+  const allowedStatus = theory ? ['theory-compatible','needs-review'] : conditional || workpoint ? ['conditional','needs-review'] : [];
   const status = allowedStatus.includes(comparison.status) ? comparison.status : 'not-reviewed';
   const statusText = status === 'conditional' ? '条件比较' : status === 'theory-compatible' ? '文献理论基准相容' : status === 'needs-review' ? '需按当前版本与通道重核' : '尚未核查';
   const legacyOffer = transitionId === 'T3' && comparison.id === 'offer-578-conditional' && conditional;
-  return `<details class="evidence-detail" data-evidence-section="${text(legacyOffer ? 'offer' : `comparison-${comparison.id || 'unknown'}`)}" data-testid="${legacyOffer ? 'evidence-offer' : 'evidence-comparison'}" data-evidence-status="${text(status)}" data-evidence-kind="${text(kind || 'unknown')}" data-evidence-id="${text(comparison.id || 'unknown')}">
+  const pizzocaro = transitionId === 'T3' && comparison.id === 'pizzocaro-578-workpoint' && workpoint;
+  const workpointValues = workpoint ? `<dl class="evidence-benchmark-values">
+    <div><dt>原文入射功率及 1/e² 半径</dt><dd>${text(numberText(comparison.power_nW))} nW · ${text(numberText(comparison.waist_um))} µm</dd></div>
+    <div><dt>束心模型 Ω/2π · 理想共振 π 时间</dt><dd>${text(numberText(comparison.calculatedRabi_Hz,4))} Hz · ${text(numberText(comparison.calculatedPiTime_ms,4))} ms</dd></div>
+    <div><dt>文献标称 π 时间 · 等效 Ω/2π</dt><dd>${text(numberText(comparison.nominalPiTime_ms))} ms · ≈ ${text(numberText(comparison.equivalentRabi_Hz,2))} Hz</dd></div>
+    </dl>` : '';
+  return `<details class="evidence-detail"${pizzocaro ? ' id="pizzocaroT3Comparison" tabindex="-1"' : ''} data-evidence-section="${text(legacyOffer ? 'offer' : `comparison-${comparison.id || 'unknown'}`)}" data-testid="${legacyOffer ? 'evidence-offer' : 'evidence-comparison'}" data-evidence-status="${text(status)}" data-evidence-kind="${text(kind || 'unknown')}" data-evidence-id="${text(comparison.id || 'unknown')}">
     <summary><span>${text(comparison.title || (theory ? '文献理论基准' : '文献对照'))}</span><span class="evidence-detail-status">${text(statusText)}</span></summary>
     <div class="evidence-detail-body">
       <p class="evidence-fixed-context">固定文献对照，非当前输入</p>
       ${comparison.scopeText ? `<p>${text(comparison.scopeText)}</p>` : ''}
       ${conditional && (reference.label || reference.value !== undefined) ? `<div class="evidence-reference-value"><span>${text(reference.label)}</span><strong>${text(numberText(reference.value))}${reference.unit ? ` ${text(reference.unit)}` : ''}</strong>${reference.evidenceKind ? `<span>${text(evidenceKindText(reference.evidenceKind))}</span>` : ''}</div>` : ''}
       ${renderItems(comparison.assumptions,'evidence-assumptions')}
-      ${theory ? renderTheoryBenchmark(comparison) : ''}
+      ${theory ? renderTheoryBenchmark(comparison) : workpointValues}
       ${conditional && rows.length ? `<div class="evidence-case-table-wrap"><table class="evidence-case-table"><caption>固定参数的条件计算</caption><thead><tr><th scope="col">文献功率与性质</th><th scope="col">条件计算 Ω/2π</th><th scope="col">相对文献值</th></tr></thead><tbody>${rows.map(row => `<tr><th scope="row"><strong>${text(numberText(row.power_mW))} mW</strong><span>${text(row.powerLabel || row.powerKind)}</span></th><td>${text(numberText(row.rabi_kHz))} kHz</td><td>${text(numberText(row.relativeDifferencePercent,2))}%</td></tr>`).join('')}</tbody></table></div>` : ''}
-      ${!theory && !conditional ? '<p class="evidence-boundary">证据类型待核查；不据此判断当前计算或独立实验验证通过。</p>' : ''}
+      ${!theory && !conditional && !workpoint ? '<p class="evidence-boundary">证据类型待核查；不据此判断当前计算或独立实验验证通过。</p>' : ''}
       ${comparison.normalizationNote ? `<p class="evidence-normalization">${text(comparison.normalizationNote)}</p>` : ''}
       ${comparison.boundary ? `<p class="evidence-boundary">${text(comparison.boundary)}</p>` : ''}
       ${renderSources(comparison.sourceIds,sources)}
@@ -174,7 +181,7 @@ export function renderEvidencePanelHTML(view = {}) {
     return `<div class="evidence-status-row" data-testid="evidence-row-${definition.key}" data-evidence-status="${text(status)}"><dt>${text(row.label || definition.label)}</dt><dd><strong class="evidence-status-badge">${text(statusText)}</strong>${detail ? `<details class="evidence-row-detail" data-evidence-section="review-${text(definition.key)}"><summary>核查说明</summary><p>${text(detail)}</p></details>` : ''}</dd></div>`;
   }).join('');
   const header = calculationSource ? `<h3 id="evidenceReviewTitle">${text(view.summary)}</h3>`
-    : `<div><span class="evidence-eyebrow">EVIDENCE REVIEW</span><h3 id="evidenceReviewTitle">文献核查${view.transitionId ? ` · ${text(view.transitionId)}` : ''}</h3></div>${metadata.length ? `<p class="evidence-review-meta">${metadata.map(text).join(' · ')}</p>` : ''}`;
+    : `<div><h3 id="evidenceReviewTitle">文献核查${view.transitionId ? ` · ${text(view.transitionId)}` : ''}</h3></div>${metadata.length ? `<p class="evidence-review-meta">${metadata.map(text).join(' · ')}</p>` : ''}`;
   const summary = calculationSource ? calculationSource.conditions : view.summary;
   return `<div class="evidence-review-header">${header}</div>
     ${summary ? `<p class="evidence-summary">${text(summary)}</p>` : ''}

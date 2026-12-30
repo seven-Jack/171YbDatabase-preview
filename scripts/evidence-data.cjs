@@ -92,8 +92,11 @@ function validateEvidence(data) {
   });
   array(data.comparisons, 'comparisons', (comparison, at) => {
     const theory = comparison?.kind === 'theory-benchmark';
+    const workpoint = comparison?.kind === 'conditional-workpoint';
+    const workpointFields = ['power_nW','waist_um','calculatedRabi_Hz','calculatedPiTime_ms','nominalPiTime_ms','equivalentRabi_Hz'];
     const common = ['id','title','status','scopeText','sourceIds','assumptions','normalizationNote','boundary'];
-    const fields = theory ? [...common,'kind','channel','power_mW','waist_um','calculatedRabi_MHz','publishedRabi_MHz','publishedRabiUncertainty_MHz'] : [...common,'rows','reference',...(data.schemaVersion === 2 ? ['kind'] : [])];
+    const fields = theory ? [...common,'kind','channel','power_mW','waist_um','calculatedRabi_MHz','publishedRabi_MHz','publishedRabiUncertainty_MHz']
+      : workpoint ? [...common,'kind',...workpointFields] : [...common,'rows','reference',...(data.schemaVersion === 2 ? ['kind'] : [])];
     if (!object(comparison, fields, at, data.schemaVersion === 1 ? ['kind'] : [])) return;
     string(comparison.id, `${at}.id`, ID);
     for (const key of ['title','scopeText','normalizationNote','boundary']) string(comparison[key], `${at}.${key}`);
@@ -104,6 +107,9 @@ function validateEvidence(data) {
       for (const key of ['power_mW','waist_um','calculatedRabi_MHz','publishedRabi_MHz','publishedRabiUncertainty_MHz']) positive(comparison[key], `${at}.${key}`);
       if (Number.isFinite(comparison.calculatedRabi_MHz) && Number.isFinite(comparison.publishedRabi_MHz) && Number.isFinite(comparison.publishedRabiUncertainty_MHz)
         && Math.abs(comparison.calculatedRabi_MHz - comparison.publishedRabi_MHz) > comparison.publishedRabiUncertainty_MHz) error(at, 'theory-compatible result outside printed uncertainty');
+    } else if (workpoint) {
+      if (comparison.status !== 'conditional') error(`${at}.status`, 'comparison must remain conditional');
+      for (const key of workpointFields) positive(comparison[key], `${at}.${key}`);
     } else {
       if (comparison.kind !== undefined && comparison.kind !== 'conditional-power') error(`${at}.kind`, 'unrecognized comparison kind');
       if (comparison.status !== 'conditional') error(`${at}.status`, 'comparison must remain conditional');

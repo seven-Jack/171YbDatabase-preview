@@ -28,6 +28,7 @@ test('M4 preserves the reviewed main T3 record and Offer comparison facts', () =
   assert.equal(t3.appliesTo.datasetHash, dataset.contentHash);
   // Retain the fingerprint of the original T3 record and historical Offer comparison.
   const historical = {...t3, appliesTo: {...t3.appliesTo, datasetHash: '3c2fd5ca0a98d1e1e3e59aa6eab7fdcd9164678c048ed736f41dced0a3c20d28'},
+    comparisonIds:t3.comparisonIds.filter(id=>id!=='pizzocaro-578-workpoint'),
     sourceIds:t3.sourceIds.filter(id=>id!=='pizzocaro-2017-metrologia'),
     missing:t3.missing.filter(item=>!item.startsWith('Pizzocaro 同一操作点')),
   };
@@ -49,6 +50,12 @@ test('T3 retains the 578 nm nominal comparison and lists measurements needed at 
     `${result.current.rabi_Hz.toFixed(2)} Hz`,`${result.experiment.nominalPiDerivedRabi_Hz.toFixed(2)} Hz`]) {
     assert.ok(t3.comparisonDetail.includes(marker),marker);
   }
+  const comparison=evidence.comparisons.find(item=>item.id==='pizzocaro-578-workpoint');
+  assert.ok(t3.comparisonIds.includes(comparison.id));
+  assert.equal(comparison.status,'conditional');
+  assert.equal(comparison.calculatedRabi_Hz,result.current.rabi_Hz);
+  assert.equal(comparison.calculatedPiTime_ms,result.current.piTime_ms);
+  assert.equal(comparison.equivalentRabi_Hz,result.experiment.nominalPiDerivedRabi_Hz);
   assert.equal(result.experiment.directlyFittedRabi_Hz,null);
   assert.match(t3.comparisonDetail,/束心 Ω\/2π 为 13\.91 Hz.*名义 π 脉冲 60 ms.*8\.33 Hz/);
   assert.match(t3.experimentDetail,/直接时域 Rabi 拟合仍待补齐/);

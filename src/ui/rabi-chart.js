@@ -1290,6 +1290,7 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
   function showNormalizedSummary(raw,normalized,definition,factors,pol){
     const label=({pi:'π',sigmap:'σ⁺',sigmam:'σ⁻'})[pol];
     normalizedSummary.dataset.status='valid';
+    normalizedSummary.dataset.converted=String(definition.powerPlane==='upstream'||definition.powerBasis==='linear-total'||definition.sizeKind==='diameter');
     normalizedSummary.hidden=false;
     normalizedSummary.dataset.powerMw=String(normalized.P_mW);
     normalizedSummary.dataset.waistUm=String(normalized.w_um);

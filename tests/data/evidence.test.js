@@ -123,7 +123,8 @@ test('schema 1 clock-only evidence stays supported without inferred theory or ex
   const legacy = clone();
   legacy.schemaVersion = 1;
   legacy.records = legacy.records.filter(item => item.transitionId === 'T3');
-  const referencedIds = legacy.records[0].comparisonIds;
+  const referencedIds = legacy.records[0].comparisonIds.filter(id => id!=='pizzocaro-578-workpoint');
+  legacy.records[0].comparisonIds = referencedIds;
   legacy.comparisons = legacy.comparisons.filter(item => referencedIds.includes(item.id));
   delete legacy.comparisons[0].kind;
   assert.deepEqual(validateEvidence(legacy), {valid:true, errors:[]});

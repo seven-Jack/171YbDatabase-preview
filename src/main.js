@@ -6,6 +6,7 @@ import { generateRydbergStates, buildRydbergTransitions } from './physics/estima
 import { exportCalculationConfig } from './state/config.js';
 import { initSavedRecordView } from './ui/saved-record-view.js';
 import { currentSolvedQuantity, displayQuantity, displayQuantityNumber, naturalRabiQuantity, rabiDerivedReadings } from './ui/solved-quantity.js';
+import { dipoleSourceName } from './ui/format.js';
 import { getRecordAdoption, isZeroField } from './ui/record-adoption.js';
 import { initCalculationRecordExport } from './ui/calculation-record-controls.js';
 import { initResultExportControls } from './ui/result-export-controls.js';
@@ -19,7 +20,7 @@ import { initHyperfineCalculator } from './ui/hyperfine-diagram.js';
 import { initRabiCharts } from './ui/rabi-chart.js';
 import { initDataTables } from './ui/data-table.js';
 import { initDataBrowser } from './ui/data-browser.js';
-import { initSourcePanel, createDipoleFieldView, createFieldView } from './ui/source-panel.js';
+import { initSourcePanel, createDipoleFieldView } from './ui/source-panel.js';
 import { initAtlasSelection } from './ui/atlas-selection.js';
 import { initAtlasHyperfine } from './ui/atlas-hyperfine.js';
 import { initAtlasRydbergConvergence } from './ui/atlas-rydberg-convergence.js';
@@ -159,7 +160,10 @@ export function start() {
   const power=result.querySelector('[data-result-power]'), waist=result.querySelector('[data-result-waist]');
   const dipoleValue=result.querySelector('[data-result-dipole]'), target=result.querySelector('[data-result-target]');
   const dipoleFactor=result.querySelector('[data-result-dipole-factor]');
-  const dipoleSource=result.querySelector('[data-result-dipole-source]');
+  const dipoleLine=result.querySelector('.result-dipole-line');
+  const dipoleSymbol=result.querySelector('[data-result-dipole-symbol]');
+  const formulaVariables=Object.fromEntries([...document.querySelectorAll('[data-rabi-variable]')].map(node=>[node.dataset.rabiVariable,node]));
+  document.querySelector('[data-rabi-frequency-units]').textContent=[...document.querySelectorAll('.rp-calc-unit[data-field="rabi"] option')].reverse().map(option=>option.value).join(' / ');
   const derived=result.querySelector('.result-derived');
   const piTime=derived.querySelector('[data-result-pi-time]');
   const intensity=derived.querySelector('[data-result-intensity]');
@@ -193,7 +197,9 @@ export function start() {
     chooseChannel.dataset.toolFocus=missingTransition?'toolsTransition':'toolsChannel';
     chooseChannel.textContent=missingTransition?'选择库中跃迁':issue?.status==='forbidden'?'改选允许的 mF 通道'
       : issue?.status==='mismatch'?'重新选择 mF 通道':'选择 mF 通道';
-    conditions.hidden=!valid;
+    const beam=state.beamDefinition;
+    const converted=beam?.powerPlane==='upstream'||beam?.powerBasis==='linear-total'||beam?.sizeKind==='diameter';
+    conditions.hidden=!valid||!converted;
     const hasTarget=valid && solved.key!=='rabi';
     target.parentElement.hidden=!hasTarget;
     target.textContent=hasTarget?displayQuantity(naturalRabiQuantity('rabi',state.fR_MHz)):'';
@@ -202,8 +208,17 @@ export function start() {
     const adoptedDipole=valid?catalog.getDipoleQuantity(state.transition.id,state.F_upper):null;
     dipoleValue.textContent=valid?displayQuantity({value:state.dEff,unit:'ea₀'}):'';
     dipoleFactor.textContent=adoptedDipole?displayQuantityNumber({value:state.dEff/Math.abs(adoptedDipole.value)}):'';
-    dipoleSource.textContent=adoptedDipole?.sourceId??'';
-    dipoleSource.title=catalog.getSourceRecord(adoptedDipole?.sourceId)?.title??'';
+    dipoleLine.hidden=!adoptedDipole;
+    if(adoptedDipole){
+      const electronic=adoptedDipole.convention==='J-reduced';
+      const subscript=document.createElement('sub');
+      subscript.textContent=electronic?'J':'F';
+      dipoleSymbol.replaceChildren(electronic?'d':'D',subscript);
+    }
+    formulaVariables.power.textContent=power.textContent||'—';
+    formulaVariables.waist.textContent=waist.textContent||'—';
+    formulaVariables.dipole.textContent=dipoleValue.textContent||'—';
+    formulaVariables.rabi.textContent=valid?displayQuantity(naturalRabiQuantity('rabi',state.fR_MHz)):'—';
     derived.hidden=!valid||!state.rabiWorkpoint;
     if(!derived.hidden){
       const metrics=rabiDerivedReadings({piTime_s:state.rabiWorkpoint.tPi,frequency_Hz:state.rabiWorkpoint.fR,
@@ -232,20 +247,23 @@ export function start() {
     evidence.replaceChildren();
     if(state.transition&&!pending&&!issue){
       const dipole=createDipoleFieldView(state.transition.id,state.selectedChannel?.Fp ?? state.F_upper);
-      const lifetime=createFieldView(state.transition.id,'lifetime_ns');
       const benchmark=review.comparisons.find(item=>item.id==='kroeze-t2-theory'&&item.status==='theory-compatible');
       const validation=document.createElement('p');validation.className='result-validation';
       validation.textContent=benchmark?'该通道的固定文献算例已复现 · 未独立实验验证':review.summary;
       const basis=document.createElement('p');basis.className='result-basis';
       const adoption=getRecordAdoption(state.transition.id,state.F_upper);
-      basis.textContent=dipole?`d_red 采用 ${dipole.valueText}（${dipole.convention||'约定待核查'}） · ${adoption.label}`:'矩阵元：当前记录缺失';
-      evidence.append(validation,basis);
-      if(dipole?.missingArtifact){const artifact=document.createElement('p');artifact.className='evidence-missing';artifact.textContent='计算原始证据：Notebook / Run 及版本定位待补充。';evidence.append(artifact);}
-      if(isZeroField(adoption.conditions)){
-        const limit=document.createElement('p');limit.textContent='B=E=0 · 模型不确定度未建立，独立实验标定待补。';evidence.append(limit);
-      }
+      basis.textContent=dipole?`采用 ${dipole.valueText}（${dipole.convention||'约定待核查'}） · ${adoption.label}`:'矩阵元：当前记录缺失';
+      evidence.append(validation);
       const detail=document.createElement('details');detail.open=Boolean(previousOpen);
-      const summary=document.createElement('summary');summary.textContent='证据详情与适用条件';detail.append(summary);
+      const summary=document.createElement('summary');summary.textContent='证据与适用条件';detail.append(summary,basis);
+      if(isZeroField(adoption.conditions)){
+        const limit=document.createElement('p');limit.textContent='B=E=0 · 模型不确定度未建立，独立实验标定待补。';detail.append(limit);
+      }
+      if(dipole?.missingArtifact){
+        const artifact=document.createElement('p'), badge=document.createElement('span');
+        badge.className='rabi-pending-badge';badge.textContent='待补';
+        artifact.append(badge,' 原始计算的 Notebook、Run 与版本定位');detail.append(artifact);
+      }
       if(benchmark){
         const fixed=document.createElement('p');
         fixed.textContent=`Kroeze v2 第 24 页表 10：原子处 σ⁺ 分量功率 ${benchmark.power_mW} mW，1/e² 强度半径 w₀=${benchmark.waist_um} µm。固定算例计算 Ω/2π 为 ${displayQuantity(naturalRabiQuantity('rabi',benchmark.calculatedRabi_MHz))}，文献 Ω/2π 为 ${benchmark.publishedRabi_MHz}(${Math.round(benchmark.publishedRabiUncertainty_MHz*1000)}) MHz。偏振按表列态对 ΔmF=+1 核对。`;
@@ -253,13 +271,21 @@ export function start() {
       }
       const explanation=document.createElement('p');explanation.textContent='工作点取高斯光束中心。完整 Rabi 不确定度和独立实验标定待补。';detail.append(explanation);
       if(dipole){const uncertainty=document.createElement('p');uncertainty.textContent=`矩阵元不确定度：${dipole.uncertainty} · ${dipole.review}`;detail.append(uncertainty);}
-      if(lifetime){const life=document.createElement('p');life.textContent=`寿命依据：${lifetime.kind} · ${lifetime.review} · ${lifetime.uncertainty}；温度与包含过程未在当前结构化记录中明确，请查来源详情。`;detail.append(life);}
       evidence.append(detail);
-      if(!review.calculationSource){
-        const sourceLink=document.createElement('a');sourceLink.href='#selectedSource';sourceLink.textContent='查看数值与原始来源';evidence.append(sourceLink);
+      const sourceLink=document.createElement('a');
+      sourceLink.href='#selectedSource';sourceLink.textContent='本跃迁数值与来源';
+      if(dipole?.sourceId){
+        const name=dipoleSourceName(catalog.getSourceRecord(dipole.sourceId),state.transition.id);
+        if(name)sourceLink.textContent+=` · ${name}`;
+        sourceLink.dataset.resultDipoleSource='';sourceLink.title=dipole.sourceId;
       }
       const reviewLink=document.createElement('a');reviewLink.href='#evidenceReview';reviewLink.dataset.evidenceOpen=review.calculationSource?'calculation':'';
-      reviewLink.textContent=review.calculationSource?'查看计算记录':'查看核查详情';evidence.append(reviewLink);
+      reviewLink.textContent=review.calculationSource?'查看计算记录':'核查记录';
+      const links=document.createElement('div');links.className='rabi-evidence-links';links.append(sourceLink,reviewLink);
+      if(review.comparisons.some(item=>item.id==='pizzocaro-578-workpoint')){
+        const comparison=document.createElement('a');comparison.href='#pizzocaroT3Comparison';comparison.textContent='Pizzocaro 2017 条件对照';links.append(comparison);
+      }
+      evidence.append(links);
     }
   });
   const versionInfo=document.getElementById('versionInfo');

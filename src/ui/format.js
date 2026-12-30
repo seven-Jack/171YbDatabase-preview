@@ -13,3 +13,10 @@ export function signedScientific(value, places = 9) {
   const superscript = exponent.replace(/[-+0-9]/g, char => ({'-':'⁻','+':'⁺'}[char] || '⁰¹²³⁴⁵⁶⁷⁸⁹'[Number(char)]));
   return `${value < 0 ? '−' : '+'}${mantissa} × 10${superscript}`;
 }
+
+export function dipoleSourceName(source, transitionId) {
+  if (!source) return '';
+  if (source.id === 'ref-01') return transitionId === 'T2' ? 'Kroeze 等 · 表 10' : 'Kroeze 等 · ¹⁷¹Yb 数据汇编';
+  if (source.id === 'internal-t3-20260908') return 'T3 内部补充记录';
+  return source.title || source.id;
+}

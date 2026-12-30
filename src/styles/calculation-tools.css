@@ -494,11 +494,14 @@ html[data-guide-active="true"] .rabi-viz-section .guide-target:not(tr, line) { o
 .result-derived b { color: var(--calc-ink); font-weight: 600; }
 .result-context { font-size: var(--calc-note-size); overflow-wrap: anywhere; }
 .result-channel-action, .result-conditions { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; }
-.result-conditions .result-dipole-line { display: block; flex-basis: 100%; }
+.result-dipole-line { display: block; }
 .result-evidence { display: grid; gap: 6px; min-width: 0; color: var(--calc-muted); font-size: var(--calc-note-size); overflow-wrap: anywhere; }
 .result-evidence:empty, .result-context:not(:has(> :not([hidden]))) { display: none; }
 .result-evidence p { margin: 0; }
 .result-validation { color: var(--calc-accent); }
+.rabi-evidence-links, .rabi-formula-links { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+.rabi-pending-badge { display: inline-block; padding-inline: 5px; border-radius: 4px; background: var(--calc-panel); color: var(--calc-muted); }
+.beam-normalized-summary[data-converted="true"] > span:first-child { display: none; }
 .result-evidence a { width: fit-content; }
 
 /* Responsive scan controls and legends */

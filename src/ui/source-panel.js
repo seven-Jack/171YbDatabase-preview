@@ -1,6 +1,6 @@
 import {getTransitionRecord,getQuantity,getDipoleQuantity,getRydbergPair,getSourceRecord,DATASET_VERSION} from '../data/catalog.js';
 import {channelKey,computeCGChannels,matrixElement_F_q,polarizationQ} from '../physics/angular.js';
-import {formatLifetime,signedScientific} from './format.js';
+import {formatLifetime,signedScientific,dipoleSourceName} from './format.js';
 import {getRecordAdoption,isZeroField} from './record-adoption.js';
 import {R2_PROVENANCE,R2_EVIDENCE_EXTENSION} from './r2-provenance.js';
 import {buildEvidenceView} from './evidence-model.js';
@@ -346,7 +346,7 @@ export function initSourcePanel(calculator,decoratedCoreTransitions=[]) {
           <span data-wavelength-reference="${escapeHTML(wavelength.reference)}">${escapeHTML(waveText)}</span>
           ${offset?`<span data-zero-field-offset>零场频移（相对重心） ${escapeHTML(offset)}</span>`:''}
           <span class="selection-context-channel" data-selection-channel>${selectionStatus==='needs-channel'?'候选分支 · ':''}${escapeHTML(view.channel)}</span>${selectionStatus==='needs-channel'?'':`<span class="context-status">${escapeHTML(view.selectedChannel?'使用所选通道':view.statusText)}</span>`}
-          ${source?`<a href="#selectedSource">来源 · ${escapeHTML(source.title)}</a>`:''}`;
+          ${source?`<a href="#selectedSource">来源 · ${escapeHTML(dipoleSourceName(source,transition.id))}</a>`:''}`;
       }
     }
     if (details) details.hidden=Boolean(issue && issue.requested?.transitionId!==state.transition.id);

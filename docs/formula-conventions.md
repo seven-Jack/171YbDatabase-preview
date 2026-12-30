@@ -40,7 +40,8 @@ d_channel = CG * dF / sqrt(2F'+1)
 - `reducedFFromJJ(Jp,J,Fp,F,dReduced_JJ,nuclearSpin=0.5)` 输入 J 级约化矩阵元，输出带符号的 F 级约化矩阵元。
 - `matrixElement_F_q(F,mF,Fp,mFp,q,dReduced_F)` 输入已经得到的 F 级约化矩阵元；不能再次施加 J→F 因子。
 - `computeCGChannels(state)` 给出所有偏振的全分量通道；`computeHfChannels(state,allPol=false)` 用于有效 F 级约化量。
-- `computeDEff(state)` 使用明确选中的合法通道，否则按当前 F/F′/偏振选最强允许分量；输出耦合幅度的绝对值，表中的 `matEl` 与角因子仍保留符号。
+- Rabi 工具要求明确选择合法的 mF 通道。通用 `computeDEff(state)` 为其他调用方保留按当前 F/F′/偏振回退到最强允许分量的接口，输出耦合幅度的绝对值。表中的 `matEl` 与角因子保留符号。
+- 工作点使用原子处偏振分量功率与 1/e² 强度半径。普通 Rabi 频率支持 Hz、kHz、MHz、GHz，计算页与 Wiki 同按六位有效数字和自然单位显示。理想共振 π 时间按 `1/(2f_R)` 计算。
 - 所有纯函数不读取 DOM、不修改传入状态。明显非法的角动量输入失败；满足输入定义但违反选择定则的耦合返回零。
 - 当前 Racah 数值实现和独立基准覆盖页面使用的低角动量范围，不声称已验证任意大 j 的数值稳定性。
 

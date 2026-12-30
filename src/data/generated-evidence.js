@@ -222,7 +222,8 @@ export const evidenceData = {
         "boundary": "与当前采用值 9.19×10⁻⁵ ea₀ 的大小一致；不是冷原子 P–w–Ω 实验，也不恢复该采用值的历史生成记录。率的不确定度不代表完整 Rabi 不确定度。"
       },
       "comparisonIds": [
-        "offer-578-conditional"
+        "offer-578-conditional",
+        "pizzocaro-578-workpoint"
       ],
       "missing": [
         "原采用矩阵元 internal-t3-20260908 的历史生成记录",
@@ -804,6 +805,27 @@ export const evidenceData = {
       "publishedRabiUncertainty_MHz": 2.6,
       "normalizationNote": "原文 §6.3 与表中 Ω₀ 下标声称 π/q=0，但明确态对要求 σ 通道；按 ΔmF 取 q，同一态对的 q=0 矩阵元为零，不通过调参消除冲突。 部分 Einstein A=β/τ；从寿命重建 dJ 的上态简并因子为 2J′+1=3，不能把总衰减率当每一分支的 A，也不能重复乘 β。频率均为 Ω/2π，不叠加原表线宽行存在冲突的额外 2π。 T7 的源表波长 770.160284 nm 与当前频率推得波长存在冲突，展示并保留原表重建条件，不覆盖采用值。",
       "boundary": "复算值在原文打印不确定度范围内，表示同一文献理论基准相容；共享矩阵元与分支输入，不能作为留出的独立验证。尚无新增完整同操作点 P–w–Ω 实测基准；束心裸耦合不等同于实际振荡、转移效率或门保真度。"
+    },
+    {
+      "id": "pizzocaro-578-workpoint",
+      "kind": "conditional-workpoint",
+      "title": "Pizzocaro 2017 · 钟跃迁工作点",
+      "status": "conditional",
+      "scopeText": "578 nm 晶格钟的固定操作点，线偏振平行偏置磁场，对应 ΔmF=0 的 π 通道。",
+      "sourceIds": [
+        "pizzocaro-2017-metrologia"
+      ],
+      "assumptions": [
+        "以文献报告的入射功率作为原子处 π 分量功率，采用当前有效 F 级约化矩阵元计算高斯光束中心的耦合。"
+      ],
+      "power_nW": 70,
+      "waist_um": 200,
+      "calculatedRabi_Hz": 13.908642710485921,
+      "calculatedPiTime_ms": 35.94887081419116,
+      "nominalPiTime_ms": 60,
+      "equivalentRabi_Hz": 8.333333333333334,
+      "normalizationNote": "文献标称 π 脉冲时长按 1/(2tπ) 换算普通频率。原文未报告该工作点的独立时域 Rabi 拟合。",
+      "boundary": "同一位置的绝对 π 分量功率、偏振纯度、束腰及对准和完整误差预算待建立。差异来源未确定，保留数据库的采用矩阵元。"
     }
   ]
 };
