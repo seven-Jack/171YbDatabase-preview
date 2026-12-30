@@ -37,11 +37,12 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
   const token=(name,fallback)=>style?.getPropertyValue(name).trim()||fallback;
   const fontFamily = token('--font-ui', 'system-ui, sans-serif');
   const screenTheme = {
-    text:token('--calc-muted','#505050'),background:token('--calc-card','#ffffff'),
+    text:token('--calc-muted','#505050'),background:token('--calc-paper','#fcfcfc'),
     font:`${token('--calc-note-size','12px')} ${fontFamily}`,
     grid:token('--calc-chart-grid','#e1e4e5'),axis:token('--calc-chart-axis','#626262'),
     calloutBackground:token('--calc-card','#ffffff'),
     calloutText:token('--calc-accent','#2472a4'),calloutBorder:token('--calc-accent','#2472a4'),
+    pin:token('--calc-chart-pin','#743b00'),
   };
   const paperTheme = {...screenTheme,...PAPER_THEME,font:`13px ${fontFamily}`};
   const presentation=createChartPresentation();
@@ -238,7 +239,7 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
       var wMin = Math.min.apply(null, visWaists);
       var wMax = Math.max.apply(null, visWaists);
       Wmin = Math.max(1, wMin * 0.5) * wf;
-      Wmax = (wMax * 1.5) * wf;
+      Wmax = niceAxisMaximum(wMax * 1.5 * wf);
     } else {
       Wmin = 10 * wf;
       Wmax = 200 * wf;

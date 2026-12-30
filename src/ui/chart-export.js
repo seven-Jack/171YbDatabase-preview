@@ -104,7 +104,7 @@ export function renderChartSVG(snapshot,record) {
   const scale=Math.min(outWidth/width,outHeight/height);
   const font=FIGURE_FONTS[figure.font]||FIGURE_FONTS.sans;
   const insetX=(outWidth-width*scale)/2,insetY=(outHeight-height*scale)/2;
-  const pinColor=theme.background==='#ffffff'?'#743b00':'#e4c58c';
+  const pinColor=escape(theme.pin || '#743b00');
   const parts=[];const line=(x1,y1,x2,y2,color=theme.grid||'#23364f')=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${escape(color)}"/>`;
   if(snapshot.kind==='curve'){
     for(const tick of snapshot.ticks.y){parts.push(line(g.left,tick.position,g.left+g.plotW,tick.position));parts.push(`<text x="${g.left-8}" y="${tick.position+4}" text-anchor="end">${escape(tick.label)}</text>`);}
