@@ -1,6 +1,9 @@
 // Gyromagnetic-ratio formulae used by the Wiki article. The sign convention is
 // ΔE = g_F μ_B m_F B and ω_L = γ_F B, so γ_F = g_F μ_B / ℏ.
 
+import { nuclearMoment } from '../data/zeeman.js';
+import { formatMeasurementWithUncertainty } from '../ui/format.js';
+
 export const BOHR_MAGNETON_HZ_PER_T = 1.39962449171e10; // CODATA 2022
 export const GAUSS_PER_TESLA = 1e4;
 export const ELECTRON_SPIN_G = 2.00231930436092;
@@ -120,7 +123,7 @@ const article = String.raw`
 <h3>把电子角动量和核自旋投影到 F</h3>
 <p>对 ¹⁷¹Yb，核自旋 I = 1/2，总角动量 F = I + J。电子磁矩和核磁矩都要投影到 F。把核贡献换成玻尔磁子单位，记作有符号的 g<sub>I</sub><sup>(B)</sup>，得到</p>
 <div class="eq long wiki-numbered" id="wikiGyroEq3"><math display="block" aria-label="超精细朗德 g F 因子"><msub><mi>g</mi><mi>F</mi></msub><mo>=</mo><msub><mi>g</mi><mi>J</mi></msub><mfrac><mrow><mi>F</mi><mo>(</mo><mi>F</mi><mo>+</mo><mn>1</mn><mo>)</mo><mo>+</mo><mi>J</mi><mo>(</mo><mi>J</mi><mo>+</mo><mn>1</mn><mo>)</mo><mo>−</mo><mi>I</mi><mo>(</mo><mi>I</mi><mo>+</mo><mn>1</mn><mo>)</mo></mrow><mrow><mn>2</mn><mi>F</mi><mo>(</mo><mi>F</mi><mo>+</mo><mn>1</mn><mo>)</mo></mrow></mfrac><mo>+</mo><msubsup><mi>g</mi><mi>I</mi><mrow><mo>(</mo><mi>B</mi><mo>)</mo></mrow></msubsup><mfrac><mrow><mi>F</mi><mo>(</mo><mi>F</mi><mo>+</mo><mn>1</mn><mo>)</mo><mo>+</mo><mi>I</mi><mo>(</mo><mi>I</mi><mo>+</mo><mn>1</mn><mo>)</mo><mo>−</mo><mi>J</mi><mo>(</mo><mi>J</mi><mo>+</mo><mn>1</mn><mo>)</mo></mrow><mrow><mn>2</mn><mi>F</mi><mo>(</mo><mi>F</mi><mo>+</mo><mn>1</mn><mo>)</mo></mrow></mfrac><mo>.</mo></math><a class="wiki-eqno" href="#wikiGyroEq3" aria-label="旋磁比公式 3">(G3)</a></div>
-<p>这里 g<sub>I</sub><sup>(B)</sup> 已包含核磁子与玻尔磁子的比值以及本站的能移符号。由 ¹S₀、F = 1/2 的实测线性 Zeeman 系数 −0.7505(6) kHz/G 可直接得到 <strong id="wikiGyroNuclearG"></strong>。这样可以避免不同资料对“核 g 因子”正负号和磁子单位采用不同定义。</p>
+<p>这里 g<sub>I</sub><sup>(B)</sup> 已包含核磁子与玻尔磁子的比值以及本站的能移符号。由 ¹S₀、F = 1/2 的实测线性 Zeeman 系数 −0.7505(6) kHz/G 可直接得到 <strong id="wikiGyroNuclearG"></strong>。该系数含 ¹S₀ 的抗磁屏蔽。独立核磁矩 <strong id="wikiGyroNuclearMoment"></strong> 属于核本身的参考量。<a href="https://arxiv.org/pdf/2509.04416v2#page=20">Kroeze 等，表 2，第 20 页，引 [73] Stone（IAEA，2019）</a></p>
 <h4>从 g<sub>F</sub> 到实验频率</h4>
 <div class="eq long wiki-numbered" id="wikiGyroEq4"><math display="block" aria-label="线性 Zeeman 频移"><mfrac><mrow><mi>Δ</mi><mi>E</mi></mrow><mi>h</mi></mfrac><mo>=</mo><msub><mi>g</mi><mi>F</mi></msub><mfrac><msub><mi>μ</mi><mi>B</mi></msub><mi>h</mi></mfrac><msub><mi>m</mi><mi>F</mi></msub><mi>B</mi><mo>,</mo><mspace width="1em"/><mfrac><msub><mi>μ</mi><mi>B</mi></msub><mi>h</mi></mfrac><mo>=</mo><mn>1.39962449171</mn><mo>×</mo><msup><mn>10</mn><mn>10</mn></msup><mtext> Hz/T</mtext><mo>.</mo></math><a class="wiki-eqno" href="#wikiGyroEq4" aria-label="旋磁比公式 4">(G4)</a></div>
 <p>由于 1 T = 10⁴ G，μ<sub>B</sub>/h = <strong id="wikiGyroBohrScale"></strong> kHz/G。相邻 m<sub>F</sub> 态的频率间隔就是 g<sub>F</sub> 乘这个换算因子再乘 B。</p>
@@ -192,6 +195,8 @@ export function initGyromagneticArticle(root) {
   const select = id => root.querySelector('#' + id);
   select('wikiGyroLSExample').textContent = `g_J = ${landeGJ(1, 1, 1).toFixed(6)}`;
   select('wikiGyroNuclearG').innerHTML = `g<sub>I</sub><sup>(B)</sup> = ${YB171_NUCLEAR_G_BOHR.toExponential(6)}`;
+  select('wikiGyroNuclearMoment').textContent = formatMeasurementWithUncertainty(nuclearMoment.measurement);
+  select('wikiGyroNuclearMoment').dataset.nuclearMoment = nuclearMoment.measurement.value;
   select('wikiGyroBohrScale').textContent = bohrMagnetonKHzPerGauss().toFixed(6);
 
   const workedGF = hyperfineGF(0.5, 1, 1.5, 1.492820);

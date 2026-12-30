@@ -51,6 +51,7 @@ function validateProperties(data, {levels} = {}) {
   const modelKey = 'dynamicPolarizabilityModels';
   const propertiesKeys = ['schemaVersion','propertiesVersion','reviewedAt','definition','sources','staticPolarizabilities','magicWavelengths','interactionAnchors','missingQuantities','magneticResponse'];
   if (Object.hasOwn(data ?? {}, modelKey)) propertiesKeys.push(modelKey);
+  if (Object.hasOwn(data ?? {}, 'isotopeReferences')) propertiesKeys.push('isotopeReferences');
   if (!exact(data,propertiesKeys,'properties')) return {valid:false,errors};
   if (data.schemaVersion!==1) error('schemaVersion','unsupported properties schema');
   text(data.propertiesVersion,'propertiesVersion',VERSION);
@@ -131,6 +132,15 @@ function validateProperties(data, {levels} = {}) {
     provenance(row,at);if(row.evidenceKind!=='model-benchmarked-by-measurement'||row.reviewStatus!=='specific-state-reference')error(at,'interaction anchor classification changed');
   });
   unique(data.interactionAnchors,'interactionAnchors');
+  const isotopeUnits = {'isotope-mass': 'u', 'natural-abundance': '%'};
+  list(data.isotopeReferences ?? [],'isotopeReferences',(row,at)=>{
+    if(!exact(row,['id','measurement','evidenceKind','reviewStatus','sourceIds','sourceLocator','conditions','boundary'],at))return;
+    enumeration(row.id,Object.keys(isotopeUnits),`${at}.id`);
+    measurement(row.measurement,`${at}.measurement`);
+    if(row.measurement?.unit!==isotopeUnits[row.id])error(`${at}.measurement.unit`,'unexpected isotope quantity unit');
+    provenance(row,at);
+  });
+  unique(data.isotopeReferences,'isotopeReferences');
   const magneticUnits = {'electron-g':'无量纲','linear-zeeman':'kHz/G','nuclear-g-effective':'无量纲','nuclear-moment':'μ_N'};
   list(data.magneticResponse,'magneticResponse',(row,at)=>{
     if(!exact(row,['id','stateId','quantity','measurement','evidenceKind','reviewStatus','sourceIds','sourceLocator','conditions','boundary'],at))return;

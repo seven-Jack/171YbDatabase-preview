@@ -53,3 +53,30 @@ test('磁响应记录保留汇编、LS 模型及其来源定位', async ({ page 
     await expect(row.locator('.docs-badge')).toHaveText(record.evidenceKind === 'theory' ? '理论（纯 LS）' : '实验汇编');
   }
 });
+
+test('同位素汇编原值和独立核磁矩在查询、工具及 Wiki 一致', async ({ page }) => {
+  const archive = readData('literature/kroeze-2026/constants-isotopes.json');
+  const refs = {
+    'isotope-mass': 'mass_u', 'natural-abundance': 'natural_abundance', 'nuclear-moment': 'nuclear_magnetic_moment',
+  };
+  await openData(page, 'pageDatabaseBasics');
+  for (const [id, field] of Object.entries(refs)) {
+    const source = archive.find(row => row.id === `table-02:${field}`);
+    const quantity = page.locator(`[data-isotope-reference="${id}"]`);
+    await expect(quantity).toHaveAttribute('data-value', String(Number(source.valueDecimal)));
+    await expect(quantity).toContainText(source.sourcePrintedValue);
+    await expect(quantity).toHaveAttribute('title', /表 2，第 20 页/);
+  }
+  await expect(page.locator('.database-basics-history')).toContainText('170.936323 u');
+  const moment = archive.find(row => row.id === 'table-02:nuclear_magnetic_moment');
+  await openData(page, 'pageMagnetic');
+  await expect(page.locator('[data-magnetic-id="nuclear-moment"] [data-value]')).toContainText(moment.sourcePrintedValue);
+  await openData(page, 'secZeeman');
+  const tool = page.locator('[data-zeeman-nuclear]');
+  await tool.locator('summary').click();
+  await expect(tool.locator('[data-nuclear-moment]')).toContainText(moment.sourcePrintedValue);
+  await expect(tool.getByRole('link', {name: /表 2/})).toHaveAttribute('href', 'https://arxiv.org/pdf/2509.04416v2#page=20');
+  await expect(tool).toContainText('抗磁屏蔽');
+  await openData(page, 'wikiGyromagnetic');
+  await expect(page.locator('#wikiGyroNuclearMoment')).toContainText(moment.sourcePrintedValue);
+});

@@ -301,7 +301,8 @@ test('Zeeman retains both reviewed clock slopes and separates the field from the
   const provenance = tool.locator('[data-zeeman-nuclear]');
   await provenance.locator('summary').click();
   await expect(provenance).toContainText('无量纲，以 μB');
-  await expect(provenance.getByRole('link')).toContainText('表 5');
+  await expect(provenance.getByRole('link', {name: /表 5/})).toBeVisible();
+  await expect(provenance.getByRole('link', {name: /表 2/})).toBeVisible();
   await expect(tool.locator('thead').first()).toContainText('弱场');
   if (page.viewportSize().width === 390) {
     const tables = await tool.locator('[data-zeeman-level] .table-scroll').evaluateAll(elements =>

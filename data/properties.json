@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "propertiesVersion": "2026.12.29.1",
-  "reviewedAt": "2026-12-29",
+  "propertiesVersion": "2026.12.30.1",
+  "reviewedAt": "2026-12-30",
   "definition": "物性参考记录必须同时保存数值、量的类型、适用态、条件、证据类型、来源和使用边界；未知量保持 null，不以零或标度估算补位。",
   "sources": [
     {
@@ -21,7 +21,8 @@
       "locations": [
         "Section 5, PDF pp.10–17; polarizability definitions and interpretation",
         "Table 7, PDF/printed p.23; magic wavelengths and ¹S₀ model polarizability",
-        "表 5，第 21 页，电子 g_J 与弱场塞曼系数"
+        "表 5，第 21 页，电子 g_J 与弱场塞曼系数",
+        "表 2，第 20 页，¹⁷¹Yb 同位素质量、天然丰度与独立核磁矩"
       ]
     },
     {
@@ -678,21 +679,58 @@
       "stateId": null,
       "quantity": "nuclear-moment",
       "measurement": {
-        "value": null,
-        "uncertainty": null,
-        "unit": "μ_N",
-        "missingReason": "独立核磁矩原表尚未核验"
+        "value": 0.4923,
+        "uncertainty": 0.0004,
+        "unit": "μ_N"
       },
-      "evidenceKind": "pending",
-      "reviewStatus": "pending",
+      "evidenceKind": "compilation-of-measurements",
+      "reviewStatus": "reference-compilation",
       "sourceIds": [
         "kroeze-2026-arxiv"
       ],
-      "sourceLocator": "Kroeze 等，¹⁷¹Yb Reference Data v2，表 5，第 21 页引 [73] Stone，IAEA（2019）",
+      "sourceLocator": "Kroeze、Kristensen、Pucher，¹⁷¹Yb Reference Data v2，表 2，第 20 页；[73] Stone，IAEA（2019）",
       "conditions": [
-        "中性 ¹⁷¹Yb，I = 1/2"
+        "¹⁷¹Yb 核，I = 1/2，核磁子为单位"
       ],
-      "boundary": "独立核磁矩未收录。"
+      "boundary": "独立核磁矩为裸核参考量。塞曼哈密顿量使用从 ¹S₀ 弱场系数推出的有效 gI，其中包含抗磁屏蔽。"
+    }
+  ],
+  "isotopeReferences": [
+    {
+      "id": "isotope-mass",
+      "measurement": {
+        "value": 170.936331515,
+        "uncertainty": 1.4e-08,
+        "unit": "u"
+      },
+      "evidenceKind": "compilation-of-measurements",
+      "reviewStatus": "reference-compilation",
+      "sourceIds": [
+        "kroeze-2026-arxiv"
+      ],
+      "sourceLocator": "Kroeze、Kristensen、Pucher，¹⁷¹Yb Reference Data v2，表 2，第 20 页；[16] M. Wang 等，AME 2020，Chin. Phys. C 45, 030003（2021）",
+      "conditions": [
+        "中性 ¹⁷¹Yb，同位素原子质量"
+      ],
+      "boundary": "用于同位素质量；天然镱的标准原子量单列。"
+    },
+    {
+      "id": "natural-abundance",
+      "measurement": {
+        "value": 14.239,
+        "uncertainty": 0.005,
+        "unit": "%"
+      },
+      "evidenceKind": "compilation-of-measurements",
+      "reviewStatus": "reference-compilation",
+      "sourceIds": [
+        "kroeze-2026-arxiv"
+      ],
+      "sourceLocator": "Kroeze、Kristensen、Pucher，¹⁷¹Yb Reference Data v2，表 2，第 20 页；[17] J. Wang 等，J. Anal. At. Spectrom. 30, 1377（2015）",
+      "conditions": [
+        "天然镱样品中 ¹⁷¹Yb 的丰度"
+      ],
+      "boundary": "天然丰度为汇编参考值，具体样品可有差异。"
     }
   ]
 }

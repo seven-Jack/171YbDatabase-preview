@@ -7,6 +7,7 @@ import { formatDecayBranch, renderDecayDetails, renderDecaySourceMarks } from '.
 import { escapeHTML as esc } from './source-panel.js';
 import { PHYSICS_TOPICS } from '../wiki/physics-topics.js';
 import { toolNumber } from './calculation-scan.js';
+import { formatMeasurementWithUncertainty } from './format.js';
 
 const levelById = new Map(CATALOG.levels.records.map(level => [level.id, level]));
 const lifetimeByLevel = new Map();
@@ -182,7 +183,7 @@ export function renderMagneticPage(host=document) {
     const level=levelById.get(record.stateId);
     const title=`${level?.attributes.term ?? '¹⁷¹Yb'} · ${magneticLabels[record.quantity]}`;
     const {measurement}=record;
-    const measurementText=[
+    const measurementText=record.quantity==='nuclear-moment' ? formatMeasurementWithUncertainty(measurement) : [
       toolNumber(measurement.value, 9),
       Number.isFinite(measurement.uncertainty) ? ` ± ${toolNumber(measurement.uncertainty, 4)}` : '',
       Number.isFinite(measurement.value) && measurement.unit !== '无量纲' ? ` ${measurement.unit.replace('μ_N','μN')}` : '',
@@ -211,6 +212,15 @@ for (const row of rydbergLevelRows) branchesPerFp.set(row.Fp,(branchesPerFp.get(
 
 /** Real counts and coverage for the database overview, scoped to shipped records. */
 export function renderDatabaseOverview(host=document) {
+  const isotopeRecords=[...(PROPERTIES.isotopeReferences ?? []),PROPERTIES.magneticResponse.find(record=>record.quantity==='nuclear-moment')].filter(Boolean);
+  for (const record of isotopeRecords) {
+    const target=host.querySelector(`[data-isotope-reference="${record.id}"]`);
+    if (target) {
+      target.textContent=formatMeasurementWithUncertainty(record.measurement);
+      target.dataset.value=record.measurement.value;
+      target.title=record.sourceLocator;
+    }
+  }
   const databaseCoverage=host.getElementById('databaseCoverageRows');
   if(databaseCoverage) databaseCoverage.innerHTML=[
     ['核心能级',`${CATALOG.levels.coreLevelIds.length} 条`],

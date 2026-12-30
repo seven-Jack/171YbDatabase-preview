@@ -8,6 +8,7 @@ import { renderCalculationScan, toolNumber as num } from './calculation-scan.js'
 import { initCalculationToolRecords } from './calculation-tool-records.js';
 import { renderToolSelectionStatus, toolTransitionUnavailable } from './selection-context.js';
 import { escapeHTML as esc } from './source-panel.js';
+import { formatMeasurementWithUncertainty } from './format.js';
 
 const CALCULATOR_FORMULA_VERSION = '1.0.0';
 const coreLevelByTerm = new Map(CATALOG.levels.coreLevelIds.map(id => [getLevelRecord(id).attributes.term, id]));
@@ -110,7 +111,8 @@ export function initZeemanTool({calculator, versions}) {
     <details class="calculation-source" data-zeeman-nuclear ${result.querySelector('[data-zeeman-nuclear]')?.open ? 'open' : ''}>
       <summary>有效核 g<sub>I</sub><sup>(B)</sup> 与来源</summary>
       <p>g<sub>I</sub><sup>(B)</sup> = ${num(nuclearG.measurement.value, 8)} ± ${num(nuclearG.measurement.uncertainty, 3)}（无量纲，以 μ<sub>B</sub> 写入哈密顿量）。${esc(nuclearG.boundary)}</p>
-      <p>${esc(nuclearMoment.measurement.missingReason)}。<a href="${esc(nuclearSource.url)}" target="_blank" rel="noopener noreferrer">${esc(nuclearG.sourceLocator)}</a></p>
+      <p><a href="${esc(nuclearSource.url)}" target="_blank" rel="noopener noreferrer">${esc(nuclearG.sourceLocator)}</a></p>
+      <p>独立核磁矩 <strong data-nuclear-moment="${nuclearMoment.measurement.value}">${esc(formatMeasurementWithUncertainty(nuclearMoment.measurement))}</strong>。<a href="https://arxiv.org/pdf/2509.04416v2#page=20" target="_blank" rel="noopener noreferrer">${esc(nuclearMoment.sourceLocator)}</a></p>
     </details>
     ${levels.map(({id, term, level}) => renderLevel(id, term, level, B)).join('')}`;
     for (const node of result.querySelectorAll('[data-zeeman-level]')) {

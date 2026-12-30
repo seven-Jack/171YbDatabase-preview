@@ -783,7 +783,7 @@
 
   <section class="section docs-article" id="pageDatabaseBasics" aria-labelledby="databaseBasicsTitle">
     <h2 class="section-title" id="databaseBasicsTitle">基础数据</h2>
-    <p class="docs-lead">镱的数据按天然元素、同位素和电荷态分列，数值保留 NIST 手册的原精度。</p>
+    <p class="docs-lead">镱的数据按天然元素、同位素和电荷态分列。同位素采用 Kroeze 等的参考汇编，天然元素和电离能沿用 NIST 手册。</p>
     <div class="database-basics-grid">
       <section class="database-basics-card" aria-labelledby="basicsElementTitle">
         <h3 id="basicsElementTitle">天然镱（Yb）</h3>
@@ -796,12 +796,18 @@
       <section class="database-basics-card" aria-labelledby="basicsIsotopeTitle">
         <h3 id="basicsIsotopeTitle">¹⁷¹Yb 同位素</h3>
         <dl>
-          <div><dt>同位素原子质量</dt><dd>170.936323 u</dd></div>
-          <div><dt>天然同位素丰度</dt><dd>14.3%</dd></div>
+          <div><dt>同位素原子质量</dt><dd data-isotope-reference="isotope-mass">正在读取…</dd></div>
+          <div><dt>天然同位素丰度</dt><dd data-isotope-reference="natural-abundance">正在读取…</dd></div>
           <div><dt>核自旋量子数 <i>I</i></dt><dd>1/2</dd></div>
-          <div><dt>核磁矩</dt><dd>+0.4919 <abbr title="核磁子">μ<sub>N</sub></abbr></dd></div>
+          <div><dt>独立核磁矩</dt><dd data-isotope-reference="nuclear-moment">正在读取…</dd></div>
         </dl>
-        <p class="database-basics-source"><a href="https://physics.nist.gov/PhysRefData/Handbook/Tables/ytterbiumtable1.htm#start">NIST 原表</a><a href="https://www.nist.gov/pml/handbook-basic-atomic-spectroscopic-data/basic-atomic-spectroscopic-data-handbook#II">单位约定（ℏ、μ<sub>N</sub>）</a><a href="https://www.nist.gov/pml/handbook-basic-atomic-spectroscopic-data/basic-atomic-spectroscopic-data-handbook#E95">E95</a></p>
+        <p class="database-basics-source"><a href="https://arxiv.org/pdf/2509.04416v2#page=20">Kroeze、Kristensen、Pucher，表 2 · 第 20 页</a></p>
+        <p>原始引用：质量 [16] M. Wang 等（AME 2020，2021 年发表）；丰度 [17] J. Wang 等（2015）；核磁矩 [73] Stone（IAEA，2019）。</p>
+        <div class="database-basics-history">
+          <p><strong>历史对照</strong> · NIST Handbook，Emsley（E95，1995）</p>
+          <p>质量 170.936323 u · 丰度 14.3% · 核磁矩 +0.4919 μ<sub>N</sub>。原表未列误差。</p>
+          <p class="database-basics-source"><a href="https://physics.nist.gov/PhysRefData/Handbook/Tables/ytterbiumtable1.htm#start">NIST 原表</a><a href="https://www.nist.gov/pml/handbook-basic-atomic-spectroscopic-data/basic-atomic-spectroscopic-data-handbook#II">单位约定（ℏ、μ<sub>N</sub>）</a></p>
+        </div>
       </section>
       <section class="database-basics-card" aria-labelledby="basicsNeutralTitle">
         <h3 id="basicsNeutralTitle">Yb I · 中性原子</h3>

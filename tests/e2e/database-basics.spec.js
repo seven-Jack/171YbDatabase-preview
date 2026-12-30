@@ -77,7 +77,7 @@ test('the basics hash opens the sourced NIST data and the orbital diagram fits t
   const cards = basics.locator('.database-basics-card');
   await expect(cards.locator('h3')).toHaveText(['天然镱（Yb）', '¹⁷¹Yb 同位素', 'Yb I · 中性原子', 'Yb II · 一价离子']);
   await expect(cards.nth(0).locator('dd')).toHaveText(['70', '173.04']);
-  await expect(cards.nth(1).locator('dd')).toHaveText(['170.936323 u', '14.3%', '1/2', '+0.4919 μN']);
+  await expect(cards.nth(1).locator('dd')).toHaveText(['170.936331515(14) u', '14.239(5)%', '1/2', '0.4923(4) μN']);
   await expect(cards.nth(2).locator('dd')).toHaveText(['[Xe] 4f14 6s2 · 1S0', '50443.2 cm−1 （6.25416 eV）']);
   await expect(cards.nth(3).locator('dd')).toHaveText(['[Xe] 4f14 6s · 2S1/2', '98207 cm−1 （12.176 eV）']);
   const sourceLinks = cards.getByRole('link', {name: 'NIST 原表'});
@@ -85,7 +85,8 @@ test('the basics hash opens the sourced NIST data and the orbital diagram fits t
   for (const link of await sourceLinks.all()) {
     await expect(link).toHaveAttribute('href', `${handbookTables}ytterbiumtable1.htm#start`);
   }
-  await expect(cards.nth(1).getByRole('link', {name: 'E95'})).toHaveAttribute('href', `${handbookText}#E95`);
+  await expect(cards.nth(1).getByRole('link', {name: /Kroeze/})).toHaveAttribute('href', 'https://arxiv.org/pdf/2509.04416v2#page=20');
+  await expect(cards.nth(1).locator('.database-basics-history')).toContainText('E95，1995');
   await expect(cards.nth(1).getByRole('link', {name: '单位约定'})).toHaveAttribute('href', `${handbookText}#II`);
   await expect(cards.nth(2).getByRole('link', {name: /A80/})).toHaveAttribute('href', `${handbookTables}ytterbiumtable7.htm#A80`);
   await expect(cards.nth(3).getByRole('link', {name: /SK79/})).toHaveAttribute('href', `${handbookTables}ytterbiumtable7.htm#SK79`);
