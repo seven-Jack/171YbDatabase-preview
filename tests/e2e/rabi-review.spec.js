@@ -139,7 +139,7 @@ test('rabi distinguishes pending, forbidden and mismatched selection links', asy
   await openSelection(page, pending);
   await expect(result).toHaveAttribute('data-status', 'needs-channel');
   await expect(result).toContainText('还差一步：请选择具体的 mF 通道');
-  await expect(channel.locator('optgroup').first()).toHaveAttribute('label','F′=1/2 · σ⁺');
+  await expect(channel.locator('optgroup').first()).toHaveAttribute('label','F′=1/2');
   await expect(page.locator('#rabiTransition')).toHaveAttribute('aria-expanded', 'false');
   await expect(page.locator('#inputError')).toBeHidden();
   await expect(page.locator('#rabiScanStatus')).toContainText('扫描需要所选 mF 通道');

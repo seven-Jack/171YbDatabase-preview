@@ -22,17 +22,18 @@ function channelOptions(calculator) {
 }
 
 function groupedToolChannels(calculator, state, rabi) {
-  const { F_lower, F_upper, pol, selectionIssue, transition } = state;
-  const fixedUpper = rabi ? transition.Fp : undefined;
+  const { F_lower, F_upper, pol, selectionIssue } = state;
   const inPair = item => item.F === F_lower && item.Fp === F_upper;
   const polFor = q => q === 0 ? 'pi' : q === 1 ? 'sigmap' : 'sigmam';
   const priority = item => (inPair(item) ? 0 : 2) + (polFor(item.q) === pol ? 0 : 1);
   const channels = calculator.channels()
     .filter(item => Math.abs(item.matEl) > 0 &&
-      (fixedUpper === undefined || item.Fp === fixedUpper) &&
-      (selectionIssue?.status !== 'forbidden' || inPair(item)))
-    .sort((a,b) => priority(a)-priority(b) || a.Fp-b.Fp || b.q-a.q);
-  const groups = Map.groupBy(channels, item => `F′=${fraction(item.Fp)} · ${polarization[polFor(item.q)]}`);
+      (rabi || selectionIssue?.status !== 'forbidden' || inPair(item)))
+    .sort(rabi ? (a,b) => a.Fp-b.Fp : (a,b) => priority(a)-priority(b) || a.Fp-b.Fp || b.q-a.q);
+  const groups = Map.groupBy(channels, item => {
+    const label = `F′=${fraction(item.Fp)}`;
+    return rabi ? label : `${label} · ${polarization[polFor(item.q)]}`;
+  });
   return [...groups].map(([label, items]) => {
     const group = document.createElement('optgroup');
     group.label = label;
@@ -192,7 +193,8 @@ export function initToolSelection({calculator, host = document.getElementById('t
   }
 
   function syncChannels(state) {
-    const key = JSON.stringify([rabi, transitionId, state.F_lower, state.F_upper, state.pol, state.selectionIssue?.status]);
+    const key = JSON.stringify(rabi ? [rabi, transitionId]
+      : [rabi, transitionId, state.F_lower, state.F_upper, state.pol, state.selectionIssue?.status]);
     if (optionContext !== key) {
       optionContext = key;
       const groups = transitionId ? groupedToolChannels(calculator, state, rabi) : [];

@@ -122,12 +122,14 @@ export function initDocsNavigation({documentRef = document, view = window, mobil
     }
     const selectedTool = target?.closest('[data-calculation-tool]') ?? (hash === '#pageTools' ? tools[0] : null);
     if (selectedTool) {
-      const changed = selectedTool.hidden;
+      const rabiSelected = selectedTool.classList.contains('rabi-viz-section');
+      const contextInRabi = toolContext.parentElement === rabiContextSlot;
+      const changed = selectedTool.hidden || rabiSelected !== contextInRabi;
       for (const tool of tools) tool.hidden = tool !== selectedTool;
-      if (selectedTool.classList.contains('rabi-viz-section')) {
-        if (toolContext.parentElement !== rabiContextSlot) rabiContextSlot.append(toolContext);
+      if (rabiSelected) {
+        if (!contextInRabi) rabiContextSlot.append(toolContext);
         if (toolSources.parentElement !== rabiSourcesSlot) rabiSourcesSlot.append(toolSources);
-      } else if (toolContext.parentElement === rabiContextSlot) {
+      } else if (contextInRabi) {
         tools[0].before(toolContext);
         toolContext.append(toolSources);
       }

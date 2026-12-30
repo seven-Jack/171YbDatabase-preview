@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { CORE_TRANSITIONS } from '../../src/data/catalog.js';
 import { exportCalculationConfig } from '../../src/state/config.js';
-import { chooseRabiTransition } from './docs-sidebar.js';
+import { chooseRabiTransition, openRabiRecords } from './docs-sidebar.js';
 
 async function openRabi(page, selection) {
   const query = selection ? `?${new URLSearchParams({ selection: JSON.stringify(selection) })}` : '';
@@ -27,6 +27,8 @@ test('Rabi offers the T lines directly and uses exact nS results for keyboard se
   await expect(panel.locator('button[data-transition-id="R2"]')).toHaveCount(0);
   await panel.getByRole('button', {name:'T3 · ¹S₀ → ³P₀'}).click();
   await expect(n).toBeHidden();
+  await expect(channel.locator('optgroup')).toHaveAttribute('label', 'F′=1/2');
+  await expect(channel.locator('optgroup option')).toHaveCount(4);
   await channel.selectOption('0.5|0.5|0.5|0.5|0');
   await chooseRabiTransition(page, 'T3');
   await expect(channel).toHaveValue('0.5|0.5|0.5|0.5|0');
@@ -61,8 +63,8 @@ test('Rabi offers the T lines directly and uses exact nS results for keyboard se
   await expect(transition).toHaveAttribute('data-transition-id', 'NS-61-F32');
   await expect(transition).toBeFocused();
   await expect(channel).toHaveValue('');
-  await expect(channel.locator('optgroup[label^="F′=1/2"]')).toHaveCount(0);
-  await expect(channel.locator('optgroup[label^="F′=3/2"]')).toHaveCount(3);
+  expect(await channel.locator('optgroup').evaluateAll(groups => groups.map(group => group.label)))
+    .toEqual(['F′=1/2', 'F′=3/2']);
   await channel.selectOption('0.5|0.5|1.5|1.5|1');
   await expect(page.locator('#rabiResult')).toHaveAttribute('data-status', 'valid');
 
@@ -72,8 +74,8 @@ test('Rabi offers the T lines directly and uses exact nS results for keyboard se
   await expect(transition).toHaveAttribute('data-transition-id', 'NS-61-F32');
   await matches.first().click();
   await expect(channel).toHaveValue('');
-  await expect(channel.locator('optgroup[label^="F′=3/2"]')).toHaveCount(0);
-  await expect(channel.locator('optgroup[label^="F′=1/2"]')).toHaveCount(3);
+  expect(await channel.locator('optgroup').evaluateAll(groups => groups.map(group => group.label)))
+    .toEqual(['F′=1/2', 'F′=3/2']);
   await transition.click();
   await page.evaluate(() => { location.hash = '#secZeeman'; });
   await expect(n).toBeHidden();
@@ -81,6 +83,7 @@ test('Rabi offers the T lines directly and uses exact nS results for keyboard se
   await expect(nativeTransition).toBeVisible();
   await expect(nativeTransition.locator('optgroup[label="里德堡 R 跃迁"]')).toHaveCount(1);
   await expect(nativeTransition).toHaveValue('NS-62-F12');
+  await expect(channel.locator('optgroup[label$=" · π"]')).toHaveCount(2);
   await page.evaluate(() => { location.hash = '#secRabi'; });
   await expect(n).toBeHidden();
   await transition.click();
@@ -102,14 +105,98 @@ test('Rabi displays the restored legacy ID and exact channel after opening an ol
   const config = exportCalculationConfig({
     transition: CORE_TRANSITIONS.find(row => row.id === 'R2'),
     F_lower: .5, F_upper: 1.5, pol: 'sigmap', P_mW: 12, w_um: 40, solveFor: 'rabi',
+    selectedChannel: {F:.5, m:.5, Fp:1.5, mp:1.5, q:1},
   });
   await chooseRabiTransition(page, 'T3');
   await page.locator('#configFile').setInputFiles({
     name: 'legacy-r2.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(config)),
   });
   await expect(transition).toHaveAttribute('data-transition-id', 'R2');
+  await expect(channel).toHaveValue(key);
   await expect(page.locator('#rpCalcP')).toHaveValue('12');
   await expect(page.locator('#rpCalcW')).toHaveValue('40');
+});
+
+test('Rabi groups existing channels by final F and selects both nS branches without changing their workpoints', async ({ page, hasTouch }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', {value:{writeText:async text => { window.rabiShared = text; }}});
+  });
+  const upper = ['NS-61-F32', .5, 1.5, 'sigmap', '0.5|0.5|1.5|1.5|1', null];
+  const lower = ['NS-61-F12', .5, .5, 'sigmap', '0.5|-0.5|0.5|0.5|1', null];
+  const channel = page.locator('#toolsChannel');
+  const transition = page.locator('#rabiTransition');
+  const result = page.locator('#rabiResult strong');
+  const groups = () => channel.locator('optgroup').evaluateAll(nodes => nodes.map(group => ({
+    label: group.label, count: group.children.length,
+    pol: [...new Set([...group.children].map(option => option.textContent.split(' · ').at(-1)))].sort(),
+  })));
+  const paired = [
+    {label:'F′=1/2', count:4, pol:['π','σ⁺','σ⁻']},
+    {label:'F′=3/2', count:6, pol:['π','σ⁺','σ⁻']},
+  ];
+  await openRabi(page, upper);
+  await expect(result).toHaveText('342.757 kHz');
+  expect(await groups()).toEqual(paired);
+  if (hasTouch) {
+    await channel.tap();
+    await channel.locator(`option[value="${lower[4]}"]`).tap();
+  } else {
+    await channel.press('Space');
+    await page.keyboard.press('ArrowUp');
+    await page.keyboard.press('ArrowUp');
+    await page.keyboard.press('Enter');
+  }
+  await expect(transition).toHaveAttribute('data-transition-id', lower[0]);
+  await expect(transition).toHaveText('R61 · ³P₀ → 61S · F′=1/2');
+  await expect(channel).toHaveValue(lower[4]);
+  await expect(result).toHaveText('252.197 kHz');
+  await expect(page.locator('#selectedSource > summary')).toHaveText('NS-61-F12 · 数值与来源');
+  expect(JSON.parse(new URL(page.url()).searchParams.get('selection'))).toEqual(lower);
+  expect(await groups()).toEqual(paired);
+
+  await openRabiRecords(page);
+  await page.locator('#calculationRecordExport > summary').click();
+  await page.locator('[data-copy-record="selection"]').click();
+  const shared = await page.evaluate(() => window.rabiShared);
+  const record = new URLSearchParams(new URL(shared).hash.slice(1));
+  expect(record.get('record')).toBe(lower[0]);
+  expect(record.get('fp')).toBe('0.5');
+  expect(JSON.parse(record.get('selection'))).toEqual(lower);
+  await page.goto(shared);
+  await expect(page.locator('html')).toHaveAttribute('data-app-ready', 'true');
+  await page.evaluate(() => { location.hash = '#secRabi'; });
+  await expect(transition).toBeVisible();
+  await expect(transition).toHaveAttribute('data-transition-id', lower[0]);
+  await expect(channel).toHaveValue(lower[4]);
+  await expect(result).toHaveText('252.197 kHz');
+
+  if (hasTouch) {
+    await channel.tap();
+    await channel.locator(`option[value="${upper[4]}"]`).tap();
+  } else {
+    await channel.press('Space');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Enter');
+  }
+  await expect(transition).toHaveAttribute('data-transition-id', upper[0]);
+  await expect(channel).toHaveValue(upper[4]);
+  await expect(result).toHaveText('342.757 kHz');
+  await expect(page.locator('#selectedSource > summary')).toHaveText('NS-61-F32 · 数值与来源');
+  expect(JSON.parse(new URL(page.url()).searchParams.get('selection'))).toEqual(upper);
+
+  await chooseRabiTransition(page, 'T7');
+  expect(await groups()).toEqual([
+    {...paired[0], count:6},
+    {...paired[1], count:22},
+  ]);
+  const otherInitialF = '2.5|2.5|1.5|1.5|-1';
+  await channel.selectOption(otherInitialF);
+  await expect(channel).toHaveValue(otherInitialF);
+  await expect(transition).toHaveAttribute('data-transition-id', 'T7');
+  await expect(page.locator('#rabiResult')).toHaveAttribute('data-status', 'valid');
+  await chooseRabiTransition(page, 'T4');
+  await expect(channel).toBeDisabled();
 });
 
 test('Rabi keeps both selector labels beside their fields and fits long options within the viewport', async ({ page, hasTouch }) => {
