@@ -58,6 +58,23 @@ test('large results and conditions use natural units independently of the input 
   await expect(page.locator('[data-result-target]')).toHaveText(/\d kHz/);
 });
 
+test('the T2 card identifies the fixed literature case only for its matched channel', async ({ page }) => {
+  await openSelection(page, ['T2', .5, 1.5, 'sigmap', '0.5|0.5|1.5|1.5|1', null]);
+  const result = page.locator('#rabiResult');
+  await expect(result.locator('.result-validation')).toContainText('该通道的固定文献算例已复现');
+  await expect(result.locator('strong')).toHaveText('55.2367 MHz');
+  const evidence = result.locator('details');
+  await evidence.locator('summary').click();
+  for (const value of ['表 10', 'σ⁺ 分量功率 1 mW', '500 µm', '5.52367 MHz', '5.523(6) MHz']) {
+    await expect(evidence).toContainText(value);
+  }
+  await page.locator('#rpCalcW').fill('500');
+  await expect(result.locator('strong')).toHaveText('5.52367 MHz');
+  await page.locator('#toolsChannel').selectOption('0.5|-0.5|1.5|0.5|1');
+  await expect(result.locator('.result-validation')).not.toContainText('已复现');
+  await expect(result.locator('details')).not.toContainText('表 10');
+});
+
 test('rabi distinguishes pending, forbidden and mismatched selection links', async ({ page }) => {
   const result = page.locator('#rabiResult');
   const channel = page.locator('#toolsChannel');

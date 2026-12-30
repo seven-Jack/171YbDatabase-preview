@@ -220,8 +220,9 @@ export function start() {
     if(state.transition&&!pending&&!issue){
       const dipole=createDipoleFieldView(state.transition.id,state.selectedChannel?.Fp ?? state.F_upper);
       const lifetime=createFieldView(state.transition.id,'lifetime_ns');
+      const benchmark=review.comparisons.find(item=>item.id==='kroeze-t2-theory'&&item.status==='theory-compatible');
       const validation=document.createElement('p');validation.className='result-validation';
-      validation.textContent=review.summary;
+      validation.textContent=benchmark?'该通道的固定文献算例已复现 · 未独立实验验证':review.summary;
       const basis=document.createElement('p');basis.className='result-basis';
       const adoption=getRecordAdoption(state.transition.id,state.F_upper);
       basis.textContent=dipole?`d_red 采用 ${dipole.valueText}（${dipole.convention||'约定待核查'}） · ${adoption.label}`:'矩阵元：当前记录缺失';
@@ -232,6 +233,11 @@ export function start() {
       }
       const detail=document.createElement('details');detail.open=Boolean(previousOpen);
       const summary=document.createElement('summary');summary.textContent='证据详情与适用条件';detail.append(summary);
+      if(benchmark){
+        const fixed=document.createElement('p');
+        fixed.textContent=`Kroeze v2 第 24 页表 10：原子处 σ⁺ 分量功率 ${benchmark.power_mW} mW，1/e² 强度半径 w₀=${benchmark.waist_um} µm。固定算例计算 Ω/2π 为 ${displayQuantity(naturalRabiQuantity('rabi',benchmark.calculatedRabi_MHz))}，文献 Ω/2π 为 ${benchmark.publishedRabi_MHz}(${Math.round(benchmark.publishedRabiUncertainty_MHz*1000)}) MHz。偏振按表列态对 ΔmF=+1 核对。`;
+        detail.append(fixed);
+      }
       const explanation=document.createElement('p');explanation.textContent='工作点取高斯光束中心。完整 Rabi 不确定度和独立实验标定待补。';detail.append(explanation);
       if(dipole){const uncertainty=document.createElement('p');uncertainty.textContent=`矩阵元不确定度：${dipole.uncertainty} · ${dipole.review}`;detail.append(uncertainty);}
       if(lifetime){const life=document.createElement('p');life.textContent=`寿命依据：${lifetime.kind} · ${lifetime.review} · ${lifetime.uncertainty}；温度与包含过程未在当前结构化记录中明确，请查来源详情。`;detail.append(life);}
