@@ -153,7 +153,11 @@ export function initRecordLinks({ host, calculator, charts, versions }) {
     } catch (error) {
       status.textContent = `记录链接无法恢复。 ${error.message}`;
     }
-    host.scrollIntoView({ block: 'nearest', behavior: 'auto' });
+    if (!applied) {
+      const records = host.closest('details');
+      if (records) records.open = true;
+      host.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+    }
     return applied;
   }
 

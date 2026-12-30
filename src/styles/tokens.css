@@ -68,3 +68,30 @@
     --m2: #e2be78;
     --two: #beb4f4;
   }
+
+/* Semantic light tokens for calculation tools. */
+:root {
+  --calc-ink: #404040;
+  --calc-muted: #505050;
+  --calc-paper: #fcfcfc;
+  --calc-card: #fff;
+  --calc-panel: #f3f6f6;
+  --calc-rule: #e1e4e5;
+  --calc-control: #9b9b9b;
+  --calc-accent: #2472a4;
+  --calc-accent-tint: #e7f2fa;
+  --calc-error: #a12424;
+  --calc-series-1: var(--calc-accent);
+  --calc-series-2: #2e7d5b;
+  --calc-series-3: #c2601d;
+  --calc-series-4: #7a4fa0;
+  --calc-series-5: #6b6b6b;
+  --calc-chart-grid: #e1e4e5;
+  --calc-chart-axis: #626262;
+  --calc-note-size: 12px;
+  --calc-body-size: 14px;
+  --calc-panel-size: 18px;
+  --calc-title-size: 32px;
+  --calc-control-height: 36px;
+  --calc-touch-height: 44px;
+}

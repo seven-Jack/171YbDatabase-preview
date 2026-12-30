@@ -18,6 +18,8 @@ export function createChartPresentation() {
   panel.className = 'chart-presentation';
   panel.innerHTML = `<summary>图表显示与导出设置</summary>
     <div class="chart-presentation-fields">
+      <label>图表功率轴<select id="powerAxisConvention"><option value="component">原子处分量功率 Pq</option><option value="sigma-double">原子处等强 σ± 参考总功率 2Pq</option></select></label>
+      <p id="powerConvention" class="status-message"></p>
       <label>显示主题<select id="chartTheme"><option value="dark">交互深色</option><option value="paper">论文白底</option></select></label>
       <label>坐标范围<select id="chartRangeMode"><option value="auto">使用当前轴设置</option><option value="fixed">锁定当前两图范围</option></select></label>
       <label>热图色标<select id="heatColorMode"><option value="auto">自动 · 2%–98% 分位</option><option value="fixed">固定 · 跨工作点比较</option></select></label>

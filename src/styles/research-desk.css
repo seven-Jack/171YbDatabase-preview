@@ -4,22 +4,8 @@
 #secLevel :is(.original-legend-title,.original-filter-label) { color: #abc0d7; font-size: 12px; }
 #sectionNav { column-gap: clamp(10px,2.2vw,30px); }
 #sectionNav .nav-data::before { content: ''; width: 12px; height: 12px; margin-right: 5px; background: radial-gradient(circle at 40% 40%,transparent 0 3px,currentColor 3.3px 4.4px,transparent 4.7px),linear-gradient(45deg,transparent 39%,currentColor 42% 58%,transparent 62%) bottom right/5px 5px no-repeat; }
-:is(#secCalc,#secRabi,#secData,#secLevel,#secReference,#secBibliography) .section-title { letter-spacing: -.025em; }
-#secRabi #rabiResult strong { overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
-#rabiResult:focus-visible { outline: 2px solid #b6d6ff; outline-offset: -2px; }
-#rabiResult .result-heading { display: flex; width: 100%; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 12px; }
-#rabiResult .result-channel-mode { color: #acbdd2; font-size: 12px; }
-#rabiResult .result-unit { font-size: .58em; font-weight: 500; letter-spacing: 0; white-space: nowrap; }
-#rabiResult .result-context { display: grid; width: 100%; gap: 14px; }
-#rabiResult .result-channel { color: #e4edf8; font-size: clamp(14px, 1vw, 16px); line-height: 1.55; font-variant-numeric: tabular-nums; }
-#rabiResult .result-conditions { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr)); gap: 8px 12px; }
-#rabiResult .result-field { position: relative; display: grid; align-content: start; line-height: 1.5; }
-#rabiResult .result-field b { font-size: 14px; font-weight: 500; color: #dae5f5; font-variant-numeric: tabular-nums; }
-/* Linear reading and copying keep the equation, while the visible labels sit above their values. */
-#rabiResult .result-equals { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-#rabiResult .result-error { color: #f0cda1; font-size: 14px; }
-#rabiResult [hidden] { display: none; }
-#secRabi #rabiResult small, #secRabi .result-evidence, .saved-record-view, .state-conventions { overflow-wrap: anywhere; }
+:is(#secCalc,#secData,#secLevel,#secReference,#secBibliography) .section-title { letter-spacing: -.025em; }
+.saved-record-view, .state-conventions { overflow-wrap: anywhere; }
 .saved-record-view, .state-conventions { margin-block: 12px; padding: 10px 16px; background: #101a28; color: #d3deee; border: 1px solid #35465e; border-radius: 8px; font: 400 15px/1.65 var(--font-ui); }
 .saved-record-view[hidden] { display: none; }
 .saved-record-view summary, .state-conventions summary { display: list-item; padding: 7px 0; color: #d5e7ff; font-weight: 600; cursor: pointer; }
@@ -29,7 +15,7 @@
 #secCalc .cg-table td, #secData .data-table td { font-size: 14px; line-height: 1.55; }
 #secCalc .cg-table th, #secData .data-table th, #secLevel .diagram-click-guide { font-size: 13px; }
 #secCalc .cg-table-wrap, #secData .table-scroll, #secLevel .rydberg-table-scroll { max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain; }
-#secCalc .channel-select, #secCalc .hf-trans-pol button, #secRabi .calculation-toolbar :is(button,summary), #secData .tab-btn { min-height: 44px; }
+#secCalc .channel-select, #secCalc .hf-trans-pol button, #secData .tab-btn { min-height: 44px; }
 #secReference .info-card li, #secBibliography .ref-list li { overflow-wrap: anywhere; }
 #secLevel :is(.evidence-context,.evidence-detail-body,.source-panel,.knowledge-source), #secData :is(td,details) { overflow-wrap: anywhere; }
 :is(.saved-record-view,.state-conventions) :focus-visible, #sectionNav :focus-visible { outline: 2px solid #b6d6ff; outline-offset: 2px; }
@@ -40,9 +26,6 @@
   #sectionNav .nav-data::before { display: none; }
 }
 @media (max-width: 540px) {
-  #rabiResult .result-conditions { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-  #rabiResult .result-field:has([data-result-target]) { grid-column: 1 / -1; display: flex; align-items: baseline; gap: 8px; }
-  #rabiResult .result-field[hidden] { display: none; }
   #sectionNav, html[data-app-ready="true"] #sectionNav { display: flex; flex-wrap: nowrap; justify-content: start; gap: 0 13px; overflow-x: auto; overscroll-behavior-x: contain; }
   #sectionNav > * { flex: none; }
   #sectionNav .nav-data { margin-inline-start: 0; }
@@ -60,7 +43,6 @@
   #secCalc .cg-table td:nth-child(5)::before { content: '矩阵元'; }
   #secCalc .cg-table td:nth-child(2) { align-content: start; }
   #secCalc .cg-table td:nth-child(2)::before { margin-bottom: 8px; }
-  #secRabi .calculation-toolbar.rabi-record-actions { justify-content: start; }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }

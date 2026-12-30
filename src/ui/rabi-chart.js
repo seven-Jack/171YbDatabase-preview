@@ -527,6 +527,7 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
     });
     const workpointLabel=document.createElement('span');
     workpointLabel.id='rpWorkpointCurve';
+    workpointLabel.className='rabi-workpoint-curve';
     workpointLabel.hidden=true;
     legend.append(workpointLabel);
     legend.querySelectorAll('.lg-visibility').forEach(function(u) {
@@ -1175,6 +1176,16 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
     lastDrawnKey=workingPointKey(state);
   }
 
+  const chartSwitcher = document.querySelector('.rabi-chart-switch');
+  chartSwitcher.addEventListener('click', event => {
+    const choice = event.target.closest('[data-show-chart]');
+    if (!choice) return;
+    chartGrid.dataset.activeChart = choice.dataset.showChart;
+    for (const button of chartSwitcher.querySelectorAll('[data-show-chart]')) {
+      button.setAttribute('aria-pressed', String(button === choice));
+    }
+    redrawAll();
+  });
   window.addEventListener('resize', () => requestAnimationFrame(redrawAll));
   let chartWidth;
   new ResizeObserver(([entry])=>{

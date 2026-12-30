@@ -152,7 +152,7 @@ export function start() {
   });
   initSavedRecordView({calculator,charts,versions,status:configStatus});
   const title=result.querySelector('.result-title'), number=result.querySelector('.result-number'), unit=result.querySelector('.result-unit');
-  const channel=result.querySelector('.result-channel'), mode=result.querySelector('.result-channel-mode');
+  const stickyResult=document.querySelector('[data-rabi-sticky]');
   const conditions=result.querySelector('.result-conditions'), error=result.querySelector('.result-error');
   const channelAction=document.getElementById('rabiChannelAction');
   const chooseChannel=document.getElementById('rabiChooseChannel');
@@ -176,16 +176,13 @@ export function start() {
     const issueLabel=issue?.status==='forbidden'?'禁戒':issue?'数据或旧链接对不上':'';
     const transitionId=issue?issue.requested?.transitionId:state.transition?.id;
     result.dataset.status=state.inputStatus;
-    title.textContent=pending?'':[issueLabel||solved.label,typeof transitionId==='string'?transitionId:''].filter(Boolean).join(' · ');
+    title.textContent=pending?'':issueLabel?[issueLabel,transitionId].filter(Boolean).join(' · '):solved.label;
     const valid=state.inputStatus==='valid' && solved.value!==null;
     const reading=naturalRabiQuantity(solved.key, {power:state.beamInput?.power_mW,waist:state.beamInput?.size_um,rabi:state.fR_MHz}[solved.key]);
     number.textContent=valid?displayQuantityNumber(reading):'—';
     unit.textContent=valid?' '+reading.unit:'';
     number.parentElement.hidden=pending;
     const selection=buildSelectionContext(state);
-    mode.textContent=selection.channel?selection.mode:'';
-    channel.textContent=selection.channel?selection.channelText:'';
-    channel.hidden=!selection.channel;
     error.hidden=valid;
     error.textContent=valid?'':pending?`还差一步：请选择具体的 mF 通道。当前分支为 ${selection.channelText}。`
       : state.inputStatus==='invalid'?'当前参数未得到结果，请查看参数区的提示。':state.inputError||'请选择适用跃迁与输入';
@@ -220,6 +217,8 @@ export function start() {
     }
     const announcementText=valid?`${solved.label} ${displayQuantity(reading)}${derived.hidden?'':`，π 时间 ${piTime.textContent}`}`
       : state.inputStatus==='invalid'?state.inputError:error.textContent;
+    stickyResult.hidden=!valid;
+    if(valid)stickyResult.textContent=`${solved.label} ${displayQuantity(reading)} · tπ ${piTime.textContent}`;
     if(nextAnnouncement!==announcementText){
       nextAnnouncement=announcementText;
       clearTimeout(announcementTimer);

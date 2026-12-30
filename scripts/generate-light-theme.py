@@ -130,7 +130,7 @@ def stylesheet_order():
             visit(imported)  # imports apply before the importing sheet's own rules
         ordered.append(name)
     for name in names: visit(name)
-    return [n for n in ordered if n not in ('docs-theme.css', 'docs-layout.css', 'apple-hig.css', 'original-diagram.css')]
+    return [n for n in ordered if n not in ('docs-theme.css', 'docs-layout.css', 'apple-hig.css', 'original-diagram.css', 'calculation-tools.css')]
 
 def strip_comments(css):
     return re.sub(r'/\*.*?\*/', '', css, flags=re.S)
@@ -218,7 +218,7 @@ def emit(blocks, indent=''):
             continue
         if SKIP_SELECTOR.search(prelude) or prelude.startswith('@'):
             continue
-        decls = [(p, v) for p, v in declarations(body) if COLOR_PROPS.match(p.lower()) and HAS_COLOUR.search(v)]
+        decls = [(p, v) for p, v in declarations(body) if not p.startswith('--calc-') and COLOR_PROPS.match(p.lower()) and HAS_COLOUR.search(v)]
         if not decls: continue
         if is_light_rule(decls):
             # Light originals were overridden by later dark rules; restate them unchanged.

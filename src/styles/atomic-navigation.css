@@ -435,13 +435,14 @@
 }
 #docsMenu .docs-group-toggle span { width: 6px; height: 6px; }
 #docsMenu .docs-menu-group.current { background: transparent; }
+#docsMenu .docs-menu-group.current .docs-menu-row { background: var(--manual-paper); }
 #docsMenu .docs-menu-group.current .docs-menu-row > a,
 #docsMenu .docs-menu-group.current .docs-menu-row > a:hover,
 #docsMenu .docs-menu-row > a[aria-current="page"] {
-  box-shadow: none; border-radius: 4px 0 0 4px;
+  background: transparent; box-shadow: none; border-radius: 4px 0 0 4px;
 }
 #docsMenu .docs-menu-group.current .docs-group-toggle {
-  background: transparent; color: var(--manual-sidebar-text);
+  background: transparent; color: var(--apple-label);
   box-shadow: none;
 }
 #docsMenu .docs-menu-group.current .docs-group-toggle:hover {
