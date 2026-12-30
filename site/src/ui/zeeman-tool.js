@@ -8,6 +8,7 @@ import { renderCalculationScan, toolNumber as num } from './calculation-scan.js'
 import { initCalculationToolRecords } from './calculation-tool-records.js';
 import { renderToolSelectionStatus, toolTransitionUnavailable } from './selection-context.js';
 import { escapeHTML as esc } from './source-panel.js';
+import { formatMeasurementWithUncertainty } from './format.js';
 
 const CALCULATOR_FORMULA_VERSION = '1.0.0';
 const coreLevelByTerm = new Map(CATALOG.levels.coreLevelIds.map(id => [getLevelRecord(id).attributes.term, id]));
@@ -16,11 +17,13 @@ const signedMagnetic = value => `${value > 0 ? '+' : ''}${fraction(value)}`;
 const sublevelLabel = ({F, m}) => `F = ${fraction(F)}，mF = ${signedMagnetic(m)}`;
 const workpoint = (label, value, unit) => ({label, value:Number.isFinite(value) ? `${num(value, 8)} ${unit}` : '未收录'});
 const sourceText = record => record && `${record.sourceLocator} · ${getPropertySource(record.sourceIds[0])?.doi}`;
+const evidenceLabels = {
+  'compilation-of-measurements': '实验汇编', theory: '理论（LS）', derived: '文献推导',
+};
 
 function renderLevel(id, term, level, field) {
   if (!level) return `<details class="calculation-level" open><summary>${esc(term)}</summary><p>有限磁场下的塞曼参数未收录。</p></details>`;
   const {J, gJ, source, hyperfineSource} = level;
-  const experiment = source.evidenceKind === 'compilation-of-measurements';
   const measurement = source.measurement;
   const sourceLink = getPropertySource(source.sourceIds[0]);
   const rows = zeemanSublevels(level, field);
@@ -28,7 +31,7 @@ function renderLevel(id, term, level, field) {
     <summary>${esc(`${level.config} ${level.term}`)}</summary>
     <p>${J === 0 ? `g<sub>J</sub> 不适用（J = 0）；弱场系数 ${num(measurement.value)} ± ${num(measurement.uncertainty)} kHz/G，乘以 m<sub>F</sub> 和 B。`
       : `g<sub>J</sub> = ${num(gJ, 8)}${measurement.uncertainty !== null ? ` ± ${num(measurement.uncertainty)}` : ''}（无量纲）；A/h = ${num(level.hyperfineHz / 1e6, 8)} MHz。`}
-      <span class="calculation-evidence">${experiment ? '实验汇编' : '理论（LS）'}</span></p>
+      <span class="calculation-evidence">${esc(evidenceLabels[source.evidenceKind])}</span></p>
     <div class="table-scroll" role="region" tabindex="0" aria-label="${esc(term)} 的磁子态频移">
       <table><thead><tr><th scope="col">F</th><th scope="col">m<sub>F</sub></th>
         <th scope="col">g<sub>F</sub><small>弱场</small></th><th scope="col">γ<sub>F</sub>/2π<small>弱场 · kHz/G</small></th>
@@ -110,7 +113,8 @@ export function initZeemanTool({calculator, versions}) {
     <details class="calculation-source" data-zeeman-nuclear ${result.querySelector('[data-zeeman-nuclear]')?.open ? 'open' : ''}>
       <summary>有效核 g<sub>I</sub><sup>(B)</sup> 与来源</summary>
       <p>g<sub>I</sub><sup>(B)</sup> = ${num(nuclearG.measurement.value, 8)} ± ${num(nuclearG.measurement.uncertainty, 3)}（无量纲，以 μ<sub>B</sub> 写入哈密顿量）。${esc(nuclearG.boundary)}</p>
-      <p>${esc(nuclearMoment.measurement.missingReason)}。<a href="${esc(nuclearSource.url)}" target="_blank" rel="noopener noreferrer">${esc(nuclearG.sourceLocator)}</a></p>
+      <p><a href="${esc(nuclearSource.url)}" target="_blank" rel="noopener noreferrer">${esc(nuclearG.sourceLocator)}</a></p>
+      <p>独立核磁矩 <strong data-nuclear-moment="${nuclearMoment.measurement.value}">${esc(formatMeasurementWithUncertainty(nuclearMoment.measurement))}</strong>。<a href="https://arxiv.org/pdf/2509.04416v2#page=20" target="_blank" rel="noopener noreferrer">${esc(nuclearMoment.sourceLocator)}</a> · <a href="${esc(getPropertySource('stone-2019-iaea').url)}" target="_blank" rel="noopener noreferrer">Stone 原表</a></p>
     </details>
     ${levels.map(({id, term, level}) => renderLevel(id, term, level, B)).join('')}`;
     for (const node of result.querySelectorAll('[data-zeeman-level]')) {

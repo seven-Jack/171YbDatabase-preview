@@ -6,6 +6,8 @@ import { publicUpdates } from '../data/public-updates.js';
 import { formatDecayBranch, renderDecayDetails, renderDecaySourceMarks } from './decay-details.js';
 import { escapeHTML as esc } from './source-panel.js';
 import { PHYSICS_TOPICS } from '../wiki/physics-topics.js';
+import { toolNumber } from './calculation-scan.js';
+import { formatEstimatedRange, formatMeasurementWithUncertainty } from './format.js';
 
 const levelById = new Map(CATALOG.levels.records.map(level => [level.id, level]));
 const lifetimeByLevel = new Map();
@@ -22,6 +24,7 @@ const publicURL = value => {
 
 function formattedMeasurement(quantity, {scale=1, unit=quantity?.unit ?? '', approximate=quantity?.approximate===true}={}) {
   if (!quantity || !Number.isFinite(quantity.value)) return '—';
+  if (quantity.range) return formatEstimatedRange(quantity);
   const value=quantity.value/scale;
   const uncertainty=Number.isFinite(quantity.uncertainty)?quantity.uncertainty/scale:null;
   const prefix=approximate?'≈ ':'';
@@ -85,7 +88,7 @@ export function renderLifetimePage(host = document) {
     return `<tr data-level-id="${esc(id)}">
       <th scope="row"><a href="#lifetime-${esc(id)}">${esc(level.attributes.term)}</a></th>
       <td>${esc(level.attributes.config)}</td>
-      <td class="mono">${esc(lifetimeText(level))}</td>
+      <td class="mono query-number">${esc(lifetimeText(level))}</td>
       <td>${branches}</td>
       <td><span class="docs-badge" data-status="${esc(level.attributes.lifetime==='stable'?'not-applicable':quantity?.reviewStatus ?? record?.status ?? 'pending')}">${esc(level.attributes.lifetime==='stable'?'不适用':quantityEvidenceLabel(quantity))}</span>${renderQuantitySource(quantity)}${renderDecaySourceMarks(record?.sourceIds)}</td>
     </tr>`;
@@ -120,14 +123,14 @@ export function renderPolarizabilityPage(host=document) {
   if(!staticRows||!magicRows||!details)return;
   staticRows.innerHTML=PROPERTIES.staticPolarizabilities.map(record=>`<tr data-property-id="${esc(record.id)}">
     <th scope="row"><a href="#property-${esc(record.id)}">${esc(record.stateLabel)}</a></th>
-    <td>${polarizabilityValue(record.alpha0)}</td><td>${polarizabilityValue(record.alpha2)}</td>
+    <td class="query-number">${polarizabilityValue(record.alpha0)}</td><td class="query-number">${polarizabilityValue(record.alpha2)}</td>
     <td><span class="docs-badge" data-status="${esc(record.reviewStatus)}">理论参考</span></td>
   </tr>`).join('');
   magicRows.innerHTML=PROPERTIES.magicWavelengths.map(record=>`<tr data-property-id="${esc(record.id)}">
     <th scope="row"><a href="#property-${esc(record.id)}">${esc(record.transitionLabel)}</a></th>
     <td>${esc(record.specialType==='triple-magic'?'三重魔幻':record.specialType==='operational-magic'?'操作魔幻':'魔幻')}</td>
-    <td class="mono">${esc(formattedMeasurement(record.wavelength))}</td>
-    <td>${esc(record.state)}</td><td>${esc(record.polarizationAngle.label)}</td>
+    <td class="mono query-number">${esc(formattedMeasurement(record.wavelength))}</td>
+    <td>${esc(record.state)}</td><td class="query-number">${esc(record.polarizationAngle.label)}</td>
   </tr>`).join('');
   const records=[...PROPERTIES.staticPolarizabilities,...PROPERTIES.magicWavelengths];
   details.innerHTML=records.map(record=>{
@@ -139,7 +142,7 @@ export function renderPolarizabilityPage(host=document) {
       <dl class="docs-facts docs-property-facts">
         <div><dt>参考值</dt><dd>${esc(values)}</dd></div>
         <div><dt>适用条件</dt><dd>${esc(record.conditions.join('；'))}</dd></div>
-        <div><dt>证据状态</dt><dd>${esc(`${record.evidenceKind} · ${record.reviewStatus}`)}</dd></div>
+        <div><dt>证据状态</dt><dd>${esc(record.evidenceKind==='measurement-based-estimate'?'单波长测量后估计的魔幻范围':`${record.evidenceKind} · ${record.reviewStatus}`)}</dd></div>
         <div><dt>使用边界</dt><dd>${esc(record.boundary)}</dd></div>
         <div><dt>来源</dt><dd>${propertySourceMarks(record.sourceIds)}<small>${esc(record.sourceLocator)}</small></dd></div>
       </dl>
@@ -162,7 +165,40 @@ export function renderInteractionPage(host=document) {
     ['来源',anchor.sourceLocator]
   ];
   facts.innerHTML=entries.map(([term,value])=>`<div><dt>${esc(term)}</dt><dd>${esc(value)}</dd></div>`).join('');
-  if(details)details.innerHTML=`<div class="docs-admonition docs-admonition-warning" role="note"><p class="docs-admonition-title">历史标度模型仍保持隔离</p><p>旧记录把 ${esc(legacy.value_GHz_um6)} GHz·µm⁶ 误映射为 n = ${esc(legacy.n)} 的 ¹⁷¹Yb 通用锚点；Fig. 6 中该 n = 57 曲线属于对比用 Rb。本站不生成 n¹¹ 外推或阻塞半径。</p></div><p class="docs-source-note">${propertySourceMarks(anchor.sourceIds)} · Properties ${esc(PROPERTIES_VERSION)}</p>`;
+  if(details)details.innerHTML=`<p class="docs-source-note">${propertySourceMarks(anchor.sourceIds)} · 物性数据 ${esc(PROPERTIES_VERSION)}</p><details class="docs-detail"><summary>历史标度对照</summary><p>旧记录把 ${esc(legacy.value_GHz_um6)} GHz·µm⁶ 误映射为 n = ${esc(legacy.n)} 的 ¹⁷¹Yb 通用锚点。Fig. 6 中该 n = 57 曲线属于对比用 Rb。n¹¹ 外推或阻塞半径需另有逐态模型及对应的工作点。</p></details>`;
+}
+
+const magneticLabels = {
+  'electron-g': '电子 gJ', 'linear-zeeman': '弱场塞曼系数',
+  'nuclear-g-effective': '有效核 gI⁽ᴮ⁾', 'nuclear-moment': '独立核磁矩',
+};
+const magneticEvidence = {
+  'compilation-of-measurements': '实验汇编', theory: '理论（纯 LS）',
+  derived: '文献推导', pending: '待核查',
+};
+
+export function renderMagneticPage(host=document) {
+  const rows=host.getElementById('magneticRows');
+  if (!rows) return;
+  rows.innerHTML=PROPERTIES.magneticResponse.map(record=>{
+    const level=levelById.get(record.stateId);
+    const title=`${level?.attributes.term ?? '¹⁷¹Yb'} · ${magneticLabels[record.quantity]}`;
+    const {measurement}=record;
+    const measurementText=record.quantity==='nuclear-moment' ? formatMeasurementWithUncertainty(measurement) : [
+      toolNumber(measurement.value, 9),
+      Number.isFinite(measurement.uncertainty) ? ` ± ${toolNumber(measurement.uncertainty, 4)}` : '',
+      Number.isFinite(measurement.value) && measurement.unit !== '无量纲' ? ` ${measurement.unit.replace('μ_N','μN')}` : '',
+    ].join('');
+    return `<tr data-magnetic-id="${esc(record.id)}">
+      <th scope="row"><details id="magnetic-${esc(record.id)}"><summary>${esc(title)}</summary>
+        <p>${esc(record.conditions.join('；'))}。${esc(record.boundary)}</p>
+        <p>${esc(record.sourceLocator)} · ${propertySourceMarks(record.sourceIds)}</p>
+        <p>${esc(measurement.missingReason ?? measurement.uncertaintyNote ?? '± 表示归档中的不确定度。')}</p>
+      </details></th>
+      <td class="query-number" data-value="${measurement.value ?? ''}">${esc(measurementText)}</td>
+      <td><span class="docs-badge" data-status="${esc(record.reviewStatus)}">${esc(record.quantity==='nuclear-g-effective'?'由弱场系数推导':magneticEvidence[record.evidenceKind])}</span></td>
+    </tr>`;
+  }).join('');
 }
 
 function factEntries(entries) {
@@ -177,6 +213,15 @@ for (const row of rydbergLevelRows) branchesPerFp.set(row.Fp,(branchesPerFp.get(
 
 /** Real counts and coverage for the database overview, scoped to shipped records. */
 export function renderDatabaseOverview(host=document) {
+  const isotopeRecords=[...(PROPERTIES.isotopeReferences ?? []),PROPERTIES.magneticResponse.find(record=>record.quantity==='nuclear-moment')].filter(Boolean);
+  for (const record of isotopeRecords) {
+    const target=host.querySelector(`[data-isotope-reference="${record.id}"]`);
+    if (target) {
+      target.textContent=formatMeasurementWithUncertainty(record.measurement);
+      target.dataset.value=record.measurement.value;
+      target.title=record.sourceLocator;
+    }
+  }
   const databaseCoverage=host.getElementById('databaseCoverageRows');
   if(databaseCoverage) databaseCoverage.innerHTML=[
     ['核心能级',`${CATALOG.levels.coreLevelIds.length} 条`],
@@ -219,7 +264,7 @@ export function renderDatabaseOverview(host=document) {
     ['不确定度',`逐量记录；原文未给出时明确写“未给出”，不以估计值补位。当前性质数据版本 ${PROPERTIES_VERSION}。`],
     ['证据等级','文献原值、汇编、理论、推导与标度估算分别标注；审查状态保留在每条记录中。'],
     ['来源定位','每条量记录来源编号与 locator；参考文献与数据来源分开编号。'],
-    ['里德堡相互作用','RydCalc C₆ 覆盖 n = 50–80 的同态拉伸对，73S F = 3/2 另有对角化对态势能。逐态里德堡寿命与阻塞误差尚未收录。']
+    ['里德堡相互作用','<a href="#interactionCatalog">RydCalc 零场同态拉伸对</a>收录 n = 50–80 的 F = 1/2、3/2 两支 C₆，以及 F = 3/2 同态拉伸对的对角化对态势能。逐态里德堡寿命与阻塞误差尚未收录。']
   ]);
 
   const coverage=host.getElementById('aboutCoverageRows');
@@ -274,7 +319,38 @@ export function renderFooterVersion(host = document, {softwareVersion, datasetVe
 export function initDocsPages(versions) {
   renderLifetimePage();
   renderPolarizabilityPage();
+  renderMagneticPage();
   renderInteractionPage();
+  const interactions = document.getElementById('interactionCatalog');
+  if (interactions) {
+    const load = () => import('./interaction-catalog.js')
+      .then(({ renderInteractionCatalog }) => {
+        const following = document.getElementById('pageRydbergPhysics');
+        const top = following.getBoundingClientRect().top;
+        const topBar = document.getElementById('docsTopbar').getBoundingClientRect().bottom;
+        const catalogAbove = interactions.getBoundingClientRect().bottom <= Math.max(0, topBar);
+        const anchor = document.getElementById(location.hash.slice(1));
+        const anchorTop = anchor?.getBoundingClientRect().top;
+        const anchoredBelow = anchorTop >= 0 && anchorTop < innerHeight && !interactions.contains(anchor)
+          && Boolean(interactions.compareDocumentPosition(anchor) & Node.DOCUMENT_POSITION_FOLLOWING);
+        renderInteractionCatalog(interactions);
+        if (catalogAbove || anchoredBelow) window.scrollBy({top:following.getBoundingClientRect().top-top,behavior:'instant'});
+      })
+      .catch(() => {
+        interactions.setAttribute('aria-busy', 'false');
+        interactions.querySelector('[role="status"]').textContent = '暂时无法读取 RydCalc 记录。请刷新页面重试。';
+      });
+    if (typeof IntersectionObserver === 'undefined') load();
+    else {
+      const observer = new IntersectionObserver(entries => {
+        if (entries.some(entry => entry.isIntersecting)) {
+          observer.disconnect();
+          load();
+        }
+      });
+      observer.observe(interactions);
+    }
+  }
   renderDatabaseOverview();
   renderAboutVersions(document, versions);
   renderDevelopmentPage();

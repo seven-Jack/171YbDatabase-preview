@@ -2,7 +2,7 @@ import {buildExplorerRecords,filterExplorerRecords,toggleComparison,COMPARISON_L
 import {buildEqualConditionComparison} from './equal-condition-comparison.js';
 import {createFieldView,createDipoleFieldViews,renderFieldSourceHTML,escapeHTML} from './source-panel.js';
 import {recordCitation} from './record-adoption.js';
-import {catalogExport} from './catalog-export.js';
+import {catalogCSV,catalogExport} from './catalog-export.js';
 import {getDipoleQuantity,getQuantity,RYDBERG_SERIES_TRANSITIONS} from '../data/catalog.js';
 import {renderDiagramSourceMarks} from './diagram-references.js';
 
@@ -24,20 +24,23 @@ export function initDataBrowser({transitions=[],calculator,tables,versions={},on
   const records=buildExplorerRecords(transitions),byId=new Map(records.map(record=>[record.id,record]));
   const cleanups=[];
   const view=host.ownerDocument.defaultView;
-  let seriesRecords,matching=records,visibleLimit=16;
+  let seriesRecords,matching=records,orderedIds=[],visibleLimit=16;
   let selectedIds=[],currentState=calculator.getState(),comparisonView=null;
   const browser=document.createElement('section');browser.id='dataBrowser';browser.className='data-browser';
   browser.setAttribute('aria-labelledby','dataBrowserTitle');
   browser.innerHTML=`<div class="data-browser-header"><h3 id="dataBrowserTitle">检索与比较</h3><p>输入波长、态名或批次检索核心跃迁和 nS 零场系列。最多选择 ${COMPARISON_LIMIT} 条比较同一通道。</p></div>
     <div class="data-browser-toolbar">
-      <label class="data-browser-search" for="dataSearch"><span>搜索跃迁</span><input id="dataSearch" type="search" placeholder="556、65S 或记录 ID" autocomplete="off" spellcheck="false" aria-controls="core-data-table"></label>
+      <label class="data-browser-search" for="dataSearch"><span>搜索跃迁</span><input id="dataSearch" type="search" placeholder="556、65S 或记录 ID" autocomplete="off" spellcheck="false" maxlength="160" aria-controls="core-data-table"></label>
       <details class="data-browser-filters"><summary>筛选</summary><div class="data-browser-filter-panel">
         <label>波段<select id="dataRegion"><option value="all">全部波段</option><option value="visible">可见光</option><option value="UV">紫外 UV</option><option value="IR">红外 IR</option></select></label>
         <label>原记录分级<select id="dataStrength"><option value="all">全部类别</option><option value="strong">强</option><option value="weak">弱</option><option value="forbidden">禁戒 / 诱导</option><option value="unknown">耦合强度未分级</option></select></label>
         <label>矩阵元证据<select id="dataEvidence"><option value="all">全部证据类型</option><option value="literature-reported">文献记录</option><option value="internal-calculation">本工作计算</option><option value="internal-calibration">内部校准</option><option value="derived">由其他量推导</option><option value="scaling-estimate">标度估算</option><option value="missing">矩阵元缺失</option></select></label>
         <label>浏览范围<select id="dataScope"><option value="default">核心跃迁（搜索含 nS）</option><option value="all">核心跃迁与全部 nS 分支</option></select></label>
       </div></details>
-      <button type="button" class="catalog-action" id="dataExportFiltered">导出筛选记录</button>
+      <div class="catalog-export-actions" role="group" aria-label="导出筛选记录">
+        <button type="button" class="catalog-action" id="dataExportFiltered">导出 JSON</button>
+        <button type="button" class="catalog-action" id="dataExportFilteredCSV">导出 CSV</button>
+      </div>
       <output class="data-browser-count" id="dataResultCount" role="status" aria-live="polite" aria-atomic="true"></output>
       <button type="button" class="data-browser-reset" id="dataSearchReset" hidden>重置检索</button>
     </div>
@@ -54,6 +57,41 @@ export function initDataBrowser({transitions=[],calculator,tables,versions={},on
   const filterState=()=>({query:search.value,region:region.value,strength:strength.value,evidence:evidence.value});
   const reset=browser.querySelector('#dataSearchReset'),feedback=browser.querySelector('#dataBrowserFeedback');
   const bind=(element,type,listener)=>{element.addEventListener(type,listener);cleanups.push(()=>element.removeEventListener(type,listener));};
+  const filterControls={region,strength,evidence,scope};
+  const hasLocation=['http:','https:'].includes(view.location.protocol);
+  const stateKey=()=>JSON.stringify([filterState(),scope.value,tables.getCoreSort()]);
+
+  function saveLocation() {
+    if (!hasLocation) return;
+    const url=new URL(view.location.href);
+    const {col,dir}=tables.getCoreSort();
+    const entries={
+      'data-q':search.value.trim(),
+      ...Object.fromEntries(Object.entries(filterControls).map(([key,select])=>[`data-${key}`,select.value===select.options[0].value?'':select.value])),
+      'data-sort':col&&dir?`${col}.${dir}`:'',
+    };
+    for (const [key,value] of Object.entries(entries)) {
+      if (value) url.searchParams.set(key,value);
+      else url.searchParams.delete(key);
+    }
+    if (url.href!==view.location.href) view.history.replaceState(view.history.state,'',url);
+  }
+  function restoreLocation() {
+    if (!hasLocation) return;
+    const previous=stateKey();
+    const params=new URL(view.location.href).searchParams;
+    search.value=(params.get('data-q')??'').slice(0,search.maxLength);
+    for (const [key,select] of Object.entries(filterControls)) {
+      const value=params.get(`data-${key}`);
+      select.value=[...select.options].some(option=>option.value===value)?value:select.options[0].value;
+    }
+    const [col,dir]=(params.get('data-sort')??'').split('.');
+    tables.restoreCoreSort(col,dir);
+    if (stateKey()!==previous) {
+      visibleLimit=16;
+      renderResults();
+    }
+  }
 
   function syncRowActions() {
     for(const row of host.querySelectorAll('table[data-table="core"] tbody tr[data-row-id]')){
@@ -64,7 +102,7 @@ export function initDataBrowser({transitions=[],calculator,tables,versions={},on
         actions.innerHTML=`<button type="button" class="data-row-open" data-data-open="${e(record.id)}" aria-label="查看 ${e(record.id)} 的超精细分量">查看分量</button><button type="button" class="data-row-compare" data-data-compare="${e(record.id)}" aria-controls="dataComparison"></button>`;
         row.querySelector('[data-column="label"]').append(actions);
         const source=row.querySelector('.table-source-details');
-        source?.insertAdjacentHTML('beforeend',`<div class="catalog-row-tools"><button type="button" class="catalog-action" data-data-cite="${e(record.id)}">复制 ${e(record.id)} 引用</button><button type="button" class="catalog-action" data-data-export="${e(record.id)}">导出 ${e(record.id)} 记录</button></div>`);
+        source?.insertAdjacentHTML('beforeend',`<div class="catalog-row-tools"><button type="button" class="catalog-action" data-data-cite="${e(record.id)}">复制 ${e(record.id)} 引用</button><button type="button" class="catalog-action" data-data-export="${e(record.id)}" aria-label="导出 ${e(record.id)} JSON">JSON</button><button type="button" class="catalog-action" data-data-export-csv="${e(record.id)}" aria-label="导出 ${e(record.id)} CSV">CSV</button></div>`);
       }
       const chosen=selectedIds.includes(record.id),button=actions.querySelector('[data-data-compare]');
       button.setAttribute('aria-pressed',String(chosen));
@@ -83,10 +121,11 @@ export function initDataBrowser({transitions=[],calculator,tables,versions={},on
     const series=includeSeries?filterExplorerRecords(seriesRecords,filterState()):[];
     const coreCount=matching.length;
     matching=[...matching.filter(row=>row.adoption.status!=='historical'),...series,...matching.filter(row=>row.adoption.status==='historical')];
-    tables.setCoreFilter(matching.map(record=>record.id),visibleLimit);
+    orderedIds=tables.setCoreFilter(matching.map(record=>record.id),visibleLimit);
     browser.querySelector('#dataResultCount').textContent=series.length
       ? `${matching.length} 条 · 核心 ${coreCount} / nS ${series.length}` : `${coreCount} / ${records.length} 条`;
     browser.querySelector('#dataExportFiltered').disabled=!matching.length;
+    browser.querySelector('#dataExportFilteredCSV').disabled=!matching.length;
     more.hidden=matching.length<=visibleLimit;
     more.textContent=`显示更多记录（已显示 ${Math.min(visibleLimit,matching.length)} / ${matching.length}）`;
     copyFallback.hidden=true;
@@ -106,7 +145,7 @@ export function initDataBrowser({transitions=[],calculator,tables,versions={},on
     const contextText=context.status==='ready'
       ?`原子处 Pq = ${number(context.P_mW)} mW · w₀ = ${number(context.w_um)} µm（1/e² 强度半径） · ${channelText(context.channel)}`
       :context.message;
-    comparison.innerHTML=`<div class="data-comparison-heading"><div><h3 id="dataComparisonTitle" tabindex="-1">同条件 Rabi 比较 <span>${selectedIds.length} / ${COMPARISON_LIMIT}</span></h3><p>相同 Pq、w₀、偏振和完整 mF 通道；不匹配的跃迁不自动换通道。</p></div><button type="button" id="dataExportComparison">导出比较项</button><button type="button" id="dataComparisonClear">清空比较</button></div>
+    comparison.innerHTML=`<div class="data-comparison-heading"><div><h3 id="dataComparisonTitle" tabindex="-1">同条件 Rabi 比较 <span>${selectedIds.length} / ${COMPARISON_LIMIT}</span></h3><p>相同 Pq、w₀、偏振和完整 mF 通道；不匹配的跃迁不自动换通道。</p></div><button type="button" id="dataExportComparison">导出比较 JSON</button><button type="button" id="dataExportComparisonCSV">导出比较 CSV</button><button type="button" id="dataComparisonClear">清空比较</button></div>
       <output class="data-comparison-context" id="dataComparisonContext" data-status="${e(context.status)}">${e(contextText)}</output>
       <p class="data-comparison-note">${context.status==='ready'?e(context.selectionOrigin==='auto'?'沿用当前自动选择的实际通道。':'沿用当前手选通道。'):''} <a href="#secRabi">调整当前工作点与通道</a></p>
       <div class="data-comparison-grid">${comparisonView.rows.map(row=>{
@@ -127,7 +166,9 @@ export function initDataBrowser({transitions=[],calculator,tables,versions={},on
     for(const detail of comparison.querySelectorAll('details[data-comparison-source]'))detail.open=openSources.has(detail.dataset.comparisonSource);
   }
   const unsubscribeTable=tables.onCoreRender(syncRowActions);
-  const refresh=()=>{visibleLimit=16;renderResults();};
+  const unsubscribeSort=tables.onCoreSort(ids=>{orderedIds=ids;saveLocation();});
+  const refresh=()=>{visibleLimit=16;renderResults();saveLocation();};
+  bind(view,'popstate',restoreLocation);
   bind(search,'input',refresh);
   bind(more,'click',()=>{visibleLimit+=16;renderResults();if(more.hidden)search.focus();});
   for(const select of [region,strength,evidence,scope])bind(select,'change',refresh);
@@ -138,22 +179,25 @@ export function initDataBrowser({transitions=[],calculator,tables,versions={},on
     const citation=event.target.closest?.('[data-data-cite]');
     if(citation){
       const id=citation.dataset.dataCite;
-      const content=recordCitation(id,byId.get(id)?.transition.Fp,versions);
+      const citationText=recordCitation(id,byId.get(id)?.transition.Fp,versions);
+      const content=[citationText,versions.datasetHash&&`数据 SHA-256 ${versions.datasetHash}`,versions.formulaVersion&&`公式 ${versions.formulaVersion}`,versions.appCommit&&`构建 ${versions.appCommit}`].filter(Boolean).join('。');
       try{await view.navigator.clipboard.writeText(content);feedback.textContent=`已复制 ${id} 的数据引用。`;}
       catch{copyFallback.hidden=false;copyFallback.value=content;copyFallback.focus();copyFallback.select();feedback.textContent=`可手动复制 ${id} 的数据引用。`;}
       return;
     }
-    const exportButton=event.target.closest?.('[data-data-export],#dataExportFiltered,#dataExportComparison');
+    const exportButton=event.target.closest?.('[data-data-export],[data-data-export-csv],#dataExportFiltered,#dataExportFilteredCSV,#dataExportComparison,#dataExportComparisonCSV');
     if(exportButton){
-      const id=exportButton.dataset.dataExport;
-      const mode=id?'record':exportButton.id==='dataExportComparison'?'comparison':'filtered';
-      const ids=id?[id]:mode==='comparison'?selectedIds:matching.map(record=>record.id);
-      const options=id?{Fp:byId.get(id)?.transition.Fp}:mode==='comparison'?{comparison:comparisonView}:{filters:{...filterState(),browseScope:scope.value}};
+      const id=exportButton.dataset.dataExport??exportButton.dataset.dataExportCsv;
+      const isCSV=Boolean(exportButton.dataset.dataExportCsv)||exportButton.id.endsWith('CSV');
+      const mode=id?'record':exportButton.id.startsWith('dataExportComparison')?'comparison':'filtered';
+      const ids=id?[id]:mode==='comparison'?selectedIds:orderedIds;
+      if(!ids.length) return;
+      const options=id?{Fp:byId.get(id)?.transition.Fp}:mode==='comparison'?{comparison:comparisonView}:{filters:{...filterState(),browseScope:scope.value,sort:tables.getCoreSort()}};
       const payload=catalogExport(ids,mode,versions,options);
-      const blob=new view.Blob([JSON.stringify(payload,null,2)+'\n'],{type:'application/json'});
+      const blob=new view.Blob([isCSV?catalogCSV(payload):JSON.stringify(payload,null,2)+'\n'],{type:isCSV?'text/csv;charset=utf-8':'application/json'});
       const url=view.URL.createObjectURL(blob),anchor=host.ownerDocument.createElement('a');
-      anchor.href=url;anchor.download=`171yb-${mode}-${id||ids.length}.json`;
-      try{anchor.click();feedback.textContent=`已导出 ${ids.length} 条${id?'目录记录':mode==='comparison'?'选中比较记录':'筛选记录'}（JSON）。`;}
+      anchor.href=url;anchor.download=`171yb-${mode}-${id||ids.length}.${isCSV?'csv':'json'}`;
+      try{anchor.click();feedback.textContent=`已导出 ${ids.length} 条${id?'目录记录':mode==='comparison'?'选中比较记录':'筛选记录'}（${isCSV?'CSV':'JSON'}）。`;}
       finally{view.setTimeout(()=>view.URL.revokeObjectURL(url),1000);}
       return;
     }
@@ -182,7 +226,7 @@ export function initDataBrowser({transitions=[],calculator,tables,versions={},on
     }
   });
   const unsubscribeCalculator=calculator.onChange(state=>{currentState=state;syncRowActions();renderComparison();});
-  renderResults();renderComparison();
-  const api=Object.freeze({getComparisonIds:()=>[...selectedIds],destroy(){unsubscribeTable?.();unsubscribeCalculator?.();cleanups.forEach(cleanup=>cleanup());tables.setCoreFilter(null);host.querySelectorAll('.data-row-actions').forEach(node=>node.remove());browser.remove();comparison.remove();activeBrowsers.delete(host);}});
+  restoreLocation();renderResults();renderComparison();
+  const api=Object.freeze({getComparisonIds:()=>[...selectedIds],destroy(){unsubscribeTable?.();unsubscribeSort?.();unsubscribeCalculator?.();cleanups.forEach(cleanup=>cleanup());tables.setCoreFilter(null);host.querySelectorAll('.data-row-actions').forEach(node=>node.remove());browser.remove();comparison.remove();activeBrowsers.delete(host);}});
   activeBrowsers.set(host,api);return api;
 }

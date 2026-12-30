@@ -14,6 +14,23 @@ export function signedScientific(value, places = 9) {
   return `${value < 0 ? '−' : '+'}${mantissa} × 10${superscript}`;
 }
 
+export function formatMeasurementWithUncertainty({value, uncertainty, unit}) {
+  if (!Number.isFinite(value)) return '未收录';
+  const displayUnit = unit === 'μ_N' ? 'μN' : unit;
+  const suffix = displayUnit === '%' ? '%' : displayUnit ? ` ${displayUnit}` : '';
+  if (!(uncertainty > 0)) return `${value}${suffix}`;
+  const [mantissa, exponent] = uncertainty.toExponential().split('e');
+  const uncertaintyDecimals = mantissa.split('.')[1]?.length ?? 0;
+  const places = Math.max(0, uncertaintyDecimals - Number(exponent));
+  const center = value.toLocaleString('en-US',{useGrouping:false,minimumFractionDigits:places,maximumFractionDigits:places});
+  return `${center}(${Math.round(uncertainty * 10 ** places)})${suffix}`;
+}
+
+export function formatEstimatedRange({value, unit, range}) {
+  return `${value} ${unit}（估计范围 ${range.min}–${range.max} ${unit}）`;
+}
+
+
 export function dipoleSourceName(source, transitionId) {
   if (!source) return '';
   if (source.id === 'ref-01') return transitionId === 'T2' ? 'Kroeze 等 · 表 10' : 'Kroeze 等 · ¹⁷¹Yb 数据汇编';

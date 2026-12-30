@@ -55,17 +55,18 @@ export function buildSearchIndex() {
   for (const state of rydbergLevelRows) {
     database(`里德堡态 n = ${state.n} · F′ = ${fraction(state.Fp)}`,
       `ν = ${number(state.nu, 10)} · E/hc = ${number(state.energy_cm, 10)} cm⁻¹`,
-      '#secData', {keywords:`里德堡态 ${state.n}S ${state.n}s F′ ${fraction(state.Fp)} ${state.nu} ${state.id}`, tab:'states', rowId:state.id});
+      '#tab-states', {keywords:`里德堡态 ${state.n}S ${state.n}s F′ ${fraction(state.Fp)} ${state.nu} ${state.id}`, tab:'states', rowId:state.id});
   }
   for (const transition of RYDBERG_SERIES_TRANSITIONS) {
     database(`${transition.id} · ${transition.upper}`,
       `${number(transition.wavelength_vac_nm, 10)} nm · ${transition.branchLabel || transition.label}`,
-      '#secData', {keywords:`里德堡跃迁 ${transition.id} ${transition.label} ${transition.n} ${fraction(transition.Fp)} ${transition.branchLabel || ''}`, tab:'rydberg', rowId:transition.id});
+      '#tab-rydberg', {keywords:`里德堡跃迁 ${transition.id} ${transition.label} ${transition.n} ${fraction(transition.Fp)} ${transition.branchLabel || ''}`, tab:'rydberg', rowId:transition.id});
   }
   QUANTUM_DEFECTS.forEach((defect, index) => {
     database(`量子缺陷 · ${defect.series}`,
-      `δ₀ = ${defect.delta0} · ${defect.range} · ${defect.reviewStatus}`,
-      '#secData', {keywords:`量子缺陷 ${defect.series} ${defect.term} ${defect.source}`, tab:'defects', rowId:`defect-${index}`});
+      defect.reviewStatus === 'definition-needs-review' ? 'δ₀ 未收录 · 历史对照 · 缺原始依据'
+        : `δ₀ = ${defect.delta0} · ${defect.range} · ¹⁷⁴Yb 文献对照`,
+      '#tab-defects', {keywords:`量子缺陷 ${defect.series} ${defect.term} ${defect.source}`, tab:'defects', rowId:`defect-${index}`});
   });
   for (const row of buildAtlasHyperfineRows()) {
     entries.push(entry('database', 'levels', `超精细参数 · ${row.term}`,
@@ -90,6 +91,17 @@ export function buildSearchIndex() {
       `${measurement(record.wavelength) || '—'} · ${record.state} · ${record.polarizationAngle.label}`,
       `#property-${record.id}`, {keywords:`魔幻 magic 波长 ${record.transitionLabel} ${record.specialType} ${record.state}`});
   }
+  for (const record of PROPERTIES.magneticResponse) {
+    const state = levelById.get(record.stateId)?.attributes.term ?? '¹⁷¹Yb';
+    const label = {
+      'electron-g': '电子 gJ', 'linear-zeeman': '弱场塞曼系数',
+      'nuclear-g-effective': '有效核 gI⁽ᴮ⁾', 'nuclear-moment': '独立核磁矩',
+    }[record.quantity];
+    database(`磁响应 · ${state} ${label}`, measurement(record.measurement) ?? '未收录',
+      `#magnetic-${record.id}`, {keywords:`磁响应 塞曼 Zeeman 磁矩 g 因子 ${record.sourceLocator}`});
+  }
+  database('RydCalc 逐态 C₆ 与对态势能', 'n = 50–80 零场同态拉伸对。', '#interactionCatalog',
+    {keywords:'C6 C₆ RydCalc MQDT 范德瓦耳斯 对态 势能'});
   for (const anchor of PROPERTIES.interactionAnchors) {
     database('里德堡 C₆ 文献锚点',
       `${anchor.pairState} · C₆/h ${measurement(anchor.c6OverH)}`,
@@ -372,10 +384,10 @@ export function initGlobalSearch({documentRef = document, view = window, navigat
 
   function prepareTab(tab) {
     if (!tab) return;
-    const reset = documentRef.getElementById('dataSearchReset');
+    const reset = tab === 'core' ? documentRef.getElementById('dataSearchReset')
+      : documentRef.querySelector(`#tab-${tab} .query-series-controls button`);
     if (reset && !reset.hidden) reset.click();
-    const button = documentRef.getElementById(`data-tab-${tab}`);
-    if (button && button.getAttribute('aria-selected') !== 'true') button.click();
+    documentRef.dispatchEvent(new CustomEvent('docs-database-tab', {detail: {tab}}));
   }
 
   function navigate(item) {

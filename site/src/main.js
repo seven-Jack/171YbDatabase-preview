@@ -126,6 +126,15 @@ export function start() {
   const versions={softwareVersion:SOFTWARE_VERSION,appCommit:APP_COMMIT,
     datasetVersion:catalog.DATASET_VERSION,datasetHash:catalog.DATASET_MANIFEST.contentHash,formulaVersion:FORMULA_VERSION,
     worktreeDirty:WORKTREE_DIRTY};
+  document.querySelector('[data-page="properties"]').addEventListener('click',event=>{
+    const button=event.target.closest?.('button[data-query-transition]');
+    if (!button) return;
+    const transition=catalog.RYDBERG_SERIES_TRANSITIONS.find(row=>row.id===button.dataset.queryTransition);
+    if (!transition) return;
+    calculator.loadTransition(transition);
+    const destination=document.getElementById(button.dataset.queryTool || 'atlasMfPanel');
+    createChannelNavigation({destination,hideTooltip:tooltips.hideTooltip})();
+  });
   initDataBrowser({transitions:CORE_TRANSITIONS,calculator,tables,versions,
     onOpenTransition(transition){
       calculator.loadTransition(transition);

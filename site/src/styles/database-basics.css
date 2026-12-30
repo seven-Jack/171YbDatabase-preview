@@ -2,6 +2,7 @@
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
   gap: 12px;
+  align-items: start;
 }
 
 .database-basics-card,
@@ -62,6 +63,15 @@
   margin: 10px 0 0;
   font-size: 13px;
 }
+
+.database-basics-history {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--apple-separator);
+  color: var(--apple-label-2);
+  font-size: 13px;
+}
+.database-basics-history p { margin: 4px 0; }
 
 .database-basics-orbitals {
   margin: 22px 0;

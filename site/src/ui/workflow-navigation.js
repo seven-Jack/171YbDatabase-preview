@@ -6,8 +6,6 @@ export function initWorkflowNavigation() {
     if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
     const search = document.getElementById('dataSearch');
     if (!search) return;
-    const core = document.getElementById('data-tab-core');
-    if (core?.getAttribute('aria-selected') === 'false') core.click();
     requestAnimationFrame(() => {
       search.focus({preventScroll:true});
       search.scrollIntoView({block:'nearest', behavior:'instant'});

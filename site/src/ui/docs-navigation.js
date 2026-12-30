@@ -133,8 +133,9 @@ export function initDocsNavigation({documentRef = document, view = window, mobil
       }
       if (changed) view.requestAnimationFrame?.(() => view.dispatchEvent(new Event('resize')));
     }
-    const tab = target?.closest('[data-route-database-tab]')?.dataset.routeDatabaseTab;
+    const tab = target?.closest('[data-route-database-tab]')?.dataset.routeDatabaseTab ?? (hash === '#secData' ? 'core' : null);
     if (tab) documentRef.dispatchEvent(new CustomEvent('docs-database-tab', {detail: {tab}}));
+    if (target?.matches('.tab-panel[data-route-database-tab]')) return target.closest('#secData');
     return selectedTool && target === selectedTool && !selectedTool.classList.contains('rabi-viz-section')
       ? documentRef.getElementById('pageTools') : target;
   }
@@ -329,7 +330,7 @@ export function initDocsNavigation({documentRef = document, view = window, mobil
         }
       }
     }
-    const tab = link.closest?.('[data-database-tab]')?.dataset.databaseTab;
+    const tab = link.dataset.databaseTab ?? (link.hasAttribute('data-open-search') ? 'core' : null);
     if (tab) documentRef.dispatchEvent(new CustomEvent('docs-database-tab', {detail: {tab}}));
     if (sidebar.contains(link)) closeDrawer();
   }, true);

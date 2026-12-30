@@ -366,7 +366,7 @@
           <p>J 非零时使用 I = 1/2 的 Breit–Rabi 解析解。以频率为单位，固定 m = m<sub>F</sub> 的两态能量为</p>
           <p class="tool-equation">E<sub>±</sub>/h = −a/4 + g<sub>J</sub> b m ± ½ √[(am − d)² + a²((J + ½)² − m²)]</p>
           <p>其中 a = A/h，b = μ<sub>B</sub>B/h，d = (g<sub>J</sub> − g<sub>I</sub><sup>(B)</sup>)b。拉伸态只有一个基态分量，ΔE/h = ±(g<sub>J</sub>J + g<sub>I</sub><sup>(B)</sup>/2)b。F 按各支在 B = 0 的标签连续追踪，位移取各支相对于零场的差值。</p>
-          <p>有效 g<sub>I</sub><sup>(B)</sup> 由 ¹S₀ 弱场汇编系数推导（含抗磁屏蔽，非裸核磁矩），也用于 J 非零的模型。J = 0 使用表列系数，Δν = 系数 × m<sub>F</sub> × B。钟态已包含超精细混合的一阶效应。</p>
+          <p>有效 g<sub>I</sub><sup>(B)</sup> 由 ¹S₀ 弱场汇编系数反推，也用于 J 非零的模型。J = 0 使用表列系数，Δν = 系数 × m<sub>F</sub> × B。钟态已包含超精细混合的一阶效应。</p>
           <p>磁场沿量子化轴。模型要求所用精细结构能级与其他 J 能级隔离。J = 0 的近似只含弱场一阶项。跃迁频移为上能级位移减去下能级位移。</p>
           <p>μ<sub>B</sub>/h = 1.39962449171 × 10¹⁰ Hz/T（CODATA 2022），1 T = 10⁴ G。</p>
         </div>
@@ -777,18 +777,20 @@
   <div class="docs-page" data-page="properties" hidden>
   <header class="docs-article docs-page-heading" id="pageProperties">
     <h1 class="section-title">数据查询</h1>
-    <p class="docs-lead">按基础数据、跃迁、原子物性和里德堡物理组织可追溯记录。每条记录保留单位、适用条件、证据状态与来源定位；尚未核查的量保持为空，不用估算值补位。</p>
+    <p class="docs-lead">浏览基础光谱数据、原子物性和里德堡模型记录。展开来源可查证据、适用条件与不确定度。</p>
     <nav class="docs-quick-tags" aria-label="数据库直达入口">
       <a href="#secData" data-database-tab="core">核心跃迁 <span data-db-count="core-transitions">8</span></a>
-      <a href="#secData" data-database-tab="rydberg">里德堡跃迁记录 <span data-db-count="rydberg-transitions">144</span></a>
-      <a href="#secData" data-database-tab="states">里德堡态参数 <span data-db-count="rydberg-states">144</span></a>
-      <a href="#secData" data-database-tab="defects">量子缺陷 <span data-db-count="quantum-defects">6</span></a>
+      <a href="#tab-rydberg" data-database-tab="rydberg">里德堡跃迁记录 <span data-db-count="rydberg-transitions">144</span></a>
+      <a href="#tab-states" data-database-tab="states">里德堡态参数 <span data-db-count="rydberg-states">144</span></a>
+      <a href="#tab-defects" data-database-tab="defects">量子缺陷 <span data-db-count="quantum-defects">6</span></a>
       <a href="#pageLifetime">寿命与衰变记录</a>
       <a href="#pagePolarizability">极化率与魔幻工作点</a>
+      <a href="#pageMagnetic">磁响应与 g 因子</a>
       <a href="#pageInteraction">里德堡相互作用（C₆）</a>
     </nav>
     <nav class="docs-related" aria-label="相关页面">
-      <span>相关：</span>
+      <a href="#pageDatabaseBasics">基础数据与覆盖范围</a>
+      <a href="#databaseScope">数据来源与不确定度</a>
       <a href="#wikiLifetime">Wiki：原子寿命与分支比</a>
       <a href="#secRabi">Rabi 计算</a>
       <a href="#secReference">方法与约定</a>
@@ -797,7 +799,7 @@
 
   <section class="section docs-article" id="pageDatabaseBasics" aria-labelledby="databaseBasicsTitle">
     <h2 class="section-title" id="databaseBasicsTitle">基础数据</h2>
-    <p class="docs-lead">镱的数据按天然元素、同位素和电荷态分列，数值保留 NIST 手册的原精度。</p>
+    <p class="docs-lead">镱的数据按天然元素、同位素和电荷态分列。同位素采用 Kroeze 等的参考汇编，天然元素和电离能沿用 NIST 手册。</p>
     <div class="database-basics-grid">
       <section class="database-basics-card" aria-labelledby="basicsElementTitle">
         <h3 id="basicsElementTitle">天然镱（Yb）</h3>
@@ -810,19 +812,26 @@
       <section class="database-basics-card" aria-labelledby="basicsIsotopeTitle">
         <h3 id="basicsIsotopeTitle">¹⁷¹Yb 同位素</h3>
         <dl>
-          <div><dt>同位素原子质量</dt><dd>170.936323 u</dd></div>
-          <div><dt>天然同位素丰度</dt><dd>14.3%</dd></div>
+          <div><dt>同位素原子质量</dt><dd data-isotope-reference="isotope-mass">正在读取…</dd></div>
+          <div><dt>天然同位素丰度</dt><dd data-isotope-reference="natural-abundance">正在读取…</dd></div>
           <div><dt>核自旋量子数 <i>I</i></dt><dd>1/2</dd></div>
-          <div><dt>核磁矩</dt><dd>+0.4919 <abbr title="核磁子">μ<sub>N</sub></abbr></dd></div>
+          <div><dt>独立核磁矩</dt><dd data-isotope-reference="nuclear-moment">正在读取…</dd></div>
         </dl>
-        <p class="database-basics-source"><a href="https://physics.nist.gov/PhysRefData/Handbook/Tables/ytterbiumtable1.htm#start">NIST 原表</a><a href="https://www.nist.gov/pml/handbook-basic-atomic-spectroscopic-data/basic-atomic-spectroscopic-data-handbook#II">单位约定（ℏ、μ<sub>N</sub>）</a><a href="https://www.nist.gov/pml/handbook-basic-atomic-spectroscopic-data/basic-atomic-spectroscopic-data-handbook#E95">E95</a></p>
+        <p class="database-basics-source"><a href="https://arxiv.org/pdf/2509.04416v2#page=20">Kroeze、Kristensen、Pucher，表 2 · 第 20 页</a></p>
+        <p>原始引用：质量 [16] M. Wang 等（AME 2020，2021 年发表）；丰度 [17] J. Wang 等（2015）；核磁矩 [73] Stone（IAEA，2019）。</p>
+        <div class="database-basics-history">
+          <p><strong>历史对照</strong> · NIST Handbook，Emsley（E95，1995）</p>
+          <p>质量 170.936323 u · 丰度 14.3% · 核磁矩 +0.4919 μ<sub>N</sub>。原表未列误差。</p>
+          <p class="database-basics-source"><a href="https://physics.nist.gov/PhysRefData/Handbook/Tables/ytterbiumtable1.htm#start">NIST 原表</a><a href="https://www.nist.gov/pml/handbook-basic-atomic-spectroscopic-data/basic-atomic-spectroscopic-data-handbook#II">单位约定（ℏ、μ<sub>N</sub>）</a></p>
+        </div>
       </section>
       <section class="database-basics-card" aria-labelledby="basicsNeutralTitle">
         <h3 id="basicsNeutralTitle">Yb I · 中性原子</h3>
         <dl>
           <div><dt>基态组态与项符号</dt><dd>[Xe] 4f<sup>14</sup> 6s<sup>2</sup> · <sup>1</sup>S<sub>0</sub></dd></div>
-          <div><dt>第一电离能（Yb → Yb⁺）</dt><dd>50443.2 cm<sup>−1</sup> <span class="database-basics-unit">（6.25416 eV）</span></dd></div>
+          <div><dt>第一电离能（Yb → Yb⁺）</dt><dd>50443.2(1) cm<sup>−1</sup> <span class="database-basics-unit">（6.25416(1) eV）</span></dd></div>
         </dl>
+        <p>Aymar 等用多通道量子缺陷理论拟合得到该阈值。eV 数值及其不确定度由波数换算。</p>
         <p class="database-basics-source"><a href="https://physics.nist.gov/PhysRefData/Handbook/Tables/ytterbiumtable1.htm#start">NIST 原表</a><a href="https://physics.nist.gov/PhysRefData/Handbook/Tables/ytterbiumtable7.htm#A80">电离能文献 A80</a></p>
       </section>
       <section class="database-basics-card" aria-labelledby="basicsIonTitle">
@@ -861,12 +870,12 @@
     <h3>参考文献</h3>
     <ul class="database-basics-references">
       <li>E95 · J. Emsley, <cite>The Elements</cite>, Oxford Chemistry Guides (Oxford Univ. Press, New York, NY, 1995). <a href="https://www.nist.gov/pml/handbook-basic-atomic-spectroscopic-data/basic-atomic-spectroscopic-data-handbook#E95">NIST 书目</a></li>
-      <li>A80 · M. Aymar, A. Debarré, and O. Robaux, <cite>J. Phys. B</cite> <strong>13</strong>, 1089 (1980). <a href="https://doi.org/10.1088/0022-3700/13/6/016">原始论文</a></li>
-      <li>SK79 · J. Sugar and V. Kaufman, <cite>J. Opt. Soc. Am.</cite> <strong>69</strong>, 141 (1979). <a href="https://doi.org/10.1364/JOSA.69.000141">原始论文</a></li>
+      <li>A80 · M. Aymar, A. Debarré, and O. Robaux, <cite>Highly excited levels of neutral ytterbium II. Multichannel quantum defect analysis of odd- and even-parity spectra</cite>, J. Phys. B <strong>13</strong>, 1089 (1980)，第 3.3 节，第 1093 页。<a href="https://doi.org/10.1088/0022-3700/13/6/016">原始论文</a></li>
+      <li>SK79 · J. Sugar and V. Kaufman, <cite>Identification of 5g and 6g terms and revised ionization energies in the Yb II 4f<sup>14</sup>nl isoelectronic sequence</cite>, J. Opt. Soc. Am. <strong>69</strong>, 141 (1979). <a href="https://doi.org/10.1364/JOSA.69.000141">原始论文</a></li>
     </ul>
 
     <h3>数据库覆盖</h3>
-    <div class="docs-table-wrap"><table class="docs-table" id="databaseBasicsTable">
+    <div class="docs-table-wrap" role="region" tabindex="0" aria-label="数据库覆盖"><table class="docs-table" id="databaseBasicsTable">
       <thead><tr><th scope="col">项目</th><th scope="col">发布记录</th></tr></thead>
       <tbody id="databaseCoverageRows"></tbody>
     </table></div>
@@ -884,12 +893,12 @@
       <article class="docs-directory-card">
         <h3>里德堡跃迁记录</h3>
         <p><strong data-db-count="rydberg-transitions">144</strong> 条 R017 零场分支，n = 29–100，含 F′ = 1/2 与 3/2 两支。</p>
-        <a href="#secData" data-database-tab="rydberg">打开里德堡跃迁表 →</a>
+        <a href="#tab-rydberg" data-database-tab="rydberg">打开里德堡跃迁表 →</a>
       </article>
       <article class="docs-directory-card">
         <h3>里德堡态参数</h3>
         <p><strong data-db-count="rydberg-states">144</strong> 个态的 ν、能量与结合能；量子缺陷档案 <strong data-db-count="quantum-defects">6</strong> 条。</p>
-        <a href="#secData" data-database-tab="states">打开里德堡态参数 →</a>
+        <a href="#tab-states" data-database-tab="states">打开里德堡态参数 →</a>
       </article>
     </div>
   </section>
@@ -902,8 +911,8 @@
   <section class="section docs-article" id="pageLifetime" aria-labelledby="lifetimeTitle">
     <h2 class="section-title" id="lifetimeTitle">寿命与衰变分支</h2>
     <p class="docs-lead">低能态的辐射寿命 τ 与自发衰变首跳分支 β。数值与能级图悬浮卡片同源，展开每一行可查看适用条件和原始来源。 <a href="#wikiLifetime">在 Wiki 查看寿命与分支比推导</a></p>
-    <div class="docs-table-wrap"><table class="docs-table" id="lifetimeTable">
-      <thead><tr><th scope="col">能级</th><th scope="col">组态</th><th scope="col">寿命 τ</th><th scope="col">衰变分支 β</th><th scope="col">证据</th></tr></thead>
+    <div class="docs-table-wrap query-table-scroll" role="region" tabindex="0" aria-label="寿命与衰变数据"><table class="docs-table" id="lifetimeTable">
+      <thead><tr><th scope="col">能级</th><th scope="col">组态</th><th scope="col" class="query-number">寿命 τ</th><th scope="col">衰变分支 β</th><th scope="col">证据</th></tr></thead>
       <tbody id="lifetimeRows"></tbody>
     </table></div>
     <div id="lifetimeDetails" class="docs-detail-list"></div>
@@ -915,19 +924,34 @@
     <div class="docs-admonition" role="note"><p class="docs-admonition-title">参考数据，不是逐态预测</p><p>低态静态极化率保留原理论模型和电子 J 级边界；魔幻波长保留同位素、F、m<sub>F</sub>、偏振与汇编证据。¹S₀ 模型极化率不会误归给另一跃迁态。</p></div>
     <h3>低态静态极化率 α(0)</h3>
     <p>α₀ 为标量分量，α₂ 为电子张量分量，单位均为原子单位（a.u.）。表中数值来自 Porsev 等的 CI+MBPT 理论，不代表 ¹⁷¹Yb 逐超精细态直接测量。</p>
-    <div class="docs-table-wrap"><table class="docs-table" id="staticPolarizabilityTable">
-      <thead><tr><th scope="col">电子态</th><th scope="col">标量 α₀</th><th scope="col">张量 α₂</th><th scope="col">证据</th></tr></thead>
+    <div class="docs-table-wrap query-table-scroll" role="region" tabindex="0" aria-label="低态静态极化率"><table class="docs-table" id="staticPolarizabilityTable">
+      <thead><tr><th scope="col">电子态</th><th scope="col" class="query-number">标量 α₀</th><th scope="col" class="query-number">张量 α₂</th><th scope="col">证据</th></tr></thead>
       <tbody id="staticPolarizabilityRows"></tbody>
     </table></div>
     <h3>¹⁷¹Yb 魔幻工作点</h3>
     <p>波长为真空波长。每条记录必须结合所列超精细态和偏振条件使用。</p>
-    <div class="docs-table-wrap"><table class="docs-table" id="magicWavelengthTable">
-      <thead><tr><th scope="col">跃迁</th><th scope="col">类别</th><th scope="col">真空波长</th><th scope="col">适用态</th><th scope="col">偏振角</th></tr></thead>
+    <div class="docs-table-wrap query-table-scroll" role="region" tabindex="0" aria-label="魔幻工作点"><table class="docs-table" id="magicWavelengthTable">
+      <thead><tr><th scope="col">跃迁</th><th scope="col">类别</th><th scope="col" class="query-number">真空波长</th><th scope="col">适用态</th><th scope="col" class="query-number">偏振角</th></tr></thead>
       <tbody id="magicWavelengthRows"></tbody>
     </table></div>
     <div id="polarizabilityDetails" class="docs-detail-list"></div>
     <h3>仍待核查</h3>
     <ul id="polarizabilityMissing"></ul>
+  </section>
+
+  <section class="section docs-article" id="pageMagnetic" aria-labelledby="magneticTitle">
+    <h2 class="section-title" id="magneticTitle">磁响应与 g 因子</h2>
+    <p class="docs-lead">电子 g<sub>J</sub> 为电子 J 级量。弱场系数是每单位 m<sub>F</sub> 与磁场的频移，采用 ΔE/h 的符号约定。</p>
+    <div class="docs-table-wrap query-table-scroll" role="region" tabindex="0" aria-label="磁响应与 g 因子记录">
+      <table class="docs-table" id="magneticTable">
+        <thead><tr><th scope="col">态与物理量</th><th scope="col" class="query-number">参考值</th><th scope="col">证据</th></tr></thead>
+        <tbody id="magneticRows"></tbody>
+      </table>
+    </div>
+    <nav class="docs-related" aria-label="磁响应相关页面">
+      <a href="#secZeeman">塞曼位移计算</a>
+      <a href="#wikiGyromagnetic">Wiki 旋磁比与塞曼劈裂</a>
+    </nav>
   </section>
 
   <section class="section docs-article" id="pageInteraction" aria-labelledby="interactionTitle">
@@ -936,7 +960,11 @@
     <h3>文献中的条件化 C<sub>6</sub> 锚点</h3>
     <dl class="docs-facts" id="interactionFacts"></dl>
     <div id="interactionDetails"></div>
-    <p>逐态 MQDT C<sub>6</sub> 和阻塞半径仍为空；在 C<sub>6</sub>、Rabi 频率定义、失谐及阻塞阈值全部核查前不生成派生值。</p>
+    <div id="interactionCatalog" aria-busy="true">
+      <h3>零场同态拉伸对</h3>
+      <p id="interactionCatalogStatus" role="status">正在读取 RydCalc 模型记录…</p>
+      <div id="interactionCatalogResults"></div>
+    </div>
   </section>
 
   <section class="section docs-article" id="pageRydbergPhysics" aria-labelledby="rydbergPhysicsTitle">
@@ -947,20 +975,22 @@
       <article class="docs-directory-card">
         <h3>里德堡跃迁记录</h3>
         <p>逐条查看 n、F′、波长、频率与约化矩阵元。</p>
-        <a href="#secData" data-database-tab="rydberg">打开跃迁表 →</a>
+        <a href="#tab-rydberg" data-database-tab="rydberg">打开跃迁表 →</a>
       </article>
       <article class="docs-directory-card">
         <h3>里德堡态参数</h3>
         <p>查看零场态的 ν、能量与结合能。</p>
-        <a href="#secData" data-database-tab="states">打开态参数表 →</a>
+        <a href="#tab-states" data-database-tab="states">打开态参数表 →</a>
       </article>
       <article class="docs-directory-card">
         <h3>量子缺陷</h3>
         <p>查看系列、δ₀ 范围与逐条审查状态。</p>
-        <a href="#secData" data-database-tab="defects">打开量子缺陷表 →</a>
+        <a href="#tab-defects" data-database-tab="defects">打开量子缺陷表 →</a>
       </article>
     </div>
     <nav class="docs-related" aria-label="相关里德堡数据">
+      <a href="#ryd65CalcNote">65S 零场通道</a>
+      <a href="#rydbergHistoricalStates">历史单通道对照</a>
       <a href="#rydbergSeriesTable">里德堡 nS 系列</a>
       <a href="#pageInteraction">里德堡相互作用（C₆）</a>
     </nav>
@@ -973,7 +1003,7 @@
 
   <div class="docs-database-index" id="pageIndex">
       <section class="section" id="secData"><div class="section-head"><h2 class="section-title">筛选与比较</h2>
-      <div class="section-sub data-section-caption">按数据类别浏览，点击表头排序。主要字段优先展示，完整参数与来源可展开查看；同条件比较不改变当前工作点。</div>
+      <div class="section-sub data-section-caption">选择数据类别。点击表头可排序，展开行内来源可核对参数。宽表支持横向滚动。</div>
     </div>
 
     <div class="tab-bar" id="tableTabs">
@@ -1025,6 +1055,7 @@
       <aside class="science-scope" aria-label="里德堡跃迁更新记录">
         <p data-public-update="r017-all-transitions"></p>
         <p>原 R1–R7（含 R2 的 301.87 nm）可在「显示历史对照」中查看。</p>
+        <p><a href="./data/rydberg-series.json">发布的 R017 分支数据</a> · <a href="./data/transitions.json">发布的历史跃迁记录</a>。原始工件定位和摘要保留在对应记录内，原始仓库的访问权限由其维护者管理。</p>
       </aside>
       <div class="table-wrap">
         <div class="table-scroll" style="max-height: 34rem" role="region" tabindex="0" aria-label="R017 零场里德堡跃迁表">
@@ -1035,6 +1066,7 @@
                 <th data-sort="label">跃迁路径</th>
                 <th data-sort="n">n</th>
                 <th data-sort="wavelength_vac_nm">波长 (真空)</th>
+                <th data-sort="frequency_THz">频率（THz）</th>
                 <th data-sort="energy_cm">ΔE (cm⁻¹)</th>
                 <th data-sort="excitation">激发方式</th>
                 <th data-sort="rab_freq">Rabi 计算条件</th>
@@ -1061,7 +1093,7 @@
     </div>
 
     <!-- Rydberg States Table -->
-    <div class="tab-panel" id="tab-states">
+    <div class="tab-panel" id="tab-states" data-route-database-tab="states">
       <aside class="science-scope" aria-label="里德堡态参数更新记录">
         <p data-public-update="r017-state-parameters"></p>
         <p>能级以中性原子基态为零点。ν 与束缚波数以离子芯 F<sub>c</sub>=1 的电离阈值为基准。表中为 <a href="#diagram-source-internal-r017-ns-20261111">R017 模型值</a>，物理不确定度未评估。</p>
@@ -1116,7 +1148,7 @@
     </div>
 
     <!-- Quantum Defects Table -->
-    <div class="tab-panel" id="tab-defects">
+    <div class="tab-panel" id="tab-defects" data-route-database-tab="defects">
       <div class="table-wrap">
         <div class="table-scroll" style="max-width: 800px">
           <table class="data-table" data-table="defects">
@@ -1124,9 +1156,9 @@
               <tr>
                 <th data-sort="series">系列</th>
                 <th data-sort="term">项</th>
-                <th data-sort="delta0">δ₀</th>
+                <th data-sort="delta0">有来源的 δ₀</th>
                 <th data-sort="delta2">δ₂ (Ritz)</th>
-                <th data-sort="range">适用 n 范围</th>
+                <th data-sort="range">所列范围</th>
                 <th>说明</th>
                 <th>来源</th>
               </tr>
