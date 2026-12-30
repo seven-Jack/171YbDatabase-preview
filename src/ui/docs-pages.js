@@ -164,7 +164,7 @@ export function renderInteractionPage(host=document) {
     ['来源',anchor.sourceLocator]
   ];
   facts.innerHTML=entries.map(([term,value])=>`<div><dt>${esc(term)}</dt><dd>${esc(value)}</dd></div>`).join('');
-  if(details)details.innerHTML=`<p class="docs-source-note">${propertySourceMarks(anchor.sourceIds)} · 物性数据 ${esc(PROPERTIES_VERSION)}</p><details class="docs-detail"><summary>历史标度对照</summary><p>旧记录把 ${esc(legacy.value_GHz_um6)} GHz·µm⁶ 误映射为 n = ${esc(legacy.n)} 的 ¹⁷¹Yb 通用锚点。Fig. 6 中该 n = 57 曲线属于对比用 Rb。</p></details>`;
+  if(details)details.innerHTML=`<p class="docs-source-note">${propertySourceMarks(anchor.sourceIds)} · 物性数据 ${esc(PROPERTIES_VERSION)}</p><details class="docs-detail"><summary>历史标度对照</summary><p>旧记录把 ${esc(legacy.value_GHz_um6)} GHz·µm⁶ 误映射为 n = ${esc(legacy.n)} 的 ¹⁷¹Yb 通用锚点。Fig. 6 中该 n = 57 曲线属于对比用 Rb。n¹¹ 外推或阻塞半径需另有逐态模型及对应的工作点。</p></details>`;
 }
 
 const magneticLabels = {
@@ -323,7 +323,14 @@ export function initDocsPages(versions) {
   const interactions = document.getElementById('interactionCatalog');
   if (interactions) {
     const load = () => import('./interaction-catalog.js')
-      .then(({ renderInteractionCatalog }) => renderInteractionCatalog(interactions))
+      .then(({ renderInteractionCatalog }) => {
+        const following = document.getElementById('pageRydbergPhysics');
+        const top = following.getBoundingClientRect().top;
+        const topBar = document.getElementById('docsTopbar').getBoundingClientRect().bottom;
+        const catalogAbove = interactions.getBoundingClientRect().bottom <= Math.max(0, topBar);
+        renderInteractionCatalog(interactions);
+        if (catalogAbove) window.scrollBy({top:following.getBoundingClientRect().top-top,behavior:'instant'});
+      })
       .catch(() => {
         interactions.setAttribute('aria-busy', 'false');
         interactions.querySelector('[role="status"]').textContent = '暂时无法读取 RydCalc 记录。请刷新页面重试。';
@@ -335,7 +342,7 @@ export function initDocsPages(versions) {
           observer.disconnect();
           load();
         }
-      }, { rootMargin: '250px' });
+      });
       observer.observe(interactions);
     }
   }
