@@ -1,7 +1,7 @@
 import { CATALOG, getDipoleQuantity, getLevelRecord, getQuantity, getTransitionRecord } from '../data/catalog.js';
 import { cg, getFs, matrixElement_F_q, reducedFFromJJ } from '../physics/angular.js';
 import { I } from '../physics/constants.js';
-import { spRabi } from '../physics/rabi.js';
+import {displayQuantity, naturalRabiQuantity, rabiDerivedReadings} from '../ui/solved-quantity.js';
 import { initWikiBlockadeData, SECOND_BATCH_TOPICS } from './second-batch-topics.js';
 
 const compilation = '<a href="#diagram-source-ref-01">Kroeze 等的 ¹⁷¹Yb 数据汇编</a>';
@@ -138,13 +138,13 @@ export function initPhysicsTopics(documentRef = document) {
 }
 
 export function initWikiRabiWorkpoint(calculator, output = document.getElementById('wikiRabiWorkpoint')) {
-  calculator.onChange(({transition, inputStatus, dEff, P_mW, w_um}) => {
-    if (inputStatus !== 'valid') {
-      output.textContent = `${transition.id} · 请在计算工具选择有效通道和光束参数。`;
+  calculator.onChange(({transition, inputStatus, fR_MHz, rabiWorkpoint}) => {
+    if (inputStatus !== 'valid' || !rabiWorkpoint) {
+      output.textContent = [transition?.id, '请在计算工具选择有效通道和光束参数。'].filter(Boolean).join(' · ');
       return;
     }
-    const {fR, tPi} = spRabi(dEff, P_mW, w_um);
-    const pulse = Number.isFinite(tPi) ? `${number(tPi * 1000)} ms` : '无有限 π 时间';
-    output.textContent = `${transition.id} · Ω/2π = ${number(fR)} Hz · ${pulse}`;
+    const frequency = displayQuantity(naturalRabiQuantity('rabi',fR_MHz));
+    const {piTime} = rabiDerivedReadings({piTime_s:rabiWorkpoint.tPi,frequency_Hz:rabiWorkpoint.fR,intensity_W_m2:rabiWorkpoint.I0});
+    output.textContent = `${transition.id} · Ω/2π = ${frequency} · 理想共振 π 时间 ${piTime}`;
   });
 }

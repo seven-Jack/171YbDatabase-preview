@@ -1,6 +1,6 @@
 import {getTransitionRecord,getQuantity,getDipoleQuantity,getRydbergPair,getSourceRecord,DATASET_VERSION} from '../data/catalog.js';
 import {channelKey,computeCGChannels,matrixElement_F_q,polarizationQ} from '../physics/angular.js';
-import {formatLifetime,signedScientific} from './format.js';
+import {formatLifetime,signedScientific,dipoleSourceName} from './format.js';
 import {getRecordAdoption,isZeroField} from './record-adoption.js';
 import {R2_PROVENANCE,R2_EVIDENCE_EXTENSION} from './r2-provenance.js';
 import {buildEvidenceView} from './evidence-model.js';
@@ -78,6 +78,7 @@ export function createFieldView(transitionId,field) {
   const quantity=getQuantity(transitionId,field);
   if (!quantity) return null;
   const source=getSourceRecord(quantity.sourceId);
+  const restrictedArtifact=source?.runId==='R017';
   const branch=quantity.convention==='F-reduced'&&Number.isFinite(quantity.conditions?.Fp)
     ? `F′ = ${fLabel(quantity.conditions.Fp)}` : null;
   const sourceEvidence=quantity.conditions?.sourceEvidenceType||'';
@@ -108,9 +109,11 @@ export function createFieldView(transitionId,field) {
     sourceDetail:source?.detail || null,
     url:safeHTTPS(source?.url),
     artifactLocator:source?.artifactLocator || null,
-    artifactURL:safeHTTPS(source?.artifactLocator),
+    artifactURL:restrictedArtifact?null:safeHTTPS(source?.artifactLocator),
+    restrictedArtifact,
+    batchId:source?.batchId,
     artifactSha256:source?.artifactSha256 || null,
-    rawManifestURL:safeHTTPS(source?.rawManifestLocator),
+    rawManifestURL:restrictedArtifact?null:safeHTTPS(source?.rawManifestLocator),
     rawArtifactSha256:source?.rawArtifactSha256 || null,
     missingArtifact:quantity.evidenceKind==='internal-calculation'&&!source?.artifactLocator,
     legacyText:quantity.legacyText || null,
@@ -175,8 +178,11 @@ export function renderFieldSourceHTML(field) {
       <dt>保存数值</dt><dd>${escapeHTML(field.savedValue)}</dd>
       ${field.modelId?`<dt>模型</dt><dd>${escapeHTML(field.modelId)}</dd>`:''}
       ${field.derivedFrom.length?`<dt>派生自</dt><dd>${escapeHTML(field.derivedFrom.join('；'))}</dd>`:''}
-      ${field.artifactLocator?`<dt>保存记录</dt><dd>${artifact}</dd>`:''}
-      ${field.artifactSha256?`<dt>保存工件 SHA256</dt><dd class="source-hash">${escapeHTML(field.artifactSha256)}</dd>`:''}
+      ${field.restrictedArtifact?`<dt>原始工件访问条件</dt><dd>需要 Calculation 仓库的授权访问。</dd>
+        <dt>R017 交付批次</dt><dd><code>${escapeHTML(field.batchId)}</code></dd>
+        <dt>公开字段摘要</dt><dd>${escapeHTML(field.branch || '该分支的派生量')} · <code>${escapeHTML(field.key)}</code> · ${escapeHTML(field.savedValue)}</dd>`
+        :field.artifactLocator?`<dt>保存记录</dt><dd>${artifact}</dd>`:''}
+      ${field.artifactSha256?`<dt>保存工件 SHA-256</dt><dd class="source-hash">${escapeHTML(field.artifactSha256)}</dd>`:''}
       ${field.rawManifestURL?`<dt>原始传输清单</dt><dd><a href="${escapeHTML(field.rawManifestURL)}" target="_blank" rel="noopener noreferrer">查看传输清单</a></dd>`:''}
       ${field.rawArtifactSha256?`<dt>原始传输工件 SHA256</dt><dd class="source-hash">${escapeHTML(field.rawArtifactSha256)}</dd>`:''}
       ${field.missingArtifact?'<dt>计算原始证据</dt><dd>Notebook / Run 及版本定位待补充</dd>':''}
@@ -245,11 +251,10 @@ export function renderBatchRelationHTML() {
     return `<tr><th scope="row">F′=${fLabel(Fp)}</th><td>${escapeHTML(value(current))}</td><td>${escapeHTML(value(historical))}</td></tr>`;
   });
   const current=getRecordAdoption(pair[0].id), historical=getRecordAdoption('R2');
-  const batchLink=adoption=>`<a href="${escapeHTML(getSourceRecord(adoption.sourceId).artifactLocator)}" target="_blank" rel="noopener noreferrer">${escapeHTML(adoption.batchId)}</a>`;
   return `<details class="source-extra batch-relation"><summary>65S · 两个批次的分支与差异</summary>
     <p>零场 F 约化矩阵元 D<sub>F</sub>（ea₀），符号沿用各批次的相位约定。两列各自进入对应记录的计算，物理不确定度未建立。</p>
     <div class="batch-values" role="region" aria-label="65S 两个批次的矩阵元" tabindex="0"><table><thead><tr><th scope="col">末态</th><th scope="col">当前版本采用 · nS</th><th scope="col">历史对照 · R2</th></tr></thead><tbody>${lines.join('')}</tbody></table></div>
-    <p>nS 原始工件 ${batchLink(current)}<br>R2 原始工件 ${batchLink(historical)}</p>
+    <p>nS 交付批次 <code>${escapeHTML(current.batchId)}</code><br>R2 交付批次 <code>${escapeHTML(historical.batchId)}</code><br>原始工件需要 Calculation 仓库的授权访问。</p>
     <p><a href="#diagram-source-ref-17">旧 J 约化量 0.0376 ea₀ 的来源核查</a> · <a href="data/dataset.json" target="_blank" rel="noopener noreferrer">数据版本清单</a></p>
     </details>`;
 }
@@ -294,6 +299,7 @@ export function initSourcePanel(calculator,decoratedCoreTransitions=[]) {
   panel.after(evidence);
   let lastTransitionId=Symbol('uninitialized');
   let lastEvidenceKey;
+  let lastContextKey;
   const render=state=>{
     const view=buildSourceView(state);
     const review=buildEvidenceView(state);
@@ -310,33 +316,38 @@ export function initSourcePanel(calculator,decoratedCoreTransitions=[]) {
       lastEvidenceKey=review.contextKey;
     }
     const issue=state.selectionIssue;
-    if (issue) {
-      context.dataset.status=issue.status;
-      const request=issue.requested;
-      const transition=typeof request?.transitionId==='string' ? request.transitionId : '无法读取跃迁';
-      const magnetic=issue.status==='forbidden'?request.key.split('|').map(Number):null;
-      const channel=[Number.isFinite(request?.F_lower)?`F=${fLabel(request.F_lower)}${magnetic?`, mF=${mLabel(magnetic[1])}`:''}`:null,
-        Number.isFinite(request?.F_upper)?`F′=${fLabel(request.F_upper)}${magnetic?`, mF′=${mLabel(magnetic[3])}`:''}`:null,
-        typeof request?.pol==='string'?polLabel(request.pol):null].filter(Boolean).join(' · ');
-      context.innerHTML=`<strong data-selection-transition>${escapeHTML(transition)}</strong>
-        <span class="selection-context-channel" data-selection-channel>${escapeHTML(channel)}</span>`;
-    } else if (!view.transition) context.innerHTML='<span>当前计算对象</span><strong>请先选择跃迁</strong>';
-    else {
-      const transition=decoratedCoreTransitions.find(row=>row.id===view.transition.id)||view.transition;
-      context.dataset.status=view.status;
-      const wavelength=getTransitionWavelength(transition.id,{F:state.F_lower,Fp:state.F_upper});
-      const value=Number.isFinite(wavelength.value)
-        ? `${transition.n===undefined?wavelength.value:wavelength.value.toFixed(5)} nm`
-        : '未记录';
-      const offset=formatZeroFieldOffset(wavelength.zeroFieldOffset);
-      const waveText=[wavelengthLabel(wavelength),value,wavelength.sourceConflict?'频率推导，原表有冲突':''].filter(Boolean).join(' · ');
-      const sourceId=getDipoleQuantity(transition.id,state.F_upper)?.sourceId ?? getQuantity(transition.id,'wavelength_vac_nm')?.sourceId;
-      const source=sourceId && getSourceRecord(sourceId);
-      context.innerHTML=`<strong data-selection-transition>${escapeHTML(transition.id)} · ${escapeHTML(transition.lower)} → ${escapeHTML(transition.upper)}</strong>
-        <span data-wavelength-reference="${escapeHTML(wavelength.reference)}">${escapeHTML(waveText)}</span>
-        ${offset?`<span data-zero-field-offset>零场频移（相对重心） ${escapeHTML(offset)}</span>`:''}
-        <span class="selection-context-channel" data-selection-channel>${escapeHTML(view.channel)}</span>${view.status==='needs-channel'?'':`<span class="context-status">${escapeHTML(view.statusText)}</span>`}
-        ${source?`<a href="#selectedSource">来源 · ${escapeHTML(source.title)}</a>`:''}`;
+    const selectionStatus=view.selectedChannel?'ready':view.status;
+    const contextKey=JSON.stringify([view.transition?.id,state.F_lower,state.F_upper,view.channel,selectionStatus,issue]);
+    if(contextKey!==lastContextKey){
+      lastContextKey=contextKey;
+      if (issue) {
+        context.dataset.status=issue.status;
+        const request=issue.requested;
+        const transition=typeof request?.transitionId==='string' ? request.transitionId : '无法读取跃迁';
+        const magnetic=issue.status==='forbidden'?request.key.split('|').map(Number):null;
+        const channel=[Number.isFinite(request?.F_lower)?`F=${fLabel(request.F_lower)}${magnetic?`, mF=${mLabel(magnetic[1])}`:''}`:null,
+          Number.isFinite(request?.F_upper)?`F′=${fLabel(request.F_upper)}${magnetic?`, mF′=${mLabel(magnetic[3])}`:''}`:null,
+          typeof request?.pol==='string'?polLabel(request.pol):null].filter(Boolean).join(' · ');
+        context.innerHTML=`<strong data-selection-transition>${escapeHTML(transition)}</strong>
+          <span class="selection-context-channel" data-selection-channel>${escapeHTML(channel)}</span>`;
+      } else if (!view.transition) context.innerHTML='<span>当前计算对象</span><strong>请先选择跃迁</strong>';
+      else {
+        const transition=decoratedCoreTransitions.find(row=>row.id===view.transition.id)||view.transition;
+        context.dataset.status=selectionStatus;
+        const wavelength=getTransitionWavelength(transition.id,{F:state.F_lower,Fp:state.F_upper});
+        const value=Number.isFinite(wavelength.value)
+          ? `${transition.n===undefined?wavelength.value:wavelength.value.toFixed(5)} nm`
+          : '未记录';
+        const offset=formatZeroFieldOffset(wavelength.zeroFieldOffset);
+        const waveText=[wavelengthLabel(wavelength),value,wavelength.sourceConflict?'频率推导，原表有冲突':''].filter(Boolean).join(' · ');
+        const sourceId=getDipoleQuantity(transition.id,state.F_upper)?.sourceId ?? getQuantity(transition.id,'wavelength_vac_nm')?.sourceId;
+        const source=sourceId && getSourceRecord(sourceId);
+        context.innerHTML=`<strong data-selection-transition>${escapeHTML(transition.id)} · ${escapeHTML(transition.lower)} → ${escapeHTML(transition.upper)}</strong>
+          <span data-wavelength-reference="${escapeHTML(wavelength.reference)}">${escapeHTML(waveText)}</span>
+          ${offset?`<span data-zero-field-offset>零场频移（相对重心） ${escapeHTML(offset)}</span>`:''}
+          <span class="selection-context-channel" data-selection-channel>${selectionStatus==='needs-channel'?'候选分支 · ':''}${escapeHTML(view.channel)}</span>${selectionStatus==='needs-channel'?'':`<span class="context-status">${escapeHTML(view.selectedChannel?'使用所选通道':view.statusText)}</span>`}
+          ${source?`<a href="#selectedSource">来源 · ${escapeHTML(dipoleSourceName(source,transition.id))}</a>`:''}`;
+      }
     }
     if (details) details.hidden=Boolean(issue && issue.requested?.transitionId!==state.transition.id);
     if (lastTransitionId!==view.transition?.id) {

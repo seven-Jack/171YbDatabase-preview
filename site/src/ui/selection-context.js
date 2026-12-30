@@ -1,5 +1,5 @@
 import { channelKey } from '../physics/angular.js';
-import { getDipoleQuantity, getLevelRecord, getTransitionRecord } from '../data/catalog.js';
+import { CORE_TRANSITIONS, RYDBERG_QC_TRANSITIONS, RYDBERG_SERIES_TRANSITIONS, getDipoleQuantity, getLevelRecord, getTransitionRecord } from '../data/catalog.js';
 import { getRecordAdoption } from './record-adoption.js';
 import { selectionTransitions } from '../state/selection.js';
 import { escapeHTML, rabiChannelSelection } from './source-panel.js';
@@ -21,6 +21,23 @@ function channelOptions(calculator) {
     new Option(formatChannelLabel(item, item.q === 0 ? 'pi' : item.q === 1 ? 'sigmap' : 'sigmam'), channelKey(item)));
 }
 
+function groupedToolChannels(calculator, state) {
+  const { F_lower, F_upper, pol, selectionIssue } = state;
+  const inPair = item => item.F === F_lower && item.Fp === F_upper;
+  const polFor = q => q === 0 ? 'pi' : q === 1 ? 'sigmap' : 'sigmam';
+  const priority = item => (inPair(item) ? 0 : 2) + (polFor(item.q) === pol ? 0 : 1);
+  const channels = calculator.channels()
+    .filter(item => Math.abs(item.matEl) > 0 && (selectionIssue?.status !== 'forbidden' || inPair(item)))
+    .sort((a,b) => priority(a)-priority(b) || a.Fp-b.Fp || b.q-a.q);
+  const groups = Map.groupBy(channels, item => `F′=${fraction(item.Fp)} · ${polarization[polFor(item.q)]}`);
+  return [...groups].map(([label, items]) => {
+    const group = document.createElement('optgroup');
+    group.label = label;
+    group.append(...items.map(item => new Option(formatChannelLabel(item, polFor(item.q)), channelKey(item))));
+    return group;
+  });
+}
+
 export function initToolSelection({calculator, host = document.getElementById('toolsSelection')}) {
   const [transition, channel] = host.querySelectorAll('select');
   const levelChoice = document.getElementById('toolsLevelChoice');
@@ -32,37 +49,39 @@ export function initToolSelection({calculator, host = document.getElementById('t
       levelChoice.querySelector('span').textContent = level ? `图谱已选能级 · ${level.attributes.config} ${level.attributes.term}` : '';
     });
   }
-  for (const [label, matches] of [
-    ['目录跃迁', row => row.n === undefined],
-    ['里德堡 nS 系列', row => row.n !== undefined],
+  const placeholder = new Option('请选择跃迁', '');
+  placeholder.disabled = true;
+  transition.append(placeholder);
+  for (const [label, rows] of [
+    ['主跃迁', CORE_TRANSITIONS],
+    ['里德堡 R 跃迁', RYDBERG_QC_TRANSITIONS],
+    ['里德堡 nS 系列', RYDBERG_SERIES_TRANSITIONS],
   ]) {
     const group = document.createElement('optgroup');
     group.label = label;
-    for (const row of selectionTransitions.values()) {
-      if (matches(row)) group.append(new Option(`${row.id} · ${row.lower} → ${row.upper}`, row.id));
+    for (const row of rows) {
+      group.append(new Option(`${row.id} · ${row.lower} → ${row.upper}`, row.id));
     }
     transition.append(group);
   }
-  transition.addEventListener('change', () => calculator.loadTransition(selectionTransitions.get(transition.value)));
+  transition.addEventListener('change', () => {
+    const row = selectionTransitions.get(transition.value);
+    if (row) calculator.loadTransition(row);
+  });
   channel.addEventListener('change', () => calculator.selectChannel(channel.value));
   let optionContext;
   calculator.onChange(state => {
     const issue=state.selectionIssue;
-    const hasTransition=!issue || issue.requested?.transitionId===state.transition.id;
+    const hasTransition=!toolTransitionUnavailable(state);
     const transitionId=hasTransition?state.transition.id:'';
-    const key=JSON.stringify([transitionId,issue?.requested?.F_lower,issue?.requested?.F_upper]);
+    const key=JSON.stringify([transitionId,state.F_lower,state.F_upper,state.pol,issue?.status]);
     if (optionContext !== key) {
       optionContext = key;
       transition.value = transitionId;
-      const options = !hasTransition ? [] : issue?.status==='forbidden'
-        ? channelOptions(calculator).filter(option=>{
-          const [lower,,upper]=option.value.split('|').map(Number);
-          return lower===issue.requested.F_lower && upper===issue.requested.F_upper;
-        })
-        : channelOptions(calculator);
-      channel.replaceChildren(new Option('请选择通道', ''), ...options);
+      const groups = hasTransition ? groupedToolChannels(calculator, state) : [];
+      channel.replaceChildren(new Option('请选择通道', ''), ...groups);
       channel.options[0].disabled = true;
-      channel.disabled = options.length === 0;
+      channel.disabled = groups.length === 0;
     }
     channel.value = state.selectedChannel ? channelKey(state.selectedChannel) : '';
   });

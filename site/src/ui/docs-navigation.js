@@ -87,6 +87,10 @@ export function initDocsNavigation({documentRef = document, view = window, mobil
   const pageLinks = [...sidebar.querySelectorAll('[data-page-link]')];
   const sectionLinks = [...sidebar.querySelectorAll('a[data-section-link]')];
   const tools = [...documentRef.querySelectorAll('[data-calculation-tool]')];
+  const toolContext = documentRef.querySelector('.tools-context-section');
+  const toolSources = toolContext?.querySelector('[data-tool-sources]');
+  const rabiContextSlot = documentRef.querySelector('[data-rabi-context-slot]');
+  const rabiSourcesSlot = documentRef.querySelector('[data-rabi-sources-slot]');
   const wikiDirectory = documentRef.getElementById('wikiTopics');
   const wikiArticles = [...documentRef.querySelectorAll('[data-wiki-category]')];
   const mobile = view.matchMedia?.(mobileQuery);
@@ -120,11 +124,19 @@ export function initDocsNavigation({documentRef = document, view = window, mobil
     if (selectedTool) {
       const changed = selectedTool.hidden;
       for (const tool of tools) tool.hidden = tool !== selectedTool;
+      if (selectedTool.classList.contains('rabi-viz-section')) {
+        if (toolContext.parentElement !== rabiContextSlot) rabiContextSlot.append(toolContext);
+        if (toolSources.parentElement !== rabiSourcesSlot) rabiSourcesSlot.append(toolSources);
+      } else if (toolContext.parentElement === rabiContextSlot) {
+        tools[0].before(toolContext);
+        toolContext.append(toolSources);
+      }
       if (changed) view.requestAnimationFrame?.(() => view.dispatchEvent(new Event('resize')));
     }
     const tab = target?.closest('[data-route-database-tab]')?.dataset.routeDatabaseTab;
     if (tab) documentRef.dispatchEvent(new CustomEvent('docs-database-tab', {detail: {tab}}));
-    return selectedTool && target === selectedTool ? documentRef.getElementById('pageTools') : target;
+    return selectedTool && target === selectedTool && !selectedTool.classList.contains('rabi-viz-section')
+      ? documentRef.getElementById('pageTools') : target;
   }
 
   /** Open the target <details> and every ancestor <details> before scrolling. */

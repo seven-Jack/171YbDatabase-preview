@@ -33,7 +33,6 @@
 .selection-context-picker { display: grid; gap: 4px; margin-top: 10px; }
 .selection-context-picker[hidden] { display: none; }
 .selection-context-picker select { min-width: 0; max-width: 100%; }
-#secRabi #rabiResult { scroll-margin-top: var(--rabi-selection-context-height, 0px); }
 .selection-context-actions { display: flex; justify-content: space-between; gap: 12px; border-top: 1px solid #3e3e41; margin-top: 10px; padding-top: 10px; }
 .selection-context-actions a { color: #afb2ff; font-size: 11px; text-decoration: none; }
 .selection-context-actions a:hover { color: #999cff; text-decoration: underline; text-underline-offset: 3px; }

@@ -70,11 +70,9 @@
 #evidenceReview a { color: #9ea1ff; text-underline-offset: 3px; }
 #evidenceReview a:hover { color: #999cff; }
 #evidenceReview :is(a, summary):focus-visible { outline: 2px solid #a6a9ff; outline-offset: 3px; border-radius: 3px; }
-#rabiResult a[data-evidence-open] { display: inline-block; margin-left: 18px; color: #999cff; }
 @media (max-width: 680px) {
   #evidenceReview { padding: 14px; scroll-margin-top: 146px; }
   #evidenceReview .evidence-status-grid, #evidenceReview .evidence-quantities, #evidenceReview .evidence-benchmark-values { grid-template-columns: minmax(0, 1fr); }
   #evidenceReview .evidence-detail-body { padding: 0 10px 12px; }
   #evidenceReview .evidence-case-table :is(th, td) { padding: 8px 5px; }
-  #rabiResult a[data-evidence-open] { margin-left: 0; margin-top: 6px; display: block; }
 }

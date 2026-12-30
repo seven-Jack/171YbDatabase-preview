@@ -35,7 +35,7 @@ function selection(recordId, fp) {
   return { transition, F_upper: Number(fp) };
 }
 
-export function createRecordLink(pageHref, state, versions, includeWorkpoint = false) {
+export function createRecordLink(pageHref, state, versions, includeWorkpoint = false, {includeChartView = false} = {}) {
   const recordId = state.transition?.id;
   const fp = String(state.F_upper);
   selection(recordId, fp);
@@ -46,12 +46,14 @@ export function createRecordLink(pageHref, state, versions, includeWorkpoint = f
   if (!['http:', 'https:'].includes(url.protocol)) throw Error('请通过网站或本地预览打开图谱。');
   url.search = '';
   const fields = new URLSearchParams({
-    record: recordId, fp, v: '1', data: versions.datasetVersion, sha256: versions.datasetHash,
+    record: recordId, fp, v: includeWorkpoint ? '2' : '1', data: versions.datasetVersion, sha256: versions.datasetHash,
     formula: versions.formulaVersion, local: versions.worktreeDirty ? '1' : '0',
   });
   if (includeWorkpoint) {
     if (state.inputStatus !== 'valid') throw Error('当前工作点无有效计算。');
-    fields.set('workpoint', JSON.stringify(exportCalculationConfig(state, versions)));
+    const config = exportCalculationConfig({...state,chartView:includeChartView ? state.chartView : undefined}, versions);
+    delete config.exportedAt;
+    fields.set('workpoint', JSON.stringify(config));
   } else if (state.selectedChannel) {
     fields.set('selection', encodeSelection(state));
   }
@@ -73,7 +75,7 @@ export function readRecordLink(fragment, versions) {
   const dataHash = fields.get('sha256') ?? '';
   const formula = fields.get('formula') ?? '';
   const local = fields.get('local');
-  if (version !== '1' || !validVersion(dataVersion) || !sha256.test(dataHash) || !validVersion(formula) || !['0', '1'].includes(local)) {
+  if (!['1','2'].includes(version) || !validVersion(dataVersion) || !sha256.test(dataHash) || !validVersion(formula) || !['0', '1'].includes(local)) {
     throw Error('记录链接的格式、版本或数据摘要无效。');
   }
   const record = selection(fields.get('record'), fields.get('fp'));
@@ -86,6 +88,7 @@ export function readRecordLink(fragment, versions) {
   if (formula !== versions.formulaVersion) warnings.push(`链接公式版本 ${formula} 与当前 ${versions.formulaVersion} 不同，已使用当前公式。`);
   if (local === '1') warnings.push('链接来自含未提交改动的预览。');
   if (workpoint === null) {
+    if (version !== '1') throw Error('工作点链接缺少计算参数。');
     if (selected === null) return { ...record, state: null, warnings };
     const snapshot = decodeSelection(selected);
     if (snapshot.transition.id !== record.transition.id || snapshot.F_upper !== record.F_upper) {
@@ -95,7 +98,15 @@ export function readRecordLink(fragment, versions) {
   }
   if (selected !== null) throw Error('链接同时包含通道和工作点。');
 
-  const restored = parseCalculationConfig(workpoint, versions);
+  // The compact link has no creation timestamp. Standalone files still require their saved timestamp.
+  const input = version==='2' ? JSON.parse(workpoint) : workpoint;
+  if(version==='2'){
+    if(!input || Array.isArray(input) || typeof input!=='object' || Object.hasOwn(input,'exportedAt')) {
+      throw Error('工作点链接的计算参数格式无效。');
+    }
+    input.exportedAt = '1970-01-01T00:00:00.000Z';
+  }
+  const restored = parseCalculationConfig(input, versions);
   const { config } = restored;
   if (config.transitionId !== record.transition.id || config.selection.F_upper !== record.F_upper ||
       config.datasetVersion !== dataVersion || config.datasetHash !== dataHash || config.formulaVersion !== formula) {
@@ -131,6 +142,7 @@ export function initRecordLinks({ host, calculator, charts, versions }) {
   const status = host.querySelector('[data-record-link-status]');
   const fallback = host.querySelector('[data-record-link-fallback]');
   const workpointButton = host.querySelector('[data-copy-record="workpoint"]');
+  const includeChart = host.querySelector('[data-record-with-chart]');
   const manifestLink = host.querySelector('[data-dataset-manifest]');
   const recordFile = host.querySelector('[data-dataset-record]');
   const publishedLink = host.querySelector('[data-dataset-public]');
@@ -153,7 +165,11 @@ export function initRecordLinks({ host, calculator, charts, versions }) {
     } catch (error) {
       status.textContent = `记录链接无法恢复。 ${error.message}`;
     }
-    host.scrollIntoView({ block: 'nearest', behavior: 'auto' });
+    if (!applied) {
+      const records = host.closest('details');
+      if (records) records.open = true;
+      host.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+    }
     return applied;
   }
 
@@ -174,11 +190,12 @@ export function initRecordLinks({ host, calculator, charts, versions }) {
     try {
       const isCitation = button.dataset.copyRecord === 'citation';
       const reference = datasetReference(view.location.href, state.transition?.id, versions);
-      const label = isCitation ? '数据引用' : '记录链接';
+      const workpoint = button.dataset.copyRecord === 'workpoint';
+      const label = isCitation ? '数据引用' : workpoint ? '工作点链接' : '通道链接';
       const citationScope = reference.publicManifestUrl ? '版本清单' : '当前站点数据清单';
       const content = isCitation
         ? `${recordCitation(state.transition.id,state.F_upper,versions)}，整库内容 SHA-256 ${versions.datasetHash}，公式版本 ${versions.formulaVersion}。 ${citationScope} ${reference.publicManifestUrl ?? reference.manifestUrl}`
-        : createRecordLink(view.location.href, {...state,chartView:charts.getChartView()}, versions, button.dataset.copyRecord === 'workpoint');
+        : createRecordLink(view.location.href, {...state,chartView:includeChart?.checked ? charts.getChartView() : undefined}, versions, workpoint, {includeChartView:includeChart?.checked});
       const previewNote = isPreview && (!isCitation || !reference.publicManifestUrl) ? ' 此地址属于当前预览。' : '';
       fallback.hidden = true;
       try {

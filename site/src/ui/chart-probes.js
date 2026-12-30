@@ -37,13 +37,13 @@ export function initChartProbes({calculator,getGeometry,buildTooltip,showCompact
     const y=g.top+g.plotH-(value-minimum)/(maximum-minimum)*g.plotH;
     return {x,y,visible:Number.isFinite(x)&&Number.isFinite(y)&&inPlot(g,x,y)};
   }
-  function probe(kind,event){
+  function probe(kind,event,snapWorkpoint=true){
     if(!canRead())return null;
     const g=getGeometry(kind);if(!g)return null;
     const rect=slots[kind].canvas.getBoundingClientRect();
     const x=event.clientX-rect.left,y=event.clientY-rect.top;
     const point=getWorkpoint();
-    if(point){
+    if(point&&snapWorkpoint){
       const marker=coordinates(g,point,kind);
       if(marker.visible&&Math.hypot(marker.x-x,marker.y-y)<=12)return {...point,workpoint:true};
     }
@@ -75,11 +75,11 @@ export function initChartProbes({calculator,getGeometry,buildTooltip,showCompact
     if(kind==='heat'){
       const rect=slot.canvas.getBoundingClientRect();
       return probe(kind,{clientX:rect.left+clamp(x+dx*g.plotW/20,g.left,g.left+g.plotW),
-        clientY:rect.top+clamp(y+dy*g.plotH/20,g.top,g.top+g.plotH)});
+        clientY:rect.top+clamp(y+dy*g.plotH/20,g.top,g.top+g.plotH)},false);
     }
     const visible=g.curves.filter(curve=>curve.visible&&curve.points.some(point=>inPlot(g,point.x,point.y)));
     if(!visible.length)return null;
-    const currentSeries=Math.max(0,visible.findIndex(curve=>curve.id===current?.curveIndex));
+    const currentSeries=Math.max(0,visible.findIndex(curve=>curve.id===(current?.curveIndex??g.workpointCurveId)));
     const series=visible[(currentSeries+dy+visible.length)%visible.length];
     const samples=series.samples.filter((sample,i)=>inPlot(g,series.points[i].x,series.points[i].y));
     const targetPower=powerAtX(g,x);
@@ -178,15 +178,21 @@ export function initChartProbes({calculator,getGeometry,buildTooltip,showCompact
     hideTooltip?.();
     focusButton.disabled=!canRead()||!(state.P_mW>0&&state.w_um>0&&state.fR_MHz>0)||(canFocusWorkpoint&&!canFocusWorkpoint());
     const locked=document.getElementById('chartRangeMode')?.value==='fixed';
+    focusButton.setAttribute('aria-pressed',String(isFocused()));
+    restoreButton.setAttribute('aria-pressed',String(!isFocused()));
     focusButton.title=locked?'先解除坐标锁定即可聚焦':focusButton.disabled?'需有效、非零且可显示的功率、束腰与耦合强度':'仅调整两图的显示范围';
-    restoreButton.disabled=!isFocused();
-    notice.textContent=canRead()&&state.P_mW===0&&getGeometry('curve')?.scale==='log'
+    restoreButton.disabled=locked;
+    const text=canRead()&&state.P_mW===0&&getGeometry('curve')?.scale==='log'
       ?'零功率无法在曲线的对数功率轴上标记。切换到线性轴可查看该工作点。'
       :locked?'两图已锁定坐标范围，可直接比较不同工作点。':focusButton.disabled?'工作点不可聚焦：请提供有效、非零且可显示的功率、束腰与耦合强度。':isFocused()?'已聚焦工作点 · 点击标记可固定精确读数。':'点击工作点标记固定精确读数。';
+    if(notice.textContent!==text)notice.textContent=text;
   }
   return Object.freeze({
     sync,
-    getPins:()=>Object.fromEntries(kinds.map(kind=>[kind,slots[kind].pinned ? {...slots[kind].pinned} : null])),
+    getPins:(savedSeriesCount)=>Object.fromEntries(kinds.map(kind=>{
+      const point=slots[kind].pinned;
+      return [kind,point && (point.curveIndex===undefined || point.curveIndex<savedSeriesCount) ? {...point} : null];
+    })),
     restorePins(pins){
       const state=calculator.getState();
       for(const kind of kinds){

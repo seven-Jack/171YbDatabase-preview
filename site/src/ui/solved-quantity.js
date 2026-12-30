@@ -1,4 +1,4 @@
-import {fromSI} from '../physics/units.js';
+import {convert, fromSI} from '../physics/units.js';
 import {DEFAULT_BEAM_DEFINITION} from '../physics/beam-conventions.js';
 
 const finiteSI = (value, scale) => Number.isFinite(value) ? value * scale : null;
@@ -8,6 +8,18 @@ export function frequencyUnit(hz) {
   if (hz >= 1e6) return 'MHz';
   if (hz >= 1e3) return 'kHz';
   return 'Hz';
+}
+
+export function naturalRabiQuantity(key, value) {
+  const [kind, base, units] = {
+    power: ['power', 'mW', ['W', 'mW', 'µW', 'nW']],
+    waist: ['length', 'µm', ['mm', 'µm', 'nm']],
+    rabi: ['frequency', 'MHz', ['GHz', 'MHz', 'kHz', 'Hz']],
+  }[key];
+  const unit = Number.isFinite(value) && value !== 0
+    ? units.find(candidate => Math.abs(value) >= convert(1, kind, candidate, base)) ?? units.at(-1)
+    : key === 'rabi' ? 'Hz' : base;
+  return {unit, value: Number.isFinite(value) ? convert(value, kind, base, unit) : null};
 }
 
 // Inputs are the solver's outputs in the user's beam definition. No beam factor is applied here.

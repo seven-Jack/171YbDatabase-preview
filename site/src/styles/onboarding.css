@@ -184,7 +184,7 @@ html[data-guide-active="true"] #hfTransLines line[data-channel-key].guide-target
   vector-effect: non-scaling-stroke;
 }
 html[data-guide-active="true"] #secLevel button.guide-target,
-html[data-guide-active="true"] :is(#secCalc, #secRabi) .guide-target:not(tr, line) {
+html[data-guide-active="true"] #secCalc .guide-target:not(tr, line) {
   outline: 2px solid #e6d8ae;
   outline-offset: 2px;
 }

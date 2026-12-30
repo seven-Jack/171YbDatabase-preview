@@ -48,6 +48,7 @@ export function buildR017Evidence({record, state, channel, versions, inputValid,
     calculationSource:{
       conditions:`¹⁷¹Yb ³P₀ → ${n}S · ${branch} · RydCalc · B = ${B_T} T · 静电场 E = ${E_V_m} V/m`,
       batchId:source.batchId, stateId:dipole.sourceLocator, codeRevision:source.codeRevision,
+      branch:`F′=${Fp * 2}/2`, fields:'ν · D_F（d_num） · 模型真空波长（wavelength_vac_nm）',
       datasetUrl:source.artifactLocator, datasetSha256:source.artifactSha256,
       channelLine, channelTableSha256:audit.channelTableSha256,
       channelUrl:channelLine === null ? null : new URL(`channel_matrix_elements.csv?plain=1#L${channelLine}`, source.artifactLocator).href,

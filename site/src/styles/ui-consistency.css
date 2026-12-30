@@ -30,35 +30,34 @@
 .section-nav a[aria-current="location"]::after { box-shadow: none; }
 
 /* One type hierarchy for headings, prose, metadata, and controls. */
-:is(#sectionNav,#secLevel > .section-head,#transitionPicker,#transitionComparison,#currentContext,.object-workspace,#secCalc,#secRabi,#secData,#secReference,#secBibliography,#pageFooter) {
+:is(#sectionNav,#secLevel > .section-head,#transitionPicker,#transitionComparison,#currentContext,.object-workspace,#secCalc,#secData,#secReference,#secBibliography,#pageFooter) {
   font-family: var(--font-ui);
 }
-:is(#secLevel,#secCalc,#secRabi,#secData,#secReference,#secBibliography) > .section-head {
+:is(#secLevel,#secCalc,#secData,#secReference,#secBibliography) > .section-head {
   gap: 16px 24px;
   margin-bottom: 24px;
 }
-:is(#secLevel,#secCalc,#secRabi,#secData,#secReference,#secBibliography) .section-title {
+:is(#secLevel,#secCalc,#secData,#secReference,#secBibliography) .section-title {
   font: 500 var(--ui-type-section)/1.3 var(--font-ui);
   letter-spacing: -.025em;
   gap: 8px 14px;
 }
-:is(#secLevel,#secCalc,#secRabi,#secData,#secReference,#secBibliography) .section-index {
+:is(#secLevel,#secCalc,#secData,#secReference,#secBibliography) .section-index {
   color: var(--text-2);
   font: 500 var(--ui-type-eyebrow)/1.5 var(--font-ui);
   letter-spacing: .18em;
   margin-bottom: 8px;
 }
-:is(#secLevel,#secCalc,#secRabi,#secData,#secReference,#secBibliography) .section-english {
+:is(#secLevel,#secCalc,#secData,#secReference,#secBibliography) .section-english {
   color: var(--ui-muted);
   font: 400 var(--ui-type-control)/1.5 var(--font-ui);
   letter-spacing: 0;
 }
-:is(#secCalc,#secRabi) .workspace-panel-head h3,
-#secRabi .rabi-chart-card h3,#secReference .reference-card-head h3 {
+:is(#secCalc) .workspace-panel-head h3,#secReference .reference-card-head h3 {
   font: 500 var(--ui-type-panel)/1.5 var(--font-ui);
   letter-spacing: -.02em;
 }
-:is(#secCalc,#secRabi) .workspace-eyebrow,
+:is(#secCalc) .workspace-eyebrow,
 :is(#secReference,#secBibliography) .reference-eyebrow,#pageFooter .footer-eyebrow {
   font: 400 var(--ui-type-eyebrow)/1.5 var(--font-ui);
   letter-spacing: .16em;
@@ -73,7 +72,6 @@
   line-height: 1.85;
 }
 #secCalc :is(.matrix-caption,.channel-color-key),
-#secRabi :is(.workspace-help,.chart-scale-note),
 #secData .data-section-caption {
   font-size: var(--ui-type-note);
   line-height: 1.75;
@@ -82,19 +80,15 @@
 :is(#secData,#secCalc) td,#currentContext,#pageFooter .version-entry dd { font-variant-numeric: tabular-nums; }
 
 /* Shared vertical rhythm without changing the protected diagram's dimensions. */
-:is(#secCalc,#secRabi,#secData,#secReference,#secBibliography) { margin-top: var(--ui-section-gap); margin-bottom: 0; }
+:is(#secCalc,#secData,#secReference,#secBibliography) { margin-top: var(--ui-section-gap); margin-bottom: 0; }
 #pageFooter { margin-top: var(--ui-section-gap); }
-#secCalc .hf-matrix-diagram-grid,#secRabi .rabi-viz-grid,#secReference .info-grid { gap: var(--ui-panel-gap); }
-#secCalc .hf-calc-panel,#secRabi .rabi-chart-card,#secRabi .coupling-inputs,#secReference .info-card { padding: var(--ui-panel-space); }
-#secCalc .hf-calc-panel,#secRabi .rabi-chart-card,#secRabi .coupling-console,
+#secCalc .hf-matrix-diagram-grid,#secReference .info-grid { gap: var(--ui-panel-gap); }
+#secCalc .hf-calc-panel,#secReference .info-card { padding: var(--ui-panel-space); }
+#secCalc .hf-calc-panel,
 #secReference .info-card,#pageFooter .footer-version-panel,#pageFooter .recent-changes {
   border-radius: var(--ui-radius-panel);
   border-color: #3c3c3f;
 }
-#secRabi .rabi-result { padding: 28px; }
-#secRabi .chart-toolbar { top: var(--ui-panel-space); right: var(--ui-panel-space); }
-#secRabi .rabi-chart-card:has(.chart-toolbar) > :is(h3,.workspace-eyebrow) { padding-right: 124px; }
-#secRabi .calculation-toolbar { gap: 8px 12px; margin-bottom: 16px; }
 #secCalc .hf-trans-toolbar { gap: 12px; }
 .object-workspace { border-radius: var(--ui-radius-panel); padding-inline: var(--ui-panel-space); }
 #transitionPicker.explorer-catalog { gap: 12px; }
@@ -102,7 +96,6 @@
 /* Filled actions and native selects use the same size, border and hover state. */
 #explorerToolbar :is(.explorer-filters > summary,select),
 #secCalc .hf-mf-select,
-#secRabi :is(.calculation-toolbar button,.calculation-toolbar select,.rabi-formula-open),
 #secData :is(.table-columns-toggle,.tab-btn) {
   box-sizing: border-box;
   min-height: var(--ui-control-height);
@@ -116,11 +109,10 @@
   letter-spacing: 0;
   box-shadow: none;
 }
-#explorerToolbar select,#secCalc .hf-mf-select,#secRabi .calculation-toolbar select { padding-right: 26px; }
+#explorerToolbar select,#secCalc .hf-mf-select { padding-right: 26px; }
 #explorerToolbar .explorer-search { height: var(--ui-control-height); box-sizing: border-box; border-radius: var(--ui-radius-control); border-color: var(--ui-control-border); background: #151517; }
 #explorerToolbar .explorer-search input { font: 400 var(--ui-type-control)/1.5 var(--font-ui); padding-block: 7px; }
 #explorerToolbar .explorer-filters > summary:hover,
-#secRabi :is(.calculation-toolbar button,.rabi-formula-open):hover,
 #secData :is(.table-columns-toggle,.tab-btn):hover { background: var(--ui-control-hover); border-color: #75767d; color: #ececee; }
 #explorerToolbar .explorer-filters[open] > summary,
 #secData .tab-btn.active {
@@ -131,24 +123,18 @@
 #secData .tab-btn.active .count { color: var(--ui-selected-ink); }
 
 /* Segmented controls are compact, with the same gold selection language. */
-#secCalc .hf-pol-seg,#secRabi .chart-toolbar {
+#secCalc .hf-pol-seg {
   box-sizing: border-box; height: var(--ui-control-height); padding: 3px;
   gap: 2px; border: 1px solid var(--ui-control-border); border-radius: var(--ui-radius-control); background: #101011;
 }
-#secCalc .hf-pol-seg button,#secRabi .chart-toolbar button {
+#secCalc .hf-pol-seg button {
   box-sizing: border-box; min-height: var(--ui-control-compact); height: var(--ui-control-compact);
   margin: 0; padding: 4px 10px; border: 0; border-radius: 5px;
   color: var(--ui-muted); background: transparent; box-shadow: none;
   font: 400 var(--ui-type-control)/1.5 var(--font-ui);
 }
-#secCalc .hf-pol-seg button:hover,#secRabi .chart-toolbar button:hover { color: #e9e9eb; background: var(--ui-control-hover); }
-#secCalc .hf-pol-seg button.active,#secRabi .chart-toolbar button.active { color: var(--ui-selected-ink); background: var(--ui-selected-surface); box-shadow: inset 0 0 0 1px var(--ui-selected-border); }
-#secRabi .rp-calc-field :is(input[type="number"],.rp-calc-unit) { height: 44px; }
-#secRabi .rp-calc-field input[type="number"] { border-radius: var(--ui-radius-control) 0 0 var(--ui-radius-control); }
-#secRabi .rp-calc-field .rp-calc-unit { border-radius: 0 var(--ui-radius-control) var(--ui-radius-control) 0; font: 400 var(--ui-type-control)/1.5 var(--font-ui); }
-#rabiFormulaDialog .rabi-formula-close { width: 36px; height: 36px; border: 1px solid var(--ui-control-border); border-radius: var(--ui-radius-control); background: var(--ui-control-surface); }
-#rabiFormulaDialog .rabi-formula-header h3 { font: 500 var(--ui-type-panel)/1.5 var(--font-ui); }
-#rabiFormulaDialog .rabi-formula-body { font: 400 var(--ui-type-body)/1.85 var(--font-ui); }
+#secCalc .hf-pol-seg button:hover { color: #e9e9eb; background: var(--ui-control-hover); }
+#secCalc .hf-pol-seg button.active { color: var(--ui-selected-ink); background: var(--ui-selected-surface); box-shadow: inset 0 0 0 1px var(--ui-selected-border); }
 
 /* Text links remain lightweight; all interactive surfaces share a focus ring. */
 #explorerToolbar :is(.explorer-reset,.explorer-catalog-link),
@@ -157,10 +143,10 @@
   min-height: var(--ui-control-height); display: inline-flex; align-items: center;
   font: 400 var(--ui-type-control)/1.5 var(--font-ui); gap: 12px;
 }
-:is(#sectionNav,#explorerToolbar,#transitionPicker,#transitionComparison,#selectedSource,#transitionKnowledge,#secCalc,#secRabi,#secData,#secReference,#secBibliography,#pageFooter) :is(button,summary,select,input,a):focus-visible {
+:is(#sectionNav,#explorerToolbar,#transitionPicker,#transitionComparison,#selectedSource,#transitionKnowledge,#secCalc,#secData,#secReference,#secBibliography,#pageFooter) :is(button,summary,select,input,a):focus-visible {
   outline: 2px solid var(--ui-focus); outline-offset: 3px;
 }
-:is(#explorerToolbar,#secCalc,#secRabi,#secData) :is(button,select):disabled { opacity: .45; cursor: not-allowed; }
+:is(#explorerToolbar,#secCalc,#secData) :is(button,select):disabled { opacity: .45; cursor: not-allowed; }
 #transitionPicker .explorer-card > .explorer-compare { font: 400 var(--ui-type-note)/1.6 var(--font-ui); min-height: 32px; }
 #transitionPicker .explorer-card.is-current > .explorer-open { color: var(--ui-selected-ink); }
 #currentContext { font: 400 var(--ui-type-body)/1.75 var(--font-ui); }
@@ -177,17 +163,11 @@ body .selection-context-chevron::before { content: ""; width: 6px; height: 6px; 
 
 @media(max-width:780px) {
   :root { --ui-section-gap: 56px; }
-  #secRabi .coupling-inputs { border-right: 0; }
 }
 @media(max-width:640px) {
   :root { --ui-type-section: 24px; --ui-type-panel: 18px; --ui-panel-space: 18px; --ui-panel-gap: 16px; --ui-control-height: 44px; --ui-control-compact: 36px; }
-  :is(#secLevel,#secCalc,#secRabi,#secData,#secReference,#secBibliography) > .section-head { margin-bottom: 20px; gap: 12px; }
-  :is(#secLevel,#secCalc,#secRabi,#secData,#secReference,#secBibliography) .section-english { font-size: var(--ui-type-note); }
-  #secRabi .rabi-result { padding: 24px 18px; }
-  #secRabi .rabi-chart-card:has(.chart-toolbar) > :is(h3,.workspace-eyebrow) { padding-right: 0; }
-  #secRabi .chart-toolbar { position: static; float: none; width: fit-content; margin: 0 0 16px; }
-  #secRabi .calculation-toolbar :is(button,select) { max-width: 100%; }
-  #secRabi #powerAxisConvention { width: 100%; }
+  :is(#secLevel,#secCalc,#secData,#secReference,#secBibliography) > .section-head { margin-bottom: 20px; gap: 12px; }
+  :is(#secLevel,#secCalc,#secData,#secReference,#secBibliography) .section-english { font-size: var(--ui-type-note); }
   #secCalc .hf-trans-toolbar { align-items: flex-end; }
   #secCalc .hf-pol-seg { margin-top: 0; }
   #secCalc .hf-trans-rule { line-height: 44px; }
@@ -199,6 +179,4 @@ body .selection-context-chevron::before { content: ""; width: 6px; height: 6px; 
   .rydberg-search input,
   .rydberg-table button,
   .rydberg-details > summary { min-height: 44px; box-sizing: border-box; }
-  #rabiFormulaDialog .rabi-formula-close { width: 40px; height: 40px; flex-shrink: 0; }
-  #rabiFormulaDialog .rabi-formula-header,#rabiFormulaDialog .rabi-formula-content { padding: 18px; }
 }
