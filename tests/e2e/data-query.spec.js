@@ -87,14 +87,21 @@ test('同位素汇编原值和独立核磁矩在查询、工具及 Wiki 一致',
   const moment = archive.find(row => row.id === 'table-02:nuclear_magnetic_moment');
   await openData(page, 'pageMagnetic');
   await expect(page.locator('[data-magnetic-id="nuclear-moment"] [data-value]')).toContainText(moment.sourcePrintedValue);
+  const effective = page.locator('[data-magnetic-id="nuclear-g-effective"]');
+  await effective.locator('summary').click();
+  const shielding = '现有出处未单独分离抗磁屏蔽';
+  await expect(effective).toContainText(shielding);
+  await expect(page.locator('[data-magnetic-id="linear-zeeman-1s0"] .docs-badge')).toHaveText('文献推导');
   await openData(page, 'secZeeman');
   const tool = page.locator('[data-zeeman-nuclear]');
   await tool.locator('summary').click();
   await expect(tool.locator('[data-nuclear-moment]')).toContainText(moment.sourcePrintedValue);
   await expect(tool.getByRole('link', {name: /表 2/})).toHaveAttribute('href', 'https://arxiv.org/pdf/2509.04416v2#page=20');
-  await expect(tool).toContainText('抗磁屏蔽');
+  await expect(tool.getByRole('link', {name: 'Stone 原表'})).toHaveAttribute('href', 'https://doi.org/10.61092/iaea.yjpc-cns6');
+  await expect(tool).toContainText(shielding);
   await openData(page, 'wikiGyromagnetic');
   await expect(page.locator('#wikiGyroNuclearMoment')).toContainText(moment.sourcePrintedValue);
+  await expect(page.locator('#wikiGyroNuclearBoundary')).toContainText(shielding);
 });
 
 test('量子缺陷无原始依据时只在历史对照保留旧数值', async ({ page }) => {

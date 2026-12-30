@@ -174,7 +174,7 @@ const magneticLabels = {
 };
 const magneticEvidence = {
   'compilation-of-measurements': '实验汇编', theory: '理论（纯 LS）',
-  derived: '由弱场系数推导', pending: '待核查',
+  derived: '文献推导', pending: '待核查',
 };
 
 export function renderMagneticPage(host=document) {
@@ -196,7 +196,7 @@ export function renderMagneticPage(host=document) {
         <p>${esc(measurement.missingReason ?? measurement.uncertaintyNote ?? '± 表示归档中的不确定度。')}</p>
       </details></th>
       <td class="query-number" data-value="${measurement.value ?? ''}">${esc(measurementText)}</td>
-      <td><span class="docs-badge" data-status="${esc(record.reviewStatus)}">${esc(magneticEvidence[record.evidenceKind])}</span></td>
+      <td><span class="docs-badge" data-status="${esc(record.reviewStatus)}">${esc(record.quantity==='nuclear-g-effective'?'由弱场系数推导':magneticEvidence[record.evidenceKind])}</span></td>
     </tr>`;
   }).join('');
 }

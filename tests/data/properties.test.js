@@ -14,7 +14,7 @@ const clone=()=>structuredClone(input);
 
 test('properties references are independently versioned, immutable and generated deterministically',()=>{
   assert.deepEqual(validateProperties(input),{valid:true,errors:[]});
-  assert.equal(PROPERTIES_VERSION,'2026.12.30.2');
+  assert.equal(PROPERTIES_VERSION,'2026.12.30.3');
   assert.deepEqual(PROPERTIES,input);
   assert.equal(prepareProperties(input),fs.readFileSync(new URL('../../src/data/generated-properties.js',import.meta.url),'utf8'));
   assert.equal(exportProperties({check:true}).changed,false);
@@ -75,6 +75,18 @@ test('Ma 486 nm reports an estimated wavelength range, propagated as frequency e
   assert.equal(record.alpha1S0.value,370);
   assert.match(record.alpha1S0.uncertaintyNote,/Kroeze/);
   assert.match(record.boundary,/±0\.01 nm 为转录误差/);
+});
+
+test('ground Zeeman coefficient and independent nuclear moment preserve their distinct derivations',()=>{
+  const ground=PROPERTIES.magneticResponse.find(row=>row.id==='linear-zeeman-1s0');
+  const nuclearG=PROPERTIES.magneticResponse.find(row=>row.id==='nuclear-g-effective');
+  const moment=PROPERTIES.magneticResponse.find(row=>row.id==='nuclear-moment');
+  assert.deepEqual(ground.measurement,{value:-0.7505,uncertainty:0.0006,unit:'kHz/G'});
+  assert.equal(ground.evidenceKind,'derived');
+  assert.equal(nuclearG.measurement.value,-0.0005362152523374836);
+  assert.match(nuclearG.boundary,/现有出处未单独分离抗磁屏蔽/);
+  assert.deepEqual(moment.measurement,{value:0.4923,uncertainty:0.0004,unit:'μ_N'});
+  assert.equal(getPropertySource(moment.sourceIds[1]).doi,'10.61092/iaea.yjpc-cns6');
 });
 
 test('C6 is a single conditional literature anchor and cannot become an n-scaling prediction',()=>{

@@ -2,7 +2,7 @@
 // Reference records retain evidence and applicability boundaries.
 export const propertiesData = {
   "schemaVersion": 1,
-  "propertiesVersion": "2026.12.30.2",
+  "propertiesVersion": "2026.12.30.3",
   "reviewedAt": "2026-12-30",
   "definition": "物性参考记录必须同时保存数值、量的类型、适用态、条件、证据类型、来源和使用边界；未知量保持 null，不以零或标度估算补位。",
   "sources": [
@@ -43,6 +43,15 @@ export const propertiesData = {
       "url": "https://arxiv.org/abs/2305.20084v2",
       "locations": [
         "主文图 4；补充材料 Derivation of the empirical ac polarizability model，表 I、图 S6 及线宽换算公式"
+      ]
+    },
+    {
+      "id": "stone-2019-iaea",
+      "title": "Stone，核磁偶极矩推荐值（IAEA，2019）",
+      "doi": "10.61092/iaea.yjpc-cns6",
+      "url": "https://doi.org/10.61092/iaea.yjpc-cns6",
+      "locations": [
+        "PDF 第 34 页，Z=70、A=171、E=0 条目"
       ]
     },
     {
@@ -700,17 +709,18 @@ export const propertiesData = {
         "uncertainty": 0.0006,
         "unit": "kHz/G"
       },
-      "evidenceKind": "compilation-of-measurements",
+      "evidenceKind": "derived",
       "reviewStatus": "reference-compilation",
       "sourceIds": [
-        "kroeze-2026-arxiv"
+        "kroeze-2026-arxiv",
+        "stone-2019-iaea"
       ],
-      "sourceLocator": "Kroeze 等，¹⁷¹Yb Reference Data v2，表 5，第 21 页，[73] Stone，IAEA（2019）",
+      "sourceLocator": "Kroeze 等，¹⁷¹Yb Reference Data v2，第 5 页式 (18)–(19)、第 21 页表 5，引 [73] Stone（IAEA，2019）",
       "conditions": [
         "中性 ¹⁷¹Yb，J = 0，F = 1/2",
         "弱场一阶项，Δν = 系数 × m_F × B"
       ],
-      "boundary": "该值是乘以 m_F 的有符号系数，采用基态弱场汇编值。"
+      "boundary": "该值是乘以 m_F 的有符号系数，汇编由 Stone 的核磁矩推得。"
     },
     {
       "id": "linear-zeeman-3p0",
@@ -752,7 +762,7 @@ export const propertiesData = {
         "能移约定 ΔE = g_F μ_B m_F B",
         "同一有效核项用于 J 非零的 Breit–Rabi 模型"
       ],
-      "boundary": "由 ¹S₀ 弱场汇编系数推导（含抗磁屏蔽，非裸核磁矩）。"
+      "boundary": "按 Kroeze 汇编的 ¹S₀ 弱场系数反推（汇编式 (18)–(19) 由 Stone 核磁矩推得），现有出处未单独分离抗磁屏蔽。"
     },
     {
       "id": "nuclear-moment",
@@ -766,13 +776,14 @@ export const propertiesData = {
       "evidenceKind": "compilation-of-measurements",
       "reviewStatus": "reference-compilation",
       "sourceIds": [
-        "kroeze-2026-arxiv"
+        "kroeze-2026-arxiv",
+        "stone-2019-iaea"
       ],
       "sourceLocator": "Kroeze、Kristensen、Pucher，¹⁷¹Yb Reference Data v2，表 2，第 20 页；[73] Stone，IAEA（2019）",
       "conditions": [
         "¹⁷¹Yb 核，I = 1/2，核磁子为单位"
       ],
-      "boundary": "独立核磁矩为裸核参考量。塞曼哈密顿量使用从 ¹S₀ 弱场系数推出的有效 gI，其中包含抗磁屏蔽。"
+      "boundary": "此条为 Stone 的独立核磁矩推荐值，以核磁子为单位。塞曼模型另列由汇编弱场系数反推的无量纲有效 gI。"
     }
   ],
   "isotopeReferences": [
