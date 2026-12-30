@@ -1207,6 +1207,7 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
   let pendingComponentPower=null;
   const valueErrors=new Map();
   let describedControl;
+  let lastEditedField;
   let lastPolarization=calculator.getState().pol;
   let refreshing=false;
   function getDEffForViz(){return calculator.getState().dEff || 0;}
@@ -1258,6 +1259,7 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
     displayedPowerDefinition=def;
     pendingComponentPower=null;
     valueErrors.clear();
+    lastEditedField=null;
     clearUnitNotices();
     updateDefinitionUI();
     return def;
@@ -1306,7 +1308,8 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
     }
   }
   function showInputError(error, target) {
-    const key={length:'waist',frequency:'rabi',P_mW:'power',power_mW:'power',w_um:'waist',size_um:'waist'}[error?.field] ?? error?.field;
+    const key=error?.field==='beamIntensity' && target==='rabi' ? lastEditedField ?? 'power'
+      : {length:'waist',frequency:'rabi',P_mW:'power',power_mW:'power',w_um:'waist',size_um:'waist'}[error?.field] ?? error?.field;
     const beamControl=definitionControls[key];
     const field=key!==target?calcFields[key]:null;
     const control=error?(field ?? beamControl ?? direction):null;
@@ -1345,6 +1348,7 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
     const selection=rabiChannelSelection(calculator.getState());
     try{
       if(editedField){
+        lastEditedField=editedField;
         showDefinitionNotice('');
         const entered=calcFields[editedField].valueAsNumber;
         fieldValues[editedField]=null;
@@ -1514,6 +1518,7 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
     clearUnitNotices();
     showDefinitionNotice('');
     pendingComponentPower=null;
+    lastEditedField=null;
     calculate();
   });
   document.getElementById('powerAxisConvention').addEventListener('change',redrawAll);

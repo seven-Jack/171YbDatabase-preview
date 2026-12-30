@@ -16,8 +16,8 @@ function validateInverseIntensity(d_ea0, frequency_Hz) {
 export function evaluateRabiWorkpoint(d_ea0, power_mW, waist_um) {
   const area = beamArea(waist_um);
   const power = toSI(power_mW, 'power', 'mW');
-  const intensity = checkedMagnitude(2 * power / area, 'power', power > 0);
-  checkedMagnitude(2 * intensity / (C * EPS0), 'power', power > 0);
+  const intensity = checkedMagnitude(2 * power / area, 'beamIntensity', power > 0);
+  checkedMagnitude(2 * intensity / (C * EPS0), 'beamIntensity', power > 0);
   const result = spRabi(d_ea0, power_mW, waist_um);
   checkedMagnitude(result.fR, 'rabi', power > 0);
   if (power > 0) checkedMagnitude(result.tPi, 'rabi', true);
