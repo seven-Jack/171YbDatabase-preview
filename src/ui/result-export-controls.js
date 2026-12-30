@@ -7,6 +7,7 @@ const activeControls=new WeakMap();
 export function initResultExportControls({calculator,charts,versions={},document:doc=globalThis.document,
   status=doc?.getElementById('configStatus')}={}) {
   const workspace=doc?.getElementById('secRabi');
+  const actions=workspace?.querySelector('.rabi-figure-actions');
   if(!workspace||!calculator?.getState||!charts?.getExportSnapshot)return Object.freeze({destroy(){}});
   if(activeControls.has(workspace))return activeControls.get(workspace);
   const view=doc.defaultView,controls=[],cleanups=[];
@@ -14,17 +15,16 @@ export function initResultExportControls({calculator,charts,versions={},document
   const write=message=>{if(status)status.textContent=message;};
   for(const kind of ['curve','heat']){
     const prefix=kind==='curve'?'curve':'heat',canvas=doc.getElementById(kind==='curve'?'rpCurveCanvas':'rpHeatCanvas');
-    const heading=canvas?.closest('.rabi-chart-card')?.querySelector('.rabi-chart-heading');
-    if(!heading)continue;
+    if(!canvas||!actions)continue;
     const control=doc.createElement('details');control.className='chart-result-export';control.id=prefix+'ChartExport';
-    const summary=doc.createElement('summary');summary.textContent='导出图表';
+    const summary=doc.createElement('summary');summary.textContent=kind==='curve'?'导出功率曲线':'导出束腰热图';
     const panel=doc.createElement('div');panel.className='chart-result-export-panel';
     const hint=doc.createElement('p');hint.id=prefix+'ChartExportHint';hint.textContent=kind==='heat'?'按当前视图导出；SVG 坐标可编辑，热网格嵌入位图。模型值不是实验测量。':'按当前显示范围、单位与通道导出；模型值不是实验测量。';
     const buttons=['png','svg','csv'].map(format=>{
       const button=doc.createElement('button');button.type='button';button.id=prefix+'Export'+format.toUpperCase();button.dataset.chartFormat=format;button.setAttribute('aria-describedby',hint.id);
       button.textContent={png:'PNG · 2× 清晰图像',svg:kind==='curve'?'SVG · 矢量坐标与曲线':'SVG · 矢量坐标与热图位图',csv:kind==='curve'?'CSV · 可见曲线采样':'CSV · 完整网格数值'}[format];return button;
     });
-    panel.append(...buttons,hint);control.append(summary,panel);heading.append(control);controls.push({control,summary,buttons,kind});
+    panel.append(...buttons,hint);control.append(summary,panel);actions.append(control);controls.push({control,summary,buttons,kind});
     bind(control,'keydown',event=>{if(event.key==='Escape'){event.preventDefault();control.open=false;summary.focus({preventScroll:true});}});
     bind(control,'click',async event=>{
       const button=event.target.closest?.('button[data-chart-format]');if(!button||!control.contains(button))return;

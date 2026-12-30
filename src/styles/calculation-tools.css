@@ -592,7 +592,11 @@ html[data-guide-active="true"] .rabi-viz-section .guide-target:not(tr, line) { o
 .rabi-viz-section :is(.calculation-record-export, .chart-result-export)[open] > div { display: grid; gap: 6px; }
 .rabi-viz-section .calculation-record-export-panel fieldset { display: grid; gap: 5px; min-width: 0; margin: 0; padding: 5px; border: 1px solid var(--calc-rule); }
 .rabi-viz-section :is(.calculation-record-export-panel, .chart-result-export-panel) p { font-size: var(--calc-note-size); margin: 0; }
-.chart-result-export { margin-top: 6px; }
+.rabi-figure-actions { display: flex; flex-wrap: wrap; gap: 6px 8px; margin: 0 0 10px; }
+.rabi-record-actions > button[data-copy-record="workpoint"] { color: var(--calc-accent); border-color: var(--calc-accent); background: var(--calc-accent-tint); }
+.rabi-share-options { display: inline-flex; align-items: center; gap: 4px; min-height: var(--calc-control-height); }
+.rabi-share-options input { accent-color: var(--calc-accent); }
+.rabi-config-status:empty { display: none; }
 .chart-result-export-panel { position: absolute; inset-inline-start: 0; z-index: 4; width: min(250px, calc(100vw - 84px)); box-shadow: var(--apple-shadow-1); }
 
 @container rabi (max-width: 800px) {
@@ -613,6 +617,7 @@ html[data-guide-active="true"] .rabi-viz-section .guide-target:not(tr, line) { o
   .rabi-sticky-result:not([hidden]) { display: block; position: sticky; top: var(--selection-nav-height, 56px); z-index: 10; margin-block: 8px 0; padding: 8px 10px; border: 1px solid var(--calc-rule); border-radius: 8px; color: var(--calc-ink); background: var(--calc-accent-tint); font-weight: 600; overflow-wrap: anywhere; }
   .rabi-sticky-result + .calculation-block { margin-top: 12px; }
   .rabi-chart-switch { display: flex; margin-bottom: 10px; }
+  .rabi-share-options { min-height: var(--calc-touch-height); }
   .chart-axis-max { padding-block: 2px 16px; }
   .chart-axis-endpoint-y .chart-axis-max { padding-block: 2px; }
   .chart-legend-strip { flex-wrap: nowrap; overflow-x: auto; padding: 3px; }

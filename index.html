@@ -479,6 +479,7 @@
       </div>
       <span id="rpReadoutNotice" class="chart-readout-notice" role="status">靠近可见曲线自动吸附，点击固定读数。</span>
     </div>
+    <div class="rabi-figure-actions" aria-label="导出扫描图"></div>
     <div class="rabi-chart-switch" role="group" aria-label="扫描图表">
       <button type="button" data-show-chart="curve" aria-pressed="true" aria-controls="rabiCurveCard">功率曲线</button>
       <button type="button" data-show-chart="heat" aria-pressed="false" aria-controls="rabiHeatCard">束腰热图</button>
@@ -601,10 +602,11 @@
     <summary id="rabiRecordsTitle">记录与复现</summary>
     <div id="recordLinks">
       <div class="calculation-toolbar rabi-record-actions">
-        <button type="button" data-copy-record="selection">仅分享通道</button>
-        <button type="button" data-copy-record="workpoint">分享计算工作点</button>
-        <button type="button" id="configExport">计算配置 JSON</button>
-        <button type="button" id="snapshotOpen">打开记录</button>
+        <button type="button" data-copy-record="workpoint">复制工作点链接</button>
+        <label class="rabi-share-options"><input type="checkbox" data-record-with-chart> 附带图表视图</label>
+        <button type="button" data-copy-record="selection">复制通道链接</button>
+        <button type="button" id="configExport">下载配置 JSON</button>
+        <button type="button" id="snapshotOpen">打开配置文件</button>
       </div>
       <div id="rabiRecordData">
         <button type="button" data-copy-record="citation">复制数据引用</button>
@@ -615,13 +617,13 @@
       <textarea rows="3" cols="32" data-record-link-fallback readonly hidden aria-label="待手动复制的链接或数据引用"></textarea>
       <input type="file" id="configFile" accept="application/json,.json" hidden>
     </div>
-    <p id="configStatus" data-testid="config-status" class="status-message" role="status"></p>
     <details id="recordSnapshot" class="saved-record-view" hidden>
       <summary>保存时的只读快照</summary>
       <div data-saved-content></div>
       <button type="button" id="recomputeSnapshot">使用当前版本重算此记录</button>
     </details>
     </details>
+    <p id="configStatus" data-testid="config-status" class="status-message rabi-config-status" role="status"></p>
     </div>
   </section>
 

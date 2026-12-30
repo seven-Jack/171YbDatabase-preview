@@ -20,7 +20,7 @@ export function initCalculationRecordExport({
   control.id = 'calculationRecordExport';
   control.className = 'calculation-record-export';
   const summary = doc.createElement('summary');
-  summary.textContent = '保存记录';
+  summary.textContent = '更多复现操作';
   const panel = doc.createElement('div');
   panel.className = 'calculation-record-export-panel';
   const help = doc.createElement('p');
@@ -32,7 +32,7 @@ export function initCalculationRecordExport({
   hint.className = 'calculation-record-export-hint';
   hint.setAttribute('role', 'note');
   const actions = [
-    ['复制', [['summary','recordCopySummary','复制结果与条件'], ['citation','recordCopyCitation','复制数据引用']]],
+    ['复制', [['summary','recordCopySummary','复制结果与条件'], ['citation','recordCopyCitation','复制研究记录引文']]],
     ['导出数据', [['csv','recordExportCSV','CSV · 当前工作点']]],
     ['保存研究记录', [['json','recordExportJSON','JSON · 快照与重算配置'], ['markdown','recordExportMarkdown','Markdown · 研究笔记']]],
   ];
@@ -40,7 +40,8 @@ export function initCalculationRecordExport({
   panel.append(help);
   const configExport=doc.getElementById?.('configExport');
   const recordData=doc.getElementById?.('rabiRecordData');
-  if(configExport)panel.append(configExport);
+  const directActions = [toolbar.querySelector('[data-copy-record="selection"]'), configExport, toolbar.querySelector('#snapshotOpen')].filter(Boolean);
+  panel.append(...directActions);
   for (const [label,items] of actions) {
     const group = doc.createElement('fieldset');
     const legend = doc.createElement('legend');
@@ -63,7 +64,7 @@ export function initCalculationRecordExport({
   if(recordData)panel.append(recordData);
   panel.append(hint,copyFallback);
   control.append(summary, panel);
-  toolbar.insertBefore(control, toolbar.querySelector('#snapshotOpen'));
+  toolbar.append(control);
 
   const close = () => { control.open = false; };
   const render = state => {
