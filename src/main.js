@@ -1,6 +1,7 @@
 import * as catalog from './data/catalog.js';
 import { SOFTWARE_VERSION, APP_COMMIT, WORKTREE_DIRTY } from './version.js';
 import { FORMULA_VERSION } from './physics/constants.js';
+import { getBeamFactors } from './physics/beam-conventions.js';
 import { generateRydbergStates, buildRydbergTransitions } from './physics/estimates.js';
 import { exportCalculationConfig } from './state/config.js';
 import { initSavedRecordView } from './ui/saved-record-view.js';
@@ -203,7 +204,8 @@ export function start() {
     if(!derived.hidden){
       const metrics=rabiDerivedReadings({piTime_s:state.rabiWorkpoint.tPi,frequency_Hz:state.rabiWorkpoint.fR,
         intensity_W_m2:state.rabiWorkpoint.I0});
-      piTime.textContent=metrics.piTime;
+      piTime.textContent=state.rabiWorkpoint.fR===0&&getBeamFactors(state.beamDefinition,state.pol).componentFraction===0
+        ? '∞（当前光束不驱动所选偏振）' : metrics.piTime;
       intensity.textContent=metrics.intensity;
     }else{
       piTime.textContent='';

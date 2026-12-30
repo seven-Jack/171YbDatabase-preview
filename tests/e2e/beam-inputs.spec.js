@@ -330,7 +330,7 @@ test('version-1 files without beam metadata migrate to the original atom/compone
   expect(migrated.parameters.waist_m).toBeCloseTo(50e-6, 12);
 });
 
-test('a zero selected field component gives zero forward drive and no finite inverse-power solution', async ({ page }) => {
+test('a zero field component explains zero forward drive and distinguishes inverse power targets', async ({ page }) => {
   await openDefinitions(page);
   await page.locator('#beamPowerBasis').selectOption('linear-total');
   await page.locator('#beamLinearOrientation').selectOption('perpendicular');
@@ -340,15 +340,21 @@ test('a zero selected field component gives zero forward drive and no finite inv
   // contains no selected q=0 field. This is not a forbidden atomic matrix element.
   await expect(page.getByTestId('input-error')).toBeHidden();
   await expectPhysical(page, 'rabi', 0);
+  await expect(page.locator('[data-result-pi-time]')).toContainText('当前光束不驱动所选偏振');
   const zero = await exportConfig(page);
   expect(zero.parameters.power_W).toBe(0);
   expect(zero.result.frequency_Hz).toBe(0);
 
   await page.locator('#calcSolveFor').selectOption('power');
+  await expect(page.getByTestId('input-error')).toContainText('任意允许的录入功率均可');
   await page.locator('#rpCalcR').fill('1');
-  await expect(page.getByTestId('input-error')).toBeVisible();
+  await expect(page.getByTestId('input-error')).toContainText('正目标频率无解');
   await expect(page.locator('#rpCalcP')).toHaveValue('');
   await expect(page.locator('#rabiResult')).not.toContainText('Infinity');
+  await page.locator('#beamLinearOrientation').selectOption('parallel');
+  await page.locator('#rpCalcR').fill('0');
+  await expect(page.getByTestId('input-error')).toBeHidden();
+  await expect(page.locator('#rpCalcP')).toHaveValue('0');
 });
 
 test('changing the selected q invalidates a manual fraction until its new value is supplied', async ({ page }) => {

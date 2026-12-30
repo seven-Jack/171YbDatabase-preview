@@ -1356,6 +1356,11 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
         workpoint=evaluateRabiWorkpoint(d,normalized.P_mW,normalized.w_um);
         result=fromSI(workpoint.fR,'frequency','MHz');
       }else if(target==='power'){
+        if(factors.componentFraction===0){
+          throw Error(fieldValues.rabi===0
+            ? '当前光束不驱动所选偏振。目标为 0 Hz，任意允许的录入功率均可。'
+            : '当前光束不驱动所选偏振。正目标频率无解，请调整偏振分配。');
+        }
         normalized.P_mW=solveRabiPower(d,toSI(fieldValues.rabi,'frequency','MHz'),normalized.w_um);
         result=denormalizeSolvedInput({P_mW:normalized.P_mW},definition,s.pol).power_mW;
       }else if(target==='waist'){
