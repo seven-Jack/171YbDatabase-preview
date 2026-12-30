@@ -46,6 +46,18 @@ test('the result marker and field styling follow all three solve directions', as
   }
 });
 
+test('large results and conditions use natural units independently of the input units', async ({ page }) => {
+  await openSelection(page, ['T3', .5, .5, 'pi', '0.5|0.5|0.5|0.5|0', null]);
+  await page.locator('#rpCalcP').fill('70');
+  await page.locator('.rp-calc-unit[data-field="power"]').selectOption('nW');
+  await page.locator('#calcSolveFor').selectOption('power');
+  await expect(page.locator('#rpCalcP')).toHaveValue('70000000');
+  await expect(page.locator('#rabiResult strong')).toHaveText('70 mW');
+  await expect(page.locator('[data-result-power]')).toHaveText('70 mW');
+  await page.locator('.rp-calc-unit[data-field="rabi"]').selectOption('Hz');
+  await expect(page.locator('[data-result-target]')).toHaveText(/\d kHz/);
+});
+
 test('rabi distinguishes pending, forbidden and mismatched selection links', async ({ page }) => {
   const result = page.locator('#rabiResult');
   const channel = page.locator('#toolsChannel');

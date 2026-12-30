@@ -1,7 +1,7 @@
 import { powerFromRabiHz, rabiHz } from '../physics/rabi.js';
 import { evaluateRabiWorkpoint, solveRabiPower, solveRabiWaist } from '../physics/rabi-workpoint.js';
 import { checkedMagnitude, convert, fromSI, toSI } from '../physics/units.js';
-import { frequencyUnit } from './solved-quantity.js';
+import { displayQuantity, naturalRabiQuantity } from './solved-quantity.js';
 import { parseAxisMaximum, hasFiniteRange, bindAxisMaximumInput } from './chart-ranges.js';
 import { getDipoleQuantity } from '../data/catalog.js';
 import { createDipoleFieldView, rabiChannelSelection } from './source-panel.js';
@@ -1206,14 +1206,6 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
     const value=fieldValues[key];
     calcFields[key].value=Number.isFinite(value)?format(asDisplay(key,value)):'';
   }
-  function bestUnit(key,value){
-    if(key==='rabi')return frequencyUnit(value*1e6);
-    const options=key==='power'?['W','mW','µW','nW']:['mm','µm','nm'];
-    return options.find(unit=>{
-      const n=Math.abs(value)*convert(1,kinds[key],bases[key],unit);
-      return n>=1&&n<1000;
-    })||bases[key];
-  }
   function percentage(input,field){
     if(input.value.trim()==='')return null;
     const mantissa=input.value.split(/[eE]/)[0];
@@ -1280,7 +1272,7 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
     normalizedSummary.dataset.waistUm=String(normalized.w_um);
     normalizedSummary.dataset.powerFactor=String(factors.powerFactor);
     const main=document.createElement('span');
-    main.textContent=`进入计算：Pq = ${numberString(normalized.P_mW)} mW · w₀ = ${numberString(normalized.w_um)} µm`;
+    main.textContent=`进入计算：Pq = ${displayQuantity(naturalRabiQuantity('power',normalized.P_mW))} · w₀ = ${displayQuantity(naturalRabiQuantity('waist',normalized.w_um))}`;
     const detail=document.createElement('span');detail.className='beam-summary-detail';
     const power=definition.powerPlane==='upstream'
       ?`上游 ${numberString(raw.power)} mW × η ${numberString(factors.transmission*100)}%`
@@ -1375,7 +1367,7 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
       if(valueError?.fieldKey===target)valueError=null;
       if(target==='power')pendingComponentPower=null;
       if(!manualUnits.has(target)){
-        calcUnits[target]=bestUnit(target,result);
+        calcUnits[target]=naturalRabiQuantity(target,result).unit;
         calcUnitSels[target].value=calcUnits[target];
       }
       showField(target,numberString);

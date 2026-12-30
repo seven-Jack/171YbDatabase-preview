@@ -125,6 +125,7 @@ test('switching units preserves full input precision and restores the saved resu
   const power = page.locator('.rp-calc-unit[data-field="power"]');
   const frequency = page.locator('.rp-calc-unit[data-field="rabi"]');
   await page.locator('#rpCalcP').fill('1.2345678901234567');
+  const naturalUnit = await page.locator('#rabiResult .result-unit').textContent();
   await frequency.selectOption('kHz');
   const saved = await exportConfig(page);
   await power.selectOption('nW');
@@ -142,7 +143,7 @@ test('switching units preserves full input precision and restores the saved resu
   await expect(page.locator('#inputError')).toBeVisible();
   await importConfig(page, saved, 'saved-units.json');
   await expect(frequency).toHaveValue('kHz');
-  await expect(page.locator('#rabiResult .result-unit')).toHaveText('kHz');
+  await expect(page.locator('#rabiResult .result-unit')).toHaveText(naturalUnit);
   await expect(page.locator('#inputError')).toBeHidden();
 });
 

@@ -1,11 +1,10 @@
 import * as catalog from './data/catalog.js';
 import { SOFTWARE_VERSION, APP_COMMIT, WORKTREE_DIRTY } from './version.js';
 import { FORMULA_VERSION } from './physics/constants.js';
-import { rabiToDisplay } from './physics/units.js';
 import { generateRydbergStates, buildRydbergTransitions } from './physics/estimates.js';
 import { exportCalculationConfig } from './state/config.js';
 import { initSavedRecordView } from './ui/saved-record-view.js';
-import { currentSolvedQuantity, displayQuantity, displayQuantityNumber, rabiDerivedReadings } from './ui/solved-quantity.js';
+import { currentSolvedQuantity, displayQuantity, displayQuantityNumber, naturalRabiQuantity, rabiDerivedReadings } from './ui/solved-quantity.js';
 import { getRecordAdoption, isZeroField } from './ui/record-adoption.js';
 import { initCalculationRecordExport } from './ui/calculation-record-controls.js';
 import { initResultExportControls } from './ui/result-export-controls.js';
@@ -177,8 +176,9 @@ export function start() {
     result.dataset.status=state.inputStatus;
     title.textContent=pending?'':[issueLabel||solved.label,typeof transitionId==='string'?transitionId:''].filter(Boolean).join(' · ');
     const valid=state.inputStatus==='valid' && solved.value!==null;
-    number.textContent=valid?displayQuantityNumber(solved):'—';
-    unit.textContent=valid?' '+solved.unit:'';
+    const reading=naturalRabiQuantity(solved.key, {power:state.beamInput?.power_mW,waist:state.beamInput?.size_um,rabi:state.fR_MHz}[solved.key]);
+    number.textContent=valid?displayQuantityNumber(reading):'—';
+    unit.textContent=valid?' '+reading.unit:'';
     number.parentElement.hidden=pending;
     const selection=buildSelectionContext(state);
     mode.textContent=selection.channel?selection.mode:'';
@@ -191,10 +191,9 @@ export function start() {
     conditions.hidden=!valid;
     const hasTarget=valid && solved.key!=='rabi';
     target.parentElement.hidden=!hasTarget;
-    const frequencyUnit=state.calculatorUnits?.rabi ?? 'MHz';
-    target.textContent=hasTarget?displayQuantity({value:rabiToDisplay(state.fR_MHz,frequencyUnit),unit:frequencyUnit}):'';
-    power.textContent=valid?displayQuantity({value:state.P_mW,unit:'mW'}):'';
-    waist.textContent=valid?displayQuantity({value:state.w_um,unit:'µm'}):'';
+    target.textContent=hasTarget?displayQuantity(naturalRabiQuantity('rabi',state.fR_MHz)):'';
+    power.textContent=valid?displayQuantity(naturalRabiQuantity('power',state.P_mW)):'';
+    waist.textContent=valid?displayQuantity(naturalRabiQuantity('waist',state.w_um)):'';
     const adoptedDipole=valid?catalog.getDipoleQuantity(state.transition.id,state.F_upper):null;
     dipoleValue.textContent=valid?displayQuantity({value:state.dEff,unit:'ea₀'}):'';
     dipoleFactor.textContent=adoptedDipole?displayQuantityNumber({value:state.dEff/Math.abs(adoptedDipole.value)}):'';
