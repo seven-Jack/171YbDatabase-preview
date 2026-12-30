@@ -299,6 +299,7 @@ export function initSourcePanel(calculator,decoratedCoreTransitions=[]) {
   panel.after(evidence);
   let lastTransitionId=Symbol('uninitialized');
   let lastEvidenceKey;
+  let lastContextKey;
   const render=state=>{
     const view=buildSourceView(state);
     const review=buildEvidenceView(state);
@@ -315,33 +316,38 @@ export function initSourcePanel(calculator,decoratedCoreTransitions=[]) {
       lastEvidenceKey=review.contextKey;
     }
     const issue=state.selectionIssue;
-    if (issue) {
-      context.dataset.status=issue.status;
-      const request=issue.requested;
-      const transition=typeof request?.transitionId==='string' ? request.transitionId : '无法读取跃迁';
-      const magnetic=issue.status==='forbidden'?request.key.split('|').map(Number):null;
-      const channel=[Number.isFinite(request?.F_lower)?`F=${fLabel(request.F_lower)}${magnetic?`, mF=${mLabel(magnetic[1])}`:''}`:null,
-        Number.isFinite(request?.F_upper)?`F′=${fLabel(request.F_upper)}${magnetic?`, mF′=${mLabel(magnetic[3])}`:''}`:null,
-        typeof request?.pol==='string'?polLabel(request.pol):null].filter(Boolean).join(' · ');
-      context.innerHTML=`<strong data-selection-transition>${escapeHTML(transition)}</strong>
-        <span class="selection-context-channel" data-selection-channel>${escapeHTML(channel)}</span>`;
-    } else if (!view.transition) context.innerHTML='<span>当前计算对象</span><strong>请先选择跃迁</strong>';
-    else {
-      const transition=decoratedCoreTransitions.find(row=>row.id===view.transition.id)||view.transition;
-      context.dataset.status=view.status;
-      const wavelength=getTransitionWavelength(transition.id,{F:state.F_lower,Fp:state.F_upper});
-      const value=Number.isFinite(wavelength.value)
-        ? `${transition.n===undefined?wavelength.value:wavelength.value.toFixed(5)} nm`
-        : '未记录';
-      const offset=formatZeroFieldOffset(wavelength.zeroFieldOffset);
-      const waveText=[wavelengthLabel(wavelength),value,wavelength.sourceConflict?'频率推导，原表有冲突':''].filter(Boolean).join(' · ');
-      const sourceId=getDipoleQuantity(transition.id,state.F_upper)?.sourceId ?? getQuantity(transition.id,'wavelength_vac_nm')?.sourceId;
-      const source=sourceId && getSourceRecord(sourceId);
-      context.innerHTML=`<strong data-selection-transition>${escapeHTML(transition.id)} · ${escapeHTML(transition.lower)} → ${escapeHTML(transition.upper)}</strong>
-        <span data-wavelength-reference="${escapeHTML(wavelength.reference)}">${escapeHTML(waveText)}</span>
-        ${offset?`<span data-zero-field-offset>零场频移（相对重心） ${escapeHTML(offset)}</span>`:''}
-        <span class="selection-context-channel" data-selection-channel>${view.status==='needs-channel'?'候选分支 · ':''}${escapeHTML(view.channel)}</span>${view.status==='needs-channel'?'':`<span class="context-status">${escapeHTML(view.statusText)}</span>`}
-        ${source?`<a href="#selectedSource">来源 · ${escapeHTML(source.title)}</a>`:''}`;
+    const selectionStatus=view.selectedChannel?'ready':view.status;
+    const contextKey=JSON.stringify([view.transition?.id,state.F_lower,state.F_upper,view.channel,selectionStatus,issue]);
+    if(contextKey!==lastContextKey){
+      lastContextKey=contextKey;
+      if (issue) {
+        context.dataset.status=issue.status;
+        const request=issue.requested;
+        const transition=typeof request?.transitionId==='string' ? request.transitionId : '无法读取跃迁';
+        const magnetic=issue.status==='forbidden'?request.key.split('|').map(Number):null;
+        const channel=[Number.isFinite(request?.F_lower)?`F=${fLabel(request.F_lower)}${magnetic?`, mF=${mLabel(magnetic[1])}`:''}`:null,
+          Number.isFinite(request?.F_upper)?`F′=${fLabel(request.F_upper)}${magnetic?`, mF′=${mLabel(magnetic[3])}`:''}`:null,
+          typeof request?.pol==='string'?polLabel(request.pol):null].filter(Boolean).join(' · ');
+        context.innerHTML=`<strong data-selection-transition>${escapeHTML(transition)}</strong>
+          <span class="selection-context-channel" data-selection-channel>${escapeHTML(channel)}</span>`;
+      } else if (!view.transition) context.innerHTML='<span>当前计算对象</span><strong>请先选择跃迁</strong>';
+      else {
+        const transition=decoratedCoreTransitions.find(row=>row.id===view.transition.id)||view.transition;
+        context.dataset.status=selectionStatus;
+        const wavelength=getTransitionWavelength(transition.id,{F:state.F_lower,Fp:state.F_upper});
+        const value=Number.isFinite(wavelength.value)
+          ? `${transition.n===undefined?wavelength.value:wavelength.value.toFixed(5)} nm`
+          : '未记录';
+        const offset=formatZeroFieldOffset(wavelength.zeroFieldOffset);
+        const waveText=[wavelengthLabel(wavelength),value,wavelength.sourceConflict?'频率推导，原表有冲突':''].filter(Boolean).join(' · ');
+        const sourceId=getDipoleQuantity(transition.id,state.F_upper)?.sourceId ?? getQuantity(transition.id,'wavelength_vac_nm')?.sourceId;
+        const source=sourceId && getSourceRecord(sourceId);
+        context.innerHTML=`<strong data-selection-transition>${escapeHTML(transition.id)} · ${escapeHTML(transition.lower)} → ${escapeHTML(transition.upper)}</strong>
+          <span data-wavelength-reference="${escapeHTML(wavelength.reference)}">${escapeHTML(waveText)}</span>
+          ${offset?`<span data-zero-field-offset>零场频移（相对重心） ${escapeHTML(offset)}</span>`:''}
+          <span class="selection-context-channel" data-selection-channel>${selectionStatus==='needs-channel'?'候选分支 · ':''}${escapeHTML(view.channel)}</span>${selectionStatus==='needs-channel'?'':`<span class="context-status">${escapeHTML(view.selectedChannel?'使用所选通道':view.statusText)}</span>`}
+          ${source?`<a href="#selectedSource">来源 · ${escapeHTML(source.title)}</a>`:''}`;
+      }
     }
     if (details) details.hidden=Boolean(issue && issue.requested?.transitionId!==state.transition.id);
     if (lastTransitionId!==view.transition?.id) {

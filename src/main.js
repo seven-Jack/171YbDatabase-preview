@@ -164,6 +164,8 @@ export function start() {
   const piTime=derived.querySelector('[data-result-pi-time]');
   const intensity=derived.querySelector('[data-result-intensity]');
   const evidence=result.querySelector('.result-evidence');
+  const announcement=document.getElementById('rabiAnnouncement');
+  let announcementTimer, nextAnnouncement;
   let evidenceKey;
   calculator.onChange(state=>{
     document.querySelectorAll('#levelDiagram .transition-line').forEach(g=>g.classList.toggle('selected-trans',g.dataset.id===selectionId(state)));
@@ -185,7 +187,8 @@ export function start() {
     channel.textContent=selection.channel?selection.channelText:'';
     channel.hidden=!selection.channel;
     error.hidden=valid;
-    error.textContent=valid?'':pending?`还差一步：请选择具体的 mF 通道。当前分支为 ${selection.channelText}。`:state.inputError||'请选择适用跃迁与输入';
+    error.textContent=valid?'':pending?`还差一步：请选择具体的 mF 通道。当前分支为 ${selection.channelText}。`
+      : state.inputStatus==='invalid'?'当前参数未得到结果，请查看参数区的提示。':state.inputError||'请选择适用跃迁与输入';
     const missingTransition=issue&&toolTransitionUnavailable(state);
     const canChooseChannel=pending||issue?.status==='forbidden'||issue?.status==='mismatch';
     channelAction.hidden=!canChooseChannel;
@@ -214,6 +217,13 @@ export function start() {
     }else{
       piTime.textContent='';
       intensity.textContent='';
+    }
+    const announcementText=valid?`${solved.label} ${displayQuantity(reading)}${derived.hidden?'':`，π 时间 ${piTime.textContent}`}`
+      : state.inputStatus==='invalid'?state.inputError:error.textContent;
+    if(nextAnnouncement!==announcementText){
+      nextAnnouncement=announcementText;
+      clearTimeout(announcementTimer);
+      announcementTimer=setTimeout(()=>{announcement.textContent=nextAnnouncement;},500);
     }
     const review=buildEvidenceView(state);
     const key=JSON.stringify([review.contextKey,issue]);

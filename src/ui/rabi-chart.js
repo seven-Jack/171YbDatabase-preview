@@ -1,4 +1,5 @@
 import { powerFromRabiHz, rabiHz } from '../physics/rabi.js';
+import { PhysicsInputError } from '../physics/constants.js';
 import { evaluateRabiWorkpoint, solveRabiPower, solveRabiWaist } from '../physics/rabi-workpoint.js';
 import { checkedMagnitude, convert, fromSI, toSI } from '../physics/units.js';
 import { displayQuantity, naturalRabiQuantity } from './solved-quantity.js';
@@ -1178,6 +1179,7 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
   const fieldValues={power:1,rabi:null,waist:50};
   const direction=document.getElementById('calcSolveFor');
   const errorElement=document.getElementById('inputError');
+  const definitionSettings=document.getElementById('beamDefinitionSettings');
   const definitionControls={
     powerPlane:document.getElementById('beamPowerPlane'),
     powerBasis:document.getElementById('beamPowerBasis'),
@@ -1191,7 +1193,8 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
   let displayedSizeKind='radius';
   let displayedPowerDefinition=DEFAULT_BEAM_DEFINITION;
   let pendingComponentPower=null;
-  let valueError;
+  const valueErrors=new Map();
+  let describedControl;
   let lastPolarization=calculator.getState().pol;
   let refreshing=false;
   function getDEffForViz(){return calculator.getState().dEff || 0;}
@@ -1242,7 +1245,7 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
     displayedSizeKind=def.sizeKind;
     displayedPowerDefinition=def;
     pendingComponentPower=null;
-    valueError=null;
+    valueErrors.clear();
     clearUnitNotices();
     updateDefinitionUI();
     return def;
@@ -1290,6 +1293,38 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
       input.parentElement.classList.toggle('auto',input.readOnly);
     }
   }
+  function showInputError(error, target) {
+    const key={length:'waist',frequency:'rabi',P_mW:'power',power_mW:'power',w_um:'waist',size_um:'waist'}[error?.field] ?? error?.field;
+    const beamControl=definitionControls[key];
+    const field=key!==target?calcFields[key]:null;
+    const control=error?(field ?? beamControl ?? direction):null;
+    if(describedControl!==control){
+      if(describedControl){
+        const remaining=(describedControl.getAttribute('aria-describedby')||'').split(/\s+/).filter(id=>id&&id!==errorElement.id);
+        if(remaining.length)describedControl.setAttribute('aria-describedby',remaining.join(' '));
+        else describedControl.removeAttribute('aria-describedby');
+        describedControl.removeAttribute('aria-invalid');
+      }
+      if(control){
+        const previous=control.getAttribute('aria-describedby');
+        control.setAttribute('aria-describedby',[previous,errorElement.id].filter(Boolean).join(' '));
+        if(control!==direction)control.setAttribute('aria-invalid','true');
+      }
+      describedControl=control;
+    }
+    const parent=field?.parentElement;
+    const after=beamControl
+      ? definitionSettings.open?beamControl.closest('.beam-definition-field'):definitionSettings
+      : direction.closest('label');
+    if(error){
+      if(parent){
+        if(errorElement.parentElement!==parent)parent.append(errorElement);
+      }else if(after.nextElementSibling!==errorElement)after.after(errorElement);
+    }
+    const text=error?.message ?? '';
+    if(errorElement.textContent!==text)errorElement.textContent=text;
+    errorElement.hidden=!error;
+  }
   function calculate(editedField){
     if(refreshing)return;
     refreshing=true;
@@ -1302,7 +1337,7 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
         const entered=calcFields[editedField].valueAsNumber;
         fieldValues[editedField]=null;
         if(editedField==='power')pendingComponentPower=null;
-        if(valueError?.fieldKey===editedField)valueError=null;
+        valueErrors.delete(editedField);
         try{
           if(Number.isFinite(entered)){
             const significantDigits=calcFields[editedField].value.split(/[eE]/)[0];
@@ -1311,11 +1346,10 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
           }else if(calcFields[editedField].validity.badInput){
             checkedMagnitude(entered,kinds[editedField],true);
           }
-        }catch(error){valueError={fieldKey:editedField,error};}
+        }catch(error){valueErrors.set(editedField,error);}
       }
       updateDefinitionUI();
       reflectDirection();
-      Object.values(definitionControls).forEach(input=>input.removeAttribute('aria-invalid'));
       definition=readDefinition();
       const pol=calculator.getState().pol;
       const factors=getBeamFactors(definition,pol);
@@ -1334,17 +1368,12 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
       if(!(d>0)){
         throw Error(selection.statusText);
       }
-      for(const [key,input] of Object.entries(calcFields)){
-        input.removeAttribute('aria-invalid');
+      for(const key of Object.keys(calcFields)){
         if(key===target)continue;
-        if(valueError?.fieldKey===key){
-          input.setAttribute('aria-invalid','true');
-          throw valueError.error;
-        }
+        if(valueErrors.has(key))throw valueErrors.get(key);
         const n=fieldValues[key];
         if(!Number.isFinite(n)||n<0||(key==='waist'&&n===0)){
-          input.setAttribute('aria-invalid','true');
-          throw Error(({power:'录入功率 P 必须为不小于零的有限数值。',rabi:'Ω/2π 必须为不小于零的有限数值。',waist:'光束尺寸必须为大于零的有限数值。'})[key]);
+          throw new PhysicsInputError(key,({power:'录入功率 P 必须为不小于零的有限数值。',rabi:'Ω/2π 必须为不小于零的有限数值。',waist:'光束尺寸必须为大于零的有限数值。'})[key]);
         }
       }
       const normalized=normalizeBeamInput({
@@ -1370,14 +1399,14 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
       workpoint??=evaluateRabiWorkpoint(d,normalized.P_mW,normalized.w_um);
       if(!Number.isFinite(result)||result<0)throw Error('这组输入无法得到有限的结果，请检查计算方向和参数。');
       fieldValues[target]=result;
-      if(valueError?.fieldKey===target)valueError=null;
+      valueErrors.delete(target);
       if(target==='power')pendingComponentPower=null;
       if(!manualUnits.has(target)){
         calcUnits[target]=naturalRabiQuantity(target,result).unit;
         calcUnitSels[target].value=calcUnits[target];
       }
       showField(target,numberString);
-      errorElement.hidden=true;errorElement.textContent='';
+      showInputError(null,target);
       const units=reuseRecord(s.calculatorUnits,calcUnits);
       showNormalizedSummary(fieldValues,normalized,definition,factors,s.pol);
       calculator.patchInputs({P_mW:normalized.P_mW,w_um:normalized.w_um,fR_MHz:fieldValues.rabi,
@@ -1393,10 +1422,7 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
       const current=calculator.getState();
       const inputStatus=current.dEff>0?'invalid':selection.status;
       const message=current.dEff>0?error.message:selection.statusText;
-      errorElement.textContent=current.dEff>0?error.message:'';
-      errorElement.hidden=!(current.dEff>0);
-      const control=definitionControls[error.field];
-      if(control)control.setAttribute('aria-invalid','true');
+      showInputError(current.dEff>0?error:null,target);
       normalizedSummary.hidden=true;
       normalizedSummary.dataset.status=inputStatus;
       for(const key of ['powerMw','waistUm','powerFactor'])delete normalizedSummary.dataset[key];
@@ -1422,7 +1448,7 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
       manualUnits.add(key);
       calcUnits[key]=calcUnitSels[key].value;
       try{
-        if(valueError?.fieldKey!==key)showField(key,input.readOnly?numberString:inputString);
+        if(!valueErrors.has(key))showField(key,input.readOnly?numberString:inputString);
       }catch(error){
         calcUnits[key]=previous;
         calcUnitSels[key].value=previous;
@@ -1430,7 +1456,7 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
         return;
       }
       calculate();
-      if(!input.readOnly&&entered!==''&&input.value!==''&&previous!==calcUnits[key]&&valueError?.fieldKey!==key){
+      if(!input.readOnly&&entered!==''&&input.value!==''&&previous!==calcUnits[key]&&!valueErrors.has(key)){
         const notice=unitNotices[key],button=notice.querySelector('button');
         notice.hidden=false;
         notice.querySelector('span').textContent=`已换算：${entered} ${previous} = ${input.value} ${calcUnits[key]}`;

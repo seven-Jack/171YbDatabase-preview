@@ -472,3 +472,6 @@
 }
 
 .rp-calc-field:not(.auto) .rabi-output-marker { display: none; }
+
+#secRabi .rp-calc-field > #inputError { grid-column: 1 / -1; margin: 0; }
+#secRabi .beam-definition-grid > #inputError { grid-column: 1 / -1; }

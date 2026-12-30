@@ -137,11 +137,18 @@ test('rabi reports extreme conversions and distinguishes zero inverse waist case
   for (const value of ['1e-322', '1e300', '1e-400']) {
     await power.fill(value);
     await expect(error).toContainText('下溢或溢出');
+    await expect(power).toHaveAttribute('aria-invalid', 'true');
+    await expect(power).toHaveAccessibleDescription(/下溢或溢出/);
+    await expect(page.locator('.rp-calc-field[data-field="power"] #inputError')).toBeVisible();
   }
   await power.fill('1');
+  await expect(power).not.toHaveAttribute('aria-invalid');
+  await expect(power).not.toHaveAttribute('aria-describedby');
   for (const value of ['1e200', '1e-150']) {
     await waist.fill(value);
     await expect(error).toContainText('下溢或溢出');
+    await expect(waist).toHaveAttribute('aria-invalid', 'true');
+    await expect(waist).toHaveAccessibleDescription(/下溢或溢出/);
   }
   await waist.fill('50');
   await page.locator('#calcSolveFor').selectOption('waist');
@@ -152,6 +159,34 @@ test('rabi reports extreme conversions and distinguishes zero inverse waist case
   await expect(error).toContainText('束腰无法唯一确定');
   await power.fill('1');
   await expect(error).toContainText('无法达到零目标频率');
+});
+
+test('only the settled Rabi reading is announced while typing', async ({ page }) => {
+  await openSelection(page, nsSelection);
+  const status = page.locator('#rabiAnnouncement');
+  await expect(status).toContainText('252.197 kHz');
+  await expect(page.locator('#rabiResult')).not.toHaveAttribute('aria-live');
+  await expect(page.locator('#beamNormalizedSummary')).not.toHaveAttribute('aria-live');
+  await page.evaluate(() => {
+    window.rabiAnnouncements = [];
+    window.rabiContextUpdates = 0;
+    const status = document.getElementById('rabiAnnouncement');
+    new MutationObserver(() => window.rabiAnnouncements.push(status.textContent))
+      .observe(status, {childList:true});
+    new MutationObserver(() => window.rabiContextUpdates++)
+      .observe(document.getElementById('currentContext'), {childList:true});
+    const input = document.getElementById('rpCalcP');
+    for (const value of ['', '2', '25', '250']) {
+      input.value = value;
+      input.dispatchEvent(new Event('input', {bubbles:true}));
+    }
+  });
+  const reading=await page.locator('#rabiResult strong').textContent();
+  await expect(status).toContainText(reading);
+  const observed=await page.evaluate(() => ({announcements:window.rabiAnnouncements, context:window.rabiContextUpdates}));
+  expect(observed.announcements).toEqual([expect.stringContaining(reading)]);
+  expect(observed.announcements[0]).toContain('π 时间');
+  expect(observed.context).toBe(0);
 });
 
 const frequencyScale = { Hz: 1, kHz: 1e3, MHz: 1e6, GHz: 1e9 };
