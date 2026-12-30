@@ -328,8 +328,12 @@ export function initDocsPages(versions) {
         const top = following.getBoundingClientRect().top;
         const topBar = document.getElementById('docsTopbar').getBoundingClientRect().bottom;
         const catalogAbove = interactions.getBoundingClientRect().bottom <= Math.max(0, topBar);
+        const anchor = document.getElementById(location.hash.slice(1));
+        const anchorTop = anchor?.getBoundingClientRect().top;
+        const anchoredBelow = anchorTop >= 0 && anchorTop < innerHeight && !interactions.contains(anchor)
+          && Boolean(interactions.compareDocumentPosition(anchor) & Node.DOCUMENT_POSITION_FOLLOWING);
         renderInteractionCatalog(interactions);
-        if (catalogAbove) window.scrollBy({top:following.getBoundingClientRect().top-top,behavior:'instant'});
+        if (catalogAbove || anchoredBelow) window.scrollBy({top:following.getBoundingClientRect().top-top,behavior:'instant'});
       })
       .catch(() => {
         interactions.setAttribute('aria-busy', 'false');
