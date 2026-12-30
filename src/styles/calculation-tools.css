@@ -465,3 +465,10 @@
   height: auto;
   padding: .2em .5em;
 }
+
+#secRabi .rp-calc-field.auto input[type="number"] {
+  background: var(--apple-blue-tint);
+  color: var(--apple-blue);
+}
+
+.rp-calc-field:not(.auto) .rabi-output-marker { display: none; }

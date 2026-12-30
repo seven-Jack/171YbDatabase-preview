@@ -353,7 +353,7 @@ html[data-docs-page="levels"] {
 #rydbergSelection :is(#rydbergN, #rydbergNu) {
   background-color: color-mix(in srgb, var(--apple-fill) 66%, transparent);
 }
-#docsContent input[readonly], #docsContent #rpCalcR { background: var(--apple-blue-tint); color: var(--apple-blue); }
+#docsContent input[readonly] { background: var(--apple-blue-tint); color: var(--apple-blue); }
 #docsContent :is(button.active, .tab-btn.active, [aria-pressed="true"]):not(.channel-select):not(.transition-line):not(.original-f-btn) {
   background-color: var(--apple-blue-tint);
   color: var(--apple-blue);

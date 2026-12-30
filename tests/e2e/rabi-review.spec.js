@@ -27,6 +27,25 @@ test('a unit switch preserves the workpoint until the entered number is reinterp
   await expect(notice).toBeHidden();
 });
 
+test('the result marker and field styling follow all three solve directions', async ({ page }) => {
+  await openSelection(page, nsSelection);
+  for (const direction of ['rabi', 'power', 'waist']) {
+    await page.locator('#calcSolveFor').selectOption(direction);
+    const marked = page.locator('.rp-calc-field.auto');
+    await expect(marked).toHaveCount(1);
+    await expect(marked).toHaveAttribute('data-field', direction);
+    await expect(marked.locator('.rabi-output-marker')).toBeVisible();
+    const input = marked.locator('input');
+    await expect(input).toHaveAttribute('readonly', '');
+    const inputs = page.locator('.rp-calc-field:not(.auto) input');
+    const background = await input.evaluate(node => getComputedStyle(node).backgroundColor);
+    for (const editable of await inputs.all()) {
+      await expect(editable).toBeEditable();
+      expect(await editable.evaluate(node => getComputedStyle(node).backgroundColor)).not.toBe(background);
+    }
+  }
+});
+
 test('rabi distinguishes pending, forbidden and mismatched selection links', async ({ page }) => {
   const result = page.locator('#rabiResult');
   const channel = page.locator('#toolsChannel');
