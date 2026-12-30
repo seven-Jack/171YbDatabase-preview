@@ -77,7 +77,10 @@ test('R2 and the formal series cite distinct, commit-pinned R017 artifacts in re
     const source=getSourceRecord(record.primaryQuantity.sourceId);
     assert.equal(source.artifactLocator,locator);
     assert.equal(source.artifactSha256,sha256);
-    assert.ok(renderSourceDetailsHTML(buildSourceView(state)).includes(`href="${locator}"`));
+    const publicDetails=renderSourceDetailsHTML(buildSourceView(state));
+    assert.ok(!publicDetails.includes(`href="${locator}"`));
+    assert.ok(publicDetails.includes('需要 Calculation 仓库的授权访问'));
+    assert.ok(publicDetails.includes(sha256));
     assert.equal(record.primaryQuantity.source.url,locator);
     assert.equal(resultCSVRow(record).source_url,locator);
     assert.ok(renderCalculationRecordMarkdown(record).includes(`](${locator})`));
