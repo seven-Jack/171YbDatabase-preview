@@ -272,7 +272,15 @@ export function start() {
         detail.append(fixed);
       }
       const explanation=document.createElement('p');explanation.textContent='工作点取高斯光束中心。完整 Rabi 不确定度和独立实验标定待补。';detail.append(explanation);
-      if(dipole){const uncertainty=document.createElement('p');uncertainty.textContent=`矩阵元不确定度：${dipole.uncertainty} · ${dipole.review}`;detail.append(uncertainty);}
+      if(dipole){
+        const angular=document.createElement('p');
+        angular.textContent=state.convention==='J-reduced'
+          ? 'J 级约化量的角向因子含 J→F 的 6j 重耦合权重与所选通道的 Clebsch–Gordan 投影。'
+          : 'F 级约化量的角向因子为所选通道的 Clebsch–Gordan 系数除以 √(2F′+1)。';
+        const uncertainty=document.createElement('p');
+        uncertainty.textContent=`矩阵元不确定度：${dipole.uncertainty} · ${dipole.review}`;
+        detail.append(angular,uncertainty);
+      }
       evidence.append(detail);
       const sourceLink=document.createElement('a');
       sourceLink.href='#selectedSource';sourceLink.textContent='本跃迁数值与来源';
