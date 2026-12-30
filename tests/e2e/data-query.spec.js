@@ -38,3 +38,18 @@ test('物性页与计算工具共享逐态 C₆ 和势能档案', async ({ page 
   await expect(page.locator('#toolsTransition')).toHaveValue('NS-73-F32');
   await expect(page.locator('[data-rydberg-c6]')).toHaveAttribute('data-rydberg-c6', String(c6.states.find(row => row.id === 'NS-73-F32').c6_GHz_um6));
 });
+
+test('磁响应记录保留汇编、LS 模型及其来源定位', async ({ page }) => {
+  const props = readData('properties.json');
+  await openData(page, 'pageMagnetic');
+  const table = page.locator('#magneticTable');
+  for (const id of ['electron-g-1p1', 'electron-g-3p1', 'electron-g-3p2']) {
+    const row = table.locator(`[data-magnetic-id="${id}"]`);
+    const record = props.magneticResponse.find(item => item.id === id);
+    await expect(row.locator('[data-value]')).toHaveAttribute('data-value', String(record.measurement.value));
+    await row.locator('summary').click();
+    await expect(row.locator('details')).toContainText(record.sourceLocator);
+    await expect(row.locator('a')).toHaveAttribute('href', props.sources.find(source => source.id === record.sourceIds[0]).url);
+    await expect(row.locator('.docs-badge')).toHaveText(record.evidenceKind === 'theory' ? '理论（纯 LS）' : '实验汇编');
+  }
+});

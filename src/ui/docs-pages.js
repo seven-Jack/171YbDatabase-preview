@@ -6,6 +6,7 @@ import { publicUpdates } from '../data/public-updates.js';
 import { formatDecayBranch, renderDecayDetails, renderDecaySourceMarks } from './decay-details.js';
 import { escapeHTML as esc } from './source-panel.js';
 import { PHYSICS_TOPICS } from '../wiki/physics-topics.js';
+import { toolNumber } from './calculation-scan.js';
 
 const levelById = new Map(CATALOG.levels.records.map(level => [level.id, level]));
 const lifetimeByLevel = new Map();
@@ -165,6 +166,39 @@ export function renderInteractionPage(host=document) {
   if(details)details.innerHTML=`<p class="docs-source-note">${propertySourceMarks(anchor.sourceIds)} · 物性数据 ${esc(PROPERTIES_VERSION)}</p><details class="docs-detail"><summary>历史标度对照</summary><p>旧记录把 ${esc(legacy.value_GHz_um6)} GHz·µm⁶ 误映射为 n = ${esc(legacy.n)} 的 ¹⁷¹Yb 通用锚点。Fig. 6 中该 n = 57 曲线属于对比用 Rb。</p></details>`;
 }
 
+const magneticLabels = {
+  'electron-g': '电子 gJ', 'linear-zeeman': '弱场塞曼系数',
+  'nuclear-g-effective': '有效核 gI⁽ᴮ⁾', 'nuclear-moment': '独立核磁矩',
+};
+const magneticEvidence = {
+  'compilation-of-measurements': '实验汇编', theory: '理论（纯 LS）',
+  derived: '由弱场系数推导', pending: '待核查',
+};
+
+export function renderMagneticPage(host=document) {
+  const rows=host.getElementById('magneticRows');
+  if (!rows) return;
+  rows.innerHTML=PROPERTIES.magneticResponse.map(record=>{
+    const level=levelById.get(record.stateId);
+    const title=`${level?.attributes.term ?? '¹⁷¹Yb'} · ${magneticLabels[record.quantity]}`;
+    const {measurement}=record;
+    const measurementText=[
+      toolNumber(measurement.value, 9),
+      Number.isFinite(measurement.uncertainty) ? ` ± ${toolNumber(measurement.uncertainty, 4)}` : '',
+      Number.isFinite(measurement.value) && measurement.unit !== '无量纲' ? ` ${measurement.unit.replace('μ_N','μN')}` : '',
+    ].join('');
+    return `<tr data-magnetic-id="${esc(record.id)}">
+      <th scope="row"><details id="magnetic-${esc(record.id)}"><summary>${esc(title)}</summary>
+        <p>${esc(record.conditions.join('；'))}。${esc(record.boundary)}</p>
+        <p>${esc(record.sourceLocator)} · ${propertySourceMarks(record.sourceIds)}</p>
+        <p>${esc(measurement.missingReason ?? measurement.uncertaintyNote ?? '± 表示归档中的不确定度。')}</p>
+      </details></th>
+      <td class="query-number" data-value="${measurement.value ?? ''}">${esc(measurementText)}</td>
+      <td><span class="docs-badge" data-status="${esc(record.reviewStatus)}">${esc(magneticEvidence[record.evidenceKind])}</span></td>
+    </tr>`;
+  }).join('');
+}
+
 function factEntries(entries) {
   return entries.filter(([,value])=>value!==undefined&&value!==null&&value!=='')
     .map(([term,value])=>`<div><dt>${esc(term)}</dt><dd>${value}</dd></div>`).join('');
@@ -274,6 +308,7 @@ export function renderFooterVersion(host = document, {softwareVersion, datasetVe
 export function initDocsPages(versions) {
   renderLifetimePage();
   renderPolarizabilityPage();
+  renderMagneticPage();
   renderInteractionPage();
   const interactions = document.getElementById('interactionCatalog');
   if (interactions) {
