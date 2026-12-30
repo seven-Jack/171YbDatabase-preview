@@ -123,18 +123,26 @@ test('Rabi keeps both selector labels beside their fields and fits long options 
     const rect = element => element.getBoundingClientRect();
     const labels = ['#toolsTransitionLabel', ':scope > label span'].map(selector => rect(host.querySelector(selector)));
     const selects = ['#rabiTransition', '#toolsChannel'].map(selector => rect(host.querySelector(selector)));
+    const transitionField = rect(host.querySelector('.tools-transition-field'));
+    const channelField = rect(host.querySelector(':scope > label'));
+    const channelLabelSpace = selects[1].left - channelField.left;
+    const available = rect(host).width;
     return {
       labelsBeside: labels.every((label, index) => label.right < selects[index].left &&
         label.top >= selects[index].top && label.bottom <= selects[index].bottom),
       sameRow: selects[0].top === selects[1].top,
-      compact: selects.every(select => select.width < 350),
+      roomBesideTransition: available - transitionField.width - parseFloat(getComputedStyle(host).columnGap) - channelLabelSpace,
+      channelAvailable: available - channelLabelSpace,
+      channelWidth: selects[1].width,
+      transitionWidth: selects[0].width,
       width: document.documentElement.clientWidth,
       scrollWidth: document.documentElement.scrollWidth,
     };
   });
   expect(layout.labelsBeside).toBe(true);
-  expect(layout.sameRow).toBe(layout.width > 640);
-  expect(layout.compact).toBe(true);
+  expect(layout.channelWidth).toBeCloseTo(Math.min(535.25, layout.channelAvailable), 1);
+  expect(layout.sameRow).toBe(layout.roomBesideTransition >= 535.25);
+  expect(layout.transitionWidth).toBeLessThan(350);
   expect(layout.scrollWidth).toBe(layout.width);
 
   await channel.click();
