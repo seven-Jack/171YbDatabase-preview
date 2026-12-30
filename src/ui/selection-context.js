@@ -41,25 +41,126 @@ function groupedToolChannels(calculator, state, rabi) {
   });
 }
 
-function transitionLabel(row, rabi) {
-  if (rabi && row.n !== undefined) return `R${row.n} · ${row.lower} → ${row.upper}`;
-  const legacyNS = rabi && row.upper.match(/^(\d+)[¹³]S/);
+function rabiTransitionLabel(row) {
+  if (row.n !== undefined) return `R${row.n} · ${row.lower} → ${row.upper}`;
+  const legacyNS = row.upper.match(/^(\d+)[¹³]S/);
   if (legacyNS) return `R${legacyNS[1]} · ${row.lower} → ${legacyNS[1]}S · 历史 ${row.id}`;
   return `${row.id} · ${row.lower} → ${row.upper}`;
 }
 
-function transitionGroup(label, rows, rabi = false) {
+function transitionGroup(label, rows) {
   const group = document.createElement('optgroup');
   group.label = label;
-  group.append(...rows.map(row => new Option(transitionLabel(row, rabi), row.id)));
+  group.append(...rows.map(row => new Option(`${row.id} · ${row.lower} → ${row.upper}`, row.id)));
   return group;
+}
+
+function initRabiTransitionPicker(picker, calculator) {
+  const trigger = picker.querySelector('#rabiTransition');
+  const text = picker.querySelector('#rabiTransitionText');
+  const panel = picker.querySelector('#rabiTransitionOptions');
+  const nInput = panel.querySelector('#rabiRydbergN');
+  const status = panel.querySelector('#rabiRydbergStatus');
+  const results = panel.querySelector('#rabiRydbergMatches');
+  const direct = panel.querySelector('#rabiLowTransitions');
+
+  function option(row) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.dataset.transitionId = row.id;
+    button.textContent = rabiTransitionLabel(row);
+    return button;
+  }
+  direct.append(...CORE_TRANSITIONS.filter(row => row.id.startsWith('T')).map(option));
+
+  function markCurrent() {
+    for (const button of panel.querySelectorAll('button[data-transition-id]')) {
+      if (button.dataset.transitionId === trigger.dataset.transitionId) button.setAttribute('aria-current', 'true');
+      else button.removeAttribute('aria-current');
+    }
+  }
+
+  function setSelection(id) {
+    const row = selectionTransitions.get(id);
+    trigger.dataset.transitionId = id;
+    text.textContent = row ? rabiTransitionLabel(row) : '选择跃迁线';
+    markCurrent();
+  }
+
+  function searchRydberg() {
+    const query = nInput.value.trim();
+    const n = /^\d+$/.test(query) ? Number(query) : NaN;
+    const valid = Number.isSafeInteger(n) && n > 0;
+    const matches = valid ? getRydbergPair(n) : [];
+    status.textContent = !query ? '输入整数 n 查找 nS 跃迁。'
+      : !valid ? '请输入正整数 n。'
+      : matches.length ? `找到 ${matches.length} 条 ${n}S 跃迁。`
+      : `未收录 ${n}S 跃迁。`;
+    if (query && !valid) nInput.setAttribute('aria-invalid', 'true');
+    else nInput.removeAttribute('aria-invalid');
+    results.replaceChildren(...matches.map(option));
+    results.hidden = !matches.length;
+    markCurrent();
+  }
+
+  function close(restoreFocus = false) {
+    if (panel.hidden) return;
+    panel.hidden = true;
+    trigger.setAttribute('aria-expanded', 'false');
+    if (restoreFocus) trigger.focus({preventScroll:true});
+  }
+
+  trigger.addEventListener('click', event => {
+    if (!panel.hidden) {
+      close(true);
+      return;
+    }
+    panel.hidden = false;
+    trigger.setAttribute('aria-expanded', 'true');
+    if (event.detail === 0) nInput.focus();
+    else trigger.focus({preventScroll:true});
+  });
+  panel.addEventListener('click', event => {
+    const choice = event.target.closest('button[data-transition-id]');
+    if (!choice) return;
+    const id = choice.dataset.transitionId;
+    if (id !== trigger.dataset.transitionId) calculator.loadTransition(selectionTransitions.get(id));
+    close(true);
+  });
+  picker.addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || panel.hidden || event.isComposing) return;
+    event.preventDefault();
+    close(true);
+  });
+  picker.addEventListener('focusout', event => {
+    if (event.relatedTarget && !picker.contains(event.relatedTarget)) close();
+  });
+  document.addEventListener('pointerdown', event => {
+    if (!picker.contains(event.target)) close();
+  });
+  window.addEventListener('docs-page-change', () => close());
+  nInput.addEventListener('input', searchRydberg);
+  nInput.addEventListener('keydown', event => {
+    if (!['Enter', 'ArrowDown'].includes(event.key) || event.isComposing || results.hidden) return;
+    event.preventDefault();
+    results.firstElementChild.focus();
+  });
+  searchRydberg();
+
+  return {
+    setSelection,
+    setVisible(active) {
+      if (!active) close();
+      picker.hidden = !active;
+    },
+  };
 }
 
 export function initToolSelection({calculator, host = document.getElementById('toolsSelection')}) {
   const [transition, channel] = host.querySelectorAll('select');
-  const search = host.querySelector('.rabi-rydberg-search');
-  const nInput = search.querySelector('input');
-  const status = search.querySelector('[role="status"]');
+  const transitionField = host.querySelector('.tools-transition-field');
+  const transitionLabel = transitionField.querySelector('label');
+  const picker = initRabiTransitionPicker(transitionField.querySelector('.rabi-transition-picker'), calculator);
   const context = host.closest('.tools-context-section');
   const levelChoice = document.getElementById('toolsLevelChoice');
   if (levelChoice) {
@@ -70,60 +171,23 @@ export function initToolSelection({calculator, host = document.getElementById('t
       levelChoice.querySelector('span').textContent = level ? `图谱已选能级 · ${level.attributes.config} ${level.attributes.term}` : '';
     });
   }
-  const placeholder = new Option('', '');
+  const placeholder = new Option('请选择跃迁', '', true, true);
   placeholder.disabled = true;
-  const lowStates = CORE_TRANSITIONS.filter(row => row.id.startsWith('T'));
-  const directOptions = transitionGroup('主跃迁', lowStates, true);
-  const allOptions = [
+  transition.append(placeholder,
     transitionGroup('主跃迁', CORE_TRANSITIONS),
     transitionGroup('里德堡 R 跃迁', RYDBERG_QC_TRANSITIONS),
-    transitionGroup('里德堡 nS 系列', RYDBERG_SERIES_TRANSITIONS),
-  ];
-  const results = transitionGroup('里德堡 nS 检索结果', []);
-  const retained = new Option();
-  // Keep a restored or previously selected line visible in the closed control.
-  retained.hidden = true;
+    transitionGroup('里德堡 nS 系列', RYDBERG_SERIES_TRANSITIONS));
   let rabi;
   let transitionId = '';
   let optionContext;
-
-  function syncTransition() {
-    const row = selectionTransitions.get(transitionId);
-    const listed = [...transition.options].some(option => option !== retained && option.value === transitionId);
-    if (rabi && row && !listed) {
-      retained.value = row.id;
-      retained.textContent = transitionLabel(row, true);
-      if (!retained.parentNode) transition.append(retained);
-    } else {
-      retained.remove();
-    }
-    transition.value = transitionId;
-  }
-
-  function searchRydberg() {
-    const query = nInput.value.trim();
-    const n = /^\d+$/.test(query) ? Number(query) : NaN;
-    const valid = Number.isSafeInteger(n) && n > 0;
-    const matches = valid ? getRydbergPair(n) : [];
-    status.textContent = !query ? '输入整数 n 查找 nS 跃迁。'
-      : !valid ? '请输入正整数 n。'
-      : matches.length ? `找到 ${matches.length} 条 ${n}S 跃迁，可在「跃迁」中选择。`
-      : `未收录 ${n}S 跃迁。`;
-    results.replaceChildren(...matches.map(row => new Option(transitionLabel(row, true), row.id)));
-    if (matches.length) transition.append(results);
-    else results.remove();
-    syncTransition();
-  }
 
   function syncTool() {
     const active = Boolean(host.closest('#secRabi'));
     if (rabi === active) return;
     rabi = active;
-    search.hidden = !rabi;
-    placeholder.textContent = rabi ? '选择跃迁线' : '请选择跃迁';
-    transition.replaceChildren(placeholder, ...(rabi ? [directOptions] : allOptions));
-    if (rabi) searchRydberg();
-    else syncTransition();
+    transition.hidden = rabi;
+    transitionLabel.htmlFor = rabi ? 'rabiTransition' : transition.id;
+    picker.setVisible(rabi);
     syncChannels(calculator.getState());
   }
 
@@ -141,13 +205,6 @@ export function initToolSelection({calculator, host = document.getElementById('t
   }
 
   context.addEventListener('docs-tool-change', syncTool);
-  nInput.addEventListener('input', searchRydberg);
-  nInput.addEventListener('keydown', event => {
-    if (event.key !== 'Enter' || event.isComposing || !results.childElementCount) return;
-    event.preventDefault();
-    transition.focus();
-    transition.showPicker?.();
-  });
   syncTool();
   transition.addEventListener('change', () => {
     const row = selectionTransitions.get(transition.value);
@@ -158,7 +215,8 @@ export function initToolSelection({calculator, host = document.getElementById('t
     const nextId = toolTransitionUnavailable(state) ? '' : state.transition.id;
     if (transitionId !== nextId) {
       transitionId = nextId;
-      syncTransition();
+      transition.value = transitionId;
+      picker.setSelection(transitionId);
     }
     syncChannels(state);
   });

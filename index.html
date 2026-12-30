@@ -320,14 +320,30 @@
       <button type="button" id="toolsResetLevel">恢复跃迁默认能级</button>
     </div>
     <div class="tools-selection" id="toolsSelection">
-      <label><span>跃迁</span><select id="toolsTransition"></select></label>
-      <label><span>m<sub>F</sub> 通道</span><select id="toolsChannel"></select></label>
-      <div class="rabi-rydberg-search" hidden>
-        <label for="rabiRydbergN">里德堡主量子数 <var>n</var></label>
-        <input type="text" id="rabiRydbergN" inputmode="numeric" placeholder="如 61" autocomplete="off"
-          aria-controls="toolsTransition" aria-describedby="rabiRydbergStatus">
-        <p id="rabiRydbergStatus" role="status"></p>
+      <div class="tools-transition-field">
+        <label id="toolsTransitionLabel" for="toolsTransition">跃迁</label>
+        <select id="toolsTransition"></select>
+        <div class="rabi-transition-picker" hidden>
+          <button type="button" id="rabiTransition" class="rabi-transition-trigger" aria-expanded="false"
+            aria-controls="rabiTransitionOptions" aria-labelledby="toolsTransitionLabel rabiTransitionText">
+            <span id="rabiTransitionText">选择跃迁线</span>
+          </button>
+          <div id="rabiTransitionOptions" class="rabi-transition-options" role="group" aria-label="选择跃迁线" hidden>
+            <div class="rabi-rydberg-search">
+              <label for="rabiRydbergN">里德堡主量子数 <var>n</var></label>
+              <input type="text" id="rabiRydbergN" inputmode="numeric" placeholder="如 61" autocomplete="off"
+                aria-controls="rabiRydbergMatches" aria-describedby="rabiRydbergStatus">
+            </div>
+            <p id="rabiRydbergStatus" role="status"></p>
+            <div id="rabiRydbergMatches" role="group" aria-label="里德堡 nS 检索结果" hidden></div>
+            <div role="group" aria-labelledby="rabiLowTransitionsTitle">
+              <p id="rabiLowTransitionsTitle">主跃迁</p>
+              <div id="rabiLowTransitions"></div>
+            </div>
+          </div>
+        </div>
       </div>
+      <label><span>m<sub>F</sub> 通道</span><select id="toolsChannel"></select></label>
     </div>
     <div class="tools-context-actions">
       <a href="#secLevel" data-selection-link>在原子图谱更换跃迁</a>

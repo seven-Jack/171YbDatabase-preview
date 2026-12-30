@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { sidebarLink } from './docs-sidebar.js';
+import { chooseRabiTransition, sidebarLink } from './docs-sidebar.js';
 
 const newTopics = [
   {id:'wikiPolarizability', card:'wikiTopicPolarizability', title:'动态极化率、光频移与魔幻波长', group:'wikiLightAndAtoms',
@@ -109,7 +109,7 @@ for (const topic of topics) {
     await article.getByRole('link', {name:'用这个工具计算'}).click();
     await expect(page).toHaveURL(new RegExp(`#${topic.tool}$`));
     await page.goto('./#secRabi');
-    await page.locator('#toolsTransition').selectOption('T3');
+    await chooseRabiTransition(page, 'T3');
     if (topic.tool === 'atlasMfPanel') await page.evaluate(() => { location.hash = 'atlasMfPanel'; });
     const selection = () => new URL(page.url()).searchParams.get('selection');
     await expect.poll(() => JSON.parse(selection() || '[]')[0]).toBe('T3');
@@ -141,8 +141,7 @@ for (const topic of newTopics) {
   test(`${topic.title}的目录、双向链接、当前选择与检索`, async ({page}) => {
     await page.goto('./#secRabi');
     await expect(page.locator('html')).toHaveAttribute('data-app-ready', 'true');
-    if (topic.n) await page.locator('#rabiRydbergN').fill(String(topic.n));
-    await page.locator('#toolsTransition').selectOption(topic.transition);
+    await chooseRabiTransition(page, topic.transition, topic.n);
     await page.locator('#toolsChannel').selectOption(topic.channel);
     const selection = () => new URL(page.url()).searchParams.get('selection');
     await expect.poll(() => JSON.parse(selection() || '[]')[0]).toBe(topic.transition);

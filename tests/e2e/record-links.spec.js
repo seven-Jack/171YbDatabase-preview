@@ -57,7 +57,7 @@ test('clock record and optional workpoint open in a new tab with the intended in
   await expect(opened.locator('#selectionContext')).toHaveAttribute('data-selection-mode', 'explicit');
   await expect(opened.locator('#rpCalcP')).toHaveValue('4');
   await expect(opened.locator('#rpCalcW')).toHaveValue('75');
-  await expect(opened.locator('#toolsTransition')).toHaveValue('T3');
+  await expect(opened.locator('#rabiTransition')).toHaveAttribute('data-transition-id', 'T3');
 });
 
 test('restoring the same Rydberg workpoint preserves the channel and clears invalid n and ν drafts', async ({ page, context }) => {
@@ -74,7 +74,7 @@ test('restoring the same Rydberg workpoint preserves the channel and clears inva
   await ready(opened);
   await expect(status(opened)).toContainText('已恢复工作点');
   await expect(opened.locator('#rabiResult')).toBeVisible();
-  await expect(opened.locator('#toolsTransition')).toHaveValue('NS-66-F32');
+  await expect(opened.locator('#rabiTransition')).toHaveAttribute('data-transition-id', 'NS-66-F32');
   await expect(opened.locator('#atlasMfFpSeg [data-fp="1.5"]')).toHaveAttribute('aria-pressed', 'true');
   await expect(opened.locator('#atlasMfCoefficientRows button[aria-pressed="true"]')).toHaveAttribute('data-channel-key', '0.5|-0.5|1.5|-0.5|0');
 

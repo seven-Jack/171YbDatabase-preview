@@ -25,6 +25,12 @@ export const goRabiPage = page => sidebarLink(page, 'a[href="#secRabi"]').click(
 export const goIndexPage = page => sidebarLink(page, 'a[data-section-link][href="#secData"]').click();
 export const goLevelsPage = page => sidebarLink(page, '[data-page-link="levels"]').click();
 
+export async function chooseRabiTransition(page, id, n) {
+  await page.locator('#rabiTransition').click();
+  if (n !== undefined) await page.locator('#rabiRydbergN').fill(String(n));
+  await page.locator(`#rabiTransitionOptions button[data-transition-id="${id}"]`).click();
+}
+
 export async function chooseRabiChannel(page, key = '0.5|-0.5|0.5|-0.5|0') {
   await openPolarizationDiagram(page);
   await page.locator(`#atlasMfCoefficientRows button[data-channel-key="${key}"]`).click();

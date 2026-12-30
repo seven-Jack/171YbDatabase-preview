@@ -205,7 +205,7 @@ export function start() {
     const canChooseChannel=pending||issue?.status==='forbidden'||issue?.status==='mismatch';
     channelAction.hidden=!canChooseChannel;
     channelAction.querySelector('a').hidden=Boolean(missingTransition);
-    chooseChannel.dataset.toolFocus=missingTransition?'toolsTransition':'toolsChannel';
+    chooseChannel.dataset.toolFocus=missingTransition?'rabiTransition':'toolsChannel';
     chooseChannel.textContent=missingTransition?'选择库中跃迁':issue?.status==='forbidden'?'改选允许的 mF 通道'
       : issue?.status==='mismatch'?'重新选择 mF 通道':'选择 mF 通道';
     const beam=state.beamDefinition;
