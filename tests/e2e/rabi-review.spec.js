@@ -1,4 +1,4 @@
-import {chooseRabiTransition, goRabiPage, openRabiEvidence, openRabiRecords, openRabiSources, showRabiChart, selectRabiUnit, rabiDirection } from './docs-sidebar.js';
+import {chooseRabiTransition, exportRabiChartRecord, goRabiPage, gotoRabiRecord, openRabiEvidence, openRabiSources, showRabiChart, selectRabiUnit, rabiDirection} from './docs-sidebar.js';
 import { expect, test } from '@playwright/test';
 
 const nsSelection = ['NS-61-F12', 0.5, 0.5, 'sigmap', '0.5|-0.5|0.5|0.5|1', null];
@@ -97,9 +97,6 @@ test('the T2 card identifies the fixed literature case only for its matched chan
 });
 
 test('the scan follows one temporary waist curve and shares only comparison curves', async ({ page, context }) => {
-  await page.addInitScript(() => {
-    Object.defineProperty(navigator, 'clipboard', {value:{writeText:async text => { window.rabiShared = text; }}});
-  });
   await openSelection(page, ['T3', .5, .5, 'pi', '0.5|0.5|0.5|0.5|0', null]);
   await selectRabiUnit(page.locator('.rp-calc-unit[data-field="power"]'), 'nW');
   await page.locator('#rpCalcP').fill('70');
@@ -115,16 +112,12 @@ test('the scan follows one temporary waist curve and shares only comparison curv
   expect(await maxPower()).toBeCloseTo(.00028,10);
   await page.locator('#rpCalcP').fill('70');
   await waist.fill('83');
-  await openRabiRecords(page);
-  await page.locator('[data-record-with-chart]').check();
-  await page.locator('[data-copy-record="workpoint"]').click();
-  const share = await page.evaluate(() => window.rabiShared);
-  const config=JSON.parse(new URLSearchParams(new URL(share).hash.slice(1)).get('workpoint'));
+  const config=(await exportRabiChartRecord(page)).configuration;
   expect(config.chartView.rangeMode).toBe('workpoint');
   expect(config.parameters.waist_m).toBeCloseTo(83e-6,12);
   expect(config.chartView.series.map(row=>row.waist_um)).toEqual([25,50,75,100,150,200]);
   const restored = await context.newPage();
-  await restored.goto(share);
+  await gotoRabiRecord(restored, config);
   await expect(restored.locator('#rpFocusWorkpoint, #rpRestoreView')).toHaveCount(0);
   await expect(restored.locator('#rpWorkpointCurve')).toHaveText('工作点曲线 · w₀=83 µm');
   await expect(restored.locator('#rpLegend .lg-winput')).toHaveCount(6);
@@ -134,15 +127,9 @@ test('the scan follows one temporary waist curve and shares only comparison curv
   config.chartView.rangeMode='global';
   config.chartView.focus=null;
   config.chartView.series.push({waist_um:84,visible:true,preset:false});
-  config.exportedAt='2026-12-01T00:00:00.000Z';
   config.chartView.theme='dark';
   config.chartView.pins.curve={curveIndex:6,waist_um:84,power_mW:.00005,rabi_Hz:27};
-  const oldLink=new URL(share);
-  const fields=new URLSearchParams(oldLink.hash.slice(1));
-  fields.set('v','1');
-  fields.set('workpoint',JSON.stringify(config));
-  oldLink.hash=fields.toString();
-  await restored.goto(oldLink.href);
+  await gotoRabiRecord(restored, config);
   await expect(restored.locator('.chart-presentation, #chartTheme, #chartRangeMode')).toHaveCount(0);
   await expect(restored.locator('#rabiScan .rabi-viz-grid')).toHaveAttribute('data-chart-theme','screen');
   await expect(restored.locator('#rpLegend .lg-winput').nth(6)).toHaveValue('84');
@@ -435,37 +422,18 @@ test('sharing and opening a saved record restore the full chart view and old fil
     }, fields);
   }
   const original = await chartState(page);
-  await openRabiRecords(page);
-  await page.locator('[data-record-with-chart]').check();
-  await page.getByRole('button', { name: '复制工作点链接' }).click();
-  const linkStatus = page.locator('[data-record-link-status]');
-  await expect(linkStatus).toContainText('已复制');
-  const shared = await context.newPage();
-  await shared.goto(await page.evaluate(() => window.sharedRabiLink));
-  await expect(shared.locator('[data-record-link-status]')).toContainText('已恢复工作点');
-  expect(await chartState(shared)).toEqual(original);
-
-  await openRabiRecords(page);
-  const save = page.locator('#calculationRecordExport');
-  await save.locator(':scope > summary').click();
-  const downloading = page.waitForEvent('download');
-  await page.locator('#configExport').click();
-  const download = await downloading;
-  const buffer = await (await import('node:fs/promises')).readFile(await download.path());
-  const config = JSON.parse(buffer);
+  const config = (await exportRabiChartRecord(page)).configuration;
   expect(config.schemaVersion).toBe(3);
   expect(config.chartView.color).toBeNull();
   const reopened = await context.newPage();
-  await openSelection(reopened, nsSelection);
-  await reopened.locator('#configFile').setInputFiles({ name: 'view.json', mimeType: 'application/json', buffer });
-  await expect(reopened.locator('#configStatus')).toContainText('已恢复计算配置');
+  await gotoRabiRecord(reopened, config);
+  await expect(reopened.locator('#configStatus')).toContainText('已恢复工作点');
   expect(await chartState(reopened)).toEqual(original);
-  await expect(reopened.locator('#recordSnapshot [data-saved-content]')).toContainText('1.98258 µs');
 
   const old = {...config, schemaVersion: 2};
   delete old.chartView;
-  await reopened.locator('#configFile').setInputFiles({ name: 'old-v2.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(old)) });
-  await expect(reopened.locator('#configStatus')).toContainText('已恢复计算配置');
+  await gotoRabiRecord(reopened, old);
+  await expect(reopened.locator('#configStatus')).toContainText('已恢复工作点');
   await expect(reopened.locator('#rabiResult')).toHaveAttribute('data-status','valid');
 });
 
@@ -474,8 +442,9 @@ test('the Rabi anchor opens the workspace and the narrow scan exposes one plot a
   const anchor=page.locator('#secRabi');
   await expect.poll(() => anchor.evaluate(element => ({top:Math.round(element.getBoundingClientRect().top), scrolled:scrollY>0})))
     .toEqual({top:await anchor.evaluate(element=>Math.round(parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop)+parseFloat(getComputedStyle(element).scrollMarginTop))),scrolled:true});
-  await expect(page.locator('#rabiRecords > summary')).toBeVisible();
-  await expect(page.locator('#recordLinks')).toBeHidden();
+  await expect(page.locator('#rabiSourceEntry > summary')).toBeVisible();
+  await expect(page.locator('#rabiSourceEntry')).not.toHaveAttribute('open', '');
+  await expect(page.locator('#rabiRecords, #recordLinks, #rabiFormulaOpen, #rabiFormulaDialog')).toHaveCount(0);
   await expect(page.locator('#rabiResult .result-number')).toHaveText('55.2367');
   if(page.viewportSize().width<=640){
     await expect(page.locator('[data-rabi-sticky]')).toHaveCount(0);
@@ -489,12 +458,13 @@ test('the Rabi anchor opens the workspace and the narrow scan exposes one plot a
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(page.viewportSize().width);
 });
 
-test('T3 links directly to the conditional Pizzocaro case and the formula and Wiki share working units',async ({page})=>{
+test('T3 links directly to the conditional Pizzocaro case and the formula and symbol legend share working units',async ({page})=>{
   await openSelection(page,['T3',.5,.5,'pi','0.5|0.5|0.5|0.5|0',null]);
   await selectRabiUnit(page.locator('.rp-calc-unit[data-field="power"]'), 'nW');
   await page.locator('#rpCalcP').fill('70');
   await page.locator('#rpCalcW').fill('200');
   const comparison=page.locator('#pizzocaroT3Comparison');
+  await openRabiSources(page);
   await page.getByRole('link',{name:'Pizzocaro 2017 条件对照'}).click();
   await expect(page).toHaveURL(/#pizzocaroT3Comparison$/);
   await expect(comparison).toHaveAttribute('open','');
@@ -504,11 +474,11 @@ test('T3 links directly to the conditional Pizzocaro case and the formula and Wi
   await expect(comparison.getByRole('link')).toHaveAttribute('href','https://arxiv.org/abs/1609.01610v2');
   await expect(page.getByTestId('evidence-offer')).toHaveCount(1);
   await expect(page.getByTestId('evidence-xu')).toHaveCount(1);
-  await page.locator('#rabiFormulaOpen').click();
-  const formula=page.locator('#rabiFormulaDialog');
-  await expect(formula.locator('[data-rabi-variable="power"]')).toHaveText('70 nW');
-  await expect(formula.locator('[data-rabi-variable="rabi"]')).toHaveText('13.9086 Hz');
-  await expect(formula.locator('.rabi-formula-constants')).not.toHaveAttribute('open','');
-  await formula.getByRole('link',{name:'Wiki：Rabi 振荡推导'}).click();
-  await expect(page.locator('#wikiRabiWorkpoint')).toContainText('13.9086 Hz · 理想共振 π 时间 35.9489 ms');
+  await expect(page.locator('#rabiResult [data-unified-formula]')).toBeVisible();
+  const symbols=page.locator('#rabiFormulaSymbols');
+  await expect(symbols).not.toHaveAttribute('open','');
+  await symbols.locator(':scope > summary').click();
+  await expect(symbols.locator('[data-normalized-values]')).toContainText('70 nW');
+  await expect(symbols.locator('[data-normalized-values]')).toContainText('13.9086 Hz');
+  await expect(page.locator('#rabiFormulaOpen, #rabiFormulaDialog')).toHaveCount(0);
 });

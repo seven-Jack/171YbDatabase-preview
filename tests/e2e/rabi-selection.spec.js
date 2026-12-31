@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { CORE_TRANSITIONS } from '../../src/data/catalog.js';
 import { exportCalculationConfig } from '../../src/state/config.js';
-import { chooseRabiTransition, openRabiRecords } from './docs-sidebar.js';
+import { chooseRabiTransition, gotoRabiRecord, rabiSelectionHash } from './docs-sidebar.js';
 
 async function openRabi(page, selection) {
   const query = selection ? `?${new URLSearchParams({ selection: JSON.stringify(selection) })}` : '';
@@ -90,27 +90,27 @@ test('Rabi offers the T lines directly and uses exact nS results for keyboard se
   await expect(matches).toHaveCount(1);
 });
 
-test('Rabi source reference sits at the bottom source area and follows transition and F′ branch', async ({ page }) => {
+test('Rabi source reference sits at the bottom source entry and follows transition and F′ branch', async ({ page }) => {
   await openRabi(page, ['T2', .5, 1.5, 'sigmap', '0.5|0.5|1.5|1.5|1', null]);
   const ref = page.locator('#rabiSourceReference');
   await expect(page.locator('#currentContext a[href="#selectedSource"]')).toHaveCount(0);
   await expect(page.locator('#toolsContextSection .tools-context-actions a')).toHaveCount(2);
-  await expect(page.locator('[data-rabi-sources-slot] #rabiSourceReference')).toHaveCount(1);
+  await expect(page.locator('#rabiSourceEntry > summary #rabiSourceReference')).toHaveCount(1);
+  await expect(page.locator('#rabiSourceEntry')).not.toHaveAttribute('open', '');
   await expect(ref).toBeVisible();
-  await expect(ref.locator('[data-rabi-source-link]')).toHaveAttribute('href', '#selectedSource');
-  await expect(ref.locator('[data-rabi-source-link]')).toContainText('来源 · Kroeze 等 · 表 10 · F′=3/2');
-  await expect(ref.locator('[data-rabi-source-link]')).toHaveAttribute('data-source-id', 'ref-01');
-  await expect(ref.locator('[data-rabi-source-link]')).toHaveAttribute('data-source-branch', '1.5');
+  await expect(ref).toContainText('来源 · Kroeze 等 · 表 10 · F′=3/2');
+  await expect(ref).toHaveAttribute('data-source-id', 'ref-01');
+  await expect(ref).toHaveAttribute('data-source-branch', '1.5');
 
   await chooseRabiTransition(page, 'T3');
-  await expect(ref.locator('[data-rabi-source-link]')).toContainText('T3 内部补充记录 · F′=1/2');
-  await expect(ref.locator('[data-rabi-source-link]')).toHaveAttribute('data-source-id', 'internal-t3-20260908');
-  await expect(ref.locator('[data-rabi-source-link]')).toHaveAttribute('data-source-branch', '0.5');
+  await expect(ref).toContainText('T3 内部补充记录 · F′=1/2');
+  await expect(ref).toHaveAttribute('data-source-id', 'internal-t3-20260908');
+  await expect(ref).toHaveAttribute('data-source-branch', '0.5');
 
   await openRabi(page, ['R2', .5, 1.5, 'sigmap', '0.5|0.5|1.5|1.5|1', null]);
-  await expect(ref.locator('[data-rabi-source-link]')).toHaveAttribute('data-source-id', 'internal-r017-20261110');
-  await expect(ref.locator('[data-rabi-source-link]')).toContainText('F′=3/2');
-  await expect(ref.locator('[data-rabi-source-link]')).not.toHaveAttribute('href', /Calculation/);
+  await expect(ref).toHaveAttribute('data-source-id', 'internal-r017-20261110');
+  await expect(ref).toContainText('F′=3/2');
+  await expect(ref).not.toHaveAttribute('href', /Calculation/);
 
   await openRabi(page, ['NS-legacy', .5, .5, 'sigmap', '0.5|-0.5|0.5|0.5|1', null]);
   await expect(page.locator('#rabiSourceReference')).toBeHidden();
@@ -126,7 +126,7 @@ test('Rabi displays the restored legacy ID and exact channel after opening an ol
   await expect(transition).toHaveAttribute('aria-expanded', 'false');
   await expect(channel).toHaveValue(key);
   await expect(page.locator('#rabiResult')).toHaveAttribute('data-status', 'valid');
-  await expect(page.locator('#selectedSource > summary')).toHaveText('R2 · 数值与来源');
+  await expect(page.locator('#rabiSourceReference')).toHaveAttribute('data-source-id', 'internal-r017-20261110');
 
   const config = exportCalculationConfig({
     transition: CORE_TRANSITIONS.find(row => row.id === 'R2'),
@@ -134,12 +134,10 @@ test('Rabi displays the restored legacy ID and exact channel after opening an ol
     selectedChannel: {F:.5, m:.5, Fp:1.5, mp:1.5, q:1},
   });
   await chooseRabiTransition(page, 'T3');
-  await page.locator('#configFile').setInputFiles({
-    name: 'legacy-r2.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(config)),
-  });
+  await gotoRabiRecord(page, config);
   await expect(transition).toHaveAttribute('data-transition-id', 'R2');
   await expect(channel).toHaveValue(key);
-  await expect(page.locator('#selectedSource > summary')).toHaveText('R2 · 数值与来源');
+  await expect(page.locator('#rabiSourceReference')).toHaveAttribute('data-source-id', 'internal-r017-20261110');
   await expect(page.locator('#rpCalcP')).toHaveValue('12');
   await expect(page.locator('#rpCalcW')).toHaveValue('40');
 });
@@ -177,19 +175,17 @@ test('Rabi groups existing channels by final F and selects both nS branches with
   await expect(transition).toHaveText('R61 · ³P₀ → 61S');
   await expect(channel).toHaveValue(lower[4]);
   await expect(result).toHaveText('252.197 kHz');
-  await expect(page.locator('#selectedSource > summary')).toHaveText('NS-61-F12 · 数值与来源');
+  await expect(page.locator('#rabiSourceReference')).toHaveAttribute('data-source-id', 'internal-r017-ns-20261111');
   expect(JSON.parse(new URL(page.url()).searchParams.get('selection'))).toEqual(lower);
   expect(await groups()).toEqual(paired);
 
-  await openRabiRecords(page);
-  await page.locator('#calculationRecordExport > summary').click();
-  await page.locator('[data-copy-record="selection"]').click();
-  const shared = await page.evaluate(() => window.rabiShared);
-  const record = new URLSearchParams(new URL(shared).hash.slice(1));
+  const selectionText = new URL(page.url()).searchParams.get('selection');
+  expect(JSON.parse(selectionText)).toEqual(lower);
+  const record = new URLSearchParams(rabiSelectionHash(selectionText));
   expect(record.get('record')).toBe(lower[0]);
   expect(record.get('fp')).toBe('0.5');
   expect(JSON.parse(record.get('selection'))).toEqual(lower);
-  await page.goto(shared);
+  await page.goto(`./#${record.toString()}`);
   await expect(page.locator('html')).toHaveAttribute('data-app-ready', 'true');
   await page.evaluate(() => { location.hash = '#secRabi'; });
   await expect(transition).toBeVisible();
@@ -209,7 +205,7 @@ test('Rabi groups existing channels by final F and selects both nS branches with
   await expect(transition).toHaveAttribute('data-transition-id', upper[0]);
   await expect(channel).toHaveValue(upper[4]);
   await expect(result).toHaveText('342.757 kHz');
-  await expect(page.locator('#selectedSource > summary')).toHaveText('NS-61-F32 · 数值与来源');
+  await expect(page.locator('#rabiSourceReference')).toHaveAttribute('data-source-id', 'internal-r017-ns-20261111');
   expect(JSON.parse(new URL(page.url()).searchParams.get('selection'))).toEqual(upper);
 
   await chooseRabiTransition(page, 'T7');
@@ -264,7 +260,7 @@ test('Rabi keeps both selector labels beside their fields and fits long options 
   expect(layout.scrollWidth).toBe(layout.width);
   await expect(page.locator('#currentContext a')).toHaveCount(0);
   await expect(page.locator('#rabiSourceReference')).toBeVisible();
-  await expect(page.locator('#rabiSourceReference [data-rabi-source-link]')).toHaveAttribute('href', '#selectedSource');
+  await expect(page.locator('#rabiSourceReference')).toHaveAttribute('data-source-id', 'internal-r017-ns-20261111');
 
   await channel.click();
   const picker = await channel.evaluate(select => {
@@ -294,7 +290,7 @@ test('Rabi keeps both selector labels beside their fields and fits long options 
   await expect(match).toBeInViewport({ratio:1});
   const openLayout = await panel.evaluate(node => {
     const bounds = node.getBoundingClientRect();
-    const source = document.querySelector('#rabiSourceReference [data-rabi-source-link]').getBoundingClientRect();
+    const source = document.querySelector('#rabiSourceEntry > summary').getBoundingClientRect();
     const left = Math.max(bounds.left, source.left);
     const right = Math.min(bounds.right, source.right);
     const top = Math.max(bounds.top, source.top);
@@ -353,15 +349,12 @@ test('R65 is a single calculation object and both selected branches share their 
     await expect(transition).toHaveText(label);
     await expect(transition).toHaveAttribute('data-transition-id', id);
     await expect(result).toHaveText(frequency);
-    await expect(page.locator('#selectedSource > summary')).toHaveText(`${id} · 数值与来源`);
-    await openRabiRecords(page);
-    await page.locator('#calculationRecordExport > summary').click();
-    await page.locator('[data-copy-record="selection"]').click();
-    const shared = await page.evaluate(() => window.rabiShared);
-    const record = new URLSearchParams(new URL(shared).hash.slice(1));
+    await expect(page.locator('#rabiSourceReference')).toHaveAttribute('data-source-id', 'internal-r017-ns-20261111');
+    const selectionText = new URL(page.url()).searchParams.get('selection');
+    const record = new URLSearchParams(rabiSelectionHash(selectionText));
     expect(record.get('record')).toBe(id);
     expect(JSON.parse(record.get('selection'))[4]).toBe(key);
-    await page.goto(shared);
+    await page.goto(`./#${record.toString()}`);
     await expect(page.locator('html')).toHaveAttribute('data-app-ready', 'true');
     await page.evaluate(() => { location.hash = '#secRabi'; });
     await expect(transition).toHaveText(label);

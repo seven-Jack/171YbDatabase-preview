@@ -1,6 +1,5 @@
 import {test, expect} from '@playwright/test';
-import {readFile} from 'node:fs/promises';
-import {chooseRabiChannel, goRabiPage, goIndexPage, sidebarLink, openPolarizationDiagram, openRabiRecords, selectRabiUnit } from './docs-sidebar.js';
+import {chooseRabiChannel, exportRabiConfig, goRabiPage, goIndexPage, sidebarLink, openPolarizationDiagram, selectRabiUnit } from './docs-sidebar.js';
 
 const problems=new WeakMap();
 const coreRows=page=>page.locator('table[data-table="core"] tbody tr[data-row-id]');
@@ -20,25 +19,7 @@ async function choose(page,id,channel){
 }
 async function config(page){
   await goRabi(page);
-  const pending=page.waitForEvent('download');
-  await openRabiRecords(page);
-  const save = page.locator('#calculationRecordExport');
-  if (await save.getAttribute('open') === null) await save.locator(':scope > summary').click();
-  await page.locator('#configExport').click();
-  const download=await pending;
-  const value=JSON.parse(await readFile(await download.path(),'utf8'));
-  delete value.exportedAt;
-  return value;
-}
-async function record(page){
-  await goRabi(page);
-  await openRabiRecords(page);
-  const menu=page.locator('#calculationRecordExport');
-  if(await menu.getAttribute('open')===null)await menu.locator(':scope > summary').click();
-  const pending=page.waitForEvent('download');
-  await page.locator('#recordExportJSON').click();
-  const download=await pending;
-  return JSON.parse(await readFile(await download.path(),'utf8'));
+  return exportRabiConfig(page);
 }
 async function definitions(page){
   await goRabi(page);
@@ -227,32 +208,32 @@ test('invalid M1 context clears comparison values while valid zero power remains
   await expectFrequency(page,'T2',0);
   await expectFrequency(page,'T3',0);
   await expect(card(page,'T2').locator('.data-comparison-result strong')).toHaveText('0');
-  const saved=await record(page);
-  expect(saved.configuration.result.frequency_Hz).toBe(0);
-  expect(saved.configuration.result.piTime_s).toBeNull();
+  const saved=await config(page);
+  expect(saved.result.frequency_Hz).toBe(0);
+  expect(saved.result.piTime_s).toBeNull();
 });
 
 test('loading a comparison explicitly restores its shared work point and makes M5 export that object only',async ({page})=>{
   await choose(page,'T3','0.5|0.5|0.5|0.5|0');
-  const before=await record(page);
+  const before=await config(page);
   await add(page,'T2','T3');
   const expectedHz=Number(await card(page,'T2').getAttribute('data-rabi-hz'));
-  expect((await record(page)).transition.id).toBe('T3');
+  expect((await config(page)).transitionId).toBe('T3');
   await goData(page);
   await card(page,'T2').locator('[data-comparison-load]').click();
   await expect(page).toHaveURL(/#secRabi$/);
   await expect(page.locator('#selectionContext')).toHaveAttribute('data-selection-transition','T2');
   await expect(page.locator('#selectionContext')).toHaveAttribute('data-selection-mode','explicit');
   await expect(page.locator('#rabiToolTitle')).toBeFocused();
-  const after=await record(page);
-  expect(after.transition.id).toBe('T2');
-  expect(after.configuration.parameters.power_W).toBe(before.configuration.parameters.power_W);
-  expect(after.configuration.parameters.waist_m).toBe(before.configuration.parameters.waist_m);
-  expect(after.configuration.inputDefinition).toEqual(before.configuration.inputDefinition);
-  expect(after.configuration.selection.channel).toEqual(before.configuration.selection.channel);
-  expect(after.configuration.result.frequency_Hz).toBeCloseTo(expectedHz,7);
-  expect(after.evidence.sources.some(source=>/offer|xu-2014/.test(source.id))).toBe(false);
-  expect(after.evidence.rows.find(row=>row.key==='experiment').status).toBe('not-closed');
+  const after=await config(page);
+  expect(after.transitionId).toBe('T2');
+  expect(after.parameters.power_W).toBe(before.parameters.power_W);
+  expect(after.parameters.waist_m).toBe(before.parameters.waist_m);
+  expect(after.inputDefinition).toEqual(before.inputDefinition);
+  expect(after.selection.channel).toEqual(before.selection.channel);
+  expect(after.result.frequency_Hz).toBeCloseTo(expectedHz,7);
+  await expect(page.locator('#rabiSourceEntry')).not.toContainText(/offer-2026|xu-2014/);
+  await expect(page.getByTestId('evidence-row-experiment')).toHaveAttribute('data-evidence-status','not-closed');
 });
 
 test('keyboard filters and row navigation preserve focus and clear filtered-out comparisons safely',async ({page})=>{

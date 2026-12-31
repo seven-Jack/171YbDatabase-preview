@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { chooseRabiChannel, goRabiPage, openRabiEvidence, openRabiRecords, openRabiSources, rabiDirection } from './docs-sidebar.js';
+import { exportRabiConfig, gotoRabiRecord, openRabiEvidence, openRabiSources, rabiDirection } from './docs-sidebar.js';
 
 const nsSelection = ['NS-61-F12', 0.5, 0.5, 'sigmap', '0.5|-0.5|0.5|0.5|1', null];
 const t2Selection = ['T2', 0.5, 1.5, 'sigmap', '0.5|0.5|1.5|1.5|1', null];
@@ -47,26 +47,27 @@ test('three directions render the same always-visible formula, derived lines and
   await expect(details.locator('.rabi-current-formula-toggle, .rabi-current-formula-chevron')).toHaveCount(0);
   await expect(result.locator(':scope > strong')).toBeVisible();
   await expect(result.locator(':scope > .result-derived')).toBeVisible();
-  await expect(result.locator(':scope > .result-context .result-dipole-line')).toBeVisible();
-  await expect(details.locator('.result-derived, .result-dipole-line')).toHaveCount(0);
+  await expect(result.locator(':scope > .result-context .result-dipole-line')).toHaveCount(0);
+  await expect(details.locator('.result-derived')).toHaveCount(0);
+  await expect(details.locator(':scope > .rabi-current-formula-body .result-dipole-line')).toHaveCount(0);
+  await expect(symbolsBody.locator('.result-dipole-line')).toHaveCount(1);
 
   const piLine = result.locator('[data-derived-line="pi-time"]');
   const intensityLine = result.locator('[data-derived-line="intensity"]');
   await expect(piLine.locator('.result-derived-label')).toHaveText('理想共振 π 时间');
-  await expect(piLine.locator('[role="math"] .rabi-math-frac')).toHaveCount(1);
-  await expect(piLine.locator('[role="math"] .rabi-math-num')).toHaveText('π');
-  await expect(piLine.locator('[role="math"] .rabi-math-den')).toHaveText('Ω');
+  await expect(piLine.locator('[role="math"]')).toContainText('π/');
+  await expect(piLine.locator('[role="math"] .rabi-math-frac')).toHaveCount(0);
   await expect(piLine.locator('sub')).toHaveText('π');
+  await expect(piLine.locator('[role="math"]')).toHaveAttribute('aria-label', 't 下标 π 等于 π 除以 Ω');
   await expect(piLine.locator('[data-result-pi-time]')).toHaveText('1.98258 µs');
   await expect(piLine).toContainText('=');
   await expect(intensityLine.locator('.result-derived-label')).toHaveText('分量峰值光强');
-  await expect(intensityLine.locator('[role="math"] .rabi-math-frac')).toHaveCount(1);
-  await expect(intensityLine.locator('[role="math"] .rabi-math-num')).toContainText('2');
-  await expect(intensityLine.locator('[role="math"] .rabi-math-num')).toContainText('P');
-  await expect(intensityLine.locator('[role="math"] .rabi-math-den')).toContainText('π');
-  await expect(intensityLine.locator('[role="math"] .rabi-math-den')).toContainText('w');
+  await expect(intensityLine.locator('[role="math"]')).toContainText('2');
+  await expect(intensityLine.locator('[role="math"]')).toContainText('/(π');
+  await expect(intensityLine.locator('[role="math"] .rabi-math-frac')).toHaveCount(0);
   await expect(intensityLine.locator('[role="math"] sup')).toHaveText('2');
   await expect(intensityLine.locator('[role="math"] sub')).toHaveCount(3);
+  await expect(intensityLine.locator('[role="math"]')).toHaveAttribute('aria-label', 'I 下标 0,q 等于 2 P 下标 q 除以括号 π w 下标 0 的平方');
   await expect(intensityLine.locator('[data-result-intensity]')).toHaveText('25.4648 W/cm²');
   await expect(intensityLine).toContainText('=');
 
@@ -83,14 +84,7 @@ test('three directions render the same always-visible formula, derived lines and
   await expect(body.locator('[data-unified-formula] [data-highlight]')).toHaveCount(1);
   await expect(body.locator('[data-unified-formula] [data-highlight="rabi"]')).toContainText('Ω');
   await expect(body.locator('[data-formula-part]')).toHaveCount(0);
-  await expect(body.locator('[data-normalized-values]')).toContainText('Pq = 1 mW');
-  await expect(body.locator('[data-normalized-values]')).toContainText('w0 = 50 µm');
-  await expect(body.locator('[data-normalized-values]')).toContainText('252.197 kHz');
-  await expect(body.locator('[data-formula-substitution="rabi"]')).toContainText('252.197 kHz');
-  await expect(body.locator('[data-formula-substitution="rabi"]')).toContainText('1 mW');
-  await expect(body.locator('[data-formula-substitution="rabi"]')).toContainText('50 µm');
-  await expect(body.locator('[data-formula-substitution="rabi"]')).toContainText('本次待求量：Ω/(2π) = 252.197 kHz');
-  await expect(body.locator('[data-formula-conversions]')).toHaveCount(0);
+  await expect(body.locator('[data-normalized-values], [data-formula-substitution], [data-formula-conversions]')).toHaveCount(0);
 
   await expect(symbolsDetails).not.toHaveAttribute('open', '');
   await expect(symbolsDetails.locator(':scope > summary')).toHaveText('符号说明');
@@ -98,6 +92,15 @@ test('three directions render the same always-visible formula, derived lines and
   await openSymbols(page);
   await expect(symbolsDetails).toHaveAttribute('open', '');
   await expect(legend).toBeVisible();
+  const inputs = legend.locator('[data-formula-inputs]');
+  await expect(inputs.locator('[data-normalized-values]')).toContainText('Pq = 1 mW');
+  await expect(inputs.locator('[data-normalized-values]')).toContainText('w0 = 50 µm');
+  await expect(inputs.locator('[data-normalized-values]')).toContainText('252.197 kHz');
+  await expect(inputs.locator('[data-formula-substitution="rabi"]')).toContainText('252.197 kHz');
+  await expect(inputs.locator('[data-formula-substitution="rabi"]')).toContainText('1 mW');
+  await expect(inputs.locator('[data-formula-substitution="rabi"]')).toContainText('50 µm');
+  await expect(inputs.locator('[data-formula-substitution="rabi"]')).toContainText('本次待求量：Ω/(2π) = 252.197 kHz');
+  await expect(inputs.locator('[data-formula-conversions]')).toHaveCount(0);
   await expect(legend.locator('[data-symbol]')).toHaveCount(10);
   for (const symbol of symbols) await expect(legend.locator(`[data-symbol="${symbol}"]`)).toHaveCount(1);
   await expect(legend.locator('[data-symbol="Ω"]')).toContainText('Rabi 角频率');
@@ -114,10 +117,15 @@ test('three directions render the same always-visible formula, derived lines and
   await expect(legend.locator('[data-explanation="dipole"]')).toContainText('F 级约化矩阵元');
   await expect(legend.locator('[data-explanation="dipole"]')).toContainText('ea₀ 为电偶极矩原子单位');
   await expect(legend.locator('[data-explanation="dipole"]')).toContainText('符号和数值随所选通道变化');
-  await expect(legend).not.toContainText('252.197 kHz');
-  await expect(legend).not.toContainText('1.98258 µs');
-  await expect(legend).not.toContainText('25.4648 W/cm²');
-  await expect(legend).not.toContainText('0.00142293 ea₀');
+  await expect(legend.locator('[data-explanation="dipole"] .result-dipole-line')).toBeVisible();
+  await expect(legend.locator('[data-explanation="dipole"] [data-result-dipole]')).toHaveText('0.00142293 ea₀');
+  await expect(legend.locator('[data-explanation="dipole"] [data-result-dipole-factor]')).toHaveText('0.57735');
+  await expect(legend.locator('[data-explanation="dipole"] [data-result-dipole-symbol]')).toHaveText('DF');
+  const readings = legend.locator('.rabi-result-reading-list');
+  await expect(readings).not.toContainText('252.197 kHz');
+  await expect(readings).not.toContainText('1.98258 µs');
+  await expect(readings).not.toContainText('25.4648 W/cm²');
+  await expect(readings).toContainText('0.00142293 ea₀');
 
   await rabiDirection(page, 'power').check();
   await expect(details).toHaveAttribute('data-direction', 'power');
@@ -127,8 +135,8 @@ test('three directions render the same always-visible formula, derived lines and
   expect(await formulaText(page)).toBe(unifiedText);
   await expect(body.locator('[data-unified-formula] [data-highlight]')).toHaveCount(1);
   await expect(body.locator('[data-unified-formula] [data-highlight="power"]')).toContainText('P');
-  await expect(body.locator('[data-formula-substitution="power"]')).toContainText('本次待求量：Pq = 1 mW');
-  await expect(body.locator('[data-formula-substitution="power"]')).not.toContainText('1000 µW');
+  await expect(inputs.locator('[data-formula-substitution="power"]')).toContainText('本次待求量：Pq = 1 mW');
+  await expect(inputs.locator('[data-formula-substitution="power"]')).not.toContainText('1000 µW');
   await expect(page.locator('#rabiResult strong')).toHaveText('1 mW');
   await expect(symbolsDetails).toHaveAttribute('open', '');
   await expect(legend).toBeVisible();
@@ -141,18 +149,13 @@ test('three directions render the same always-visible formula, derived lines and
   expect(await formulaText(page)).toBe(unifiedText);
   await expect(body.locator('[data-unified-formula] [data-highlight]')).toHaveCount(1);
   await expect(body.locator('[data-unified-formula] [data-highlight="waist"]')).toContainText('w');
-  await expect(body.locator('[data-formula-substitution="waist"]')).toContainText('本次待求量：w0 = 50 µm');
+  await expect(inputs.locator('[data-formula-substitution="waist"]')).toContainText('本次待求量：w0 = 50 µm');
   await expect(page.locator('#rabiResult strong')).toHaveText('50 µm');
 
   await rabiDirection(page, 'rabi').check();
   await expect(details).toHaveAttribute('data-direction', 'rabi');
   expect(await formulaText(page)).toBe(unifiedText);
-  await expect(body.locator('[data-formula-substitution="rabi"]')).toContainText('252.197 kHz');
-
-  await page.locator('#rabiFormulaOpen').click();
-  await expect(page.locator('#rabiFormulaDialog')).toBeVisible();
-  await expect(page.locator('#rabiFormulaDialog [data-rabi-variable="rabi"]')).toHaveText('252.197 kHz');
-  await page.locator('#rabiFormulaClose').click();
+  await expect(inputs.locator('[data-formula-substitution="rabi"]')).toContainText('252.197 kHz');
   const definitions = await openDefinitions(page);
   await expect(definitions.locator('.beam-input-equations > span')).toHaveCount(3);
   expect(errors).toEqual([]);
@@ -171,47 +174,48 @@ test('40 mW upstream total, 32 mW atoms total and 16 mW component round-trip thr
   await expect(page.locator('#rabiResult strong')).toHaveText('1.26098 MHz');
   const details = formulaSection(page);
   const body = details.locator('.rabi-current-formula-body');
+  const symbols = details.locator('[data-rabi-formula-symbols-body]');
   const unifiedText = await formulaText(page);
   await expect(body.locator('[data-unified-formula="rabi"] [data-highlight="rabi"]')).toBeVisible();
-  await expect(body.locator('[data-normalized-values]')).toContainText('Pq = 16 mW');
-  await expect(body.locator('[data-normalized-values]')).toContainText('w0 = 40 µm');
-  await expect(body.locator('[data-normalized-values]')).toContainText('1.26098 MHz');
-  await expect(body.locator('[data-normalized-values]')).toContainText('0.00142293 ea₀');
-  await expect(body.locator('[data-formula-substitution="rabi"]')).toContainText('1.26098 MHz');
-  await expect(body.locator('[data-conversion="power"]')).toContainText('Pq = Pin · η · fq = 40 mW × 0.8 × 0.5 = 16 mW');
-  await expect(body.locator('[data-conversion="size"]')).toContainText('w0 = D / 2 = 80 µm / 2 = 40 µm');
+  await expect(symbols.locator('[data-normalized-values]')).toContainText('Pq = 16 mW');
+  await expect(symbols.locator('[data-normalized-values]')).toContainText('w0 = 40 µm');
+  await expect(symbols.locator('[data-normalized-values]')).toContainText('1.26098 MHz');
+  await expect(symbols.locator('[data-normalized-values]')).toContainText('0.00142293 ea₀');
+  await expect(symbols.locator('[data-formula-substitution="rabi"]')).toContainText('1.26098 MHz');
+  await expect(symbols.locator('[data-conversion="power"]')).toContainText('Pq = Pin · η · fq = 40 mW × 0.8 × 0.5 = 16 mW');
+  await expect(symbols.locator('[data-conversion="size"]')).toContainText('w0 = D / 2 = 80 µm / 2 = 40 µm');
 
   await rabiDirection(page, 'power').check();
   await expect(page.locator('#rpCalcMini .rp-calc-field[data-field="power"]')).toBeHidden();
   await expect(page.locator('#rabiResult strong')).toHaveText('40 mW');
   await expect(body.locator('[data-unified-formula="power"]')).toBeVisible();
   expect(await formulaText(page)).toBe(unifiedText);
-  await expect(body.locator('[data-formula-substitution="power"]')).toContainText('本次待求量：Pq = 16 mW');
-  await expect(body.locator('[data-conversion="power"]')).toContainText('Pin = Pq / (η fq) = 16 mW / (0.8 × 0.5) = 40 mW');
-  await expect(body.locator('[data-conversion="power"]')).toContainText('只有入射总功率同时除 η fq');
-  await expect(body.locator('[data-conversion="size"]')).toContainText('w0 = D / 2 = 80 µm / 2 = 40 µm');
+  await expect(symbols.locator('[data-formula-substitution="power"]')).toContainText('本次待求量：Pq = 16 mW');
+  await expect(symbols.locator('[data-conversion="power"]')).toContainText('Pin = Pq / (η · fq) = 16 mW / (0.8 × 0.5) = 40 mW');
+  await expect(symbols.locator('[data-conversion="power"]')).toContainText('只有入射总功率同时除 η · fq');
+  await expect(symbols.locator('[data-conversion="size"]')).toContainText('w0 = D / 2 = 80 µm / 2 = 40 µm');
 
   await page.locator('#beamPowerPlane').selectOption('atoms');
   await expect(page.locator('#rabiResult strong')).toHaveText('32 mW');
-  await expect(body.locator('[data-conversion="power"]')).toContainText('Patoms = Pq / fq = 16 mW / 0.5 = 32 mW');
-  await expect(body.locator('[data-conversion="power"]')).not.toContainText('η f');
+  await expect(symbols.locator('[data-conversion="power"]')).toContainText('Patoms = Pq / fq = 16 mW / 0.5 = 32 mW');
+  await expect(symbols.locator('[data-conversion="power"]')).not.toContainText('η f');
 
   await page.locator('#beamPowerBasis').selectOption('component');
   await expect(page.locator('#rabiResult strong')).toHaveText('16 mW');
-  await expect(body.locator('[data-conversion="power"]')).toHaveCount(0);
-  await expect(body.locator('[data-conversion="size"]')).toContainText('w0 = D / 2 = 80 µm / 2 = 40 µm');
+  await expect(symbols.locator('[data-conversion="power"]')).toHaveCount(0);
+  await expect(symbols.locator('[data-conversion="size"]')).toContainText('w0 = D / 2 = 80 µm / 2 = 40 µm');
 
   await rabiDirection(page, 'waist').check();
   await expect(page.locator('#rpCalcMini .rp-calc-field[data-field="waist"]')).toBeHidden();
   await expect(page.locator('#rabiResult strong')).toHaveText('80 µm');
   await expect(body.locator('[data-unified-formula="waist"] [data-highlight="waist"]')).toBeVisible();
   expect(await formulaText(page)).toBe(unifiedText);
-  await expect(body.locator('[data-formula-substitution="waist"]')).toContainText('本次待求量：w0 = 40 µm');
-  await expect(body.locator('[data-conversion="size"]')).toContainText('D = 2w0 = 2 × 40 µm = 80 µm');
+  await expect(symbols.locator('[data-formula-substitution="waist"]')).toContainText('本次待求量：w0 = 40 µm');
+  await expect(symbols.locator('[data-conversion="size"]')).toContainText('D = 2w0 = 2 × 40 µm = 80 µm');
 
   await page.locator('#beamPowerBasis').selectOption('linear-total');
   await expect(page.locator('#rabiResult strong')).toHaveText('80 µm');
-  await expect(body.locator('[data-conversion="power"]')).toContainText('Pq = Patoms · fq = 32 mW × 0.5 = 16 mW');
+  await expect(symbols.locator('[data-conversion="power"]')).toContainText('Pq = Patoms · fq = 32 mW × 0.5 = 16 mW');
 });
 
 test('zero coupling, inverse no-solution and missing channel states give explicit formula feedback', async ({ page }) => {
@@ -407,6 +411,7 @@ test('symbols start collapsed and keep the manual open or closed state across di
   const legend = symbolsDetails.locator('[data-formula-symbols]');
   const result = page.locator('#rabiResult');
   const body = details.locator('.rabi-current-formula-body');
+  const symbolsBody = symbolsDetails.locator('[data-rabi-formula-symbols-body]');
   const toggleByUser = async key => {
     if (hasTouch) await summary.tap();
     else { await summary.focus(); await page.keyboard.press(key); }
@@ -414,7 +419,8 @@ test('symbols start collapsed and keep the manual open or closed state across di
   const expectMainReadingsVisible = async () => {
     await expect(result.locator(':scope > strong')).toBeVisible();
     await expect(result.locator(':scope > .result-derived')).toBeVisible();
-    await expect(result.locator(':scope > .result-context .result-dipole-line')).toBeVisible();
+    await expect(result.locator(':scope > .result-context .result-dipole-line')).toHaveCount(0);
+    await expect(symbolsBody.locator('.result-dipole-line')).toHaveCount(1);
   };
   await expect(page.locator('#beamDefinitionSettings')).not.toHaveAttribute('open', '');
   await expect(symbolsDetails).not.toHaveAttribute('open', '');
@@ -422,7 +428,7 @@ test('symbols start collapsed and keep the manual open or closed state across di
   await expect(summary).not.toContainText(/展开|收起/);
   await expect(details.locator('.rabi-current-formula-heading')).toHaveText('计算公式');
   await expect(body.locator('[data-unified-formula="rabi"]')).toBeVisible();
-  await expect(body.locator('[data-normalized-values]')).toContainText('Pq = 1 mW');
+  await expect(symbolsBody.locator('[data-normalized-values]')).toContainText('Pq = 1 mW');
   await expect(legend).toBeHidden();
   await expectMainReadingsVisible();
 
@@ -439,8 +445,8 @@ test('symbols start collapsed and keep the manual open or closed state across di
 
   await page.locator('#rpCalcW').fill('60');
   await expect(symbolsDetails).toHaveAttribute('open', '');
-  await expect(body.locator('[data-normalized-values]')).toContainText('w0 = 60 µm');
-  await expect(body.locator('[data-formula-substitution="power"]')).toContainText('60 µm');
+  await expect(symbolsBody.locator('[data-normalized-values]')).toContainText('w0 = 60 µm');
+  await expect(symbolsBody.locator('[data-formula-substitution="power"]')).toContainText('60 µm');
 
   await toggleByUser('Space');
   await expect(symbolsDetails).not.toHaveAttribute('open', '');
@@ -450,7 +456,7 @@ test('symbols start collapsed and keep the manual open or closed state across di
 
   await page.locator('#rpCalcW').fill('70');
   await expect(symbolsDetails).not.toHaveAttribute('open', '');
-  await expect(body.locator('[data-normalized-values]')).toContainText('w0 = 70 µm');
+  await expect(symbolsBody.locator('[data-normalized-values]')).toContainText('w0 = 70 µm');
   await rabiDirection(page, 'waist').check();
   await expect(details).toHaveAttribute('data-direction', 'waist');
   await expect(symbolsDetails).not.toHaveAttribute('open', '');
@@ -500,7 +506,7 @@ test('symbols start collapsed and keep the manual open or closed state across di
   await expectMainReadingsVisible();
 });
 
-test('restoring a saved record updates the unified highlight, substitution and conversion notes with the restored workpoint', async ({ page }) => {
+test('restoring a legacy record link updates the unified highlight, substitution and conversion notes with the restored workpoint', async ({ page }) => {
   await openSelection(page, nsSelection);
   await openDefinitions(page);
   await page.locator('#beamPowerPlane').selectOption('upstream');
@@ -510,19 +516,9 @@ test('restoring a saved record updates the unified highlight, substitution and c
   await page.locator('#rpCalcP').fill('40');
   await page.locator('#rpCalcW').fill('80');
   await rabiDirection(page, 'power').check();
-  await openRabiRecords(page);
-  const save = page.locator('#calculationRecordExport');
-  if (await save.getAttribute('open') === null) await save.locator(':scope > summary').click();
-  const pending = page.waitForEvent('download');
-  await page.locator('#configExport').click();
-  const download = await pending;
-  const path = await download.path();
-  await page.goto('./#secRabi');
-  await expect(page.locator('html')).toHaveAttribute('data-app-ready', 'true');
-  await goRabiPage(page);
-  await chooseRabiChannel(page);
-  await page.locator('#configFile').setInputFiles(path);
-  await expect(page.locator('#configStatus')).toContainText('已恢复计算配置');
+  const config = await exportRabiConfig(page);
+  await gotoRabiRecord(page, config);
+  await expect(page.locator('#configStatus')).toContainText('已恢复工作点');
   const details = formulaSection(page);
   await expect(details).toHaveAttribute('data-direction', 'power');
   await expect(details.locator('[data-unified-formula="power"] [data-highlight="power"]')).toBeVisible();

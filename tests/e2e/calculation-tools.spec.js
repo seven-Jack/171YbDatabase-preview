@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
-import { goRabiPage, openRabiRecords } from './docs-sidebar.js';
+import { goRabiPage, openRabiSources } from './docs-sidebar.js';
 
 async function selectChannel(page, transition, key) {
   await page.goto('./#secLevel');
@@ -94,8 +94,10 @@ for (const [transition, channel, reading] of [
     await page.locator('#rpCalcP').fill('1');
     await page.locator('#rpCalcW').fill('50');
     await expect(page.locator('#rabiResult strong')).toHaveText(reading);
-    await openRabiRecords(page);
-    await expect(page.locator('#rabiRecords #recordLinks')).toBeVisible();
+    await expect(page.locator('#rabiSourceEntry')).not.toHaveAttribute('open', '');
+    const source = await openRabiSources(page);
+    await expect(source).toBeVisible();
+    await expect(page.locator('#rabiRecords, #recordLinks, #rabiFormulaOpen, #rabiFormulaDialog')).toHaveCount(0);
   });
 }
 

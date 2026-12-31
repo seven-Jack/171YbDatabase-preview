@@ -89,9 +89,9 @@ test('Wiki articles support direct links, illustrate branching, and link back to
 });
 
 const topics = [
-  {id:'wikiRabi', title:'Rabi 振荡与光场耦合', tool:'secRabi', dialog:'rabiFormulaDialog', query:'光场耦合'},
+  {id:'wikiRabi', title:'Rabi 振荡与光场耦合', tool:'secRabi', dialog:null, query:'光场耦合'},
   {id:'wikiHyperfine', title:'超精细结构与 mF 通道', tool:'atlasMfPanel', dialog:'hyperfineFormula', query:'mF 通道'},
-  {id:'wikiClock', title:'钟跃迁与超精细混合', tool:'secRabi', dialog:'rabiFormulaDialog', query:'超精细混合'},
+  {id:'wikiClock', title:'钟跃迁与超精细混合', tool:'secRabi', dialog:null, query:'超精细混合'},
 ];
 
 for (const topic of topics) {
@@ -114,12 +114,20 @@ for (const topic of topics) {
     const selection = () => new URL(page.url()).searchParams.get('selection');
     await expect.poll(() => JSON.parse(selection() || '[]')[0]).toBe('T3');
     const selected = selection();
-    await page.locator(`button[aria-controls="${topic.dialog}"]`).click();
-    const modal = page.locator(`#${topic.dialog}`);
-    await modal.locator(`a[href="#${topic.id}"]`).click();
-    await expect(modal).not.toBeVisible();
-    await expect(article).toBeVisible();
-    expect(selection()).toBe(selected);
+    if (topic.dialog) {
+      await page.locator(`button[aria-controls="${topic.dialog}"]`).click();
+      const modal = page.locator(`#${topic.dialog}`);
+      await modal.locator(`a[href="#${topic.id}"]`).click();
+      await expect(modal).not.toBeVisible();
+      await expect(article).toBeVisible();
+      expect(selection()).toBe(selected);
+    } else {
+      await expect(page.locator('#rabiFormulaOpen, #rabiFormulaDialog')).toHaveCount(0);
+      await expect(page.locator('#rabiSourceEntry')).not.toHaveAttribute('open', '');
+      await page.evaluate(id => { location.hash = `#${id}`; }, topic.id);
+      await expect(article).toBeVisible();
+      expect(selection()).toBe(selected);
+    }
     await article.getByRole('link', {name:'用这个工具计算'}).click();
     await expect(page).toHaveURL(new RegExp(`#${topic.tool}$`));
     expect(selection()).toBe(selected);

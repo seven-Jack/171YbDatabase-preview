@@ -42,7 +42,7 @@ export function initChartProbes({calculator,getGeometry,buildTooltip,showCompact
     const point=getWorkpoint();
     if(point&&snapWorkpoint){
       const marker=coordinates(g,point,kind);
-      if(marker.visible&&Math.hypot(marker.x-x,marker.y-y)<=12)return {...point,workpoint:true};
+      if(marker.visible&&Math.hypot(marker.x-x,marker.y-y)<=9)return {...point,workpoint:true};
     }
     if(!inPlot(g,x,y))return null;
     let power_mW,waist_um,curveIndex;

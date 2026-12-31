@@ -1,8 +1,7 @@
 import { test, expect } from '@playwright/test';
-import { readFile } from 'node:fs/promises';
 import { CORE_TRANSITIONS, RYDBERG_SERIES_TRANSITIONS } from '../../src/data/catalog.js';
 import { exportCalculationConfig } from '../../src/state/config.js';
-import { chooseRabiChannel, goLevelsPage, goRabiPage, openPolarizationDiagram, openRabiRecords, openRabiSources } from './docs-sidebar.js';
+import { chooseRabiChannel, exportRabiConfig, goLevelsPage, goRabiPage, gotoRabiRecord, openPolarizationDiagram, openRabiSources } from './docs-sidebar.js';
 
 test.beforeEach(async ({ page }) => {
   await page.goto('./');
@@ -21,7 +20,7 @@ test('This work follows the branch and the actual magnetic channel from the Rabi
   await expect(details).toHaveAttribute('open','');
   await expect(review.getByRole('heading')).toHaveText('This work · R017 零场计算');
   await expect(result.locator('.result-evidence, [data-evidence-open]')).toHaveCount(0);
-  await expect(page.locator('[data-rabi-sources-slot] #rabiSourceReference [data-rabi-source-link]')).toHaveAttribute('data-source-id','internal-r017-ns-20261111');
+  await expect(page.locator('#rabiSourceEntry > summary #rabiSourceReference')).toHaveAttribute('data-source-id','internal-r017-ns-20261111');
   await expect(review).not.toContainText(/本轮未接入|578 nm|文献核查/);
   await expect(review).toContainText('ν = 60.561073029');
   await expect(review).toContainText('λ = 301.888533 nm');
@@ -432,16 +431,14 @@ test('valid n and ν stay on the Rydberg branch after Enter, submit, and blur', 
 });
 
 test('restores legacy R2 and round-trips the new selected branch', async ({ page }) => {
-  const upload = config => page.locator('#configFile').setInputFiles({
-    name: 'yb171-config.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(config))
-  });
+  const upload = async config => { await gotoRabiRecord(page, config); await goLevelsPage(page); };
   const legacy = Fp => exportCalculationConfig({
     transition: CORE_TRANSITIONS.find(transition => transition.id === 'R2'),
     F_lower: 0.5, F_upper: Fp, pol: 'sigmam', P_mW: 12, w_um: 40, solveFor: 'rabi'
   }, { datasetVersion: '2026.11.10.2', datasetHash: '946cabc410ba50e842c5b746fa6a6c149dd514c37c8c94b6ff4350b4a8178271' });
   const line = page.locator('#rydbergDiagramSelection .transition-line');
   await upload(legacy(0.5));
-  await expect(page.locator('#configStatus')).toContainText('已恢复计算配置');
+  await expect(page.locator('#configStatus')).toContainText(/已恢复工作点|已定位跃迁记录/);
   await expect(page.locator('#selectionContext')).toHaveAttribute('data-selection-transition', 'R2');
   await expect(page.locator('#rydbergLegacyContext')).toBeVisible();
   await expect(line).toHaveAttribute('data-id', 'NS-65-F12');
@@ -456,13 +453,7 @@ test('restores legacy R2 and round-trips the new selected branch', async ({ page
   await expect(page.locator('#rydbergLegacyContext')).toBeHidden();
   await goRabiPage(page);
   await chooseRabiChannel(page, '0.5|-0.5|1.5|-0.5|0');
-  const pending = page.waitForEvent('download');
-  await openRabiRecords(page);
-  const save = page.locator('#calculationRecordExport');
-  if (await save.getAttribute('open') === null) await save.locator(':scope > summary').click();
-  await page.locator('#configExport').click();
-  const downloaded = await pending;
-  const saved = JSON.parse(await readFile(await downloaded.path(), 'utf8'));
+  const saved = await exportRabiConfig(page);
   expect(saved.transitionId).toBe('NS-65-F32');
   expect(saved.selection.F_upper).toBe(1.5);
   expect(saved.matrixElement.reduced_ea0).toBeCloseTo(-0.003490253670468963, 15);

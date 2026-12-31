@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import {chooseRabiChannel, goLevelsPage, goRabiPage, openPolarizationDiagram, openRabiRecords, rabiDirection } from './docs-sidebar.js';
+import {chooseRabiChannel, exportRabiConfig, goLevelsPage, goRabiPage, gotoRabiRecord, openPolarizationDiagram, rabiDirection } from './docs-sidebar.js';
 
 const expectedTransitions = ['NS-65-F32', 'T1', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
 const lineFor = (page, id) => page.locator(`#levelDiagram .transition-line[data-id="${id}"]`);
@@ -312,16 +312,9 @@ test('versioned configuration can restore a prior transition and inputs', async 
   await chooseRabiChannel(page, '0.5|-0.5|0.5|-0.5|0');
   await page.locator('#rpCalcW').fill('50');
   await page.locator('#rpCalcP').fill('1');
-  const downloadEvent = page.waitForEvent('download');
-  await openRabiRecords(page);
-  const save = page.locator('#calculationRecordExport');
-  if (await save.getAttribute('open') === null) await save.locator(':scope > summary').click();
-  await page.locator('#configExport').click();
-  const download = await downloadEvent;
-  const configPath = await download.path();
+  const config = await exportRabiConfig(page);
   await selectTransition(page, 'T2');
-  await goRabiPage(page);
-  await page.locator('#configFile').setInputFiles(configPath);
+  await gotoRabiRecord(page, config);
   await expect(page.getByTestId('current-context')).toContainText('T3');
   await expect(page.getByTestId('config-status')).toContainText(/恢复|载入|导入/);
   await expect(page.locator('#rpCalcW')).toHaveValue('50');
@@ -461,11 +454,12 @@ test('chart controls live on the axes without duplicate transition strips or sep
     await expect(unitSelect).toHaveCount(1);
     const title=await unitSelect.evaluate(el=>{
       const title=el.closest('[data-axis-title]');
-      return {axis:title?.dataset.axisTitle,text:title?.textContent,compact:!!title?.closest(".compact-axis-selectors")};
+      return {axis:title?.dataset.axisTitle,text:title?.textContent,inAxisLayer:!!title?.closest('.chart-axis-title-layer'),inTopTitle:!!title?.closest('.chart-title-row')};
     });
     expect(title.axis).toBe(axis);
     expect(title.text).toMatch(/\([^]*\)/);
-    expect(title.compact).toBe(true);
+    expect(title.inAxisLayer).toBe(true);
+    expect(title.inTopTitle).toBe(false);
     await expect(input.locator('xpath=following-sibling::*')).toHaveText('✎');
   }
   await expect(page.locator('#selectionContext')).toHaveAttribute('data-selection-transition','T2');

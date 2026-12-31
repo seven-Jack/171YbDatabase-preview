@@ -155,20 +155,20 @@ export function renderSeriesBranchRowsHTML(pair) {
   }).join('');
 }
 
-export function renderFieldSourceHTML(field) {
+export function renderFieldSourceHTML(field, { compactSource = false } = {}) {
   if (!field) return '';
   const meta=[field.kind,field.convention,field.review].filter(Boolean).map(escapeHTML).join(' · ');
   const dipole=['d_num','d_F32','d_J_from_F32'].includes(field.key);
   const limits=dipole?[field.uncertainty,field.missingArtifact?'原始生成工件待补':null].filter(Boolean).join(' · '):'';
-  const link=field.url?`<p class="source-links"><a href="${escapeHTML(field.url)}" target="_blank" rel="noopener noreferrer">原文链接</a></p>`:'';
+  const link=field.url&&!compactSource?`<p class="source-links"><a href="${escapeHTML(field.url)}" target="_blank" rel="noopener noreferrer">原文链接</a></p>`:'';
   const artifact=field.artifactURL?`<a href="${escapeHTML(field.artifactURL)}" target="_blank" rel="noopener noreferrer">查看保存工件</a>`:escapeHTML(field.artifactLocator);
   return `<article class="source-field" data-source-field="${escapeHTML(field.key)}">
     <div class="source-field-label">${escapeHTML(field.label)}</div><strong class="source-field-value">${escapeHTML(field.valueText)}</strong>
     <p class="source-meta">${meta}</p>${limits?`<p class="source-limit">${escapeHTML(limits)}</p>`:''}
     <details class="source-audit"><summary>出处与条件</summary><dl>
-      <dt>来源</dt><dd>${escapeHTML(field.sourceTitle)}</dd>
-      ${field.publication?`<dt>引用记录</dt><dd>${escapeHTML(field.publication)}</dd>`:''}
-      ${field.sourceDetail?`<dt>原有来源说明</dt><dd>${escapeHTML(field.sourceDetail)}</dd>`:''}
+      ${compactSource?'':`<dt>来源</dt><dd>${escapeHTML(field.sourceTitle)}</dd>`}
+      ${!compactSource&&field.publication?`<dt>引用记录</dt><dd>${escapeHTML(field.publication)}</dd>`:''}
+      ${!compactSource&&field.sourceDetail?`<dt>原有来源说明</dt><dd>${escapeHTML(field.sourceDetail)}</dd>`:''}
       <dt>${escapeHTML(field.locatorLabel || '原文定位')}</dt><dd>${escapeHTML(field.locator)}</dd>
       <dt>条件</dt><dd>${escapeHTML(field.conditions)}</dd>
       <dt>不确定度</dt><dd>${escapeHTML(field.uncertainty)}</dd>
@@ -178,7 +178,7 @@ export function renderFieldSourceHTML(field) {
       <dt>保存数值</dt><dd>${escapeHTML(field.savedValue)}</dd>
       ${field.modelId?`<dt>模型</dt><dd>${escapeHTML(field.modelId)}</dd>`:''}
       ${field.derivedFrom.length?`<dt>派生自</dt><dd>${escapeHTML(field.derivedFrom.join('；'))}</dd>`:''}
-      ${field.restrictedArtifact?`<dt>原始工件访问条件</dt><dd>需要 Calculation 仓库的授权访问。</dd>
+      ${field.restrictedArtifact?`${compactSource?'':'<dt>原始工件访问条件</dt><dd>需要 Calculation 仓库的授权访问。</dd>'}
         <dt>R017 交付批次</dt><dd><code>${escapeHTML(field.batchId)}</code></dd>
         <dt>公开字段摘要</dt><dd>${escapeHTML(field.branch || '该分支的派生量')} · <code>${escapeHTML(field.key)}</code> · ${escapeHTML(field.savedValue)}</dd>`
         :field.artifactLocator?`<dt>保存记录</dt><dd>${artifact}</dd>`:''}
@@ -272,16 +272,62 @@ export function renderR2ProvenanceHTML(bibliography=false) {
   </details>`;
 }
 
-export function renderSourceDetailsHTML(view) {
+function renderRabiLiteratureHTML(view) {
+  const groups=new Map();
+  for(const field of view.fields){
+    const key=field.sourceId || `missing:${field.sourceTitle}`;
+    if(!groups.has(key))groups.set(key,{sourceId:field.sourceId,title:field.sourceTitle,publication:field.publication,detail:field.sourceDetail,url:field.url,fields:[]});
+    groups.get(key).fields.push(field);
+  }
+  if(!groups.size)return '';
+  const items=[...groups.values()].map(group=>{
+    const locators=new Map();
+    for(const field of group.fields){
+      const locatorKey=`${field.locatorLabel || '原文定位'}|${field.locator}`;
+      if(!locators.has(locatorKey))locators.set(locatorKey,{label:field.locatorLabel || '原文定位',locator:field.locator,fields:[]});
+      locators.get(locatorKey).fields.push(field.label);
+    }
+    const link=group.url?`<a class="source-literature-link" href="${escapeHTML(group.url)}" target="_blank" rel="noopener noreferrer">原文链接</a>`:'';
+    return `<article class="source-literature-item" data-literature-source="${escapeHTML(group.sourceId || '')}">
+      <div class="source-literature-heading"><strong>${escapeHTML(group.title)}</strong>${link}</div>
+      ${group.publication?`<p class="source-literature-citation">${escapeHTML(group.publication)}</p>`:''}
+      ${group.detail?`<p class="source-literature-note">${escapeHTML(group.detail)}</p>`:''}
+      <dl class="source-literature-locators">${[...locators.values()].map(item=>`<div><dt>${escapeHTML(item.label)}</dt><dd>${escapeHTML(item.locator)}<span class="source-literature-fields">${escapeHTML(item.fields.join('、'))}</span></dd></div>`).join('')}</dl>
+    </article>`;
+  }).join('');
+  return `<section class="rabi-source-module" data-source-module="literature" aria-labelledby="rabiSourceLiteratureTitle">
+    <h4 id="rabiSourceLiteratureTitle">文献</h4>
+    <div class="source-literature-list">${items}</div>
+  </section>`;
+}
+
+export function renderSourceDetailsHTML(view, { rabi = false } = {}) {
   if (!view.transition) return '<p class="source-empty">选择跃迁后查看各物理量的来源与条件。</p>';
   const primaryKeys=[...createDipoleFieldViews(view.transition.id).map(field=>field.key),'d_J_from_F32','wavelength_vac_nm','lifetime_ns'];
   const primary=primaryKeys.map(key=>view.fields.find(field=>field.key===key)).filter(Boolean);
   const extra=view.fields.filter(field=>!primaryKeys.includes(field.key));
   const adoption=getRecordAdoption(view.transition.id,view.transition.Fp);
   const limits=isZeroField(adoption.conditions)?'B=E=0 · 物理不确定度未建立 · 独立实验验证未完成':null;
+  if(rabi){
+    const fieldOptions={compactSource:true};
+    const restricted=view.fields.some(field=>field.restrictedArtifact);
+    return `${renderRabiLiteratureHTML(view)}
+    <section class="rabi-source-module" data-source-module="values" aria-labelledby="rabiSourceValuesTitle">
+      <h4 id="rabiSourceValuesTitle">数值出处</h4>
+      <div class="source-grid">${primary.map(field=>renderFieldSourceHTML(field,fieldOptions)).join('')}</div>
+      ${adoption.relatedIds.length?renderBatchRelationHTML():''}${view.transition.id==='R2'?renderR2ProvenanceHTML():''}
+      ${extra.length?`<details class="source-extra"><summary>其余物理量与出处（${extra.length} 项）</summary><div class="source-grid">${extra.map(field=>renderFieldSourceHTML(field,fieldOptions)).join('')}</div></details>`:''}
+    </section>
+    <section class="rabi-source-module" data-source-module="conditions" aria-labelledby="rabiSourceConditionsTitle">
+      <h4 id="rabiSourceConditionsTitle">适用条件</h4>
+      <header class="source-record-heading"><span class="record-status" data-adoption="${adoption.status}">${adoption.label}</span><strong>${escapeHTML(adoption.scope)}</strong>
+        ${adoption.batchId?`<code>${escapeHTML(adoption.batchId)}</code>`:''}${limits?`<p>${limits}</p>`:''}</header>
+      ${restricted?'<p class="rabi-source-access" data-r017-access>原始工件需要 Calculation 仓库的授权访问；页面不公开受限工件链接。</p>':''}
+    </section>`;
+  }
   return `<header class="source-record-heading"><span class="record-status" data-adoption="${adoption.status}">${adoption.label}</span><strong>${escapeHTML(adoption.scope)}</strong>
       ${adoption.batchId?`<code>${escapeHTML(adoption.batchId)}</code>`:''}${limits?`<p>${limits}</p>`:''}</header>
-    <div class="source-grid">${primary.map(renderFieldSourceHTML).join('')}</div>${adoption.relatedIds.length?renderBatchRelationHTML():''}${view.transition.id==='R2'?renderR2ProvenanceHTML():''}${extra.length?`<details class="source-extra"><summary>其余物理量与出处（${extra.length} 项）</summary><div class="source-grid">${extra.map(renderFieldSourceHTML).join('')}</div></details>`:''}`;
+    <div class="source-grid">${primary.map(field=>renderFieldSourceHTML(field)).join('')}</div>${adoption.relatedIds.length?renderBatchRelationHTML():''}${view.transition.id==='R2'?renderR2ProvenanceHTML():''}${extra.length?`<details class="source-extra"><summary>其余物理量与出处（${extra.length} 项）</summary><div class="source-grid">${extra.map(field=>renderFieldSourceHTML(field)).join('')}</div></details>`:''}`;
 }
 
 const activePanels=new WeakMap();
@@ -292,18 +338,37 @@ export function initSourcePanel(calculator,decoratedCoreTransitions=[]) {
   if (activePanels.has(panel)) return activePanels.get(panel);
   const details=document.getElementById('selectedSource');
   const rabiSourceReference=document.getElementById('rabiSourceReference');
+  const rabiSourceLinks=document.getElementById('rabiSourceLinks');
+  const knowledge=document.getElementById('transitionKnowledge');
   const evidence=document.createElement('section');
   evidence.id='evidenceReview';
   evidence.dataset.testid='evidence-review';
   evidence.tabIndex=-1;
   evidence.setAttribute('aria-labelledby','evidenceReviewTitle');
-  panel.after(evidence);
+  const evidenceTitle=document.createElement('h4');
+  evidenceTitle.id='rabiSourceEvidenceTitle';
+  evidenceTitle.className='rabi-source-module-title';
+  evidenceTitle.dataset.rabiEvidenceTitle='';
+  evidenceTitle.textContent='证据说明';
+  evidenceTitle.hidden=true;
+  panel.after(evidenceTitle,evidence);
   let lastTransitionId=Symbol('uninitialized');
+  let lastPanelKey=Symbol('uninitialized');
   let lastEvidenceKey;
   let lastContextKey;
   const render=state=>{
     const view=buildSourceView(state);
     const review=buildEvidenceView(state);
+    const rabiContext=Boolean(context.closest('#secRabi'));
+    if(details){
+      const summary=details.querySelector(':scope > summary');
+      if(rabiContext){details.open=true;if(summary)summary.hidden=true;}
+      else {if(summary)summary.hidden=false;if(details.dataset.rabiFlat==='true')details.open=false;}
+      details.dataset.rabiFlat=String(rabiContext);
+    }
+    evidenceTitle.hidden=!rabiContext;
+    evidence.dataset.sourceModule=rabiContext?'evidence':'';
+    if(knowledge)knowledge.dataset.rabi=String(rabiContext);
     if(lastEvidenceKey!==review.contextKey){
       const sameObject=lastTransitionId===view.transition?.id;
       const openSections=new Set(sameObject?[...evidence.querySelectorAll('details[open][data-evidence-section]')].map(node=>node.dataset.evidenceSection):[]);
@@ -324,6 +389,7 @@ export function initSourcePanel(calculator,decoratedCoreTransitions=[]) {
       if(issueState||!transition){
         rabiSourceReference.hidden=true;
         rabiSourceReference.replaceChildren();
+        if(rabiSourceLinks){rabiSourceLinks.hidden=true;rabiSourceLinks.replaceChildren();}
         return;
       }
       const Fp=state.selectedChannel?.Fp ?? state.F_upper;
@@ -332,26 +398,27 @@ export function initSourcePanel(calculator,decoratedCoreTransitions=[]) {
       const source=sourceId && getSourceRecord(sourceId);
       rabiSourceReference.hidden=false;
       if(source){
-        const label=document.createElement('span');label.textContent='来源参考：';
-        const link=document.createElement('a');link.href='#selectedSource';link.dataset.rabiSourceLink='';
-        link.dataset.sourceId=sourceId;link.dataset.sourceBranch=String(Fp);
-        link.textContent=`来源 · ${dipoleSourceName(source,transition.id)}${branchText}`;
-        rabiSourceReference.replaceChildren(label,link);
+        rabiSourceReference.textContent=`来源 · ${dipoleSourceName(source,transition.id)}${branchText}`;
+        rabiSourceReference.dataset.rabiSourceLink='';
+        rabiSourceReference.dataset.sourceId=sourceId;
+        rabiSourceReference.dataset.sourceBranch=String(Fp);
+        delete rabiSourceReference.dataset.rabiSourceMissing;
       }else{
-        const text=document.createElement('span');text.dataset.rabiSourceMissing='';
-        text.textContent=`来源 · 当前记录未提供来源标识${branchText}`;
-        rabiSourceReference.replaceChildren(text);
+        rabiSourceReference.textContent=`来源 · 当前记录未提供来源标识${branchText}`;
+        rabiSourceReference.dataset.rabiSourceMissing='';
+        delete rabiSourceReference.dataset.rabiSourceLink;
       }
-      if(reviewState?.comparisons?.some(item=>item.id==='pizzocaro-578-workpoint')){
-        const separator=document.createElement('span');separator.textContent=' · ';
-        const comparison=document.createElement('a');comparison.href='#pizzocaroT3Comparison';
-        comparison.dataset.rabiComparisonLink='';comparison.textContent='Pizzocaro 2017 条件对照';
-        rabiSourceReference.append(separator,comparison);
+      if(rabiSourceLinks){
+        rabiSourceLinks.replaceChildren();
+        if(reviewState?.comparisons?.some(item=>item.id==='pizzocaro-578-workpoint')){
+          const comparison=document.createElement('a');comparison.href='#pizzocaroT3Comparison';
+          comparison.dataset.rabiComparisonLink='';comparison.textContent='Pizzocaro 2017 条件对照';
+          rabiSourceLinks.append(comparison);rabiSourceLinks.hidden=false;
+        }else rabiSourceLinks.hidden=true;
       }
     };
     if(contextKey!==lastContextKey){
       lastContextKey=contextKey;
-      const rabiContext=Boolean(context.closest('#secRabi'));
       if (issue) {
         context.dataset.status=issue.status;
         const request=issue.requested;
@@ -387,12 +454,14 @@ export function initSourcePanel(calculator,decoratedCoreTransitions=[]) {
       }
     }
     if (details) details.hidden=Boolean(issue && issue.requested?.transitionId!==state.transition.id);
-    if (lastTransitionId!==view.transition?.id) {
-      panel.innerHTML=renderSourceDetailsHTML(view);
+    const panelKey=`${view.transition?.id ?? ''}|${rabiContext}`;
+    if (lastPanelKey!==panelKey) {
+      panel.innerHTML=renderSourceDetailsHTML(view,{rabi:rabiContext});
       const summary=details?.querySelector(':scope > summary');
       if (summary) summary.textContent=view.transition?`${view.transition.id} · 数值与来源`:'当前跃迁 · 数值与来源';
-      lastTransitionId=view.transition?.id;
+      lastPanelKey=panelKey;
     }
+    if (lastTransitionId!==view.transition?.id) lastTransitionId=view.transition?.id;
     context.dataset.datasetVersion=DATASET_VERSION;
   };
   const toolContext=context.closest('.tools-context-section');
@@ -413,7 +482,7 @@ export function initSourcePanel(calculator,decoratedCoreTransitions=[]) {
     openEvidence(link.dataset.evidenceOpen==='calculation');
   };
   document.addEventListener('click',onEvidenceLink);
-  const api=Object.freeze({openEvidence,destroy(){unsubscribe?.();toolContext?.removeEventListener('docs-tool-change',onToolChange);document.removeEventListener('click',onEvidenceLink);evidence.remove();activePanels.delete(panel);}});
+  const api=Object.freeze({openEvidence,destroy(){unsubscribe?.();toolContext?.removeEventListener('docs-tool-change',onToolChange);document.removeEventListener('click',onEvidenceLink);evidenceTitle.remove();evidence.remove();activePanels.delete(panel);}});
   activePanels.set(panel,api);
   return api;
 }

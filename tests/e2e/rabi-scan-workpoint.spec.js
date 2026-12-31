@@ -1,6 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { readFile } from 'node:fs/promises';
-import { openRabiRecords, rabiDirection, showRabiChart } from './docs-sidebar.js';
+import { exportRabiChartRecord, exportRabiConfig, gotoRabiRecord, rabiDirection, showRabiChart } from './docs-sidebar.js';
 
 const t3Selection = ['T3', 0.5, 0.5, 'pi', '0.5|0.5|0.5|0.5|0', null];
 
@@ -23,13 +22,7 @@ async function geometry(page, kind = 'curve') {
 }
 
 async function exportConfig(page) {
-  await openRabiRecords(page);
-  const save = page.locator('#calculationRecordExport');
-  if (await save.getAttribute('open') === null) await save.locator(':scope > summary').click();
-  const pending = page.waitForEvent('download');
-  await page.locator('#configExport').click();
-  const download = await pending;
-  return JSON.parse(await readFile(await download.path(), 'utf8'));
+  return exportRabiConfig(page);
 }
 
 test('workpoint scan has no range-mode choices and keeps T3 70 nW curve and heatmap current', async ({ page }) => {
@@ -76,15 +69,12 @@ test('workpoint scan has no range-mode choices and keeps T3 70 nW curve and heat
 
 test('old global chart config and manual axis limits stay in the workpoint-based scan view', async ({ page }) => {
   await openT3(page);
-  const saved = await exportConfig(page);
+  const saved = (await exportRabiChartRecord(page)).configuration;
   expect(saved.chartView.rangeMode).toBe('workpoint');
   saved.chartView.rangeMode = 'global';
   saved.chartView.focus = null;
-  saved.exportedAt = '2026-12-01T00:00:00.000Z';
-  await page.locator('#configFile').setInputFiles({
-    name: 'old-global-view.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(saved)),
-  });
-  await expect(page.locator('#configStatus')).toContainText('已恢复计算配置');
+  await gotoRabiRecord(page, saved);
+  await expect(page.locator('#configStatus')).toContainText('已恢复工作点');
   await expect(page.locator('#rpFocusWorkpoint, #rpRestoreView')).toHaveCount(0);
   await expect(page.locator('#rpWorkpointCurve')).toBeVisible();
   const restored = await geometry(page, 'curve');
@@ -101,7 +91,7 @@ test('old global chart config and manual axis limits stay in the workpoint-based
   await expect(maxInput).toHaveAttribute('data-axis-mode', 'manual');
   const manual = await geometry(page, 'curve');
   expect(manual.xMax / manual.xFactor).toBeCloseTo(manualMw, 8);
-  const afterManual = await exportConfig(page);
+  const afterManual = (await exportRabiChartRecord(page)).configuration;
   expect(afterManual.chartView.rangeMode).toBe('workpoint');
   await maxInput.fill('');
   await maxInput.press('Enter');

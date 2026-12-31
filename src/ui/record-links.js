@@ -219,3 +219,28 @@ export function initRecordLinks({ host, calculator, charts, versions }) {
   host.querySelector('[data-dataset-version]').textContent = `数据 ${versions.datasetVersion} · 整库 SHA-256 ${versions.datasetHash.slice(0, 12)}`;
   return restore;
 }
+
+/** Restore legacy #record= deep links without the removed Rabi record drawer UI. */
+export function initRecordLinkRestore({ calculator, charts, versions, status = null } = {}) {
+  return function restore(hash) {
+    let applied = false;
+    try {
+      const restored = readRecordLink(hash, versions);
+      if (!restored) return false;
+      if (restored.state) {
+        charts.applyConfiguration(restored.state, { solveFor: restored.state.solveFor, units: restored.state.calculatorUnits });
+      } else {
+        calculator.restore(restored.selection ?? { transition: restored.transition, F_upper: restored.F_upper });
+      }
+      applied = true;
+      if (status) {
+        const message = !restored.state ? '已定位跃迁记录。'
+          : restored.state.selectedChannel ? '已恢复工作点并重算。' : '已恢复工作点参数，请先选择 mF 通道。';
+        status.textContent = [message, ...restored.warnings].join(' ');
+      }
+    } catch (error) {
+      if (status) status.textContent = `记录链接无法恢复。 ${error.message}`;
+    }
+    return applied;
+  };
+}

@@ -262,7 +262,7 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
   // Chart dimensions (in pixels, computed on resize)
   // Reserve the same colour-bar gutter in both charts, so their axes and
   // plotted data rectangles match as well as their outer canvases.
-  var pad = { left: 68, right: 116, top: 27, bottom: 50 };
+  var pad = { left: 112, right: 116, top: 27, bottom: 84 };
   // Heatmap labels include saturation signs and units; reserve their full width.
   let compactCharts=false;
 
@@ -1148,6 +1148,7 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
       compactCharts=compact;
       chartGrid.dataset.compact=String(compact);
       pad.right=compact?32:116;
+      pad.bottom=compact?100:84;
 
     }
     document.querySelectorAll('[data-chart-axis-controls]').forEach(controls=>{controls.hidden=false;});

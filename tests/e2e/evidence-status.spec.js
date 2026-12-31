@@ -1,6 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { readFile } from 'node:fs/promises';
-import {chooseRabiChannel, goLevelsPage, goRabiPage, openPolarizationDiagram, openRabiEvidence, openRabiRecords, openRabiSources } from './docs-sidebar.js';
+import {chooseRabiChannel, goLevelsPage, goRabiPage, openPolarizationDiagram, openRabiEvidence, openRabiSources, rabiCalculationState} from './docs-sidebar.js';
 
 const browserErrors = new WeakMap();
 const rowKeys = ['source', 'formula', 'comparison', 'experiment'];
@@ -29,18 +28,8 @@ async function openDefinitions(page) {
 }
 
 async function exportCalculation(page) {
-  const pending = page.waitForEvent('download');
-  await openRabiRecords(page);
-  const save = page.locator('#calculationRecordExport');
-  if (await save.getAttribute('open') === null) await save.locator(':scope > summary').click();
-  await page.locator('#configExport').click();
-  const download = await pending;
-  const config = JSON.parse(await readFile(await download.path(), 'utf8'));
   // Navigation into evidence may change focus and scroll, never calculation state.
-  return Object.fromEntries([
-    'transitionId', 'matrixElement', 'selection', 'parameters',
-    'inputDefinition', 'enteredParameters', 'result',
-  ].map(key => [key, config[key]]));
+  return rabiCalculationState(page);
 }
 
 async function expectStatuses(page, statuses) {
@@ -71,18 +60,18 @@ test.afterEach(async ({ page }) => {
 test('clock evidence has four separate statuses and a keyboard entry that preserves calculation state', async ({ page }) => {
   await selectClockPiChannel(page);
   const before = await exportCalculation(page);
-  expect(before.matrixElement.sourceId).toBe('internal-t3-20260908');
+  await expect(page.locator('#rabiSourceReference')).toHaveAttribute('data-source-id', 'internal-t3-20260908');
 
   const source = page.locator('[data-rabi-sources-slot] #selectedSource');
+  const entry = page.locator('#rabiSourceEntry > summary');
   await expect(page.locator('#rabiResult .result-evidence, #rabiResult [data-evidence-open]')).toHaveCount(0);
-  if (await source.getAttribute('open') !== null) await source.locator(':scope > summary').click();
-  const entry = page.locator('[data-rabi-sources-slot] #rabiSourceReference [data-rabi-source-link]');
-  await expect(entry).toHaveAttribute('href', '#selectedSource');
+  await expect(page.locator('#rabiSourceEntry')).not.toHaveAttribute('open', '');
   await entry.scrollIntoViewIfNeeded();
   await entry.focus();
   await page.keyboard.press('Enter');
 
-  await expect(source).toHaveAttribute('open', '');
+  await expect(page.locator('#rabiSourceEntry')).toHaveAttribute('open', '');
+  await expect(source).toBeVisible();
   await expect(page.getByTestId('evidence-review')).toBeVisible();
   await expectStatuses(page, {
     source: 'checked', formula: 'checked', comparison: 'conditional', experiment: 'not-closed',
@@ -96,6 +85,7 @@ test('clock evidence has four separate statuses and a keyboard entry that preser
 
 test('Xu atomic-rate support and Offer conditional inputs remain distinct from independent experimental validation', async ({ page }) => {
   await selectClockPiChannel(page);
+  const calculationBefore = await exportCalculation(page);
   await openEvidence(page);
   const xu = page.getByTestId('evidence-xu');
   const offer = page.getByTestId('evidence-offer');
@@ -138,7 +128,8 @@ test('Xu atomic-rate support and Offer conditional inputs remain distinct from i
   }
 
   // Looking up Xu must not relabel the adopted matrix element's historic source.
-  expect((await exportCalculation(page)).matrixElement.sourceId).toBe('internal-t3-20260908');
+  await expect(page.locator('#rabiSourceReference')).toHaveAttribute('data-source-id', 'internal-t3-20260908');
+  expect(await exportCalculation(page)).toEqual(calculationBefore);
 });
 
 test('open literature details survive channel changes and fixed comparisons stay fixed while M1 inputs change the live result', async ({ page }) => {

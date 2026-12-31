@@ -131,7 +131,7 @@ export function renderChartSVG(snapshot,record) {
   parts.push(`<rect x="${g.left}" y="${g.top}" width="${g.plotW}" height="${g.plotH}" fill="none" stroke="${escape(theme.axis||'#4e6684')}"/>`);
   parts.push(`<text x="${g.left+g.plotW}" y="${g.top+g.plotH+20}" text-anchor="end">${escape(formatChartTick(g.Pmax))}</text>`);
   parts.push(`<text x="${g.left-8}" y="${g.top+4}" text-anchor="end">${escape(formatChartTick(snapshot.kind==='curve'?g.yMax:g.Wmax))}</text>`);
-  parts.push(`<text x="${g.left+g.plotW/2}" y="${snapshot.height-12}" text-anchor="middle">${escape(snapshot.xTitle)}</text>`);
+  parts.push(`<text x="${g.left+g.plotW/2}" y="${g.top+g.plotH+46}" text-anchor="middle">${escape(snapshot.xTitle)}</text>`);
   parts.push(`<text transform="translate(15 ${g.top+g.plotH/2}) rotate(-90)" text-anchor="middle">${escape(snapshot.yTitle)}</text>`);
   const metadata={kind:'171yb-chart-export',schemaVersion:1,record,view:{kind:snapshot.kind,geometry:{...g,curves:undefined},powerConvention:snapshot.powerConvention,
     axesLocked:!!snapshot.axesLocked,displayTheme:snapshot.viewTheme??'screen',figure:{width:outWidth,height:outHeight,font,background:theme.background??'#0b1421'},

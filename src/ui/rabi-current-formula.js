@@ -1,6 +1,6 @@
 import { EA0 } from '../physics/constants.js';
 import { DEFAULT_BEAM_DEFINITION, getBeamFactors } from '../physics/beam-conventions.js';
-import { displayQuantity, naturalRabiQuantity } from './solved-quantity.js';
+import { displayQuantity, displayQuantityNumber, naturalRabiQuantity } from './solved-quantity.js';
 
 const escapeHTML = value => String(value ?? '').replace(/[&<>"']/g, character => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
@@ -67,7 +67,7 @@ function unifiedFormulaHTML(direction) {
   const waist = highlight(direction, 'waist', '<span class="rabi-math-var">w</span><sub>0</sub>');
   const power = highlight(direction, 'power', '<span class="rabi-math-var">P</span><sub>q</sub>');
   return `<div class="rabi-unified-formula" data-unified-formula="${direction}">
-    <div class="rabi-unified-formula-equation" role="math" aria-label="高斯束心 Rabi 公式：Ω 除以 2π 乘以 w₀ 等于 2 倍 d_eff 绝对值除以 h 乘以根号 π c ε₀，再乘以根号 P_q">
+    <div class="rabi-unified-formula-equation" role="math" aria-label="高斯束心 Rabi 公式：(Ω 除以 2π) 乘以 w 下标 0 等于 [2 乘以 d 下标 eff 的绝对值] 除以 [h 乘以根号下 π c ε 下标 0]，再乘以根号下 P 下标 q">
       ${omegaGroup}
       <span class="rabi-math-op">·</span>
       ${waist}
@@ -83,7 +83,7 @@ function unifiedFormulaHTML(direction) {
 }
 
 function normalizedValuesLine(state, workpoint) {
-  return `<div class="rabi-unified-values" data-normalized-values>当前归一化值：<var>P</var><sub>q</sub> = ${naturalPower(state.P_mW)}，<var>w</var><sub>0</sub> = ${naturalWaist(state.w_um)}，Ω/(2π) = ${naturalFrequency(workpoint.fR)}，|<var>d</var><sub>eff</sub>| = ${dipoleReading(state.dEff)}。</div>`;
+  return `<div class="rabi-unified-values" data-normalized-values>当前归一化值：<var>P</var><sub>q</sub> = ${naturalPower(state.P_mW)}，<var>w</var><sub>0</sub> = ${naturalWaist(state.w_um)}，<var>Ω</var>/(2<var>π</var>) = ${naturalFrequency(workpoint.fR)}，|<var>d</var><sub>eff</sub>| = ${dipoleReading(state.dEff)}。</div>`;
 }
 
 function substitutionHTML(state, workpoint, direction) {
@@ -97,7 +97,7 @@ function substitutionHTML(state, workpoint, direction) {
     waist: `<var>w</var><sub>0</sub> = ${waist}`,
   }[direction];
   return `<div class="rabi-unified-substitution" data-formula-substitution="${direction}">
-    <div class="rabi-formula-substitution">(${frequency}) · (${waist}) = [2 × ${dipole} / (h√(πcε₀))] · √(${power})</div>
+    <div class="rabi-formula-substitution">(${frequency}) · (${waist}) = [2 × ${dipole} / (<var>h</var>√(<var>π</var><var>c</var><var>ε</var><sub>0</sub>))] · √(${power})</div>
     <div class="rabi-formula-result-line">本次待求量：<b class="rabi-formula-result">${solved}</b></div>
   </div>`;
 }
@@ -117,7 +117,7 @@ function conversionNotesHTML(state, beam, direction) {
       if (direction === 'power') {
         if (!upstream && total) notes.push(['power', `输入口径换算：<var>P</var><sub>atoms</sub> = <var>P</var><sub>q</sub> / <var>f</var><sub>q</sub> = ${componentText} / ${factorNumber(fq)} = ${enteredText}（原子处总功率，<var>f</var><sub>q</sub> = ${percentNumber(fq)}）。`]);
         else if (upstream && !total) notes.push(['power', `输入口径换算：<var>P</var><sub>in</sub> = <var>P</var><sub>q</sub> / <var>η</var> = ${componentText} / ${factorNumber(eta)} = ${enteredText}（入射分量功率，<var>η</var> = ${percentNumber(eta)}）。`]);
-        else notes.push(['power', `输入口径换算：<var>P</var><sub>in</sub> = <var>P</var><sub>q</sub> / (<var>η</var> <var>f</var><sub>q</sub>) = ${componentText} / (${factorNumber(eta)} × ${factorNumber(fq)}) = ${enteredText}（入射总功率，<var>η</var> = ${percentNumber(eta)}，<var>f</var><sub>q</sub> = ${percentNumber(fq)}；只有入射总功率同时除 η f<sub>q</sub>）。`]);
+        else notes.push(['power', `输入口径换算：<var>P</var><sub>in</sub> = <var>P</var><sub>q</sub> / (<var>η</var> · <var>f</var><sub>q</sub>) = ${componentText} / (${factorNumber(eta)} × ${factorNumber(fq)}) = ${enteredText}（入射总功率，<var>η</var> = ${percentNumber(eta)}，<var>f</var><sub>q</sub> = ${percentNumber(fq)}；只有入射总功率同时除 <var>η</var> · <var>f</var><sub>q</sub>）。`]);
       } else if (!upstream && total) {
         notes.push(['power', `输入口径换算：<var>P</var><sub>q</sub> = <var>P</var><sub>atoms</sub> · <var>f</var><sub>q</sub> = ${enteredText} × ${factorNumber(fq)} = ${componentText}（原子处总功率，<var>f</var><sub>q</sub> = ${percentNumber(fq)}）。`]);
       } else if (upstream && !total) {
@@ -139,8 +139,8 @@ function conversionNotesHTML(state, beam, direction) {
   return `<div class="rabi-formula-conversions" data-formula-conversions>${notes.map(([key, text]) => `<p data-conversion="${key}">${text}</p>`).join('')}</div>`;
 }
 
-function dipoleConventionSentence(dipole) {
-  const convention = dipole?.convention;
+function dipoleConventionSentence(dipole, adoptedDipole = null) {
+  const convention = adoptedDipole?.convention ?? dipole?.convention;
   const value = dipole?.valueText ? `（当前记录 ${dipole.valueText}）` : '';
   if (convention === 'J-reduced') {
     return `当前采用 |<var>d</var><sub>J</sub>|（J 级约化矩阵元）${value}，再乘以 J→F 的 6j 重耦合权重与所选 mF→mF′ 通道的 Clebsch–Gordan 投影，得到该通道的 |<var>d</var><sub>eff</sub>|。`;
@@ -154,9 +154,25 @@ function dipoleConventionSentence(dipole) {
   return '若当前记录给出 |<var>D</var><sub>F</sub>|（F 级约化矩阵元）或 |<var>d</var><sub>J</sub>|（J 级约化矩阵元），还需乘以对应通道角系数（含 Clebsch–Gordan 投影；J 级另含 J→F 的 6j 重耦合权重）才得到 |<var>d</var><sub>eff</sub>|。';
 }
 
-function symbolsHTML(state, dipole) {
+function dipoleLineHTML(state, adoptedDipole) {
+  if (!adoptedDipole) return '';
+  const value = dipoleReading(state.dEff);
+  const ratio = Number.isFinite(state.dEff) && Number.isFinite(adoptedDipole.value) && adoptedDipole.value !== 0
+    ? displayQuantityNumber({ value: state.dEff / Math.abs(adoptedDipole.value) }) : '—';
+  const electronic = adoptedDipole.convention === 'J-reduced';
+  const symbol = electronic ? 'd' : 'D';
+  const subscript = electronic ? 'J' : 'F';
+  return `<div class="result-dipole-line" data-dipole-line>|<var>d</var><sub>eff</sub>| = <b data-result-dipole>${escapeHTML(value)}</b> = <span data-result-dipole-factor>${escapeHTML(ratio)}</span> × |<var data-result-dipole-symbol>${symbol}<sub>${subscript}</sub></var>|</div>`;
+}
+
+function symbolsHTML(state, dipole, adoptedDipole, detailsHTML) {
   const pol = POLARIZATION_LABELS[state.pol] ?? '当前';
+  const dipoleLine = dipoleLineHTML(state, adoptedDipole);
   return `<section class="rabi-current-formula-symbols" data-formula-symbols aria-label="符号说明">
+    <div class="rabi-formula-inputs" data-formula-inputs>
+      <h4>当前输入与代入</h4>
+      ${detailsHTML}
+    </div>
     <dl class="rabi-current-symbols rabi-formula-symbols">
       <div data-symbol="Ω"><dt><var>Ω</var></dt><dd>Rabi 角频率（rad/s），<var>Ω</var> = 2π(<var>Ω</var>/(2π))。</dd></div>
       <div data-symbol="Ω/(2π)"><dt><var>Ω</var>/(2π)</dt><dd>Rabi 普通频率（Hz、kHz、MHz、GHz 自适应显示），结果卡主结果与频率输入使用该量。</dd></div>
@@ -175,7 +191,7 @@ function symbolsHTML(state, dipole) {
       <dl class="rabi-current-symbols rabi-result-reading-list">
         <div data-explanation="pi-time"><dt><var>t</var><sub>π</sub></dt><dd>理想共振 π 时间：<var>t</var><sub>π</sub> = π/<var>Ω</var> = 1/(2<var>f</var><sub>Rabi</sub>)，是理想二能级在恒定共振驱动下完成布居转移所需的时间。</dd></div>
         <div data-explanation="intensity"><dt><var>I</var><sub>0,q</sub></dt><dd>分量峰值光强：所选驱动分量（${escapeHTML(pol)}）在高斯束心的周期平均光强，<var>I</var><sub>0,q</sub> = 2<var>P</var><sub>q</sub>/(π<var>w</var><sub>0</sub><sup>2</sup>)。</dd></div>
-        <div data-explanation="dipole"><dt>|<var>d</var><sub>eff</sub>|</dt><dd>有效电偶极矩阵元幅值：所选 mF→mF′ 通道的矩阵元幅值。${dipoleConventionSentence(dipole)}ea₀ 为电偶极矩原子单位；约化矩阵元与通道矩阵元的符号和数值随所选通道变化，计算使用幅值 |<var>d</var><sub>eff</sub>|。</dd></div>
+        <div data-explanation="dipole"><dt>|<var>d</var><sub>eff</sub>|</dt><dd>有效电偶极矩阵元幅值：所选 mF→mF′ 通道的矩阵元幅值。${dipoleConventionSentence(dipole, adoptedDipole)}ea₀ 为电偶极矩原子单位；约化矩阵元与通道矩阵元的符号和数值随所选通道变化，计算使用幅值 |<var>d</var><sub>eff</sub>|。${dipoleLine}</dd></div>
       </dl>
     </section>
   </section>`;
@@ -199,7 +215,7 @@ function feedbackFor(state, valid) {
 }
 
 /** Build the unified result-card formula view from the solver's normalized workpoint only. */
-export function buildRabiCurrentFormula(state, { valid = false, dipole = null } = {}) {
+export function buildRabiCurrentFormula(state, { valid = false, dipole = null, adoptedDipole = null } = {}) {
   const direction = ['rabi', 'power', 'waist'].includes(state?.solveFor) ? state.solveFor : 'rabi';
   const feedback = feedbackFor(state, valid);
   if (feedback) {
@@ -211,9 +227,11 @@ export function buildRabiCurrentFormula(state, { valid = false, dipole = null } 
   const workpoint = state.rabiWorkpoint;
   const beam = beamContext(state);
   const formulaHTML = unifiedFormulaHTML(direction);
+  const normalized = normalizedValuesLine(state, workpoint);
   const substitution = substitutionHTML(state, workpoint, direction);
   const conversionHTML = conversionNotesHTML(state, beam, direction);
-  const symbols = symbolsHTML(state, dipole);
+  const detailsHTML = `${normalized}${substitution}${conversionHTML}`;
+  const symbols = symbolsHTML(state, dipole, adoptedDipole, detailsHTML);
   const zeroCoupling = workpoint.fR === 0 || workpoint.I0 === 0 || state.P_mW === 0;
   let zeroFeedback = '';
   if (zeroCoupling) {
@@ -234,7 +252,7 @@ export function buildRabiCurrentFormula(state, { valid = false, dipole = null } 
     substitutionHTML: substitution,
     conversionHTML,
     symbolsHTML: symbols,
-    html: `${feedbackHTML}<div class="rabi-unified-formula-block" data-formula-block>${formulaHTML}${normalizedValuesLine(state, workpoint)}${substitution}${conversionHTML}</div>`,
+    html: `${feedbackHTML}<div class="rabi-unified-formula-block" data-formula-block>${formulaHTML}</div>`,
   };
 }
 

@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { openRabiRecords, showRabiChart } from './docs-sidebar.js';
+import { exportRabiConfig, showRabiChart } from './docs-sidebar.js';
 
 const t2 = ['T2', .5, 1.5, 'sigmap', '0.5|0.5|1.5|1.5|1', null];
 const r61 = ['NS-61-F12', .5, .5, 'sigmap', '0.5|-0.5|0.5|0.5|1', null];
@@ -20,32 +20,26 @@ async function expectVisualDraft(input, original) {
   await expect(input).toHaveCSS('-webkit-text-fill-color', transparent);
 }
 
-test('a numeric draft retains the precise Rabi workpoint, share and units until genuine input', async ({ page, hasTouch }) => {
-  await page.addInitScript(() => Object.defineProperty(navigator, 'clipboard', {
-    value: {writeText: async text => { window.sharedWorkpoint = text; }},
-  }));
+test('a numeric draft retains the precise Rabi workpoint and units until genuine input', async ({ page, hasTouch }) => {
   await open(page, 'secRabi');
   const power = page.locator('#rpCalcP');
   const result = page.locator('#rabiResult strong');
   const unit = page.locator('.rp-calc-unit[data-field="power"]');
   const original = '1.23456789012345';
   await power.fill(original);
-  await openRabiRecords(page);
-  const share = page.locator('[data-copy-record="workpoint"]');
-  await share.click();
-  const originalLink = await page.evaluate(() => window.sharedWorkpoint);
+  const originalConfig = await exportRabiConfig(page);
   const originalResult = await result.innerText();
+  await power.blur();
 
   await activate(power, hasTouch);
   await expectVisualDraft(power, original);
   await expect(result).toHaveText(originalResult);
   await expect(page.getByTestId('input-error')).toBeHidden();
-  await share.evaluate(button => button.click());
-  expect(await page.evaluate(() => window.sharedWorkpoint)).toBe(originalLink);
-  await activate(share, hasTouch);
+  expect(await exportRabiConfig(page)).toEqual(originalConfig);
+  await page.locator('#rabiResult').click();
   await expect(power).toHaveValue(original);
   await expect(power).not.toHaveAttribute(pending, '');
-  expect(await page.evaluate(() => window.sharedWorkpoint)).toBe(originalLink);
+  expect(await exportRabiConfig(page)).toEqual(originalConfig);
 
   await activate(power, hasTouch);
   await expectVisualDraft(power, original);

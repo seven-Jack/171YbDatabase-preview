@@ -97,7 +97,7 @@ test('each solve direction shows only its two entered inputs and keeps the solve
     await expect(field.locator('input')).toBeEditable();
     await expect(field.locator('select option')).toHaveText(expectedUnits[key]);
   }
-  await expect(page.locator('#rabiResult .result-context')).toContainText('目标 Ω/2π=1.26098 MHz');
+  await expect(page.locator('#rabiFormulaSymbols [data-result-target]')).toHaveText('1.26098 MHz');
   expect(errors).toEqual([]);
 });
 
@@ -111,7 +111,9 @@ test('input definitions, chart workpoint and evidence entry remain available wit
   await expect(page.locator('#rabiScan')).toBeVisible();
   await expect(page.locator('#rpFocusWorkpoint, #rpRestoreView')).toHaveCount(0);
   await expect(page.locator('#rpReadoutNotice')).toBeVisible();
-  await expect(page.locator('#rabiFormulaOpen')).toBeVisible();
+  await expect(page.locator('#rabiSourceEntry > summary')).toBeVisible();
+  await expect(page.locator('#rabiSourceEntry')).not.toHaveAttribute('open', '');
+  await expect(page.locator('#rabiFormulaOpen, #rabiFormulaDialog, #rabiRecords')).toHaveCount(0);
   await expect(page.locator('#rabiResult .result-evidence, #rabiResult a[href="#selectedSource"], #rabiResult a[href="#evidenceReview"]')).toHaveCount(0);
   await expect(page.locator('[data-rabi-sources-slot] #selectedSource')).toHaveCount(1);
   await expect(page.locator('[data-rabi-sources-slot] #evidenceReview')).toHaveCount(1);

@@ -48,7 +48,7 @@ export function initPageControls(HYPERFINE_DATA) {
 
 
 
-  for (const trigger of document.querySelectorAll('#rabiFormulaOpen, [data-tool-formula]')) {
+  for (const trigger of document.querySelectorAll('[data-tool-formula]')) {
     const dialog = document.getElementById(trigger.getAttribute('aria-controls'));
     let savedOverflow = '';
     trigger.addEventListener('click', () => {

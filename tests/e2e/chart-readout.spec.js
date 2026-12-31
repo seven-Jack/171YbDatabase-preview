@@ -2,7 +2,7 @@ import {test, expect} from '@playwright/test';
 import {readFile} from 'node:fs/promises';
 import {CORE_TRANSITIONS} from '../../src/data/catalog.js';
 import {rabiHz} from '../../src/physics/rabi.js';
-import {chooseRabiChannel, goLevelsPage, goRabiPage, openPolarizationDiagram, openRabiRecords, showRabiChart, selectRabiUnit } from './docs-sidebar.js';
+import {chooseRabiChannel, exportRabiConfig, goLevelsPage, goRabiPage, openPolarizationDiagram, showRabiChart, selectRabiUnit } from './docs-sidebar.js';
 
 const browserProblems=new WeakMap();
 const t2Dipole=CORE_TRANSITIONS.find(row=>row.id==='T2').d_num/3;
@@ -79,15 +79,7 @@ async function axisMaximum(page,id,value){
 }
 
 async function exportCalculation(page){
-  const pending=page.waitForEvent('download');
-  await openRabiRecords(page);
-  const save = page.locator('#calculationRecordExport');
-  if (await save.getAttribute('open') === null) await save.locator(':scope > summary').click();
-  await page.locator('#configExport').click();
-  const download=await pending;
-  const config=JSON.parse(await readFile(await download.path(),'utf8'));
-  return Object.fromEntries(['transitionId','matrixElement','selection','parameters','inputDefinition','enteredParameters','result']
-    .map(key=>[key,config[key]]));
+  return exportRabiConfig(page);
 }
 
 async function clockPiChannel(page){

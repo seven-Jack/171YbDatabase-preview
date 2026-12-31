@@ -1,15 +1,14 @@
 import { test, expect } from '@playwright/test';
 import {goIndexPage, goRabiPage, sidebarLink} from './docs-sidebar.js';
 
-test('formula dialog closes with Escape and returns focus', async ({page})=>{
-  await page.goto('./');
+test('remaining tool formula dialog closes with Escape and returns focus', async ({page})=>{
+  await page.goto('./#secZeeman');
   await expect(page.locator('html')).toHaveAttribute('data-app-ready','true');
-  await goRabiPage(page);
-  const trigger=page.locator('#rabiFormulaOpen');
+  const trigger=page.locator('#secZeeman button[aria-controls="zeemanFormula"]');
   await trigger.click();
-  await expect(page.locator('#rabiFormulaDialog')).toBeVisible();
+  await expect(page.locator('#zeemanFormula')).toBeVisible();
   await page.keyboard.press('Escape');
-  await expect(page.locator('#rabiFormulaDialog')).toBeHidden();
+  await expect(page.locator('#zeemanFormula')).toBeHidden();
   await expect(trigger).toBeFocused();
 });
 

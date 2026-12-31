@@ -3,10 +3,7 @@ import { SOFTWARE_VERSION, APP_COMMIT, WORKTREE_DIRTY } from './version.js';
 import { FORMULA_VERSION } from './physics/constants.js';
 import { getBeamFactors } from './physics/beam-conventions.js';
 import { generateRydbergStates, buildRydbergTransitions } from './physics/estimates.js';
-import { exportCalculationConfig } from './state/config.js';
-import { initSavedRecordView } from './ui/saved-record-view.js';
 import { currentSolvedQuantity, displayQuantity, displayQuantityNumber, naturalRabiQuantity, rabiDerivedReadings } from './ui/solved-quantity.js';
-import { initCalculationRecordExport } from './ui/calculation-record-controls.js';
 import { initResultExportControls } from './ui/result-export-controls.js';
 import { decorateTransition } from './ui/spectral-color.js';
 import { createTooltips } from './ui/tooltips.js';
@@ -29,10 +26,10 @@ import { initRydbergSelection } from './ui/rydberg-selection.js';
 import { initTransitionKnowledge } from './ui/transition-knowledge.js';
 import { buildSelectionContext, initSelectionContext, initToolSelection, toolTransitionUnavailable } from './ui/selection-context.js';
 import { initSelectionLocation } from './ui/selection-location.js';
+import { initRecordLinkRestore } from './ui/record-links.js';
 import { createChannelNavigation } from './ui/channel-navigation.js';
 import { preventNumberInputWheelChanges } from './ui/number-input-wheel.js';
 import { initNumericEditing } from './ui/numeric-edit.js';
-import { initRecordLinks } from './ui/record-links.js';
 import { initOnboarding } from './ui/onboarding.js';
 import { initDocsNavigation } from './ui/docs-navigation.js';
 import { initLifetimeArticle } from './wiki/lifetime.js';
@@ -147,32 +144,13 @@ export function start() {
   });
   const configStatus=document.getElementById('configStatus');
   initResultExportControls({calculator,charts,versions,status:configStatus});
-  initCalculationRecordExport({calculator,charts,versions,status:configStatus});
-  document.getElementById('configExport').addEventListener('click',()=>{
-    try{
-      const state=calculator.getState();
-      if(state.inputStatus!=='valid')throw Error('请先修正输入并得到有效结果，再导出计算配置。');
-      const config=exportCalculationConfig({...state,chartView:charts.getChartView()},versions);
-      const blob=new Blob([JSON.stringify(config,null,2)+'\n'],{type:'application/json'});
-      const url=URL.createObjectURL(blob),a=document.createElement('a');
-      a.href=url;a.download=`171yb-${state.transition.id}-config.json`;a.click();
-      setTimeout(()=>URL.revokeObjectURL(url),1000);
-      configStatus.textContent='已保存计算配置，包含计算参数、通道、版本及图表视图。';
-    }catch(error){configStatus.textContent=error.message;}
-  });
-  initSavedRecordView({calculator,charts,versions,status:configStatus});
   const title=result.querySelector('.result-title'), number=result.querySelector('.result-number'), unit=result.querySelector('.result-unit');
   const currentFormula=document.getElementById('rabiCurrentFormula');
   const conditions=result.querySelector('.result-conditions'), error=result.querySelector('.result-error');
   const channelAction=document.getElementById('rabiChannelAction');
   const chooseChannel=document.getElementById('rabiChooseChannel');
   const power=result.querySelector('[data-result-power]'), waist=result.querySelector('[data-result-waist]');
-  const dipoleValue=result.querySelector('[data-result-dipole]'), target=result.querySelector('[data-result-target]');
-  const dipoleFactor=result.querySelector('[data-result-dipole-factor]');
-  const dipoleLine=result.querySelector('.result-dipole-line');
-  const dipoleSymbol=result.querySelector('[data-result-dipole-symbol]');
-  const formulaVariables=Object.fromEntries([...document.querySelectorAll('[data-rabi-variable]')].map(node=>[node.dataset.rabiVariable,node]));
-  document.querySelector('[data-rabi-frequency-units]').textContent=[...document.querySelectorAll('.rp-calc-unit[data-field="rabi"] option')].reverse().map(option=>option.value).join(' / ');
+  const target=result.querySelector('[data-result-target]');
   const derived=result.querySelector('.result-derived');
   const piTime=derived.querySelector('[data-result-pi-time]');
   const intensity=derived.querySelector('[data-result-intensity]');
@@ -214,19 +192,6 @@ export function start() {
     waist.textContent=valid?displayQuantity(naturalRabiQuantity('waist',state.w_um)):'';
     const adoptedDipole=valid?catalog.getDipoleQuantity(state.transition.id,state.F_upper):null;
     const dipoleField=state.transition?createDipoleFieldView(state.transition.id,state.selectedChannel?.Fp??state.F_upper):null;
-    dipoleValue.textContent=valid?displayQuantity({value:state.dEff,unit:'ea₀'}):'';
-    dipoleFactor.textContent=adoptedDipole?displayQuantityNumber({value:state.dEff/Math.abs(adoptedDipole.value)}):'';
-    dipoleLine.hidden=!adoptedDipole;
-    if(adoptedDipole){
-      const electronic=adoptedDipole.convention==='J-reduced';
-      const subscript=document.createElement('sub');
-      subscript.textContent=electronic?'J':'F';
-      dipoleSymbol.replaceChildren(electronic?'d':'D',subscript);
-    }
-    formulaVariables.power.textContent=power.textContent||'—';
-    formulaVariables.waist.textContent=waist.textContent||'—';
-    formulaVariables.dipole.textContent=dipoleValue.textContent||'—';
-    formulaVariables.rabi.textContent=valid?displayQuantity(naturalRabiQuantity('rabi',state.fR_MHz)):'—';
     derived.hidden=!valid||!state.rabiWorkpoint;
     if(!derived.hidden){
       const metrics=rabiDerivedReadings({piTime_s:state.rabiWorkpoint.tPi,frequency_Hz:state.rabiWorkpoint.fR,
@@ -238,7 +203,7 @@ export function start() {
       piTime.textContent='';
       intensity.textContent='';
     }
-    renderRabiCurrentFormula(currentFormula,state,{valid,dipole:dipoleField});
+    renderRabiCurrentFormula(currentFormula,state,{valid,dipole:dipoleField,adoptedDipole});
     const announcementText=valid?`${solved.label} ${displayQuantity(reading)}${derived.hidden?'':`，π 时间 ${piTime.textContent}`}`
       : state.inputStatus==='invalid'?state.inputError:error.textContent;
     if(nextAnnouncement!==announcementText){
@@ -271,7 +236,7 @@ export function start() {
     initPolarizabilityTool({calculator,versions}),
     initRydbergInteractionTool({calculator,versions,selectionId}),
   ];
-  const restoreRecord = initRecordLinks({host:document.getElementById('recordLinks'),calculator,charts,versions});
+  const restoreRecord = initRecordLinkRestore({calculator,charts,versions,status:configStatus});
   initSelectionLocation({calculator,restoreRecord,restoreTools});
   onboarding=initOnboarding({calculator});
   document.documentElement.dataset.appReady='true';

@@ -487,20 +487,20 @@
       <section class="beam-power-guide" aria-labelledby="beamInputEquationsTitle">
         <h4 id="beamInputEquationsTitle">换算公式</h4>
         <div class="beam-input-equations">
-          <span><var>P<sub>atoms</sub></var> = <var>η</var> <var>P<sub>in</sub></var></span>
-          <span><var>P<sub>q</sub></var> = <var>f<sub>q</sub></var> <var>P<sub>atoms</sub></var></span>
-          <span><var>D</var> = 2<var>w<sub>0</sub></var></span>
+          <span><var>P</var><sub>atoms</sub> = <var>η</var> · <var>P</var><sub>in</sub></span>
+          <span><var>P</var><sub>q</sub> = <var>f</var><sub>q</sub> · <var>P</var><sub>atoms</sub></span>
+          <span><var>D</var> = 2<var>w</var><sub>0</sub></span>
         </div>
         <h4>符号说明</h4>
         <dl class="beam-input-symbols">
-          <div><dt><var>P<sub>in</sub></var></dt><dd>入射参考面整束光的总功率。</dd></div>
-          <div><dt><var>P<sub>atoms</sub></var></dt><dd id="beamAtomsPower">原子平面整束光的总功率。</dd></div>
+          <div><dt><var>P</var><sub>in</sub></dt><dd>入射参考面整束光的总功率。</dd></div>
+          <div><dt><var>P</var><sub>atoms</sub></dt><dd id="beamAtomsPower">原子平面整束光的总功率。</dd></div>
           <div><dt><var>η</var></dt><dd id="beamTransmissionHint">入射参考面到原子平面的功率透过率。填写实测值或假设值。</dd></div>
-          <div><dt><var>P<sub>q</sub></var></dt><dd id="beamComponentPower">原子处所选偏振分量的功率。</dd></div>
-          <div><dt><var>f<sub>q</sub></var></dt><dd id="beamFractionHint">原子处所选分量占总功率的比例。线偏振中 π 为 0–100%，单个 σ 分量为 0–50%。</dd></div>
+          <div><dt><var>P</var><sub>q</sub></dt><dd id="beamComponentPower">原子处所选偏振分量的功率。</dd></div>
+          <div><dt><var>f</var><sub>q</sub></dt><dd id="beamFractionHint">原子处所选分量占总功率的比例。线偏振中 π 为 0–100%，单个 σ 分量为 0–50%。</dd></div>
           <div><dt><var>q</var></dt><dd>所选偏振分量的标记，取 π、σ⁺ 或 σ⁻。</dd></div>
           <div><dt><var>B</var></dt><dd id="beamAxisHint">磁场方向定义量子化轴。线偏振平行于该轴时为 π，垂直时 σ⁺ 与 σ⁻ 各占一半。</dd></div>
-          <div><dt><var>w<sub>0</sub></var></dt><dd id="beamRadius">高斯光束的 1/e² 光强束腰半径，边缘光强约为轴上峰值的 13.5%。</dd></div>
+          <div><dt><var>w</var><sub>0</sub></dt><dd id="beamRadius">高斯光束的 1/e² 光强束腰半径，边缘光强约为轴上峰值的 13.5%。</dd></div>
           <div><dt><var>D</var></dt><dd id="beamDiameter">同一光强定义下的束腰直径。</dd></div>
         </dl>
       </section>
@@ -514,16 +514,16 @@
       <div class="result-derived" hidden>
         <span class="result-derived-line" data-derived-line="pi-time">
           <span class="result-derived-label">理想共振 π 时间</span>
-          <span class="result-derived-math" role="math" aria-label="tπ = π/Ω">
-            <var>t</var><sub>π</sub><span class="result-derived-eq">=</span><span class="rabi-math-frac"><span class="rabi-math-num">π</span><span class="rabi-math-den"><span class="rabi-math-var">Ω</span></span></span>
+          <span class="result-derived-math" role="math" aria-label="t 下标 π 等于 π 除以 Ω">
+            <var>t</var><sub>π</sub><span class="result-derived-eq">=</span>π/<var>Ω</var>
           </span>
           <span class="result-derived-eq">=</span>
           <b data-result-pi-time></b>
         </span>
         <span class="result-derived-line" data-derived-line="intensity">
           <span class="result-derived-label">分量峰值光强</span>
-          <span class="result-derived-math" role="math" aria-label="I0,q = 2Pq/(πw0²)">
-            <var>I</var><sub>0,q</sub><span class="result-derived-eq">=</span><span class="rabi-math-frac"><span class="rabi-math-num">2<var>P</var><sub>q</sub></span><span class="rabi-math-den">π<var>w</var><sub>0</sub><sup>2</sup></span></span>
+          <span class="result-derived-math" role="math" aria-label="I 下标 0,q 等于 2 P 下标 q 除以括号 π w 下标 0 的平方">
+            <var>I</var><sub>0,q</sub><span class="result-derived-eq">=</span>2<var>P</var><sub>q</sub>/(π<var>w</var><sub>0</sub><sup>2</sup>)
           </span>
           <span class="result-derived-eq">=</span>
           <b data-result-intensity></b>
@@ -535,18 +535,17 @@
           <button type="button" id="rabiChooseChannel" class="rabi-formula-open">选择 mF 通道</button>
           <a href="#atlasMfPanel">在原子图谱查看通道</a>
         </span>
-        <span class="result-conditions" hidden>
-          <span class="result-field" hidden><span>目标 Ω/2π</span><span class="result-equals">=</span><b data-result-target></b></span>
-          <span class="result-field"><span>原子处 Pq</span><span class="result-equals">=</span><b data-result-power></b></span>
-          <span class="result-field"><span>w₀</span><span class="result-equals">=</span><b data-result-waist></b></span>
-        </span>
-        <span class="result-dipole-line" hidden>|<var>d<sub>eff</sub></var>| = <b data-result-dipole></b> = <span data-result-dipole-factor></span> × |<var data-result-dipole-symbol></var>|</span>
       </small>
       <section class="rabi-current-formula" id="rabiCurrentFormula" data-rabi-current-formula aria-labelledby="rabiCurrentFormulaTitle">
         <h4 class="rabi-current-formula-heading" id="rabiCurrentFormulaTitle">计算公式</h4>
         <div class="rabi-current-formula-body" data-rabi-current-formula-body></div>
         <details class="rabi-formula-symbols-disclosure" id="rabiFormulaSymbols" data-rabi-formula-symbols>
           <summary>符号说明</summary>
+          <span class="result-conditions rabi-formula-conditions" hidden>
+            <span class="result-field" hidden><span>目标 Ω/2π</span><span class="result-equals">=</span><b data-result-target></b></span>
+            <span class="result-field"><span>原子处 Pq</span><span class="result-equals">=</span><b data-result-power></b></span>
+            <span class="result-field"><span>w₀</span><span class="result-equals">=</span><b data-result-waist></b></span>
+          </span>
           <div class="rabi-formula-symbols-body" data-rabi-formula-symbols-body></div>
         </details>
       </section>
@@ -570,10 +569,7 @@
       <!-- Rabi vs Power multi-curve chart -->
       <div class="rabi-chart-card" id="rabiCurveCard" data-rabi-chart="curve">
         <div class="rabi-chart-heading">
-          <div class="chart-title-row"><h3>功率与耦合强度</h3><div class="compact-axis-selectors">
-              <label class="chart-axis-title chart-axis-title-x" data-axis-title="x"><span>功率 <span data-power-axis-label>P</span></span><span>(</span><select id="rpCurveXUnit" aria-label="曲线及热图横轴功率单位" title="点击切换功率单位"><option value="µW">µW</option><option value="mW" selected>mW</option><option value="W">W</option></select><span>)</span></label>
-              <label class="chart-axis-title chart-axis-title-y" data-axis-title="y"><span>Ω/2π</span><span>(</span><select id="rpCurveYUnit" aria-label="曲线及热图色标 Rabi 频率单位" title="点击切换曲线与热图色标的频率单位"><option value="GHz">GHz</option><option value="Hz">Hz</option><option value="kHz">kHz</option><option value="MHz" selected>MHz</option></select><span>)</span></label>
-          </div><div class="rabi-card-export" data-chart-export-slot="curve"></div></div>
+          <div class="chart-title-row"><h3>功率与耦合强度</h3><div class="rabi-card-export" data-chart-export-slot="curve"></div></div>
           <div class="chart-sub">每条曲线对应一个束腰 w₀ (1/e² 强度半径)</div>
           <div class="chart-toolbar" role="group" aria-label="功率轴：线性／对数">
             <span>功率轴</span>
@@ -584,6 +580,10 @@
         <div class="chart-frame">
           <div class="rabi-canvas-wrap" id="rpCurveWrap">
             <canvas id="rpCurveCanvas" tabindex="0" aria-label="功率与耦合强度曲线；靠近曲线显示读数，点击或回车固定悬浮点，Esc清除"></canvas>
+            <div class="chart-axis-title-layer">
+              <label class="chart-axis-title chart-axis-title-x" data-axis-title="x"><span class="chart-axis-quantity">功率 <span data-power-axis-label>P</span></span><span class="chart-axis-unit">(<select id="rpCurveXUnit" aria-label="曲线及热图横轴功率单位" title="点击切换功率单位"><option value="µW">µW</option><option value="mW" selected>mW</option><option value="W">W</option></select>)</span></label>
+              <label class="chart-axis-title chart-axis-title-y" data-axis-title="y"><span class="chart-axis-quantity">Ω/2π</span><span class="chart-axis-unit">(<select id="rpCurveYUnit" aria-label="曲线及热图色标 Rabi 频率单位" title="点击切换曲线与热图色标的频率单位"><option value="GHz">GHz</option><option value="Hz">Hz</option><option value="kHz">kHz</option><option value="MHz" selected>MHz</option></select>)</span></label>
+            </div>
             <div class="chart-axis-layer" data-chart-axis-controls>
               <span class="chart-axis-endpoint chart-axis-endpoint-x"><input class="chart-axis-max chart-axis-max-x" type="number" id="rpCurveXMax" step="any" placeholder="自动" aria-label="曲线功率轴最大值，单位见横轴括号；清空恢复自动" title="点击编辑最大值；清空恢复自动"><span class="chart-axis-edit" aria-hidden="true">✎</span></span>
               <span class="chart-axis-endpoint chart-axis-endpoint-y"><input class="chart-axis-max chart-axis-max-y" type="number" id="rpCurveYMax" step="any" placeholder="自动" aria-label="曲线 Rabi 频率轴最大值，单位见纵轴括号；清空恢复自动" title="点击编辑最大值；清空恢复自动"><span class="chart-axis-edit" aria-hidden="true">✎</span></span>
@@ -602,15 +602,16 @@
       <!-- Power-Waist heatmap -->
       <div class="rabi-chart-card" id="rabiHeatCard" data-rabi-chart="heat">
         <div class="rabi-chart-heading">
-          <div class="chart-title-row"><h3>功率 × 束腰</h3><div class="compact-axis-selectors">
-              <label class="chart-axis-title chart-axis-title-x" data-axis-title="x"><span>功率 <span data-power-axis-label>P</span></span><span>(</span><select id="rpHeatXUnit" aria-label="热图及曲线横轴功率单位" title="点击切换功率单位"><option value="µW">µW</option><option value="mW" selected>mW</option><option value="W">W</option></select><span>)</span></label>
-              <label class="chart-axis-title chart-axis-title-y" data-axis-title="y"><span>束腰 w₀</span><span>(</span><select id="rpHeatYUnit" aria-label="热图纵轴束腰单位" title="点击切换束腰单位"><option value="nm">nm</option><option value="µm" selected>µm</option><option value="mm">mm</option></select><span>)</span></label>
-          </div><div class="rabi-card-export" data-chart-export-slot="heat"></div></div>
+          <div class="chart-title-row"><h3>功率 × 束腰</h3><div class="rabi-card-export" data-chart-export-slot="heat"></div></div>
           <p class="heat-scale-summary"><span id="heatColorQuantity">颜色 = Ω/2π；单位见色标</span><span class="chart-scale-note" id="heatScaleNote">色标：当前网格 2%–98% 分位；≤/≥ 饱和，数值不变；悬浮读数。</span></p>
         </div>
         <div class="chart-frame">
           <div class="rabi-canvas-wrap" id="rpHeatWrap">
             <canvas id="rpHeatCanvas" tabindex="0" aria-label="功率与束腰参数图；悬浮显示模型值，点击或回车固定悬浮点，Esc清除"></canvas>
+            <div class="chart-axis-title-layer">
+              <label class="chart-axis-title chart-axis-title-x" data-axis-title="x"><span class="chart-axis-quantity">功率 <span data-power-axis-label>P</span></span><span class="chart-axis-unit">(<select id="rpHeatXUnit" aria-label="热图及曲线横轴功率单位" title="点击切换功率单位"><option value="µW">µW</option><option value="mW" selected>mW</option><option value="W">W</option></select>)</span></label>
+              <label class="chart-axis-title chart-axis-title-y" data-axis-title="y"><span class="chart-axis-quantity">束腰 w₀</span><span class="chart-axis-unit">(<select id="rpHeatYUnit" aria-label="热图纵轴束腰单位" title="点击切换束腰单位"><option value="nm">nm</option><option value="µm" selected>µm</option><option value="mm">mm</option></select>)</span></label>
+            </div>
             <div class="chart-axis-layer" data-chart-axis-controls>
               <span class="chart-axis-endpoint chart-axis-endpoint-x"><input class="chart-axis-max chart-axis-max-x" type="number" id="rpHeatXMax" step="any" placeholder="自动" aria-label="热图功率轴最大值，单位见横轴括号；清空跟随曲线范围" title="点击编辑最大值；清空恢复自动"><span class="chart-axis-edit" aria-hidden="true">✎</span></span>
               <span class="chart-axis-endpoint chart-axis-endpoint-y"><input class="chart-axis-max chart-axis-max-y" type="number" id="rpHeatYMax" step="any" placeholder="自动" aria-label="热图束腰轴最大值，单位见纵轴括号；清空恢复自动" title="点击编辑最大值；清空恢复自动"><span class="chart-axis-edit" aria-hidden="true">✎</span></span>
@@ -632,80 +633,12 @@
     </div>
     </section>
     <div class="rabi-disclosures">
-    <div class="rabi-sources-slot" data-rabi-sources-slot>
-      <p id="rabiSourceReference" class="rabi-source-reference" data-rabi-source-reference hidden></p>
-    </div>
-    <button type="button" class="rabi-formula-open rabi-disclosure-button" id="rabiFormulaOpen" aria-haspopup="dialog" aria-controls="rabiFormulaDialog">公式与推导</button>
-    <dialog class="rabi-formula-panel" id="rabiFormulaDialog" aria-labelledby="rabiFormulaTitle">
-      <div class="rabi-formula-header">
-        <h3 id="rabiFormulaTitle">Rabi 频率 · 计算公式</h3>
-        <button type="button" class="rabi-formula-close" id="rabiFormulaClose" aria-label="关闭计算公式" autofocus>×</button>
+    <details class="rabi-source-entry" id="rabiSourceEntry">
+      <summary><span>来源参考</span> <span id="rabiSourceReference" class="rabi-source-reference" data-rabi-source-reference hidden></span></summary>
+      <div class="rabi-source-content">
+        <p id="rabiSourceLinks" class="rabi-source-links" hidden></p>
+        <div class="rabi-sources-slot" data-rabi-sources-slot></div>
       </div>
-      <div class="rabi-formula-content">
-      <div class="rabi-formula-main">
-        <math xmlns="http://www.w3.org/1998/Math/MathML" displaystyle="true" aria-label="Rabi 频率 Ω 除以 2π 等于有效偶极矩阵元的绝对值除以 2πℏ，乘以 4P 除以 πw₀²cε₀ 的平方根">
-          <mfrac><mi>Ω</mi><mrow><mn>2</mn><mi>π</mi></mrow></mfrac><mo>=</mo>
-          <mfrac><mrow><mo>|</mo><msub><mi>d</mi><mtext>eff</mtext></msub><mo>|</mo></mrow><mrow><mn>2</mn><mi>π</mi><mi>ℏ</mi></mrow></mfrac>
-          <msqrt><mfrac><mrow><mn>4</mn><msub><mi>P</mi><mi>q</mi></msub></mrow><mrow><mi>π</mi><msubsup><mi>w</mi><mn>0</mn><mn>2</mn></msubsup><mi>c</mi><msub><mi>ε</mi><mn>0</mn></msub></mrow></mfrac></msqrt>
-        </math>
-      </div>
-      <div class="rabi-formula-caption">高斯光束中心 · 单光子耦合 · Ω/2π ∝ √P / w₀</div>
-        <div class="rabi-formula-body">
-          <dl class="rabi-formula-params">
-            <dt><var>P<sub>q</sub></var></dt><dd><b data-rabi-variable="power">—</b> · 原子处所选偏振分量的功率。</dd>
-            <dt><var>w<sub>0</sub></var></dt><dd><b data-rabi-variable="waist">—</b> · 腰部 1/e² 强度半径。</dd>
-            <dt>|<var>d<sub>eff</sub></var>|</dt><dd><b data-rabi-variable="dipole">—</b> · 所选磁子态通道的偶极矩阵元幅值，已含完整角向因子。</dd>
-            <dt>Ω/2π</dt><dd><b data-rabi-variable="rabi">—</b> · 普通 Rabi 频率，可用 <span data-rabi-frequency-units></span>。</dd>
-          </dl>
-          <details class="rabi-formula-derivation">
-            <summary>查看推导</summary>
-            <p>所选偏振分量的高斯强度分布为 <span class="rabi-formula-inline">I(r)=I<sub>0</sub>exp(−2r<sup>2</sup>/w<sub>0</sub><sup>2</sup>)</span>。</p>
-            <p>对光束横截面积分，得到该偏振分量的功率 <span class="rabi-formula-inline">P=πw<sub>0</sub><sup>2</sup>I<sub>0</sub>/2</span>。</p>
-            <p>因此，中心强度为 <span class="rabi-formula-inline">I<sub>0</sub>=2P/(πw<sub>0</sub><sup>2</sup>)</span>。</p>
-            <p>周期平均强度满足 <span class="rabi-formula-inline">I<sub>0</sub>=cε<sub>0</sub>E<sub>0</sub><sup>2</sup>/2</span>，由此得到电场振幅 <span class="rabi-formula-inline">E<sub>0</sub>=√[4P/(πw<sub>0</sub><sup>2</sup>cε<sub>0</sub>)]</span>。</p>
-            <p>代入 <span class="rabi-formula-inline">Ω=|d<sub>eff</sub>|E<sub>0</sub>/ℏ</span>，再除以 2π，即得到上方公式。旋波近似的哈密顿量耦合项为 ℏΩ/2，Ω 本身无需再除以 2。</p>
-          </details>
-          <p>空间峰值 <var>I<sub>0,q</sub></var> 是腰部中心所选偏振分量的周期平均光强。理想共振二能级模型给出 <var>t<sub>π</sub></var> = 1/(2<var>f<sub>R</sub></var>)，其中 <var>f<sub>R</sub></var> = Ω/2π。</p>
-          <p>模型采用圆对称高斯光束与单光子电偶极耦合。失谐、束心偏移和退相干需要另外处理。</p>
-          <details class="rabi-formula-constants">
-            <summary>物理常数</summary>
-            <dl class="rabi-formula-params">
-              <dt>c</dt><dd>2.99792458 × 10<sup>8</sup> m·s<sup>−1</sup></dd>
-              <dt>ε₀</dt><dd>8.8541878128 × 10<sup>−12</sup> F·m<sup>−1</sup></dd>
-              <dt>ℏ</dt><dd>1.054571817 × 10<sup>−34</sup> J·s（ℏ = h/2π）</dd>
-              <dt>h</dt><dd>6.62607015 × 10<sup>−34</sup> J·s</dd>
-              <dt>e</dt><dd>1.602176634 × 10<sup>−19</sup> C</dd>
-              <dt>a₀</dt><dd>5.29177210903 × 10<sup>−11</sup> m；ea₀ 为电偶极矩原子单位。</dd>
-            </dl>
-          </details>
-          <p class="rabi-formula-links"><a href="#wikiRabi" data-selection-link>Wiki：Rabi 振荡推导</a> <a href="#wikiClock" data-selection-link>Wiki：钟跃迁超精细混合</a></p>
-        </div>
-      </div>
-    </dialog>
-    <details class="rabi-records" id="rabiRecords">
-    <summary id="rabiRecordsTitle">记录与复现</summary>
-    <div id="recordLinks">
-      <div class="calculation-toolbar rabi-record-actions">
-        <button type="button" data-copy-record="workpoint">复制工作点链接</button>
-        <label class="rabi-share-options"><input type="checkbox" data-record-with-chart> 附带图表视图</label>
-        <button type="button" data-copy-record="selection">复制通道链接</button>
-        <button type="button" id="configExport">下载配置 JSON</button>
-        <button type="button" id="snapshotOpen">打开配置文件</button>
-      </div>
-      <div id="rabiRecordData">
-        <button type="button" data-copy-record="citation">复制数据引用</button>
-        <p data-dataset-version></p>
-        <p><a data-dataset-manifest download>数据清单</a> · <a data-dataset-record download>数据原文件</a> <a data-dataset-public hidden target="_blank" rel="noopener noreferrer">永久数据版本</a></p>
-      </div>
-      <p data-record-link-status role="status" style="overflow-wrap:anywhere"></p>
-      <textarea rows="3" cols="32" data-record-link-fallback readonly hidden aria-label="待手动复制的链接或数据引用"></textarea>
-      <input type="file" id="configFile" accept="application/json,.json" hidden>
-    </div>
-    <details id="recordSnapshot" class="saved-record-view" hidden>
-      <summary>保存时的只读快照</summary>
-      <div data-saved-content></div>
-      <button type="button" id="recomputeSnapshot">使用当前版本重算此记录</button>
-    </details>
     </details>
     <p id="configStatus" data-testid="config-status" class="status-message rabi-config-status" role="status"></p>
     </div>

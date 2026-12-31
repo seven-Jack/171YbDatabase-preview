@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
-import { chooseRabiChannel, goRabiPage, showRabiChart } from './docs-sidebar.js';
+import { chooseRabiChannel, goRabiPage, gotoRabiRecord, showRabiChart } from './docs-sidebar.js';
 
 const removedControls = [
   '.chart-presentation', '#powerAxisConvention', '#powerConvention', '#chartTheme', '#chartRangeMode',
@@ -55,14 +55,8 @@ function parseCSV(input) {
 }
 
 async function exportConfig(page) {
-  const records = page.locator('#rabiRecords');
-  if (await records.getAttribute('open') === null) await records.locator(':scope > summary').click();
-  const save = page.locator('#calculationRecordExport');
-  if (await save.getAttribute('open') === null) await save.locator(':scope > summary').click();
-  const pending = page.waitForEvent('download');
-  await page.locator('#configExport').click();
-  const download = await pending;
-  return JSON.parse(await readFile(await download.path(), 'utf8'));
+  const svg = await svgDocument(page, (await downloadChart(page, 'curve', 'svg')).bytes);
+  return svg.metadata.record.configuration;
 }
 
 test('chart display and export settings module is gone while card-corner export menus and charts remain usable', async ({ page, hasTouch }) => {
@@ -107,18 +101,22 @@ test('chart display and export settings module is gone while card-corner export 
   }
   await expect(page.locator('.rabi-figure-actions')).toHaveCount(0);
   await expect(page.locator('#rabiCurveCard .chart-title-row #curveChartExport')).toHaveCount(1);
+  await expect(page.locator('#rabiCurveCard .chart-title-row [data-axis-title], #rabiHeatCard .chart-title-row [data-axis-title]')).toHaveCount(0);
+  await expect(page.locator('#rabiCurveCard .chart-axis-title-layer [data-axis-title]')).toHaveCount(2);
+  await expect(page.locator('#rabiHeatCard .chart-axis-title-layer [data-axis-title]')).toHaveCount(2);
   await expect(page.locator('#rabiHeatCard .chart-title-row #heatChartExport')).toHaveCount(1);
   await expect(page.locator('#curveChartExport > summary')).toHaveText('导出功率曲线');
   await expect(page.locator('#heatChartExport > summary')).toHaveText('导出束腰热图');
 
   // Open the card-corner menu by keyboard or touch; it stays inside the viewport and clear of axis units.
+  await page.locator('#rabiCurveCard').scrollIntoViewIfNeeded();
   const curveSummary = page.locator('#curveChartExport > summary');
   if (hasTouch) await curveSummary.tap();
   else { await curveSummary.focus(); await page.keyboard.press('Enter'); }
   await expect(page.locator('#curveChartExport')).toHaveAttribute('open', '');
   const menuLayout = await page.evaluate(() => {
     const panel = document.querySelector('#curveChartExport .chart-result-export-panel').getBoundingClientRect();
-    const axes = [...document.querySelectorAll('#rabiCurveCard .compact-axis-selectors, #rabiCurveCard [data-axis-title]')].map(node => node.getBoundingClientRect());
+    const axes = [...document.querySelectorAll('#rabiCurveCard [data-axis-title]')].map(node => node.getBoundingClientRect());
     const overlaps = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
     return {
       insideViewport: panel.left >= -1 && panel.right <= innerWidth + 1 && panel.top >= -1 && panel.bottom <= innerHeight + 1,
@@ -191,11 +189,8 @@ test('old saved chart settings restore and default exports keep data and image p
   saved.chartView.color = { low: 1, high: 100 };
   saved.chartView.focus = null;
   saved.chartView.rangeMode = 'global';
-  saved.exportedAt = '2026-12-01T00:00:00.000Z';
-  await page.locator('#configFile').setInputFiles({
-    name: 'old-chart-settings.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(saved)),
-  });
-  await expect(page.locator('#configStatus')).toContainText('已恢复计算配置');
+  await gotoRabiRecord(page, saved);
+  await expect(page.locator('#configStatus')).toContainText('已恢复工作点');
   for (const selector of removedControls) await expect(page.locator(selector)).toHaveCount(0);
   const geometry = await page.evaluate(() => ({
     curve: { ...document.getElementById('rpCurveCanvas').dataset },
@@ -238,4 +233,67 @@ test('old saved chart settings restore and default exports keep data and image p
   expect(Number(heatCsv[0].color_high_Hz)).toBe(1e8);
   expect(heatCsv[0].axes_locked).toBe('true');
   expect(JSON.parse(heatCsv[0].context_json).configuration.result.frequency_Hz).toBeCloseTo(saved.result.frequency_Hz, 6);
+});
+
+test('axis titles stay on their axes without top duplicates, clipping, overlap or horizontal overflow', async ({ page }) => {
+  await openRabi(page);
+  for (const kind of ['curve', 'heat']) {
+    await showRabiChart(page, kind);
+    const card = page.locator(kind === 'curve' ? '#rabiCurveCard' : '#rabiHeatCard');
+    await card.scrollIntoViewIfNeeded();
+    const layout = await page.evaluate(kind => {
+      const wrap = document.querySelector(kind === 'curve' ? '#rpCurveWrap' : '#rpHeatWrap');
+      const card = wrap.closest('.rabi-chart-card');
+      const wrapRect = wrap.getBoundingClientRect();
+      const box = element => {
+        const rect = element.getBoundingClientRect();
+        return { left: rect.left - wrapRect.left, top: rect.top - wrapRect.top, right: rect.right - wrapRect.left, bottom: rect.bottom - wrapRect.top };
+      };
+      const contentBox = element => {
+        const rects = [...element.children].map(box);
+        return {
+          left: Math.min(...rects.map(rect => rect.left)), top: Math.min(...rects.map(rect => rect.top)),
+          right: Math.max(...rects.map(rect => rect.right)), bottom: Math.max(...rects.map(rect => rect.bottom)),
+        };
+      };
+      const overlaps = (a, b) => a.left < b.right - 0.5 && a.right > b.left + 0.5 && a.top < b.bottom - 0.5 && a.bottom > b.top + 0.5;
+      const xTitle = wrap.querySelector('[data-axis-title="x"]');
+      const yTitle = wrap.querySelector('[data-axis-title="y"]');
+      const xContent = contentBox(xTitle), yContent = contentBox(yTitle);
+      const xEndpoint = box(wrap.querySelector('.chart-axis-endpoint-x'));
+      const yEndpoint = box(wrap.querySelector('.chart-axis-endpoint-y'));
+      const canvas = wrap.querySelector('canvas');
+      const plotBottom = Number(canvas.dataset.plotTop) + Number(canvas.dataset.plotHeight);
+      const plotLeft = Number(canvas.dataset.plotLeft);
+      return {
+        topDuplicates: card.querySelectorAll('.chart-title-row [data-axis-title]').length,
+        inAxisLayer: !!xTitle.closest('.chart-axis-title-layer') && !!yTitle.closest('.chart-axis-title-layer'),
+        xBelowTicks: xContent.top > plotBottom + 20,
+        yLeftOfTicks: yContent.right < plotLeft - 8,
+        xInside: xContent.left >= 0 && xContent.right <= wrapRect.width && xContent.bottom <= wrapRect.height,
+        yInside: yContent.left >= 0 && yContent.top >= 0 && yContent.bottom <= wrapRect.height,
+        xClearOfEndpoint: !overlaps(xContent, xEndpoint),
+        yClearOfEndpoint: !overlaps(yContent, yEndpoint),
+        xOverflow: xTitle.scrollWidth - xTitle.clientWidth,
+        yOverflow: yTitle.scrollWidth - yTitle.clientWidth,
+        selectsOperable: [...wrap.querySelectorAll('.chart-axis-title select')].every(select => {
+          const rect = select.getBoundingClientRect();
+          return !select.disabled && rect.width > 20 && rect.height >= 24 && rect.left >= wrapRect.left - 1 && rect.right <= wrapRect.right + 1;
+        }),
+        docOverflow: document.documentElement.scrollWidth - window.innerWidth,
+      };
+    }, kind);
+    expect(layout.topDuplicates).toBe(0);
+    expect(layout.inAxisLayer).toBe(true);
+    expect(layout.xBelowTicks).toBe(true);
+    expect(layout.yLeftOfTicks).toBe(true);
+    expect(layout.xInside).toBe(true);
+    expect(layout.yInside).toBe(true);
+    expect(layout.xClearOfEndpoint).toBe(true);
+    expect(layout.yClearOfEndpoint).toBe(true);
+    expect(layout.xOverflow).toBeLessThanOrEqual(1);
+    expect(layout.yOverflow).toBeLessThanOrEqual(1);
+    expect(layout.selectsOperable).toBe(true);
+    expect(layout.docOverflow).toBeLessThanOrEqual(1);
+  }
 });

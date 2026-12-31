@@ -1,305 +1,124 @@
-import {test, expect} from '@playwright/test';
-import {readFile} from 'node:fs/promises';
-import {EVIDENCE_VERSION} from '../../src/data/evidence.js';
-import {chooseRabiChannel, goLevelsPage, goRabiPage, openPolarizationDiagram, openRabiRecords, selectRabiUnit, rabiDirection } from './docs-sidebar.js';
+import { test, expect } from '@playwright/test';
+import { goRabiPage, openRabiEvidence, openRabiSources, selectRabiUnit } from './docs-sidebar.js';
 
-const problems = new WeakMap();
-const unit = field => `.rp-calc-unit[data-field="${field}"]`;
+const nsSelection = ['NS-61-F12', 0.5, 0.5, 'sigmap', '0.5|-0.5|0.5|0.5|1', null];
+const t2Selection = ['T2', 0.5, 1.5, 'sigmap', '0.5|0.5|1.5|1.5|1', null];
+const t3Selection = ['T3', 0.5, 0.5, 'pi', '0.5|0.5|0.5|0.5|0', null];
 
-async function choose(page, id, channel) {
-  if (await page.locator('.docs-page[data-page="levels"]').isHidden()) await goLevelsPage(page);
-  await page.locator(`#levelDiagram .transition-line[data-id="${id}"]`).press('Enter');
-  await openPolarizationDiagram(page);
-  if (channel) await page.locator(`#atlasMfCoefficientRows [data-channel-key="${channel}"]`).click();
-  await goRabiPage(page);
+async function openSelection(page, selection) {
+  await page.goto(`./?${new URLSearchParams({ selection: JSON.stringify(selection) })}#secRabi`);
+  await expect(page.locator('html')).toHaveAttribute('data-app-ready', 'true');
 }
 
-async function menu(page) {
-  await openRabiRecords(page);
-  const control = page.locator('#calculationRecordExport');
-  if (await control.getAttribute('open') === null) await control.locator(':scope > summary').click();
-  return control;
-}
-
-async function downloadRecord(page, format = 'json') {
-  await menu(page);
-  const pending = page.waitForEvent('download');
-  await page.locator(format === 'json' ? '#recordExportJSON' : '#recordExportMarkdown').click();
-  const download = await pending;
-  const text = await readFile(await download.path(), 'utf8');
-  expect(download.suggestedFilename()).toMatch(new RegExp(`^171yb-(?:[A-Z][0-9]+|NS-[0-9]+-F(?:12|32))-record\\.${format === 'json' ? 'json' : 'md'}$`));
-  await expect(page.locator('#calculationRecordExport')).not.toHaveAttribute('open','');
-  return format === 'json' ? JSON.parse(text) : text;
-}
-
-async function downloadConfig(page) {
-  const pending = page.waitForEvent('download');
-  await openRabiRecords(page);
-  const save = page.locator('#calculationRecordExport');
-  if (await save.getAttribute('open') === null) await save.locator(':scope > summary').click();
-  await page.locator('#configExport').click();
-  const download = await pending;
-  const config = JSON.parse(await readFile(await download.path(),'utf8'));
-  delete config.exportedAt;
-  return config;
-}
-
-async function restore(page, value) {
-  await page.locator('#configFile').setInputFiles({name:'research-record.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(value))});
-  await expect(page.getByTestId('config-status')).toContainText('已恢复计算配置');
-  await expect(page.getByTestId('config-status')).not.toContainText('导入失败');
-}
-
-test.beforeEach(async ({page}) => {
+test('Rabi footer has one collapsed source reference with literature, values, conditions and evidence modules', async ({ page }) => {
   const errors = [];
-  problems.set(page, errors);
   page.on('pageerror', error => errors.push(error.message));
-  page.on('response', response => {
-    if(response.status() >= 400 && /\.(?:js|json|css)(?:\?|$)/.test(response.url())) errors.push(`${response.status()} ${response.url()}`);
-  });
-  await page.goto('index.html');
-  await expect(page.locator('html')).toHaveAttribute('data-app-ready','true');
-  await goRabiPage(page);
-});
-
-test.afterEach(async ({page}) => {
-  expect(problems.get(page)).toEqual([]);
-});
-
-test('research records require and retain an explicit channel without changing the v2 configuration or live state', async ({page}) => {
-  await menu(page);
-  await expect(page.locator('#recordExportJSON')).toBeDisabled();
-  await chooseRabiChannel(page);
-  const before = await downloadConfig(page);
-  expect(before.selection.channel).toMatchObject({F:.5, m:-.5, Fp:.5, mp:-.5, q:0});
-  const record = await downloadRecord(page);
-  expect(record.kind).toBe('171yb-rabi-record');
-  expect(record.schemaVersion).toBe(1);
-  expect(record.configuration.schemaVersion).toBe(3);
-  expect(record.transition).toMatchObject({id:'T2',lower:'¹S₀',upper:'³P₁',J_lower:0,J_upper:1});
-  expect(record.transition.multipole).toMatch(/^E1/);
-  expect(record.transition.wavelength.value).toBeGreaterThan(0);
-  expect(record.transition.wavelength.unit).toBe('nm');
-  expect(record.configuration.selection.channel).toEqual(before.selection.channel);
-  expect(record.resolvedChannel.selectionOrigin).toBe('manual');
-  expect(record.resolvedChannel.q).toBe(0);
-  expect(record.resolvedChannel.mp).toBe(record.resolvedChannel.m);
-  expect(record.resolvedChannel.dEff_ea0).toBeGreaterThan(0);
-  expect(record.build).toHaveProperty('worktreeDirty');
-  expect(record.evidence.evidenceVersion).toBe(EVIDENCE_VERSION);
-  expect(record.configuration.result.frequency_Hz).toBeGreaterThan(0);
-  const {exportedAt, ...savedConfig} = record.configuration;
-  expect(savedConfig).toEqual(before);
-  expect(await downloadConfig(page)).toEqual(before);
-});
-
-test('the explicit 770 nm channel keeps its own strength, source and theoretical review', async ({page}) => {
-  await choose(page,'T7','2.5|2.5|1.5|1.5|-1');
-  const record = await downloadRecord(page);
-  expect(record.resolvedChannel).toMatchObject({F:2.5,m:2.5,Fp:1.5,mp:1.5,q:-1,selectionOrigin:'manual'});
-  expect(record.primaryQuantity).toMatchObject({value:4.99,sourceId:'ref-01',convention:'J-reduced',uncertainty:.32});
-  expect(record.evidence.rows.find(row=>row.key==='comparison').status).toBe('theory-compatible');
-  expect(record.evidence.rows.find(row=>row.key==='experiment').status).toBe('not-closed');
-  expect(record.evidence.sources.some(source=>source.id==='porsev-1999')).toBe(true);
-  expect(JSON.stringify(record.evidence)).not.toMatch(/offer-2026|xu-2014/);
-});
-
-test('clock JSON and Markdown retain the adopted source, fixed Offer powers and independent-validation boundary', async ({page}) => {
-  await choose(page,'T3','0.5|0.5|0.5|0.5|0');
-  const record = await downloadRecord(page);
-  const markdown = await downloadRecord(page,'markdown');
-  expect(record.primaryQuantity.sourceId).toBe('internal-t3-20260908');
-  expect(record.primaryQuantity.uncertainty).toBeNull();
-  expect(record.evidence.comparisons[0].rows.map(row=>row.power_mW)).toEqual([1070,338]);
-  for (const value of ['internal-t3-20260908','1070','338','22','未独立','10.1103/PhysRevLett.113.033003']) expect(markdown).toContain(value);
-  expect(markdown).toMatch(/非当前输入|非本次输入|固定文献/);
-  expect(markdown).toMatch(/不确定度.*(?:未建立|未知)|(?:未建立|未知).*不确定度/);
-  expect(markdown).not.toMatch(/file:\/\/|\/Users\/|references\/papers|data\/literature/);
-});
-
-test('M1 upstream total power and diameter keep entered and normalized SI values separate', async ({page}) => {
-  await choose(page,'T3','0.5|-0.5|0.5|0.5|1');
-  const definitions=page.locator('#beamDefinitionSettings');
-  if(await definitions.getAttribute('open')===null) await definitions.locator(':scope > summary').click();
-  await page.locator('#beamPowerPlane').selectOption('upstream');
-  await page.locator('#beamTransmission').fill('80');
-  await page.locator('#beamPowerBasis').selectOption('linear-total');
-  await page.locator('#beamLinearOrientation').selectOption('manual');
-  await page.locator('#beamManualFraction').fill('50');
-  await page.locator('#beamSizeKind').selectOption('diameter');
-  await selectRabiUnit(page.locator(unit('power')), 'mW');
-  await selectRabiUnit(page.locator(unit('waist')), 'µm');
-  await page.locator('#rpCalcP').fill('1');
-  await page.locator('#rpCalcW').fill('100');
-  const record=await downloadRecord(page), config=record.configuration;
-  expect(config.inputDefinition).toMatchObject({powerPlane:'upstream',powerBasis:'linear-total',transmission:.8,manualFraction:.5,sizeKind:'diameter'});
-  expect(config.enteredParameters.power_W).toBeCloseTo(.001,12);
-  expect(config.enteredParameters.size_m).toBeCloseTo(.0001,12);
-  expect(config.parameters.power_W).toBeCloseTo(.0004,12);
-  expect(config.parameters.waist_m).toBeCloseTo(.00005,12);
-  await restore(page,record);
-  expect((await downloadRecord(page)).configuration.parameters).toEqual(config.parameters);
-});
-
-test('power and waist inverse solutions can be saved and restored through the existing import entry', async ({page}) => {
-  await choose(page,'T3','0.5|0.5|0.5|0.5|0');
-  for(const solveFor of ['power','waist']){
-    await rabiDirection(page, solveFor).check();
-    await selectRabiUnit(page.locator(unit('rabi')), 'kHz');
-    await page.locator('#rpCalcR').fill('10');
-    if(solveFor==='power'){
-      await selectRabiUnit(page.locator(unit('waist')), 'µm');
-      await page.locator('#rpCalcW').fill('50');
-    } else {
-      await selectRabiUnit(page.locator(unit('power')), 'mW');
-      await page.locator('#rpCalcP').fill('1');
-    }
-    const record=await downloadRecord(page);
-    expect(record.configuration.display.solveFor).toBe(solveFor);
-    expect(record.configuration.result.frequency_Hz).toBeCloseTo(10000,4);
-    await choose(page,'T2');
-    await restore(page,record);
-    await expect(page.locator('#selectionContext')).toHaveAttribute('data-selection-transition','T3');
-    await expect(rabiDirection(page, solveFor)).toBeChecked();
-    const restored=await downloadRecord(page);
-    expect(restored.configuration.parameters).toEqual(record.configuration.parameters);
+  await openSelection(page, t2Selection);
+  for (const selector of ['#rabiFormulaOpen', '#rabiFormulaDialog', '#rabiRecords', '#recordLinks', '#configExport', '#configFile', '#recordSnapshot', '#calculationRecordExport', '[data-copy-record]']) {
+    await expect(page.locator(selector)).toHaveCount(0);
   }
+  await expect(page.locator('.rabi-disclosures')).not.toContainText('公式与推导');
+  await expect(page.locator('.rabi-disclosures')).not.toContainText('记录与复现');
+  const entry = page.locator('#rabiSourceEntry');
+  await expect(entry.locator(':scope > summary')).toContainText('来源参考');
+  await expect(entry).not.toHaveAttribute('open', '');
+  await expect(page.locator('#rabiSourceReference')).toContainText('Kroeze');
+  await expect(page.locator('#rabiSourceReference')).toContainText('表 10');
+  await expect(page.locator('#rabiSourceReference')).toHaveAttribute('data-source-id', 'ref-01');
+  const content = entry.locator('.rabi-source-content');
+  await expect(content).toBeHidden();
+
+  await entry.locator(':scope > summary').click();
+  await expect(entry).toHaveAttribute('open', '');
+  await expect(content).toBeVisible();
+  for (const [module, heading] of [['literature', '文献'], ['values', '数值出处'], ['conditions', '适用条件']]) {
+    await expect(content.locator(`[data-source-module="${module}"] > h4`)).toHaveText(heading);
+  }
+  await expect(content.locator('[data-source-module="literature"] .source-literature-item')).toHaveCount(1);
+  await expect(content.locator('[data-source-module="literature"]')).toContainText('Kroeze, Kristensen, Pucher');
+  await expect(content.locator('[data-source-module="literature"] .source-literature-link')).toHaveCount(1);
+  await expect(content.locator('[data-source-module="literature"]')).toContainText('Table 10');
+  await expect(content.locator('[data-source-module="values"] [data-source-field="d_num"]')).toContainText('0.5398 ea₀');
+  await expect(content.locator('[data-source-module="values"] [data-source-field="d_num"]')).toContainText('J 级约化量');
+  await expect(content.locator('[data-source-module="conditions"]')).toContainText('当前版本采用');
+  await expect(content.locator('[data-source-module="conditions"]')).toContainText('当前跃迁记录的计算输入');
+  await expect(page.locator('[data-rabi-evidence-title]')).toHaveText('证据说明');
+  await expect(page.getByTestId('evidence-review')).toBeVisible();
+  await expect(page.getByTestId('evidence-review')).toContainText('文献理论基准相容');
+  await expect(page.getByTestId('evidence-review')).toContainText('未独立实验验证');
+  await expect(page.locator('#transitionKnowledge .knowledge-section[aria-label="字段来源索引"]')).toBeHidden();
+  expect(errors).toEqual([]);
 });
 
-test('restoring a forged historical result or evidence rebuilds the current calculation and review', async ({page}) => {
-  await choose(page,'T3','0.5|0.5|0.5|0.5|0');
-  const record=await downloadRecord(page), expected=record.configuration.result.frequency_Hz;
-  record.configuration.matrixElement.reduced_ea0=9;
-  record.configuration.result.frequency_Hz=1e30;
-  record.primaryQuantity.value=9;
-  record.transition.upper='forged-experimental-pass';
-  record.resolvedChannel.dEff_ea0=9;
-  record.evidence.summary='<script>forged-experimental-pass</script>';
-  record.evidence.rows.forEach(row=>{row.status='checked';row.detail='forged-experimental-pass';});
-  await restore(page,record);
-  await expect(page.getByTestId('config-status')).toContainText(/研究记录|证据/);
-  await expect(page.locator('#rabiResult')).not.toContainText('forged-experimental-pass');
-  const fresh=await downloadRecord(page);
-  expect(fresh.primaryQuantity.value).toBe(.0000919);
-  expect(fresh.transition.upper).not.toBe('forged-experimental-pass');
-  expect(fresh.configuration.result.frequency_Hz).toBeCloseTo(expected,7);
-  expect(fresh.evidence.rows.find(row=>row.key==='experiment').status).toBe('not-closed');
-  expect(fresh.evidence.summary).not.toContain('forged-experimental-pass');
+test('source modules keep same-paper table, page, branch and evidence distinctions traceable', async ({ page }) => {
+  await openSelection(page, t2Selection);
+  const source = await openRabiSources(page);
+  // The same arXiv paper appears in two distinct evidence sections; neither is dropped by URL alone.
+  await expect(source.locator('[data-evidence-section="atomic-support-T2"] a[href*="2509.04416v2"]')).toHaveCount(1);
+  await expect(source.locator('[data-evidence-section="comparison-kroeze-t2-theory"] a[href*="2509.04416v2"]')).toHaveCount(1);
+  await expect(source.locator('[data-source-module="literature"] .source-literature-link')).toHaveCount(1);
+  await expect(source.locator('[data-source-module="values"] [data-source-field="d_num"] .source-audit')).toContainText('Table 10');
+  await expect(source.locator('[data-source-module="values"] [data-source-field="wavelength_vac_nm"] .source-audit')).toContainText('wavelength_vac');
+  await expect(source.locator('[data-source-module="literature"]')).toContainText('dipole_reduced_J_Racah');
+  await expect(source.locator('[data-source-module="literature"]')).toContainText('wavelength_vac');
+
+  await openSelection(page, t3Selection);
+  const t3Source = await openRabiSources(page);
+  await expect(t3Source.locator('[data-source-module="literature"]')).toContainText('Table 9');
+  await expect(t3Source.locator('[data-source-module="literature"]')).toContainText('NOT Table9');
+  await expect(t3Source.locator('[data-literature-source="internal-t3-20260908"]')).toContainText('no original notebook/run artifact located');
+  await expect(t3Source.locator('[data-source-module="values"] [data-source-field="d_num"]')).toContainText('本工作计算');
+  await expect(t3Source.locator('[data-source-module="values"] [data-source-field="d_num"]')).toContainText('有效 F 级约化量');
+  await expect(t3Source.locator('[data-evidence-section="xu"] a')).toHaveCount(1);
+  await expect(t3Source.locator('[data-evidence-section="offer"] a')).toHaveCount(3);
+  await expect(t3Source.locator('[data-evidence-section="comparison-pizzocaro-578-workpoint"] a')).toHaveCount(1);
+  await expect(page.locator('#rabiSourceLinks')).toContainText('Pizzocaro 2017 条件对照');
+
+  await openSelection(page, ['R2', 0.5, 1.5, 'sigmap', '0.5|0.5|1.5|1.5|1', null]);
+  const r2Source = await openRabiSources(page);
+  await expect(r2Source.locator('[data-source-module="literature"]')).toContainText('yb_matrix_elements.csv line 158');
+  await expect(r2Source.locator('[data-source-module="literature"]')).toContainText('yb_matrix_elements.csv line 33');
+  await expect(r2Source.locator('[data-source-module="literature"]')).toContainText('D_F = 2 M_fi');
+  await expect(r2Source.locator('[data-source-module="conditions"] [data-r017-access]')).toContainText('需要 Calculation 仓库的授权访问');
+  await expect(r2Source.locator('a[href*="/Calculation/"]')).toHaveCount(0);
+  await expect(page.locator('#rabiSourceReference')).toContainText('F′=3/2');
+  await expect(page.locator('#rabiSourceReference')).toHaveAttribute('data-source-id', 'internal-r017-20261110');
+
+  await openSelection(page, nsSelection);
+  const nsSource = await openRabiSources(page);
+  await expect(page.locator('#rabiSourceReference')).toHaveAttribute('data-source-id', 'internal-r017-ns-20261111');
+  await expect(page.locator('#rabiSourceReference')).toContainText('F′=1/2');
+  await expect(nsSource.locator('[data-source-module="literature"]')).toContainText('171Yb:n61:nu56.2504874551');
+  await expect(nsSource.locator('[data-evidence-section="r017-NS-61-F12"]')).toContainText('取得 Calculation 仓库权限');
+  await expect(nsSource.locator('[data-evidence-section="r017-NS-61-F12"]')).toContainText('delivery_20261111T085031Z');
+  await page.locator('#toolsChannel').selectOption('0.5|0.5|1.5|1.5|1');
+  await expect(page.locator('#rabiSourceReference')).toContainText('F′=3/2');
+  await expect(page.locator('#rabiSourceReference')).toHaveAttribute('data-source-branch', '1.5');
 });
 
-test('invalid inputs and unsupported excitation disable record export and valid inputs recover', async ({page}) => {
-  await chooseRabiChannel(page);
-  const definitions=page.locator('#beamDefinitionSettings');
-  if(await definitions.getAttribute('open')===null) await definitions.locator(':scope > summary').click();
-  await page.locator('#beamPowerPlane').selectOption('upstream');
-  await page.locator('#beamTransmission').fill('');
-  await menu(page);
-  await expect(page.locator('#recordExportJSON')).toBeDisabled();
-  await expect(page.locator('#recordExportMarkdown')).toBeDisabled();
-  await expect(page.locator('#calculationRecordExport')).toHaveAttribute('data-status','invalid');
-  await page.locator('#beamTransmission').fill('80');
-  await menu(page);
-  await expect(page.locator('#recordExportJSON')).toBeEnabled();
-  await downloadRecord(page);
-  await choose(page,'T4');
-  await menu(page);
-  await expect(page.locator('#recordExportJSON')).toBeDisabled();
-  await expect(page.locator('#recordExportMarkdown')).toBeDisabled();
-});
-
-test('zero power records zero frequency and an infinite pi time without inventing a finite value', async ({page}) => {
-  await choose(page,'T3','0.5|0.5|0.5|0.5|0');
-  await page.locator('#rpCalcP').fill('0');
-  const record=await downloadRecord(page), markdown=await downloadRecord(page,'markdown');
-  expect(record.configuration.result.frequency_Hz).toBe(0);
-  expect(record.configuration.result.piTime_s).toBeNull();
-  expect(markdown).toMatch(/∞|无穷|无限/);
-});
-
-test('the compact menu supports keyboard dismissal and exports the selected R017 calculation record', async ({page}) => {
-  await chooseRabiChannel(page);
-  await openRabiRecords(page);
-  const control=page.locator('#calculationRecordExport'), summary=control.locator(':scope > summary');
-  await summary.focus();
-  await summary.press('Enter');
-  await expect(control).toHaveAttribute('open','');
-  await page.locator('#recordExportJSON').focus();
-  await page.locator('#recordExportJSON').press('Escape');
-  await expect(control).not.toHaveAttribute('open','');
-  await expect(summary).toBeFocused();
-  await choose(page,'NS-65-F32','0.5|-0.5|1.5|-0.5|0');
-  const record=await downloadRecord(page);
-  expect(record.evidence.summary).toBe('This work · R017 零场计算');
-  expect(record.evidence.calculationSource.channelLine).toBe(367);
-  expect(record.resolvedChannel.matrixElement_ea0).toBeCloseTo(-0.0014248900942541772,14);
-  expect(record.evidence.rows.find(row=>row.key==='experiment').status).toBe('not-closed');
-  expect(record.primaryQuantity).toMatchObject({sourceId:'internal-r017-ns-20261111',uncertainty:null,convention:'F-reduced'});
-  expect(record.transition.wavelength.evidenceKind).toBe('derived');
-  await menu(page);
-  expect(await page.evaluate(()=>document.documentElement.scrollWidth-window.innerWidth)).toBeLessThanOrEqual(1);
-  await page.locator('#rabiResult').click();
-  await expect(control).not.toHaveAttribute('open','');
-});
-
-test('clock inverse card names the solved definition and preserves normalized conditions', async ({page}) => {
-  test.slow(); // Three solve directions plus file downloads through the real workbench.
-  await choose(page,'T3','0.5|0.5|0.5|0.5|0');
-  await rabiDirection(page, 'power').check();
-  await selectRabiUnit(page.locator(unit('rabi')), 'kHz');
-  await page.locator('#rpCalcR').fill('100');
-  await selectRabiUnit(page.locator(unit('waist')), 'µm');
-  await page.locator('#rpCalcW').fill('15');
-  const card=page.locator('#rabiResult');
-  await expect(card).toHaveAccessibleName('当前工作点的所需原子处分量功率');
-  await expect(card.locator('strong')).toHaveText('20.3541 mW');
-  await expect(card.locator('small')).toContainText('目标 Ω/2π=100 kHz');
-  const direct=await downloadRecord(page);
-  expect(direct.configuration.result.power_W).toBeCloseTo(.020354060676842625,13);
-  const definitions=page.locator('#beamDefinitionSettings');
-  if(await definitions.getAttribute('open')===null) await definitions.locator(':scope > summary').click();
-  await page.locator('#beamPowerPlane').selectOption('upstream');
-  await page.locator('#beamTransmission').fill('80');
-  await page.locator('#beamPowerBasis').selectOption('linear-total');
-  await page.locator('#beamLinearOrientation').selectOption('manual');
-  await page.locator('#beamManualFraction').fill('50');
-  await expect(card).toHaveAccessibleName('当前工作点的所需入射总功率');
-  await expect(card.locator('strong')).toHaveText('50.8852 mW');
-  await expect(card.locator('small')).toContainText('原子处 Pq=20.3541 mW');
-  const upstream=await downloadRecord(page);
-  expect(upstream.resolvedChannel.solvedQuantity.valueSI).toBeCloseTo(.020354060676842625/.4,13);
-  await page.locator('#beamSizeKind').selectOption('diameter');
-  await rabiDirection(page, 'waist').check();
-  await expect(card).toHaveAccessibleName('当前工作点的所需光束直径 D（1/e² 强度）');
-  const inverse=await downloadRecord(page);
-  expect(inverse.resolvedChannel.solvedQuantity.valueSI).toBeCloseTo(30e-6,9);
-  expect(inverse.configuration.parameters.waist_m).toBeCloseTo(15e-6,9);
-});
-
-test('previewing a historical file keeps the active work point until explicit recalculation', async ({page}) => {
-  test.slow(); // Compare full configurations on both sides of a file-picker round trip.
-  await choose(page,'T3','0.5|0.5|0.5|0.5|0');
-  const record=await downloadRecord(page);
-  const currentHz=record.configuration.result.frequency_Hz;
-  record.configuration.datasetVersion='archived-test';
-  record.configuration.result.frequency_Hz=currentHz+2000;
-  record.evidence.summary='文件中的历史证据说明';
-  await choose(page,'T2','0.5|-0.5|0.5|-0.5|0');
-  const before=await downloadConfig(page);
-  const chooser=page.waitForEvent('filechooser');
-  await page.locator('#snapshotOpen').click();
-  await (await chooser).setFiles({name:'archive.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(record))});
-  const snapshot=page.locator('#recordSnapshot');
-  await expect(snapshot).toHaveAttribute('open','');
-  await expect(snapshot.locator('summary').first()).toBeFocused();
-  await expect(snapshot).toContainText('archived-test');
-  await expect(snapshot).toContainText('文件中的历史证据说明');
-  expect(await downloadConfig(page)).toEqual(before);
-  await snapshot.locator('#recomputeSnapshot').click();
-  await expect(page.locator('#selectionContext')).toHaveAttribute('data-selection-transition','T3');
-  await expect(snapshot).toContainText('此次重算版本');
-  const change=await snapshot.locator('dt').filter({hasText:'重算减保存'}).locator('+ dd').innerText();
-  expect(Number.parseFloat(change)).toBeCloseTo(-2000,5);
-  await expect(page.locator('#rabiResult')).not.toContainText('文件中的历史证据说明');
-  const current=await downloadRecord(page);
-  expect(current.configuration.result.frequency_Hz).toBeCloseTo(currentHz,7);
+test('opening the source reference keeps calculation state and exposes the evidence statuses and Pizzocaro comparison', async ({ page }) => {
+  await openSelection(page, t3Selection);
+  await goRabiPage(page);
+  await selectRabiUnit(page.locator('.rp-calc-unit[data-field="power"]'), 'nW');
+  await page.locator('#rpCalcP').fill('70');
+  await page.locator('#rpCalcW').fill('200');
+  const before = await page.locator('#rabiResult > strong').textContent();
+  const entry = page.locator('#rabiSourceEntry');
+  await entry.locator(':scope > summary').focus();
+  await page.keyboard.press('Enter');
+  await expect(entry).toHaveAttribute('open', '');
+  const review = page.getByTestId('evidence-review');
+  for (const key of ['source', 'formula', 'comparison', 'experiment']) {
+    await expect(page.getByTestId(`evidence-row-${key}`)).toHaveCount(1);
+  }
+  await expect(page.getByTestId('evidence-row-source')).toHaveAttribute('data-evidence-status', 'checked');
+  await expect(page.getByTestId('evidence-row-experiment')).toHaveAttribute('data-evidence-status', 'not-closed');
+  await page.getByRole('link', { name: 'Pizzocaro 2017 条件对照' }).click();
+  const comparison = page.locator('#pizzocaroT3Comparison');
+  await expect(comparison).toHaveAttribute('open', '');
+  await expect(comparison).toContainText('70 nW · 200 µm');
+  await expect(page.locator('#rabiResult > strong')).toHaveText(before);
+  await expect(review).toBeVisible();
+  const opened = await openRabiEvidence(page);
+  await expect(opened).toBeVisible();
 });

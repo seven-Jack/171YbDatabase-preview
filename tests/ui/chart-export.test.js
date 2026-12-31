@@ -38,10 +38,15 @@ test('curve SVG contains vector paths/axes and only the visible sampled series w
   const {record,snapshot}=fixture(),before=structuredClone(snapshot),svg=renderChartSVG(snapshot,record);
   assert.match(svg,/<polyline/);assert.match(svg,/<clipPath/);assert.doesNotMatch(svg,/<image\b/);
   assert.equal((svg.match(/<polyline/g)||[]).length,1);assert.match(svg,/功率 Pq \(mW\)/);assert.match(svg,/Ω\/2π \(MHz\)/);
+  const xTitle=svg.match(/<text x="210" y="(\d+)" text-anchor="middle">功率 Pq \(mW\)<\/text>/);
+  const yTitle=svg.match(/<text transform="translate\((\d+) 120\) rotate\(-90\)" text-anchor="middle">Ω\/2π \(MHz\)<\/text>/);
+  assert.ok(xTitle&&Number(xTitle[1])>220,'x axis title sits below x tick labels');
+  assert.ok(yTitle&&Number(yTitle[1])<60,'y axis title sits left of y tick labels');
   for(const text of ['T2','当前','软件','数据','公式','证据','非独立实验验证'])if(text!=='当前')assert.ok(svg.includes(text),text);
   assert.match(svg,/visibleWaists_um/);assert.deepEqual(snapshot,before);
   assert.match(svg,/class="export-legend-item"/);assert.match(svg,/stroke="#4f90de"/);assert.match(svg,/50 µm/);assert.match(svg,/visibleSeries/);
   const samples=parseCSV(serializeChartCSV(snapshot,record));assert.equal(samples.length,3);
+  assert.equal(samples[0].power_axis_unit,'mW');assert.equal(samples[0].value_axis_unit,'MHz');
   assert.equal(Number(samples[1].atom_component_power_W),.001);assert.ok(Math.abs(Number(samples[1].intensity_radius_m)-50e-6)<1e-12*50e-6);
   assert.equal(Number(samples[1].frequency_Hz),record.configuration.result.frequency_Hz);
   assert.equal(JSON.parse(samples[0].context_json).configuration.transitionId,'T2');
@@ -70,6 +75,7 @@ test('heat SVG embeds only the field/colour strip and CSV keeps saturated grid v
   assert.equal((svg.match(/<image /g)||[]).length,2);assert.match(svg,/文字为矢量/);assert.match(svg,/采样位图/);
   assert.match(svg,/≤ /);assert.match(svg,/≥ /);assert.match(svg,/2%–98%/);
   const rows=parseCSV(serializeChartCSV(snapshot,record));assert.equal(rows.length,4);
+  assert.equal(rows[0].power_axis_unit,'mW');assert.equal(rows[0].value_axis_unit,'µm');
   assert.equal(Number(rows[3].frequency_Hz),1e10);assert.equal(Number(rows[3].color_high_Hz),1e8);
   assert.equal(rows[3].color_saturated,'true');assert.equal(Number(rows[0].frequency_Hz),0);
   assert.equal(Number(rows[3].atom_component_power_W),.01);assert.ok(Math.abs(Number(rows[3].intensity_radius_m)-100e-6)<1e-12*100e-6);

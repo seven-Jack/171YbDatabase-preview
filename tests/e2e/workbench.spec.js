@@ -1,6 +1,5 @@
 import { test, expect } from '@playwright/test';
-import {readFile} from 'node:fs/promises';
-import {chooseRabiChannel, goIndexPage, goRabiPage, sidebarLink, openPolarizationDiagram, openRabiRecords, showRabiChart } from './docs-sidebar.js';
+import {chooseRabiChannel, exportRabiChartRecord, goIndexPage, goRabiPage, sidebarLink, openPolarizationDiagram, openRabiSources, showRabiChart } from './docs-sidebar.js';
 
 const transitionIds = ['T1','T2','T3','T4','T5','T6','T7','NS-65-F32'];
 const lineFor = (page,id) => page.locator(`#levelDiagram .transition-line[data-id="${id}"]`);
@@ -81,7 +80,7 @@ test('effective F, unsupported M2 and calculated Rydberg evidence remain distinc
   await expect(page.locator('#atlasMfCoefficientRows tr[data-key]')).toHaveCount(10);
   await chooseRabiChannel(page, '0.5|-0.5|0.5|-0.5|0');
   await expect.poll(async()=>Number(await page.locator('#rpCalcR').inputValue())).toBeGreaterThan(0);
-  await page.locator('#selectedSource > summary').click();
+  await openRabiSources(page);
   const electronic=page.locator('#sourcePanel [data-source-field="d_J_from_F32"]');
   await expect(electronic).toBeVisible();
   await expect(electronic).toContainText('−0.00302354730001 ea₀');
@@ -104,11 +103,7 @@ test('effective F, unsupported M2 and calculated Rydberg evidence remain distinc
   ]) {
     await chooseRabiChannel(page, key);
     await expect(page.locator('#rabiResult [data-result-dipole]')).toHaveText(`${magnitude} ea₀`);
-    await openRabiRecords(page);
-    const menu=page.locator('#calculationRecordExport');
-    if (await menu.getAttribute('open') === null) await menu.locator('summary').click();
-    const [download]=await Promise.all([page.waitForEvent('download'), page.locator('#recordExportJSON').click()]);
-    const record=JSON.parse(await readFile(await download.path(), 'utf8'));
+    const record=await exportRabiChartRecord(page);
     expect(record.configuration.transitionId).toBe('R2');
     expect(record.resolvedChannel.matrixElement_ea0.toExponential(6)).toBe(signed.toExponential(6));
   }
@@ -126,7 +121,7 @@ test('zero power is a valid zero result after a diagram jump',async ({page})=>{
 test('shared-level relations still synchronize the object, channels and selected diagram line',async ({page})=>{
   await choose(page,'T3');
   await goRabiPage(page);
-  await page.locator('#selectedSource > summary').click();
+  await openRabiSources(page);
   const knowledge=page.locator('#transitionKnowledge');
   await expect(knowledge.locator('.knowledge-header h3')).toContainText('T3');
   const relatedR2=knowledge.locator('[data-knowledge-transition="R2"]');

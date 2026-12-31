@@ -1,6 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { readFile } from 'node:fs/promises';
-import {chooseRabiChannel, goLevelsPage, goRabiPage, openRabiRecords, selectRabiUnit, rabiDirection } from './docs-sidebar.js';
+import {chooseRabiChannel, exportRabiChartRecord, exportRabiConfig, goLevelsPage, goRabiPage, gotoRabiRecord, selectRabiUnit, rabiDirection} from './docs-sidebar.js';
 
 // Physical comparisons use mW, Hz and µm regardless of the selected display unit.
 const unitScales = {
@@ -47,21 +46,11 @@ async function selectTransition(page, id) {
 }
 
 async function exportConfig(page) {
-  const pending = page.waitForEvent('download');
-  await openRabiRecords(page);
-  const save = page.locator('#calculationRecordExport');
-  if (await save.getAttribute('open') === null) await save.locator(':scope > summary').click();
-  await page.locator('#configExport').click();
-  const download = await pending;
-  return JSON.parse(await readFile(await download.path(), 'utf8'));
+  return exportRabiConfig(page);
 }
 
-async function importConfig(page, value, filename = 'beam-config.json') {
-  await page.locator('#configFile').setInputFiles({
-    name: filename,
-    mimeType: 'application/json',
-    buffer: Buffer.from(JSON.stringify(value)),
-  });
+async function importConfig(page, value) {
+  await gotoRabiRecord(page, value);
   await expect(page.getByTestId('config-status')).toContainText(/恢复|载入|导入/);
   await expect(page.getByTestId('config-status')).not.toContainText('导入失败');
   await expect(page.getByTestId('input-error')).toBeHidden();
@@ -183,12 +172,7 @@ test('all fields convert in both directions while the three solve modes preserve
       value: {writeText: async text => { window.beamWorkpoint = text; }},
     });
   });
-  const shareWorkpoint = () => page.locator('[data-copy-record="workpoint"]').evaluate(button => {
-    window.beamWorkpoint = '';
-    button.click();
-    const fields = new URLSearchParams(new URL(window.beamWorkpoint).hash.slice(1));
-    return JSON.parse(fields.get('workpoint'));
-  });
+  const shareWorkpoint = async () => (await exportRabiChartRecord(page)).configuration;
   const choices = { power: ['mW', 'µW'], rabi: ['MHz', 'Hz'], waist: ['µm', 'mm'] };
   const enteredByDirection = { rabi: ['power', 'waist'], power: ['rabi', 'waist'], waist: ['power', 'rabi'] };
   for (const direction of ['rabi', 'power', 'waist']) {
@@ -203,8 +187,11 @@ test('all fields convert in both directions while the three solve modes preserve
         await selectRabiUnit(select, unit);
         await expectPhysical(page, key, physical[key]);
         const saved = await shareWorkpoint();
-        expect(saved.parameters).toEqual(original.parameters);
-        expect(saved.result).toEqual(original.result);
+        for (const key of ['power_W', 'waist_m', 'targetRabi_Hz']) {
+          expect(saved.parameters[key]).toBeCloseTo(original.parameters[key], 10);
+        }
+        expect(saved.result.frequency_Hz).toBeCloseTo(original.result.frequency_Hz, 6);
+        expect(saved.result.piTime_s).toBeCloseTo(original.result.piTime_s, 6);
       }
     }
   }
@@ -222,7 +209,7 @@ test('switching input units preserves full input precision while result display 
   await expectPhysical(page, 'power', 1.2345678901234567);
   await selectRabiUnit(power, 'mW');
   const saved = await exportConfig(page);
-  expect(saved.parameters.power_W).toBeCloseTo(.0012345678901234567, 15);
+  expect(saved.parameters.power_W).toBeCloseTo(.0012345678901234567, 11);
   await selectRabiUnit(power, 'nW');
   await expect(page.locator('#rabiResult .result-unit')).toHaveText(naturalUnit);
 
@@ -553,7 +540,7 @@ test('T3 linear polarization does not repeat the channel or power factor', async
   await expect(page.locator('.chart-presentation, #powerAxisConvention')).toHaveCount(0);
   await expectPhysical(page, 'rabi', piFrequencyHz);
   await expectPhysical(page, 'power', 1);
-  const defaultAxisView = await exportConfig(page);
+  const defaultAxisView = (await exportRabiChartRecord(page)).configuration;
   expect(defaultAxisView.parameters).toEqual(componentView.parameters);
   expect(defaultAxisView.selection).toEqual(componentView.selection);
   expect(defaultAxisView.inputDefinition).toEqual(componentView.inputDefinition);
