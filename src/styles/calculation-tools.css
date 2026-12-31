@@ -796,15 +796,10 @@ html[data-guide-active="true"] .rabi-solve-choices input.guide-target + span {
 
 .rabi-result { display: grid; gap: 8px; background: var(--calc-accent-tint); scroll-margin-top: 58px; }
 .rabi-current-formula { min-width: 0; padding-top: 2px; border-top: 1px solid var(--calc-rule); }
-.rabi-current-formula > summary { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 8px; min-height: var(--calc-control-height); padding: 6px 0; color: var(--calc-accent); cursor: pointer; font-weight: 500; list-style: none; }
-.rabi-current-formula > summary::-webkit-details-marker { display: none; }
-.rabi-current-formula-toggle { display: inline-flex; align-items: center; gap: 5px; margin-inline-start: auto; color: var(--calc-muted); font-size: var(--calc-note-size); font-weight: 500; white-space: nowrap; }
-.rabi-current-formula-toggle-closed { display: none; }
-.rabi-current-formula:not([open]) .rabi-current-formula-toggle-open { display: none; }
-.rabi-current-formula:not([open]) .rabi-current-formula-toggle-closed { display: inline; }
-.rabi-current-formula-chevron { width: 7px; height: 7px; border-inline-end: 1.5px solid currentColor; border-block-end: 1.5px solid currentColor; transform: rotate(45deg); }
-.rabi-current-formula[open] .rabi-current-formula-chevron { transform: rotate(-135deg); }
+.rabi-current-formula > .rabi-current-formula-heading { margin: 0; padding: 8px 0; color: var(--calc-accent); font-size: inherit; font-weight: 400; line-height: 1.5; }
 .rabi-current-formula-body { display: grid; gap: 8px; min-width: 0; padding-bottom: 4px; color: var(--calc-muted); font-size: var(--calc-note-size); overflow-wrap: anywhere; }
+.rabi-formula-symbols-disclosure { min-width: 0; margin-top: 4px; border-top: 1px solid var(--calc-rule); }
+.rabi-formula-symbols-body { min-width: 0; padding-bottom: 4px; }
 .rabi-current-formula-body p, .rabi-current-formula-body dl, .rabi-current-formula-body dd { margin: 0; }
 .rabi-current-formula-body :is(var, sub, sup) { font-style: normal; }
 .rabi-current-formula-body var { font-style: italic; }
@@ -830,7 +825,7 @@ html[data-guide-active="true"] .rabi-solve-choices input.guide-target + span {
 .rabi-formula-conversions p { margin: 0; }
 .rabi-current-formula-feedback { padding: 8px 10px; border-radius: 8px; border: 1px solid var(--calc-rule); background: var(--calc-card); color: var(--calc-error); }
 .rabi-current-formula[data-status="zero-coupling"] .rabi-current-formula-feedback { color: var(--calc-ink); }
-.rabi-current-formula-symbols { display: grid; gap: 8px; min-width: 0; padding-top: 8px; border-top: 1px solid var(--calc-rule); }
+.rabi-current-formula-symbols { display: grid; gap: 8px; min-width: 0; }
 .rabi-current-formula-symbols h4 { margin: 0; color: var(--calc-ink); font-size: var(--calc-note-size); font-weight: 600; }
 .rabi-result-readings { display: grid; gap: 6px; min-width: 0; }
 .rabi-formula-scope { color: var(--calc-muted); font-size: var(--calc-note-size); }
@@ -841,7 +836,12 @@ html[data-guide-active="true"] .rabi-solve-choices input.guide-target + span {
 .rabi-result[data-status="needs-channel"] { background: var(--calc-card); }
 .rabi-result > strong { display: block; color: var(--calc-ink); font-size: clamp(44px, 6vw, 66px); font-weight: 500; line-height: 1.04; letter-spacing: -.04em; overflow-wrap: anywhere; }
 .result-unit { font-size: .46em; letter-spacing: 0; white-space: nowrap; }
-.result-derived { display: grid; gap: 4px; color: var(--calc-muted); }
+.result-derived { display: grid; gap: 6px; color: var(--calc-muted); }
+.result-derived-line { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 6px; min-width: 0; }
+.result-derived-label { flex: none; }
+.result-derived-math { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 0.25em; min-width: 0; color: var(--calc-ink); }
+.result-derived-math .rabi-math-frac { font-size: .92em; }
+.result-derived-eq { color: var(--calc-ink); }
 .result-derived b { color: var(--calc-ink); font-weight: 600; }
 .result-context { font-size: var(--calc-note-size); overflow-wrap: anywhere; }
 .result-channel-action, .result-conditions { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; }
@@ -918,7 +918,7 @@ html[data-guide-active="true"] .rabi-solve-choices input.guide-target + span {
 .rabi-source-reference[hidden] { display: none; }
 .rabi-source-reference a { color: var(--calc-accent); }
 .rabi-disclosures .rabi-disclosure-button { text-align: start; border-radius: 0; border-width: 0 0 1px; background: transparent; }
-.rabi-disclosures summary, .rabi-disclosure-button, .beam-definition-settings > summary { min-height: var(--calc-control-height); padding: 8px 0; }
+.rabi-disclosures summary, .rabi-disclosure-button, .beam-definition-settings > summary, .rabi-formula-symbols-disclosure > summary { min-height: var(--calc-control-height); padding: 8px 0; }
 .rabi-record-actions { justify-content: start; gap: 8px 12px; margin: 0; }
 .rabi-records[open] { padding-bottom: 10px; }
 .rabi-records :is(textarea, pre) { max-width: 100%; }

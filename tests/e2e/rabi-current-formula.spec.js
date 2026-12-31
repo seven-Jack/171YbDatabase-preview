@@ -11,8 +11,12 @@ async function openSelection(page, selection) {
   await expect(page.locator('html')).toHaveAttribute('data-app-ready', 'true');
 }
 
-async function openFormula(page) {
-  const details = page.locator('#rabiCurrentFormula');
+function formulaSection(page) {
+  return page.locator('#rabiCurrentFormula');
+}
+
+async function openSymbols(page) {
+  const details = page.locator('#rabiFormulaSymbols');
   if (await details.getAttribute('open') === null) await details.locator(':scope > summary').click();
   return details;
 }
@@ -27,19 +31,45 @@ async function formulaText(page) {
   return page.locator('#rabiCurrentFormula [data-unified-formula] .rabi-unified-formula-equation').textContent();
 }
 
-test('three directions render the same unified formula with highlight, substitution and complete symbol legend', async ({ page }) => {
+test('three directions render the same always-visible formula, derived lines and collapsed symbol legend', async ({ page }) => {
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   await openSelection(page, nsSelection);
-  const details = await openFormula(page);
-  await expect(details.locator(':scope > summary .rabi-current-formula-title')).toHaveText('计算公式');
-  await expect(details.locator(':scope > summary')).not.toContainText('本次计算公式');
-  await expect(details.locator(':scope > summary .rabi-current-formula-toggle')).toBeVisible();
+  const details = formulaSection(page);
   const result = page.locator('#rabiResult');
+  const symbolsDetails = page.locator('#rabiFormulaSymbols');
+  const symbolsBody = symbolsDetails.locator('[data-rabi-formula-symbols-body]');
+  const legend = symbolsBody.locator('[data-formula-symbols]');
+  await expect(details.locator('.rabi-current-formula-heading')).toHaveText('计算公式');
+  await expect(details.locator('.rabi-current-formula-heading')).toBeVisible();
+  await expect(details).not.toContainText('本次计算公式');
+  await expect(details.locator(':scope > summary')).toHaveCount(0);
+  await expect(details.locator('.rabi-current-formula-toggle, .rabi-current-formula-chevron')).toHaveCount(0);
   await expect(result.locator(':scope > strong')).toBeVisible();
   await expect(result.locator(':scope > .result-derived')).toBeVisible();
   await expect(result.locator(':scope > .result-context .result-dipole-line')).toBeVisible();
   await expect(details.locator('.result-derived, .result-dipole-line')).toHaveCount(0);
+
+  const piLine = result.locator('[data-derived-line="pi-time"]');
+  const intensityLine = result.locator('[data-derived-line="intensity"]');
+  await expect(piLine.locator('.result-derived-label')).toHaveText('理想共振 π 时间');
+  await expect(piLine.locator('[role="math"] .rabi-math-frac')).toHaveCount(1);
+  await expect(piLine.locator('[role="math"] .rabi-math-num')).toHaveText('π');
+  await expect(piLine.locator('[role="math"] .rabi-math-den')).toHaveText('Ω');
+  await expect(piLine.locator('sub')).toHaveText('π');
+  await expect(piLine.locator('[data-result-pi-time]')).toHaveText('1.98258 µs');
+  await expect(piLine).toContainText('=');
+  await expect(intensityLine.locator('.result-derived-label')).toHaveText('分量峰值光强');
+  await expect(intensityLine.locator('[role="math"] .rabi-math-frac')).toHaveCount(1);
+  await expect(intensityLine.locator('[role="math"] .rabi-math-num')).toContainText('2');
+  await expect(intensityLine.locator('[role="math"] .rabi-math-num')).toContainText('P');
+  await expect(intensityLine.locator('[role="math"] .rabi-math-den')).toContainText('π');
+  await expect(intensityLine.locator('[role="math"] .rabi-math-den')).toContainText('w');
+  await expect(intensityLine.locator('[role="math"] sup')).toHaveText('2');
+  await expect(intensityLine.locator('[role="math"] sub')).toHaveCount(3);
+  await expect(intensityLine.locator('[data-result-intensity]')).toHaveText('25.4648 W/cm²');
+  await expect(intensityLine).toContainText('=');
+
   await expect(details).toHaveAttribute('data-direction', 'rabi');
   await expect(details).toHaveAttribute('data-status', 'valid');
   await expect(details.locator('[data-rabi-formula-direction]')).toHaveCount(0);
@@ -62,19 +92,32 @@ test('three directions render the same unified formula with highlight, substitut
   await expect(body.locator('[data-formula-substitution="rabi"]')).toContainText('本次待求量：Ω/(2π) = 252.197 kHz');
   await expect(body.locator('[data-formula-conversions]')).toHaveCount(0);
 
-  const legend = body.locator('[data-formula-symbols]');
-  await expect(legend.getByRole('heading', { name: '符号说明' })).toBeVisible();
+  await expect(symbolsDetails).not.toHaveAttribute('open', '');
+  await expect(symbolsDetails.locator(':scope > summary')).toHaveText('符号说明');
+  await expect(legend).toBeHidden();
+  await openSymbols(page);
+  await expect(symbolsDetails).toHaveAttribute('open', '');
+  await expect(legend).toBeVisible();
   await expect(legend.locator('[data-symbol]')).toHaveCount(10);
   for (const symbol of symbols) await expect(legend.locator(`[data-symbol="${symbol}"]`)).toHaveCount(1);
+  await expect(legend.locator('[data-symbol="Ω"]')).toContainText('Rabi 角频率');
+  await expect(legend.locator('[data-symbol="P_q"]')).toContainText('功率');
+  await expect(legend.locator('[data-symbol="w₀"]')).toContainText('半径');
   await expect(legend.locator('[data-formula-scope]')).toContainText('高斯光束中心');
   await expect(legend.locator('[data-formula-scope]')).toContainText('磁子态通道');
-  await expect(legend.locator('[data-explanation="pi-time"]')).toContainText('1.98258 µs');
+  await expect(legend.locator('[data-explanation="pi-time"]')).toContainText('理想共振 π 时间');
+  await expect(legend.locator('[data-explanation="pi-time"]')).toContainText('π/Ω');
   await expect(legend.locator('[data-explanation="pi-time"]')).toContainText('恒定共振驱动');
-  await expect(legend.locator('[data-explanation="intensity"]')).toContainText('25.4648 W/cm²');
+  await expect(legend.locator('[data-explanation="intensity"]')).toContainText('分量峰值光强');
+  await expect(legend.locator('[data-explanation="intensity"]')).toContainText('2P');
   await expect(legend.locator('[data-explanation="intensity"]')).toContainText('高斯束心');
   await expect(legend.locator('[data-explanation="dipole"]')).toContainText('F 级约化矩阵元');
   await expect(legend.locator('[data-explanation="dipole"]')).toContainText('ea₀ 为电偶极矩原子单位');
   await expect(legend.locator('[data-explanation="dipole"]')).toContainText('符号和数值随所选通道变化');
+  await expect(legend).not.toContainText('252.197 kHz');
+  await expect(legend).not.toContainText('1.98258 µs');
+  await expect(legend).not.toContainText('25.4648 W/cm²');
+  await expect(legend).not.toContainText('0.00142293 ea₀');
 
   await rabiDirection(page, 'power').check();
   await expect(details).toHaveAttribute('data-direction', 'power');
@@ -87,7 +130,8 @@ test('three directions render the same unified formula with highlight, substitut
   await expect(body.locator('[data-formula-substitution="power"]')).toContainText('本次待求量：Pq = 1 mW');
   await expect(body.locator('[data-formula-substitution="power"]')).not.toContainText('1000 µW');
   await expect(page.locator('#rabiResult strong')).toHaveText('1 mW');
-  await expect(body.locator('[data-formula-symbols]')).toBeVisible();
+  await expect(symbolsDetails).toHaveAttribute('open', '');
+  await expect(legend).toBeVisible();
 
   await rabiDirection(page, 'waist').check();
   await expect(details).toHaveAttribute('data-direction', 'waist');
@@ -125,7 +169,7 @@ test('40 mW upstream total, 32 mW atoms total and 16 mW component round-trip thr
   await page.locator('#rpCalcP').fill('40');
   await page.locator('#rpCalcW').fill('80');
   await expect(page.locator('#rabiResult strong')).toHaveText('1.26098 MHz');
-  const details = await openFormula(page);
+  const details = formulaSection(page);
   const body = details.locator('.rabi-current-formula-body');
   const unifiedText = await formulaText(page);
   await expect(body.locator('[data-unified-formula="rabi"] [data-highlight="rabi"]')).toBeVisible();
@@ -175,12 +219,14 @@ test('zero coupling, inverse no-solution and missing channel states give explici
   const details = page.locator('#rabiCurrentFormula');
   await expect(details).toHaveAttribute('data-status', 'feedback');
   await expect(details).toContainText('尚未选择具体 mF 通道');
+  await expect(page.locator('#rabiFormulaSymbols')).toBeHidden();
   await expect(page.locator('#rabiResult .result-number')).toHaveText('—');
 
   await openSelection(page, nsSelection.with(4, '0.5|0.5|0.5|0.5|1'));
   await expect(details).toHaveAttribute('data-status', 'feedback');
   await expect(details).toContainText('无有效耦合');
   await expect(details).toContainText('ΔmF');
+  await expect(page.locator('#rabiFormulaSymbols')).toBeHidden();
   await expect(page.locator('#rabiResult')).not.toContainText('Infinity');
 
   await openSelection(page, t3PiSelection);
@@ -193,12 +239,16 @@ test('zero coupling, inverse no-solution and missing channel states give explici
   await expect(details).toContainText('零耦合');
   await expect(details).toContainText('不驱动');
   await expect(details.locator('[data-unified-formula="rabi"]')).toBeVisible();
+  await expect(page.locator('[data-result-pi-time]')).toContainText('当前光束不驱动所选偏振');
+  await expect(page.locator('#rabiFormulaSymbols')).toBeVisible();
+  await expect(page.locator('#rabiFormulaSymbols')).not.toHaveAttribute('open', '');
   await expect(page.locator('#rabiResult')).not.toContainText('Infinity');
 
   await rabiDirection(page, 'power').check();
   await expect(details).toHaveAttribute('data-status', 'feedback');
   await expect(details).toContainText('当前输入无有效解');
   await expect(details).toContainText('任意允许的录入功率均可');
+  await expect(page.locator('#rabiFormulaSymbols')).toBeHidden();
   await page.locator('#rpCalcR').fill('1');
   await expect(details).toContainText('正目标频率无解');
 
@@ -257,72 +307,176 @@ test('result-card source links and summaries move to the bottom source area whil
   await expect(r017Source).toContainText('需要 Calculation 仓库的授权访问');
 });
 
-test('the formula starts open, shows a stateful toggle and keeps manual collapse across direction and parameter changes', async ({ page, hasTouch }) => {
+test('symbol disclosure matches the input-definition disclosure triangle without a separate toggle control', async ({ page }) => {
   await openSelection(page, nsSelection);
-  const details = page.locator('#rabiCurrentFormula');
-  const summary = details.locator(':scope > summary');
-  const toggle = summary.locator('.rabi-current-formula-toggle');
-  const toggleOpen = toggle.locator('.rabi-current-formula-toggle-open');
-  const toggleClosed = toggle.locator('.rabi-current-formula-toggle-closed');
+  const left = page.locator('#beamDefinitionSettings');
+  const leftSummary = left.locator(':scope > summary');
+  const right = page.locator('#rabiFormulaSymbols');
+  const rightSummary = right.locator(':scope > summary');
+  const heading = page.locator('#rabiCurrentFormula .rabi-current-formula-heading');
+  await expect(heading).toHaveText('计算公式');
+  await expect(heading).toBeVisible();
+  await expect(page.locator('#rabiCurrentFormula')).not.toContainText(/展开|收起/);
+  await expect(page.locator('#rabiCurrentFormula .rabi-current-formula-toggle, #rabiCurrentFormula .rabi-current-formula-chevron')).toHaveCount(0);
+  await expect(left).not.toHaveAttribute('open', '');
+  await expect(right).not.toHaveAttribute('open', '');
+  await expect(leftSummary).toContainText('输入定义');
+  await expect(rightSummary).toHaveText('符号说明');
+  await expect(rightSummary).not.toContainText(/展开|收起/);
+  await expect(leftSummary.locator('span')).toContainText('功率位置');
+  await expect(rightSummary.locator('span')).toHaveCount(0);
+
+  const readStyles = () => page.evaluate(() => {
+    const read = selector => {
+      const el = document.querySelector(selector);
+      const cs = getComputedStyle(el);
+      return {
+        display: cs.display,
+        listStyleType: cs.listStyleType,
+        color: cs.color,
+        fontSize: cs.fontSize,
+        fontWeight: cs.fontWeight,
+        lineHeight: cs.lineHeight,
+        paddingTop: cs.paddingTop,
+        paddingBottom: cs.paddingBottom,
+        minHeight: cs.minHeight,
+        cursor: cs.cursor,
+        markerColor: getComputedStyle(el, '::marker').color,
+      };
+    };
+    return { left: read('#beamDefinitionSettings > summary'), right: read('#rabiFormulaSymbols > summary') };
+  });
+  const expectSame = (styles, { sameMarker }) => {
+    const { left: l, right: r } = styles;
+    expect(r.display).toBe(l.display);
+    expect(r.color).toBe(l.color);
+    expect(r.fontSize).toBe(l.fontSize);
+    expect(r.fontWeight).toBe(l.fontWeight);
+    expect(r.lineHeight).toBe(l.lineHeight);
+    expect(r.paddingTop).toBe(l.paddingTop);
+    expect(r.paddingBottom).toBe(l.paddingBottom);
+    expect(r.minHeight).toBe(l.minHeight);
+    expect(r.cursor).toBe(l.cursor);
+    expect(r.markerColor).toBe(l.markerColor);
+    if (sameMarker) expect(r.listStyleType).toBe(l.listStyleType);
+  };
+
+  let styles = await readStyles();
+  expect(styles.left.listStyleType).toBe('disclosure-closed');
+  expect(styles.right.listStyleType).toBe('disclosure-closed');
+  expectSame(styles, { sameMarker: true });
+
+  await leftSummary.click();
+  await expect(left).toHaveAttribute('open', '');
+  await expect(right).not.toHaveAttribute('open', '');
+  styles = await readStyles();
+  expect(styles.left.listStyleType).toBe('disclosure-open');
+  expect(styles.right.listStyleType).toBe('disclosure-closed');
+  expectSame(styles, { sameMarker: false });
+
+  await rightSummary.click();
+  await expect(left).toHaveAttribute('open', '');
+  await expect(right).toHaveAttribute('open', '');
+  styles = await readStyles();
+  expect(styles.left.listStyleType).toBe('disclosure-open');
+  expect(styles.right.listStyleType).toBe('disclosure-open');
+  expectSame(styles, { sameMarker: true });
+
+  await rightSummary.click();
+  await expect(left).toHaveAttribute('open', '');
+  await expect(right).not.toHaveAttribute('open', '');
+  styles = await readStyles();
+  expect(styles.left.listStyleType).toBe('disclosure-open');
+  expect(styles.right.listStyleType).toBe('disclosure-closed');
+  expectSame(styles, { sameMarker: false });
+
+  await leftSummary.click();
+  await expect(left).not.toHaveAttribute('open', '');
+  await expect(right).not.toHaveAttribute('open', '');
+  styles = await readStyles();
+  expect(styles.left.listStyleType).toBe('disclosure-closed');
+  expect(styles.right.listStyleType).toBe('disclosure-closed');
+  expectSame(styles, { sameMarker: true });
+});
+
+test('symbols start collapsed and keep the manual open or closed state across direction and parameter changes', async ({ page, hasTouch }) => {
+  await openSelection(page, nsSelection);
+  const details = formulaSection(page);
+  const symbolsDetails = page.locator('#rabiFormulaSymbols');
+  const summary = symbolsDetails.locator(':scope > summary');
+  const legend = symbolsDetails.locator('[data-formula-symbols]');
   const result = page.locator('#rabiResult');
+  const body = details.locator('.rabi-current-formula-body');
   const toggleByUser = async key => {
     if (hasTouch) await summary.tap();
     else { await summary.focus(); await page.keyboard.press(key); }
   };
-  await expect(details).toHaveAttribute('open', '');
-  await expect(summary.locator('.rabi-current-formula-title')).toHaveText('计算公式');
-  await expect(toggle).toBeVisible();
-  await expect(toggleOpen).toBeVisible();
-  await expect(toggleClosed).toBeHidden();
-  await expect(details.locator('[data-unified-formula="rabi"]')).toBeVisible();
-  await expect(result.locator(':scope > strong')).toBeVisible();
-  await expect(result.locator(':scope > .result-derived')).toBeVisible();
-  await expect(result.locator(':scope > .result-context .result-dipole-line')).toBeVisible();
+  const expectMainReadingsVisible = async () => {
+    await expect(result.locator(':scope > strong')).toBeVisible();
+    await expect(result.locator(':scope > .result-derived')).toBeVisible();
+    await expect(result.locator(':scope > .result-context .result-dipole-line')).toBeVisible();
+  };
+  await expect(page.locator('#beamDefinitionSettings')).not.toHaveAttribute('open', '');
+  await expect(symbolsDetails).not.toHaveAttribute('open', '');
+  await expect(summary).toHaveText('符号说明');
+  await expect(summary).not.toContainText(/展开|收起/);
+  await expect(details.locator('.rabi-current-formula-heading')).toHaveText('计算公式');
+  await expect(body.locator('[data-unified-formula="rabi"]')).toBeVisible();
+  await expect(body.locator('[data-normalized-values]')).toContainText('Pq = 1 mW');
+  await expect(legend).toBeHidden();
+  await expectMainReadingsVisible();
 
   await toggleByUser('Enter');
-  await expect(details).not.toHaveAttribute('open', '');
-  await expect(toggleOpen).toBeHidden();
-  await expect(toggleClosed).toBeVisible();
-  await expect(details.locator('[data-unified-formula="rabi"]')).toBeHidden();
-  await expect(result.locator(':scope > strong')).toBeVisible();
-  await expect(result.locator(':scope > .result-derived')).toBeVisible();
-  await expect(result.locator(':scope > .result-context .result-dipole-line')).toBeVisible();
-
-  await page.locator('#rpCalcP').fill('2');
-  await expect(result.locator('strong')).not.toHaveText('252.197 kHz');
-  await expect(details).not.toHaveAttribute('open', '');
-  await expect(toggleClosed).toBeVisible();
-  await expect(details.locator('[data-unified-formula="rabi"]')).toBeHidden();
-  await expect(details.locator('[data-normalized-values]')).toContainText('Pq = 2 mW');
-  await expect(details.locator('[data-formula-substitution="rabi"]')).toContainText('2 mW');
+  await expect(symbolsDetails).toHaveAttribute('open', '');
+  await expect(legend).toBeVisible();
+  await expectMainReadingsVisible();
 
   await rabiDirection(page, 'power').check();
   await expect(details).toHaveAttribute('data-direction', 'power');
-  await expect(details).not.toHaveAttribute('open', '');
-  await expect(details.locator('[data-unified-formula="power"]')).toBeHidden();
+  await expect(symbolsDetails).toHaveAttribute('open', '');
+  await expect(body.locator('[data-unified-formula="power"]')).toBeVisible();
+  await expectMainReadingsVisible();
+
+  await page.locator('#rpCalcW').fill('60');
+  await expect(symbolsDetails).toHaveAttribute('open', '');
+  await expect(body.locator('[data-normalized-values]')).toContainText('w0 = 60 µm');
+  await expect(body.locator('[data-formula-substitution="power"]')).toContainText('60 µm');
+
   await toggleByUser('Space');
-  await expect(details).toHaveAttribute('open', '');
-  await expect(toggleOpen).toBeVisible();
-  await expect(toggleClosed).toBeHidden();
-  await expect(details.locator('[data-unified-formula="power"]')).toBeVisible();
+  await expect(symbolsDetails).not.toHaveAttribute('open', '');
+  await expect(legend).toBeHidden();
+  await expect(body.locator('[data-unified-formula="power"]')).toBeVisible();
+  await expectMainReadingsVisible();
+
+  await page.locator('#rpCalcW').fill('70');
+  await expect(symbolsDetails).not.toHaveAttribute('open', '');
+  await expect(body.locator('[data-normalized-values]')).toContainText('w0 = 70 µm');
   await rabiDirection(page, 'waist').check();
   await expect(details).toHaveAttribute('data-direction', 'waist');
-  await expect(details).toHaveAttribute('open', '');
-  await expect(details.locator('[data-unified-formula="waist"]')).toBeVisible();
-  await expect(details.locator('[data-formula-symbols]')).toBeVisible();
+  await expect(symbolsDetails).not.toHaveAttribute('open', '');
+  await expect(body.locator('[data-unified-formula="waist"]')).toBeVisible();
+  await expect(legend).toBeHidden();
+  await expectMainReadingsVisible();
 
+  await toggleByUser('Enter');
+  await expect(symbolsDetails).toHaveAttribute('open', '');
+  await expect(legend).toBeVisible();
   await rabiDirection(page, 'rabi').check();
+  await expect(symbolsDetails).toHaveAttribute('open', '');
   await page.locator('#rpCalcP').fill('1.23456789012345');
+  await expect(body.locator('[data-unified-formula="rabi"]')).toBeVisible();
   const overflow = await page.evaluate(() => {
     const body = document.querySelector('#rabiCurrentFormula [data-rabi-current-formula-body]');
     const card = document.getElementById('rabiResult');
     const math = document.querySelector('#rabiCurrentFormula [data-unified-formula]');
+    const derived = [...document.querySelectorAll('#rabiResult .result-derived-line')];
     const blocks = [...document.querySelectorAll('#rabiCurrentFormula [data-formula-block], #rabiCurrentFormula [data-formula-symbols]')];
     return {
       document: document.documentElement.scrollWidth - window.innerWidth,
       body: body.scrollWidth - body.clientWidth,
       card: card.scrollWidth - card.clientWidth,
       math: math.scrollWidth - math.clientWidth,
+      derived: derived.map(node => node.scrollWidth - node.clientWidth),
       blocks: blocks.map(node => node.scrollWidth - node.clientWidth),
     };
   });
@@ -330,17 +484,20 @@ test('the formula starts open, shows a stateful toggle and keeps manual collapse
   expect(overflow.body).toBeLessThanOrEqual(1);
   expect(overflow.card).toBeLessThanOrEqual(1);
   expect(overflow.math).toBeLessThanOrEqual(1);
+  expect(overflow.derived.every(value => value <= 1)).toBe(true);
   expect(overflow.blocks.every(value => value <= 1)).toBe(true);
   const summaryBox = await summary.boundingBox();
   expect(summaryBox.height).toBeGreaterThanOrEqual(hasTouch ? 44 : 36);
 
   await page.reload();
   await page.locator('html[data-app-ready="true"]').waitFor();
-  await expect(page.locator('#rabiCurrentFormula')).toHaveAttribute('open', '');
-  await expect(page.locator('#rabiCurrentFormula .rabi-current-formula-toggle-open')).toBeVisible();
-  await expect(page.locator('#rabiCurrentFormula .rabi-current-formula-toggle-closed')).toBeHidden();
+  await expect(page.locator('#beamDefinitionSettings')).not.toHaveAttribute('open', '');
+  await expect(page.locator('#rabiFormulaSymbols')).not.toHaveAttribute('open', '');
+  await expect(page.locator('#rabiFormulaSymbols > summary')).toHaveText('符号说明');
+  await expect(page.locator('#rabiCurrentFormula .rabi-current-formula-heading')).toHaveText('计算公式');
   await expect(page.locator('#rabiCurrentFormula [data-unified-formula="rabi"]')).toBeVisible();
-  await expect(page.locator('#rabiCurrentFormula [data-formula-symbols]')).toBeVisible();
+  await expect(page.locator('#rabiFormulaSymbols [data-formula-symbols]')).toBeHidden();
+  await expectMainReadingsVisible();
 });
 
 test('restoring a saved record updates the unified highlight, substitution and conversion notes with the restored workpoint', async ({ page }) => {
@@ -366,10 +523,11 @@ test('restoring a saved record updates the unified highlight, substitution and c
   await chooseRabiChannel(page);
   await page.locator('#configFile').setInputFiles(path);
   await expect(page.locator('#configStatus')).toContainText('已恢复计算配置');
-  const details = await openFormula(page);
+  const details = formulaSection(page);
   await expect(details).toHaveAttribute('data-direction', 'power');
   await expect(details.locator('[data-unified-formula="power"] [data-highlight="power"]')).toBeVisible();
   await expect(details.locator('[data-formula-substitution="power"]')).toContainText('16 mW');
   await expect(details.locator('[data-conversion="power"]')).toContainText('40 mW');
-  await expect(details.locator('[data-formula-symbols]')).toBeVisible();
+  const symbolsDetails = await openSymbols(page);
+  await expect(symbolsDetails.locator('[data-formula-symbols]')).toBeVisible();
 });

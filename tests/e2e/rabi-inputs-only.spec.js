@@ -45,7 +45,9 @@ test('each solve direction shows only its two entered inputs and keeps the solve
   };
 
   // Forward frequency: only power and waist/diameter are entered.
-  await expect(page.locator('#rabiCurrentFormula')).toHaveAttribute('open', '');
+  await expect(page.locator('#rabiCurrentFormula .rabi-current-formula-heading')).toHaveText('计算公式');
+  await expect(page.locator('#rabiCurrentFormula [data-unified-formula]')).toBeVisible();
+  await expect(page.locator('#rabiFormulaSymbols')).not.toHaveAttribute('open', '');
   expect(await visibleInputKeys(page)).toEqual(['power', 'waist']);
   await expect(page.locator('#rpCalcMini .rp-calc-field[data-field="rabi"]')).toBeHidden();
   await expect(page.locator('#rpCalcMini .rp-calc-unit[data-field="rabi"]')).toBeHidden();

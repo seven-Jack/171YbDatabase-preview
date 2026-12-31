@@ -1,6 +1,6 @@
 import { EA0 } from '../physics/constants.js';
 import { DEFAULT_BEAM_DEFINITION, getBeamFactors } from '../physics/beam-conventions.js';
-import { displayQuantity, naturalIntensityQuantity, naturalRabiQuantity, naturalTimeQuantity } from './solved-quantity.js';
+import { displayQuantity, naturalRabiQuantity } from './solved-quantity.js';
 
 const escapeHTML = value => String(value ?? '').replace(/[&<>"']/g, character => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
@@ -32,15 +32,6 @@ function naturalFrequency(hz) {
 
 function dipoleReading(ea0) {
   return displayQuantity({ value: ea0, unit: 'ea₀' });
-}
-
-function intensityReading(wm2) {
-  return displayQuantity(naturalIntensityQuantity(Number.isFinite(wm2) ? wm2 : null));
-}
-
-function timeReading(seconds) {
-  if (seconds === Infinity) return '∞（零耦合）';
-  return displayQuantity(naturalTimeQuantity(Number.isFinite(seconds) ? seconds : null));
 }
 
 function factorNumber(value) {
@@ -163,15 +154,9 @@ function dipoleConventionSentence(dipole) {
   return '若当前记录给出 |<var>D</var><sub>F</sub>|（F 级约化矩阵元）或 |<var>d</var><sub>J</sub>|（J 级约化矩阵元），还需乘以对应通道角系数（含 Clebsch–Gordan 投影；J 级另含 J→F 的 6j 重耦合权重）才得到 |<var>d</var><sub>eff</sub>|。';
 }
 
-function symbolsHTML(state, workpoint, dipole) {
+function symbolsHTML(state, dipole) {
   const pol = POLARIZATION_LABELS[state.pol] ?? '当前';
-  const frequency = naturalFrequency(workpoint.fR);
-  const piTime = workpoint.fR === 0 ? '∞（零耦合）' : timeReading(workpoint.tPi);
-  const piSub = workpoint.fR === 0
-    ? `1/(2 × 0 Hz) → ${piTime}`
-    : `1/(2 × ${frequency}) = ${piTime}`;
-  return `<section class="rabi-current-formula-symbols" data-formula-symbols aria-labelledby="rabiFormulaSymbolsTitle">
-    <h4 id="rabiFormulaSymbolsTitle">符号说明</h4>
+  return `<section class="rabi-current-formula-symbols" data-formula-symbols aria-label="符号说明">
     <dl class="rabi-current-symbols rabi-formula-symbols">
       <div data-symbol="Ω"><dt><var>Ω</var></dt><dd>Rabi 角频率（rad/s），<var>Ω</var> = 2π(<var>Ω</var>/(2π))。</dd></div>
       <div data-symbol="Ω/(2π)"><dt><var>Ω</var>/(2π)</dt><dd>Rabi 普通频率（Hz、kHz、MHz、GHz 自适应显示），结果卡主结果与频率输入使用该量。</dd></div>
@@ -188,9 +173,9 @@ function symbolsHTML(state, workpoint, dipole) {
     <section class="rabi-result-readings" aria-labelledby="rabiFormulaReadingsTitle">
       <h4 id="rabiFormulaReadingsTitle">结果卡读数</h4>
       <dl class="rabi-current-symbols rabi-result-reading-list">
-        <div data-explanation="pi-time"><dt><var>t</var><sub>π</sub></dt><dd>理想共振 π 时间：<var>t</var><sub>π</sub> = π/<var>Ω</var> = 1/(2<var>f</var><sub>Rabi</sub>)，是理想二能级在恒定共振驱动下完成布居转移所需的时间。当前代入：${piSub}。</dd></div>
-        <div data-explanation="intensity"><dt><var>I</var><sub>0,q</sub></dt><dd>分量峰值光强：所选驱动分量（${escapeHTML(pol)}）在高斯束心的周期平均光强。当前 ${intensityReading(workpoint.I0)}。</dd></div>
-        <div data-explanation="dipole"><dt>|<var>d</var><sub>eff</sub>|</dt><dd>有效电偶极矩阵元幅值：所选 mF→mF′ 通道的矩阵元幅值。${dipoleConventionSentence(dipole)}ea₀ 为电偶极矩原子单位；约化矩阵元与通道矩阵元的符号和数值随所选通道变化，计算使用幅值 |<var>d</var><sub>eff</sub>|。当前 ${dipoleReading(state.dEff)}。</dd></div>
+        <div data-explanation="pi-time"><dt><var>t</var><sub>π</sub></dt><dd>理想共振 π 时间：<var>t</var><sub>π</sub> = π/<var>Ω</var> = 1/(2<var>f</var><sub>Rabi</sub>)，是理想二能级在恒定共振驱动下完成布居转移所需的时间。</dd></div>
+        <div data-explanation="intensity"><dt><var>I</var><sub>0,q</sub></dt><dd>分量峰值光强：所选驱动分量（${escapeHTML(pol)}）在高斯束心的周期平均光强，<var>I</var><sub>0,q</sub> = 2<var>P</var><sub>q</sub>/(π<var>w</var><sub>0</sub><sup>2</sup>)。</dd></div>
+        <div data-explanation="dipole"><dt>|<var>d</var><sub>eff</sub>|</dt><dd>有效电偶极矩阵元幅值：所选 mF→mF′ 通道的矩阵元幅值。${dipoleConventionSentence(dipole)}ea₀ 为电偶极矩原子单位；约化矩阵元与通道矩阵元的符号和数值随所选通道变化，计算使用幅值 |<var>d</var><sub>eff</sub>|。</dd></div>
       </dl>
     </section>
   </section>`;
@@ -228,12 +213,12 @@ export function buildRabiCurrentFormula(state, { valid = false, dipole = null } 
   const formulaHTML = unifiedFormulaHTML(direction);
   const substitution = substitutionHTML(state, workpoint, direction);
   const conversionHTML = conversionNotesHTML(state, beam, direction);
-  const symbols = symbolsHTML(state, workpoint, dipole);
+  const symbols = symbolsHTML(state, dipole);
   const zeroCoupling = workpoint.fR === 0 || workpoint.I0 === 0 || state.P_mW === 0;
   let zeroFeedback = '';
   if (zeroCoupling) {
     zeroFeedback = direction === 'rabi'
-      ? '当前分量功率 <var>P</var><sub>q</sub> = 0（当前光束不驱动所选偏振或输入功率为零），<var>I</var><sub>0,q</sub> = 0，Ω/2π = 0；理想 π 时间 <var>t</var><sub>π</sub> → ∞，无法得到正 Rabi 频率。'
+      ? '当前为零耦合极限：分量功率 <var>P</var><sub>q</sub> = 0（当前光束不驱动所选偏振或输入功率为零），<var>I</var><sub>0,q</sub> = 0，Ω/2π = 0；理想 π 时间 <var>t</var><sub>π</sub> → ∞，无法得到正 Rabi 频率。'
       : direction === 'power'
         ? '目标频率为 0 或当前分量功率为 0，解得 <var>P</var><sub>q</sub> = 0；这是零耦合极限，<var>t</var><sub>π</sub> → ∞。'
         : '当前为零耦合极限，无法反求有限的束腰。';
@@ -249,15 +234,19 @@ export function buildRabiCurrentFormula(state, { valid = false, dipole = null } 
     substitutionHTML: substitution,
     conversionHTML,
     symbolsHTML: symbols,
-    html: `${feedbackHTML}<div class="rabi-unified-formula-block" data-formula-block>${formulaHTML}${normalizedValuesLine(state, workpoint)}${substitution}${conversionHTML}</div>${symbols}`,
+    html: `${feedbackHTML}<div class="rabi-unified-formula-block" data-formula-block>${formulaHTML}${normalizedValuesLine(state, workpoint)}${substitution}${conversionHTML}</div>`,
   };
 }
 
-export function renderRabiCurrentFormula(details, state, context) {
+export function renderRabiCurrentFormula(container, state, context) {
   const view = buildRabiCurrentFormula(state, context);
-  const body = details.querySelector('[data-rabi-current-formula-body]');
-  details.dataset.direction = view.direction;
-  details.dataset.status = view.status;
+  const body = container.querySelector('[data-rabi-current-formula-body]');
+  const symbolsBody = container.querySelector('[data-rabi-formula-symbols-body]');
+  const symbolsDisclosure = container.querySelector('[data-rabi-formula-symbols]');
+  container.dataset.direction = view.direction;
+  container.dataset.status = view.status;
   if (body) body.innerHTML = view.html;
+  if (symbolsBody) symbolsBody.innerHTML = view.symbolsHTML;
+  if (symbolsDisclosure) symbolsDisclosure.hidden = !view.symbolsHTML;
   return view;
 }

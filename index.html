@@ -512,8 +512,22 @@
       <span class="result-title"></span>
       <strong><span class="result-number"></span><span class="result-unit"></span></strong>
       <div class="result-derived" hidden>
-        <span>理想共振 π 时间 <var>t<sub>π</sub></var> <b data-result-pi-time></b></span>
-        <span>分量峰值光强 <var>I<sub>0,q</sub></var> <b data-result-intensity></b></span>
+        <span class="result-derived-line" data-derived-line="pi-time">
+          <span class="result-derived-label">理想共振 π 时间</span>
+          <span class="result-derived-math" role="math" aria-label="tπ = π/Ω">
+            <var>t</var><sub>π</sub><span class="result-derived-eq">=</span><span class="rabi-math-frac"><span class="rabi-math-num">π</span><span class="rabi-math-den"><span class="rabi-math-var">Ω</span></span></span>
+          </span>
+          <span class="result-derived-eq">=</span>
+          <b data-result-pi-time></b>
+        </span>
+        <span class="result-derived-line" data-derived-line="intensity">
+          <span class="result-derived-label">分量峰值光强</span>
+          <span class="result-derived-math" role="math" aria-label="I0,q = 2Pq/(πw0²)">
+            <var>I</var><sub>0,q</sub><span class="result-derived-eq">=</span><span class="rabi-math-frac"><span class="rabi-math-num">2<var>P</var><sub>q</sub></span><span class="rabi-math-den">π<var>w</var><sub>0</sub><sup>2</sup></span></span>
+          </span>
+          <span class="result-derived-eq">=</span>
+          <b data-result-intensity></b>
+        </span>
       </div>
       <small class="result-context">
         <span class="result-error" hidden></span>
@@ -528,17 +542,14 @@
         </span>
         <span class="result-dipole-line" hidden>|<var>d<sub>eff</sub></var>| = <b data-result-dipole></b> = <span data-result-dipole-factor></span> × |<var data-result-dipole-symbol></var>|</span>
       </small>
-      <details class="rabi-current-formula" id="rabiCurrentFormula" data-rabi-current-formula open>
-        <summary>
-          <span class="rabi-current-formula-title">计算公式</span>
-          <span class="rabi-current-formula-toggle" aria-hidden="true">
-            <span class="rabi-current-formula-toggle-open">收起</span>
-            <span class="rabi-current-formula-toggle-closed">展开</span>
-            <span class="rabi-current-formula-chevron"></span>
-          </span>
-        </summary>
+      <section class="rabi-current-formula" id="rabiCurrentFormula" data-rabi-current-formula aria-labelledby="rabiCurrentFormulaTitle">
+        <h4 class="rabi-current-formula-heading" id="rabiCurrentFormulaTitle">计算公式</h4>
         <div class="rabi-current-formula-body" data-rabi-current-formula-body></div>
-      </details>
+        <details class="rabi-formula-symbols-disclosure" id="rabiFormulaSymbols" data-rabi-formula-symbols>
+          <summary>符号说明</summary>
+          <div class="rabi-formula-symbols-body" data-rabi-formula-symbols-body></div>
+        </details>
+      </section>
     </div>
     <p id="rabiAnnouncement" class="sr-only" role="status" aria-atomic="true"></p>
     </div>
