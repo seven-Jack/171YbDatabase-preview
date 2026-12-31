@@ -300,6 +300,48 @@ test('40 mW upstream case inverts to the entered power and intensity diameter', 
   await expect(page.locator('#powerConvention')).toContainText('录入 40 mW → Pq = 16 mW → 2Pq = 32 mW');
 });
 
+test('input definitions document the formulas below the fields and preserve edited power meanings', async ({page, hasTouch}) => {
+  await openSelection(page, nsSelection);
+  const settings = page.locator('#beamDefinitionSettings');
+  await settings.locator('summary').click();
+  await expect(settings.locator('.beam-definition-field small')).toHaveCount(0);
+  await expect(settings.locator('.beam-input-equations > span')).toHaveCount(3);
+  await expect(settings.getByRole('heading', {name:'符号说明'})).toBeVisible();
+  const eta = page.locator('#beamTransmission');
+  await page.locator('#beamPowerPlane').selectOption('upstream');
+  await page.locator('#beamPowerBasis').selectOption('linear-total');
+  await page.locator('#beamLinearOrientation').selectOption('manual');
+  await eta.fill('80');
+  const fraction = page.locator('#beamManualFraction');
+  await fraction.fill('50');
+  await expect(fraction).toHaveAccessibleDescription(/单个 σ 分量为 0–50%/);
+  await page.locator('#beamSizeKind').selectOption('diameter');
+  const power = page.locator('#rpCalcP');
+  await power.fill('40');
+  await page.locator('#rpCalcW').fill('80');
+  expect(await rabiHz(page)).toBe(1260980);
+
+  await (hasTouch ? eta.tap() : eta.click());
+  await expect(eta).toHaveAttribute('data-numeric-replace', '');
+  await expect(eta).toHaveValue('80');
+  await page.keyboard.press('Tab');
+  await expect(eta).not.toHaveAttribute('data-numeric-replace', '');
+  await expect(eta).toHaveValue('80');
+  expect(await rabiHz(page)).toBe(1260980);
+  await eta.fill('120');
+  await expect(eta).toHaveAttribute('aria-invalid', 'true');
+  await expect(eta).toHaveAttribute('aria-describedby', 'beamTransmissionHint inputError');
+  await eta.fill('80');
+  await expect(eta).toHaveAttribute('aria-describedby', 'beamTransmissionHint');
+  await page.locator('#beamPowerPlane').selectOption('atoms');
+  await expect(power).toHaveValue('32');
+  expect(await rabiHz(page)).toBe(1260980);
+  await page.locator('#beamPowerBasis').selectOption('component');
+  await expect(power).toHaveValue('16');
+  expect(await rabiHz(page)).toBe(1260980);
+  expect(await page.locator('.beam-power-guide').evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true);
+});
+
 test('both chart markers pin the same exact working point and explain zero on the log axis', async ({ page }) => {
   await openSelection(page, nsSelection);
   const data = { power: 1, waist: 50, frequency: 252196.821665 };

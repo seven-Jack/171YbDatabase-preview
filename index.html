@@ -478,19 +478,35 @@
     <details id="beamDefinitionSettings" class="beam-definition-settings">
       <summary>输入定义 <span>功率位置 · 偏振分量 · 半径 / 直径</span></summary>
       <div class="beam-definition-grid">
-        <label class="beam-definition-field" for="beamPowerPlane"><span>功率测量位置</span><select id="beamPowerPlane"><option value="atoms">原子处</option><option value="upstream">入射处</option></select></label>
-        <label class="beam-definition-field" for="beamPowerBasis"><span>功率含义</span><select id="beamPowerBasis"><option value="component">当前偏振分量功率</option><option value="linear-total">线偏振总功率</option></select><small>总功率乘所选偏振的功率占比，得到 Pq。</small></label>
-        <label class="beam-definition-field" id="beamTransmissionField" for="beamTransmission" hidden><span>功率透过率 η（%）</span><input id="beamTransmission" type="number" inputmode="decimal" min="0" max="100" step="any" placeholder="填写实测或假设值" aria-describedby="beamTransmissionHint"><small id="beamTransmissionHint">填写入射参考面到原子平面的实测或假设值。</small></label>
-        <label class="beam-definition-field" id="beamOrientationField" for="beamLinearOrientation" hidden><span>线偏振相对于量子化轴 B</span><select id="beamLinearOrientation"><option value="">请选择分量分配</option><option value="parallel">平行 B：π 占 100%</option><option value="perpendicular">垂直 B：σ⁺ / σ⁻ 各占 50%</option><option value="manual">手动指定当前分量占比</option></select></label>
-        <label class="beam-definition-field" id="beamFractionField" for="beamManualFraction" hidden><span>当前分量占总功率（%）</span><input id="beamManualFraction" type="number" inputmode="decimal" min="0" max="100" step="any" placeholder="填写已知分量占比" aria-describedby="beamFractionHint"><small id="beamFractionHint">π 为 0–100%，单个 σ 分量为 0–50%。</small></label>
-        <label class="beam-definition-field" for="beamSizeKind"><span>1/e² 强度尺寸定义</span><select id="beamSizeKind"><option value="radius">半径 w₀</option><option value="diameter">直径 D = 2w₀</option></select><small>高斯光束的 1/e² 强度半径为 w₀，光束直径 D = 2w₀。</small></label>
+        <label class="beam-definition-field" for="beamPowerPlane"><span>功率测量位置</span><select id="beamPowerPlane" aria-describedby="beamInputPaths"><option value="atoms">原子处</option><option value="upstream">入射处</option></select></label>
+        <label class="beam-definition-field" for="beamPowerBasis"><span>功率含义</span><select id="beamPowerBasis" aria-describedby="beamAtomsPower beamComponentPower"><option value="component">当前偏振分量功率</option><option value="linear-total">线偏振总功率</option></select></label>
+        <label class="beam-definition-field" id="beamTransmissionField" for="beamTransmission" hidden><span>功率透过率 η（%）</span><input id="beamTransmission" type="number" inputmode="decimal" min="0" max="100" step="any" placeholder="填写实测或假设值" aria-describedby="beamTransmissionHint"></label>
+        <label class="beam-definition-field" id="beamOrientationField" for="beamLinearOrientation" hidden><span>线偏振相对于量子化轴 B</span><select id="beamLinearOrientation" aria-describedby="beamAxisHint"><option value="">请选择分量分配</option><option value="parallel">平行 B：π 占 100%</option><option value="perpendicular">垂直 B：σ⁺ / σ⁻ 各占 50%</option><option value="manual">手动指定当前分量占比</option></select></label>
+        <label class="beam-definition-field" id="beamFractionField" for="beamManualFraction" hidden><span>当前分量占总功率（%）</span><input id="beamManualFraction" type="number" inputmode="decimal" min="0" max="100" step="any" placeholder="填写已知分量占比" aria-describedby="beamFractionHint"></label>
+        <label class="beam-definition-field" for="beamSizeKind"><span>1/e² 强度尺寸定义</span><select id="beamSizeKind" aria-describedby="beamRadius beamDiameter"><option value="radius">半径 w₀</option><option value="diameter">直径 D</option></select></label>
       </div>
-      <div class="beam-power-guide">
-        <p><var>P<sub>atoms</sub></var> = <var>η P<sub>in</sub></var>，<var>P<sub>q</sub></var> = <var>f<sub>q</sub> P<sub>atoms</sub></var>。</p>
-        <p><var>P<sub>in</sub></var> 是入射参考面整束光的总功率，<var>P<sub>atoms</sub></var> 是原子平面整束光的总功率，<var>η</var> 是两平面之间的功率透过率。<var>f<sub>q</sub></var> 是原子平面所选 <var>q</var> 偏振分量的功率占比，<var>P<sub>q</sub></var> 是该分量的功率。</p>
-        <p>例如，入射总功率 40 mW、透过率 80%、分量占比 50%，得到原子平面总功率 32 mW、所选分量功率 16 mW。</p>
-        <p>选择「原子处」时直接从原子平面的录入量计算。已录入所选分量的功率时，直接沿用该分量。在入射处录入分量时，只换算透过率。</p>
-      </div>
+      <section class="beam-power-guide" aria-labelledby="beamInputEquationsTitle">
+        <h4 id="beamInputEquationsTitle">换算公式</h4>
+        <div class="beam-input-equations">
+          <span><var>P<sub>atoms</sub></var> = <var>η</var> <var>P<sub>in</sub></var></span>
+          <span><var>P<sub>q</sub></var> = <var>f<sub>q</sub></var> <var>P<sub>atoms</sub></var></span>
+          <span><var>D</var> = 2<var>w<sub>0</sub></var></span>
+        </div>
+        <p>入射总功率 <strong>40 mW</strong>、透过率 80%、分量占比 50%，得到原子平面总功率 <strong>32 mW</strong>、所选分量功率 <strong>16 mW</strong>。</p>
+        <p id="beamInputPaths">已输入原子平面总功率时，从 <var>P<sub>atoms</sub></var> 开始，只乘所选分量占比。已输入原子处的所选分量功率时，从 <var>P<sub>q</sub></var> 开始。若在入射处测量所选分量，只乘透过率。</p>
+        <h4>符号说明</h4>
+        <dl class="beam-input-symbols">
+          <div><dt><var>P<sub>in</sub></var></dt><dd>入射参考面整束光的总功率。</dd></div>
+          <div><dt><var>P<sub>atoms</sub></var></dt><dd id="beamAtomsPower">原子平面整束光的总功率。</dd></div>
+          <div><dt><var>η</var></dt><dd id="beamTransmissionHint">入射参考面到原子平面的功率透过率。填写实测值或假设值。</dd></div>
+          <div><dt><var>P<sub>q</sub></var></dt><dd id="beamComponentPower">原子处所选偏振分量的功率。</dd></div>
+          <div><dt><var>f<sub>q</sub></var></dt><dd id="beamFractionHint">原子处所选分量占总功率的比例。线偏振中 π 为 0–100%，单个 σ 分量为 0–50%。</dd></div>
+          <div><dt><var>q</var></dt><dd>所选偏振分量的标记，取 π、σ⁺ 或 σ⁻。</dd></div>
+          <div><dt><var>B</var></dt><dd id="beamAxisHint">磁场方向定义量子化轴。线偏振平行于该轴时为 π，垂直时 σ⁺ 与 σ⁻ 各占一半。</dd></div>
+          <div><dt><var>w<sub>0</sub></var></dt><dd id="beamRadius">高斯光束的 1/e² 光强束腰半径，边缘光强约为轴上峰值的 13.5%。</dd></div>
+          <div><dt><var>D</var></dt><dd id="beamDiameter">同一光强定义下的束腰直径。</dd></div>
+        </dl>
+      </section>
     </details>
     <p id="beamDefinitionNotice" class="beam-definition-notice" role="status" hidden></p>
     <div id="beamNormalizedSummary" class="beam-normalized-summary"></div>

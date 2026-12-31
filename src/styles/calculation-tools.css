@@ -775,11 +775,26 @@ html[data-guide-active="true"] .rabi-solve-choices input.guide-target + span {
 .beam-definition-settings { border-top: 1px solid var(--calc-rule); margin-top: 12px; }
 .beam-definition-settings > summary span { color: var(--calc-muted); font-size: var(--calc-note-size); margin-inline-start: 4px; }
 .beam-definition-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 8px; }
-.beam-power-guide { margin-top: 12px; padding-top: 4px; border-top: 1px solid var(--calc-rule); font-size: var(--calc-note-size); }
-.beam-power-guide p { margin: 6px 0 0; }
+.beam-power-guide { margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--calc-rule); }
+.beam-power-guide h4 { margin: 0 0 6px; }
+.beam-power-guide p { margin: 8px 0; }
+.beam-power-guide var sub { font-style: normal; }
+.beam-input-equations {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--calc-panel);
+  font-size: 1rem;
+}
+.beam-input-equations span { white-space: nowrap; }
+.beam-input-symbols { display: grid; gap: 4px 16px; margin: 0; font-size: var(--calc-note-size); }
+.beam-input-symbols > div { display: grid; grid-template-columns: 3.8em minmax(0, 1fr); gap: 6px; }
+.beam-input-symbols dd { margin: 0; }
 .beam-definition-field { display: grid; gap: 4px; align-content: start; min-width: 0; }
 .beam-definition-field :is(input, select) { width: 100%; min-width: 0; }
-.beam-definition-field small, .beam-summary-detail, .beam-definition-notice { font-size: var(--calc-note-size); color: var(--calc-muted); }
+.beam-summary-detail, .beam-definition-notice { font-size: var(--calc-note-size); color: var(--calc-muted); }
 .beam-summary-detail { display: block; margin-top: 4px; }
 .beam-normalized-summary { margin-top: 12px; padding: 8px 10px; border-inline-start: 2px solid var(--calc-accent); background: var(--calc-accent-tint); }
 .beam-normalized-summary[data-status="invalid"] { border-color: var(--calc-error); color: var(--calc-error); }
