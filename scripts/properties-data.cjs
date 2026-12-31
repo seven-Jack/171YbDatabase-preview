@@ -181,8 +181,9 @@ function validateProperties(data, {levels, rydbergSeries} = {}) {
       rydbergSeries ||= JSON.parse(fs.readFileSync(path.join(rootDirectory,'data/rydberg-series.json'),'utf8'));
       const registered = new Map(rydbergSeries.states.filter(row => row.Fp === 0.5).map(row => [row.n, row.nu]));
       const ns = new Set(), nus = new Set();
+      const coverageKeys = ['s25EnergyCovered', 's26GFieldCovered', 'belowS26GValidationRange', 'coverageNote'];
       list(fHalf, 'rydbergZeeman.fHalf', (row, at) => {
-        if (!exact(row, ['n', 'nu', 'pdfPage', 'gMeasured', 'standardError', 'gMqdt'], at)) return;
+        if (!exact(row, ['n', 'nu', 'pdfPage', 'gMeasured', 'standardError', 'gMqdt', ...coverageKeys], at)) return;
         if (!registered.has(row.n) || Math.abs(registered.get(row.n) - row.nu) >= 1e-4)
           error(at, 'expected matching R017 F=1/2 root at the same ionic threshold');
         if (ns.has(row.n) || nus.has(row.nu)) error(at, 'duplicate S26 state');
@@ -193,11 +194,16 @@ function validateProperties(data, {levels, rydbergSeries} = {}) {
         number(row.gMeasured, `${at}.gMeasured`);
         number(row.standardError, `${at}.standardError`, {min:Number.MIN_VALUE});
         number(row.gMqdt, `${at}.gMqdt`);
+        for (const key of ['s25EnergyCovered', 's26GFieldCovered', 'belowS26GValidationRange'])
+          if (typeof row[key] !== 'boolean') error(`${at}.${key}`, 'expected boolean');
+        if (row.s26GFieldCovered !== true || row.belowS26GValidationRange !== false) error(at, 'measured S26 row coverage flags are inconsistent');
+        text(row.coverageNote, `${at}.coverageNote`);
       }, 1);
+      const measuredMinNu = Math.min(...fHalf.map(row => row.nu));
       if (Object.hasOwn(data.rydbergZeeman, 'fHalfModel')) {
         const modelNs = new Set(), modelNus = new Set();
         list(data.rydbergZeeman.fHalfModel, 'rydbergZeeman.fHalfModel', (row, at) => {
-          if (!exact(row, ['n', 'nu', 'gModel'], at)) return;
+          if (!exact(row, ['n', 'nu', 'gModel', ...coverageKeys], at)) return;
           if (!registered.has(row.n) || Math.abs(registered.get(row.n) - row.nu) >= 1e-4)
             error(at, 'expected matching R017 F=1/2 root at the same ionic threshold');
           if (ns.has(row.n) || nus.has(row.nu)) error(at, 'model row duplicates a measured S26 state');
@@ -206,6 +212,12 @@ function validateProperties(data, {levels, rydbergSeries} = {}) {
           modelNus.add(row.nu);
           number(row.nu, `${at}.nu`, {min:Number.MIN_VALUE});
           number(row.gModel, `${at}.gModel`);
+          for (const key of ['s25EnergyCovered', 's26GFieldCovered', 'belowS26GValidationRange'])
+            if (typeof row[key] !== 'boolean') error(`${at}.${key}`, 'expected boolean');
+          if (row.s26GFieldCovered !== false) error(`${at}.s26GFieldCovered`, 'model row cannot claim S26 measured coverage');
+          if (row.belowS26GValidationRange !== (row.nu < measuredMinNu - 1e-9))
+            error(`${at}.belowS26GValidationRange`, 'expected coverage flag from lowest matched S26 nu');
+          text(row.coverageNote, `${at}.coverageNote`);
         }, 1);
       }
       if (Object.hasOwn(data.rydbergZeeman, 'fHalfModelEvidence')) {
@@ -215,11 +227,13 @@ function validateProperties(data, {levels, rydbergSeries} = {}) {
           for (const key of ['sourceLocator', 'method', 'modelVersion', 'boundary'])
             text(ev[key], `rydbergZeeman.fHalfModelEvidence.${key}`);
           texts(ev.conditions, 'rydbergZeeman.fHalfModelEvidence.conditions');
-          if (exact(ev.validation, ['s26RowsChecked', 's26MaxAbsDiff', 'r017MeasuredRowsChecked', 'r017MeasuredMaxAbsDiff', 'r017NuMaxAbsDiff', 'note'], 'rydbergZeeman.fHalfModelEvidence.validation')) {
-            for (const key of ['s26RowsChecked', 'r017MeasuredRowsChecked'])
+          if (exact(ev.validation, ['s26RowsChecked', 's26MaxAbsDiff', 's26MatchedRows', 's26MatchedMinNu', 's25EnergyMatchedRows', 's25MatchedMinNu', 'r017MeasuredRowsChecked', 'r017MeasuredMaxAbsDiff', 'r017NuMaxAbsDiff', 'note'], 'rydbergZeeman.fHalfModelEvidence.validation')) {
+            for (const key of ['s26RowsChecked', 's26MatchedRows', 's25EnergyMatchedRows', 'r017MeasuredRowsChecked'])
               number(ev.validation[key], `rydbergZeeman.fHalfModelEvidence.validation.${key}`, {min:1});
             for (const key of ['s26MaxAbsDiff', 'r017MeasuredMaxAbsDiff', 'r017NuMaxAbsDiff'])
               number(ev.validation[key], `rydbergZeeman.fHalfModelEvidence.validation.${key}`, {min:0});
+            for (const key of ['s26MatchedMinNu', 's25MatchedMinNu'])
+              number(ev.validation[key], `rydbergZeeman.fHalfModelEvidence.validation.${key}`, {min:Number.MIN_VALUE});
             text(ev.validation.note, 'rydbergZeeman.fHalfModelEvidence.validation.note');
           }
         }
@@ -246,13 +260,18 @@ function validateProperties(data, {levels, rydbergSeries} = {}) {
             if (fa.rydberg.fitFieldRange !== null) error('rydbergZeeman.fieldApplicability.rydberg.fitFieldRange', 'literature fit range is not disclosed; retain null');
             if (fa.rydberg.firstOrderModelRange !== null) error('rydbergZeeman.fieldApplicability.rydberg.firstOrderModelRange', 'no original per-state model range; retain null');
             number(fa.rydberg.siteLimitGauss, 'rydbergZeeman.fieldApplicability.rydberg.siteLimitGauss', {min:Number.MIN_VALUE});
+            const pointKinds = new Set();
             list(fa.rydberg.fixedFieldPoints, 'rydbergZeeman.fieldApplicability.rydberg.fixedFieldPoints', (row, at) => {
-              if (!exact(row, ['value', 'uncertainty', 'unit', 'context'], at)) return;
+              if (!exact(row, ['value', 'uncertainty', 'unit', 'context', 'kind'], at)) return;
               number(row.value, `${at}.value`, {min:0});
               number(row.uncertainty, `${at}.uncertainty`, {min:0, nullable:true});
               text(row.unit, `${at}.unit`);
               text(row.context, `${at}.context`);
+              enumeration(row.kind, ['experiment', 'model'], `${at}.kind`);
+              if (['experiment', 'model'].includes(row.kind)) pointKinds.add(row.kind);
             }, 1);
+            if (!pointKinds.has('experiment') || !pointKinds.has('model'))
+              error('rydbergZeeman.fieldApplicability.rydberg.fixedFieldPoints', 'expected both experiment and model field points');
             if (exact(fa.rydberg.modelRangeEvidence, ['criterion', 'units', 'modelValidation', 'evidenceLevel', 'note'], 'rydbergZeeman.fieldApplicability.rydberg.modelRangeEvidence')) {
               for (const key of ['criterion', 'units', 'modelValidation', 'evidenceLevel', 'note'])
                 text(fa.rydberg.modelRangeEvidence[key], `rydbergZeeman.fieldApplicability.rydberg.modelRangeEvidence.${key}`);

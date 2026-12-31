@@ -445,6 +445,9 @@ test('Zeeman draws the exact R2 channel and preserves signed, zero and missing s
   await expect(tool.locator('[data-zeeman-level="yb171-6s65s-3s1-triplet-connected"]')).toContainText('2.42 ± 0.13');
   await expect(tool.locator('[data-zeeman-level="yb171-6s65s-3s1-triplet-connected"] [data-field-evidence="rydberg"]')).toContainText('文献未给逐态适用范围');
   await expect(tool.locator('[data-zeeman-level="yb171-6s65s-3s1-triplet-connected"] [data-field-evidence="rydberg"]')).toContainText('518 G');
+  await expect(tool.locator('[data-zeeman-level="yb171-6s65s-3s1-triplet-connected"] [data-field-evidence="rydberg"]')).toContainText('文献场点（实验或模型条件）');
+  await expect(tool.locator('[data-zeeman-level="yb171-6s65s-3s1-triplet-connected"] [data-field-evidence="rydberg"]')).toContainText('模型条件：Peper 等图 22');
+  await expect(tool.locator('[data-zeeman-level="yb171-6s65s-3s1-triplet-connected"] [data-field-evidence="rydberg"]')).not.toContainText('固定实验场点仅作条件');
   await expect(tool.locator('[data-zeeman-model-limit]')).toContainText('4.8 G');
   await field.fill('0');
   await expect(shift).toHaveText('≈ 0 kHz');
@@ -491,6 +494,36 @@ test('Zeeman keeps historical S/D missing and shows low-state field boundaries',
   await clock.locator('.calculation-source > summary').click();
   await expect(clock.locator('[data-field-evidence="low"]')).toContainText('文献未给逐态适用范围');
   await expect(clock.locator('[data-field-evidence="low"]')).toContainText('η');
+});
+
+test('Zeeman marks n=34/n=35 coverage boundary and distinguishes 30 G model condition', async ({page}) => {
+  const tool = page.locator('#secZeeman');
+  const readCoverage = async n => {
+    await page.goto(selectedUrl('secZeeman', [`NS-${n}-F12`, .5, .5, 'sigmam', '0.5|0.5|0.5|-0.5|-1', null]));
+    await page.waitForFunction(() => document.documentElement.dataset.appReady === 'true');
+    await tool.locator('#zeemanField').fill('1');
+    await tool.locator('#toolsChannel').selectOption('0.5|0.5|0.5|-0.5|-1');
+    return {
+      coverage: await tool.locator(`[data-zeeman-level="yb171-6s${n}s-f12"] [data-zeeman-coverage]`).innerText(),
+      kind: await tool.locator(`[data-zeeman-level="yb171-6s${n}s-f12"] [data-zeeman-coverage]`).getAttribute('data-zeeman-coverage'),
+      g: await tool.locator(`[data-zeeman-level="yb171-6s${n}s-f12"]`).innerText(),
+    };
+  };
+  const n34 = await readCoverage(34);
+  expect(n34.kind).toBe('model-below-s26-range');
+  expect(n34.coverage).toContain('S25 能量覆盖');
+  expect(n34.coverage).toContain('低于 S26 同支最低匹配 ν=30.519412');
+  expect(n34.g).toContain('2.63822');
+  const n35 = await readCoverage(35);
+  expect(n35.kind).toBe('s26-measured');
+  expect(n35.coverage).toContain('S26 同支实测');
+  expect(n35.coverage).toContain('最低 ν');
+  expect(n35.g).toContain('2.70 ± 0.16');
+  const n100 = await readCoverage(100);
+  expect(n100.kind).toBe('s26-measured');
+  await expect(tool.locator('[data-zeeman-level="yb171-6s100s-f12"] [data-zeeman-model-range]')).toContainText('0.237 G');
+  await expect(tool.locator('[data-zeeman-level="yb171-6s100s-f12"] [data-field-evidence="rydberg"]')).toContainText('本站仅在 |B| ≤ 5 G 显示里德堡线性频移');
+  await expect(tool.locator('[data-zeeman-level="yb171-6s100s-f12"] [data-field-evidence="rydberg"]')).toContainText('n=100 F=1/2 的 1% 抗磁判据估计约 0.237 G，而本站显示上限为 5 G');
 });
 
 test('lifetime changes the decay evidence independently of the driven upper state and marks invalid parameters', async ({page}) => {

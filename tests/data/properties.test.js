@@ -14,7 +14,7 @@ const clone=()=>structuredClone(input);
 
 test('properties references are independently versioned, immutable and generated deterministically',()=>{
   assert.deepEqual(validateProperties(input),{valid:true,errors:[]});
-  assert.equal(PROPERTIES_VERSION,'2026.12.31.2');
+  assert.equal(PROPERTIES_VERSION,'2026.12.31.3');
   assert.deepEqual(PROPERTIES,input);
   assert.equal(prepareProperties(input),fs.readFileSync(new URL('../../src/data/generated-properties.js',import.meta.url),'utf8'));
   assert.equal(exportProperties({check:true}).changed,false);
@@ -115,6 +115,27 @@ test('Rydberg Zeeman model rows and field applicability preserve evidence and mi
   assert.ok(Math.abs(model[61].gModel-2.34098)<1e-9);
   assert.equal(rz.fHalfModelEvidence.validation.s26RowsChecked,69);
   assert.ok(rz.fHalfModelEvidence.validation.s26MaxAbsDiff<0.005);
+  assert.equal(rz.fHalfModelEvidence.validation.s26MatchedMinNu,30.519412);
+  assert.equal(rz.fHalfModelEvidence.validation.s25MatchedMinNu,27.5326737);
+  const modelRows=Object.fromEntries(rz.fHalfModel.map(row=>[row.n,row]));
+  assert.equal(modelRows[29].s25EnergyCovered,false);
+  assert.equal(modelRows[29].belowS26GValidationRange,true);
+  assert.equal(modelRows[32].s25EnergyCovered,true);
+  assert.equal(modelRows[32].belowS26GValidationRange,true);
+  assert.equal(modelRows[34].s25EnergyCovered,true);
+  assert.match(modelRows[34].coverageNote,/S25 能量覆盖/);
+  assert.match(modelRows[34].coverageNote,/低于 S26 同支最低匹配 ν=30\.519412/);
+  assert.equal(modelRows[36].s25EnergyCovered,true);
+  assert.equal(modelRows[36].belowS26GValidationRange,false);
+  assert.equal(modelRows[57].s25EnergyCovered,false);
+  assert.equal(modelRows[57].belowS26GValidationRange,false);
+  const measured=Object.fromEntries(rz.fHalf.map(row=>[row.n,row]));
+  assert.equal(measured[35].s25EnergyCovered,true);
+  assert.equal(measured[35].s26GFieldCovered,true);
+  assert.match(measured[35].coverageNote,/最低 ν/);
+  assert.equal(rz.fieldApplicability.rydberg.fixedFieldPoints.find(row=>row.value===30).kind,'model');
+  assert.match(rz.fieldApplicability.rydberg.fixedFieldPoints.find(row=>row.value===30).context,/模型条件/);
+  assert.match(rz.fieldApplicability.rydberg.modelRangeEvidence.note,/n=100 F=1\/2.*0\.237 G.*5 G/);
   assert.equal(rz.fieldApplicability.rydberg.fitFieldRange,null);
   assert.match(rz.fieldApplicability.rydberg.fitFieldRangeNote,/文献未给逐态适用范围/);
   assert.equal(rz.fieldApplicability.rydberg.siteLimitGauss,5);
@@ -155,6 +176,8 @@ test('public validator rejects unsafe provenance, false evidence upgrades and lo
     data=>{data.rydbergZeeman.fieldApplicability.rydberg.fitFieldRange=[0,5];},
     data=>{data.rydbergZeeman.fieldApplicability.historicalMissing[0].levelId='missing-level';},
     data=>{data.rydbergZeeman.modelFieldRanges[0].linearRangeGauss=0;},
+    data=>{data.rydbergZeeman.fHalfModel[0].belowS26GValidationRange=false;},
+    data=>{data.rydbergZeeman.fieldApplicability.rydberg.fixedFieldPoints.find(row=>row.value===30).kind='experiment';},
     data=>{data.rydbergZeeman.modelFieldRanges.push(structuredClone(data.rydbergZeeman.modelFieldRanges[0]));},
   ];
   for(const mutate of mutations){const data=clone();mutate(data);assert.equal(validateProperties(data).valid,false);assert.throws(()=>prepareProperties(data),/Invalid public properties data/);}

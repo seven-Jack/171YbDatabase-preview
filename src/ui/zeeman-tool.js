@@ -48,6 +48,7 @@ function renderRydbergSource(level, F) {
       <strong>实测 g<sub>F</sub> = ${branch.gMeasured.toFixed(2)} ± ${branch.standardError.toFixed(2)}</strong>（式 B2，线性拟合标准误）。
       <strong>MQDT 预测约 ${branch.gMqdt.toFixed(2)}</strong>（式 A21，未报告模型不确定度）。本站采用实测拟合值。
       <a href="${esc(level.supplementUrl.replace(/#page=\d+$/, `#page=${branch.pdfPage}`))}" target="_blank" rel="noopener noreferrer">补充表 S26</a></p>
+      ${branch.coverageNote ? `<p data-zeeman-coverage="s26-measured">覆盖与核对：${esc(branch.coverageNote)}</p>` : ''}
       ${modelRangeNote(branch)}
     </div>`;
   }
@@ -61,6 +62,7 @@ function renderRydbergSource(level, F) {
       <p>复现核对：S26 全部 ${val.s26RowsChecked ?? '—'} 行 g<sub>th</sub> 最大差 ${shortNumber(val.s26MaxAbsDiff)}；
       ${val.r017MeasuredRowsChecked ?? '—'} 个 R017 对应实测 g<sub>exp</sub> 最大差 ${shortNumber(val.r017MeasuredMaxAbsDiff)}（n = 75）；
       R017 ν 与模型本征值最大差 ${shortNumber(val.r017NuMaxAbsDiff)}。${esc(ev.boundary ?? '')}</p>
+      ${branch.coverageNote ? `<p data-zeeman-coverage="${branch.belowS26GValidationRange ? 'model-below-s26-range' : 'model-within-s26-range'}">逐态覆盖：${esc(branch.coverageNote)}</p>` : ''}
       ${modelRangeNote(branch)}
     </div>`;
   }
@@ -76,12 +78,13 @@ function renderRydbergSource(level, F) {
 
 function renderRydbergField(field, siteLimitGauss) {
   if (!field) return '';
+  const pointKind = {experiment: '实验条件', model: '模型条件'};
   const fixed = (field.fixedFieldPoints ?? []).map(point =>
-    `${point.value}${point.uncertainty !== null ? ` ± ${point.uncertainty}` : ''} ${point.unit}（${point.context}）`).join('；');
+    `${point.value}${point.uncertainty !== null ? ` ± ${point.uncertainty}` : ''} ${point.unit}（${pointKind[point.kind] ?? '条件'}：${point.context}）`).join('；');
   return `<div class="zeeman-field-evidence" data-field-evidence="rydberg">
     <p><strong>磁场范围证据</strong>：${esc(field.fitFieldRangeNote)}。${esc(field.measurementConditions)}</p>
     <p>${esc(field.firstOrderModelRangeNote)} 本站仅在 |B| ≤ ${siteLimitGauss} G 显示里德堡线性频移。</p>
-    <p>固定实验场点仅作条件，不作逐态拟合区间：${esc(fixed)}。</p>
+    <p>文献场点（实验或模型条件）仅作条件，不作逐态拟合区间：${esc(fixed)}。</p>
     ${field.modelRangeEvidence?.note ? `<p>${esc(field.modelRangeEvidence.note)}</p>` : ''}
     <p>${esc(field.sourceLocator)}</p>
   </div>`;
