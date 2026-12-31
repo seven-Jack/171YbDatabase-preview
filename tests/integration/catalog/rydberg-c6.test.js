@@ -1,9 +1,20 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, realpathSync } from 'node:fs';
 import test from 'node:test';
 import { getRydbergC6, getRydbergPairPotential } from '../../../src/catalog/rydberg-c6.js';
+import legacyGenerator from '../../../scripts/rydberg-c6-data.cjs';
 
 const table = JSON.parse(readFileSync(new URL('../../../references/calculations/rydcalc-c6/rydberg-c6.json', import.meta.url)));
+
+test('legacy C6 CommonJS paths remain readable and resolve to the canonical inputs and output', () => {
+  const { archive, generated, exportRydbergC6 } = legacyGenerator;
+  const repo = new URL('../../../', import.meta.url);
+  assert.equal(archive, 'data/literature/rydcalc-c6/rydberg-c6.json');
+  assert.equal(generated, 'src/data/generated-rydberg-c6.js');
+  assert.equal(realpathSync(new URL(archive, repo)), realpathSync(new URL('references/calculations/rydcalc-c6/rydberg-c6.json', repo)));
+  assert.equal(realpathSync(new URL(generated, repo)), realpathSync(new URL('src/catalog/generated/rydberg-c6.js', repo)));
+  exportRydbergC6({ check: true });
+});
 
 test('RydCalc lookup preserves all 62 archived states, including all three cutoffs and provenance', () => {
   assert.equal(table.states.length, 62);

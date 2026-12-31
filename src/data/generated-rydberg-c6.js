@@ -1,0 +1,1 @@
+../catalog/generated/rydberg-c6.js

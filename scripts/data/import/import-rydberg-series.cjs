@@ -59,9 +59,17 @@ function importSeries(directory) {
 module.exports = { deriveSpectrum };
 
 if (require.main === module) {
-  if (process.argv.length !== 3) throw new Error('Usage: node scripts/import-rydberg-series.cjs <R017 delivery data directory>');
-  const series = importSeries(process.argv[2]);
-  const { validateRydbergSeries } = require('../../checks/validate-data.cjs');
-  validateRydbergSeries(series);
-  fs.writeFileSync(path.join(__dirname, '../../../data/levels/rydberg/rydberg-series.json'), JSON.stringify(series, null, 2) + '\n');
+  const args = process.argv.slice(2);
+  const usage = 'Usage: node scripts/data/import/import-rydberg-series.cjs <R017 delivery data directory>';
+  if (args.length === 1 && args[0] === '--help') {
+    console.log(usage);
+  } else if (args.length !== 1) {
+    console.error(usage);
+    process.exitCode = 1;
+  } else {
+    const series = importSeries(args[0]);
+    const { validateRydbergSeries } = require('../../checks/validate-data.cjs');
+    validateRydbergSeries(series);
+    fs.writeFileSync(path.join(__dirname, '../../../data/levels/rydberg/rydberg-series.json'), JSON.stringify(series, null, 2) + '\n');
+  }
 }

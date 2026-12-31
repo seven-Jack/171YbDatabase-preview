@@ -67,7 +67,7 @@ d_cyc = sqrt(3 π ε0 ℏ c³ Γ / ω0³)
 
 - `testdata/physics/angular.json` 使用 **SymPy 1.14.0** 的 `clebsch_gordan`、`wigner_6j` 独立生成，保留精确根式、双精度值、生成器版本及约定，共 192 个 CG、25 个 6-j 和 192 个完整角因子案例。
 - [SymPy 官方 Wigner Symbols 文档](https://docs.sympy.org/latest/modules/physics/wigner.html) 说明参数顺序与相位约定。
-- 重生成：在自行准备的 Python 环境安装 `sympy==1.14.0`，运行 `python scripts/generate-angular-fixtures.py`；常规 Node 测试直接使用保存的 JSON，不依赖 Python 或网络。
+- 在装有 `sympy==1.14.0` 的 Python 环境中运行 `just goldens`，生成独立候选并与基准比较。也可运行 `python3 -B scripts/data/generate/generate-angular-fixtures.py --output tmp/angular-candidate.json`，使用尚不存在的输出路径。常规 Node 测试直接使用保存的 JSON，无需 Python 或网络。
 - `testdata/physics/physics-baseline.json` 是从原提交运行计算函数保存的回归快照，包括原始页面 SHA-256、T2/T3/R2 共 24 条带符号通道、Rabi 数值、21 个估算态及 7 条里德堡表行。
 - 独立 SymPy 对照、旧版回归、Rabi 缩放/单位/反算性质分别给出不同工程证据；它们均不提供原子态分支、物理模型或独立实验验证。
 

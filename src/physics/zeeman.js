@@ -4,6 +4,8 @@ import { BOHR_MAGNETON_HZ_PER_T, ELECTRON_SPIN_G, GAUSS_PER_TESLA, gyromagneticR
 export const bohrHzPerGauss = BOHR_MAGNETON_HZ_PER_T / GAUSS_PER_TESLA;
 // CODATA 2022 proton/electron mass ratio; μ_N/μ_B is its reciprocal.
 const nuclearToBohrMagneton = 1 / 1836.152673426;
+// Earlier single-channel level objects used the adopted ¹⁷¹Yb moment implicitly.
+const legacyNuclearMomentMuN = 0.4923;
 
 export function zeemanGF({ J, gJ, gI, linearKHzPerGauss, branches, nuclearMomentMuN }, F) {
   if (branches) {
@@ -12,7 +14,9 @@ export function zeemanGF({ J, gJ, gI, linearKHzPerGauss, branches, nuclearMoment
     if (branch.kind === 'measurement') return branch.gMeasured;
     if (branch.kind === 'model') return branch.gModel;
     // Pure 6sns ³S₁, F=3/2: project S=J=1 and I=1/2 onto F.
-    const rydbergNuclearG = -nuclearMomentMuN * nuclearToBohrMagneton / I;
+    const moment = branch.kind === 'single-channel' && nuclearMomentMuN === undefined
+      ? legacyNuclearMomentMuN : nuclearMomentMuN;
+    const rydbergNuclearG = -moment * nuclearToBohrMagneton / I;
     return hyperfineGF(I, 1, F, ELECTRON_SPIN_G, rydbergNuclearG);
   }
   if (J === 0) return linearKHzPerGauss * 1000 / bohrHzPerGauss;

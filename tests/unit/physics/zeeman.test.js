@@ -133,3 +133,16 @@ test('65S Zeeman model and fit preserve the field sign, branch and range', () =>
   assert.ok(zeemanGF(level, 1.5) < 2 * 2.00231930436092 / 3);
   assert.equal(getZeemanLevel('yb171-6s65d-3d1'), null);
 });
+
+test('serialized legacy 65S levels retain the single-channel moment and frequency shift', () => {
+  const level = {
+    n: 65, legacy: true, Fs: [0.5, 1.5], linearLimitGauss: 5,
+    branches: { 1.5: { kind: 'single-channel' } },
+  };
+  assert.equal(zeemanGF(level, 1.5), 1.3347007929341608);
+  assert.equal(zeemanShiftHz(level, 1.5, 1.5, 1), 2802119.878343113);
+  assert.equal(zeemanShiftHz(level, 1.5, 1.5, 5.01), null);
+  const explicit = { ...level, nuclearMomentMuN: 0 };
+  close(zeemanGF(explicit, 1.5), 2 * 2.00231930436092 / 3, 1e-13);
+  assert.throws(() => zeemanGF({ ...level, nuclearMomentMuN: NaN }, 1.5), TypeError);
+});

@@ -36,7 +36,7 @@ function exportData({root=PROJECT_ROOT,check=false,schemaRoot=root}={}) {
   const outputs=prepareOutputs(root,schemaRoot);
   for (const [filename,content] of outputs) {
     if (check) {
-      if (!fs.existsSync(filename)||fs.readFileSync(filename,'utf8')!==content) throw new Error(`${path.relative(root,filename)} is stale; run node scripts/export-data.cjs`);
+      if (!fs.existsSync(filename)||fs.readFileSync(filename,'utf8')!==content) throw new Error(`${path.relative(root,filename)} is stale; run npm run data:export`);
     } else {
       fs.mkdirSync(path.dirname(filename),{recursive:true});
       if (!fs.existsSync(filename)||fs.readFileSync(filename,'utf8')!==content) fs.writeFileSync(filename,content);
