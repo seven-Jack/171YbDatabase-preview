@@ -1,4 +1,4 @@
-import {chooseRabiTransition, openRabiRecords, openRabiChartSettings, showRabiChart, openRabiOutput, selectRabiUnit, rabiDirection } from './docs-sidebar.js';
+import {chooseRabiTransition, goRabiPage, openRabiRecords, openRabiChartSettings, showRabiChart, selectRabiUnit, rabiDirection } from './docs-sidebar.js';
 import { expect, test } from '@playwright/test';
 
 const nsSelection = ['NS-61-F12', 0.5, 0.5, 'sigmap', '0.5|-0.5|0.5|0.5|1', null];
@@ -32,7 +32,6 @@ test('the result marker and field styling follow all three solve directions', as
   await openSelection(page, nsSelection);
   for (const direction of ['rabi', 'power', 'waist']) {
     await rabiDirection(page, direction).check();
-    await openRabiOutput(page);
     const marked = page.locator('.rp-calc-field.auto');
     await expect(marked).toHaveCount(1);
     await expect(marked).toHaveAttribute('data-field', direction);
@@ -67,14 +66,28 @@ test('the T2 card identifies the fixed literature case only for its matched chan
   await expect(result.locator('strong')).toHaveText('55.2367 MHz');
   const evidence = result.locator('.result-evidence details');
   await evidence.locator('summary').click();
-  for (const value of ['表 10', 'σ⁺ 分量功率 1 mW', '500 µm', '5.52367 MHz', '5.523(6) MHz']) {
-    await expect(evidence).toContainText(value);
+  await expect(evidence.locator('.result-evidence-conclusion')).toContainText('文献理论基准相容 · 未独立实验验证');
+  await expect(evidence.locator('.result-evidence-limit')).toContainText('采用 0.5398 ea₀（J 级约化量）');
+  await expect(evidence.locator('.result-evidence-limit')).toContainText('来源：Kroeze 等 · 表 10');
+  await expect(evidence).not.toContainText('Kroeze v2 第 24 页表 10');
+  await expect(evidence).not.toContainText('固定算例计算');
+  await result.getByRole('link', {name:'核查记录'}).click();
+  const review = page.getByTestId('evidence-review');
+  await review.scrollIntoViewIfNeeded();
+  const sourceRow = page.getByTestId('evidence-row-source');
+  await sourceRow.locator(':scope > dd > details > summary').click();
+  const comparison = page.getByTestId('evidence-comparison');
+  await comparison.locator(':scope > summary').click();
+  for (const value of ['表 10', '1 mW', '500 μm', '5.523675 MHz', '5.523 ± 0.006 MHz']) {
+    await expect(review).toContainText(value);
   }
+  await goRabiPage(page);
   await page.locator('#rpCalcW').fill('500');
   await expect(result.locator('strong')).toHaveText('5.52367 MHz');
   await page.locator('#toolsChannel').selectOption('0.5|-0.5|1.5|0.5|1');
   await expect(result.locator('.result-validation')).not.toContainText('已复现');
-  await expect(evidence).not.toContainText('表 10');
+  await expect(evidence).not.toContainText('Kroeze v2 第 24 页表 10');
+  await expect(evidence).not.toContainText('固定算例计算');
 });
 
 test('the scan follows one temporary waist curve and shares only comparison curves', async ({ page, context }) => {

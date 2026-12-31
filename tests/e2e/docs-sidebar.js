@@ -66,13 +66,6 @@ export async function openRabiChartSettings(page) {
   if (await drawer.getAttribute('open') === null) await drawer.locator(':scope > summary').click();
 }
 
-export async function openRabiOutput(page) {
-  const drawer=page.locator('[data-rabi-output]');
-  if(await drawer.getAttribute('open')===null)await drawer.locator(':scope > summary').click();
-}
-
 export async function selectRabiUnit(control, value) {
-  const drawer=control.locator('xpath=ancestor::details[@data-rabi-output]');
-  if(await drawer.count() && await drawer.getAttribute('open')===null)await drawer.locator(':scope > summary').click();
   return control.selectOption(value);
 }

@@ -115,8 +115,8 @@ test('solve quantity tiles show beam definitions and update the workpoint by key
   async function expectDirection(active, key) {
     await expect(active).toBeChecked();
     await expect(directions.getByRole('radio', { checked: true })).toHaveCount(1);
-    await expect(page.locator('.rabi-output-field input[type="number"]')).toHaveAttribute('id', fieldIds[key]);
-    await expect(page.locator('.rabi-output-field input[type="number"]')).toHaveAttribute('readonly', '');
+    await expect(page.locator('#rpCalcMini .rp-calc-field.auto input[type="number"]')).toHaveAttribute('id', fieldIds[key]);
+    await expect(page.locator('#rpCalcMini .rp-calc-field.auto input[type="number"]')).toHaveAttribute('readonly', '');
     const inputs = page.locator('#rpCalcMini input[type="number"]:not([readonly])');
     await expect(inputs).toHaveCount(2);
     await expect(tile(active)).toHaveCSS('background-color', 'rgb(231, 242, 250)');

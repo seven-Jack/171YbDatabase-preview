@@ -48,6 +48,7 @@ import { initZeemanTool } from './ui/zeeman-tool.js';
 import { initLifetimeTool } from './ui/lifetime-tool.js';
 import { initPolarizabilityTool } from './ui/polarizability-tool.js';
 import { initRydbergInteractionTool } from './ui/rydberg-interaction-tool.js';
+import { renderRabiCurrentFormula } from './ui/rabi-current-formula.js';
 
 export function start() {
   initNumericEditing(document);
@@ -165,7 +166,7 @@ export function start() {
   initSavedRecordView({calculator,charts,versions,status:configStatus});
   const title=result.querySelector('.result-title'), number=result.querySelector('.result-number'), unit=result.querySelector('.result-unit');
   const stickyResult=document.querySelector('[data-rabi-sticky]');
-  const outputDetails=result.querySelector('[data-rabi-output]');
+  const currentFormula=document.getElementById('rabiCurrentFormula');
   const conditions=result.querySelector('.result-conditions'), error=result.querySelector('.result-error');
   const channelAction=document.getElementById('rabiChannelAction');
   const chooseChannel=document.getElementById('rabiChooseChannel');
@@ -198,7 +199,6 @@ export function start() {
     number.textContent=valid?displayQuantityNumber(reading):'—';
     unit.textContent=valid?' '+reading.unit:'';
     number.parentElement.hidden=pending;
-    outputDetails.hidden=pending||Boolean(issue)||state.inputStatus==='unsupported';
     const selection=pending?buildSelectionContext(state):null;
     error.hidden=valid;
     error.textContent=valid?'':pending?`还差一步：请选择具体的 mF 通道。当前分支为 ${selection.channelText}。`
@@ -219,6 +219,7 @@ export function start() {
     power.textContent=valid?displayQuantity(naturalRabiQuantity('power',state.P_mW)):'';
     waist.textContent=valid?displayQuantity(naturalRabiQuantity('waist',state.w_um)):'';
     const adoptedDipole=valid?catalog.getDipoleQuantity(state.transition.id,state.F_upper):null;
+    const dipoleField=state.transition?createDipoleFieldView(state.transition.id,state.selectedChannel?.Fp??state.F_upper):null;
     dipoleValue.textContent=valid?displayQuantity({value:state.dEff,unit:'ea₀'}):'';
     dipoleFactor.textContent=adoptedDipole?displayQuantityNumber({value:state.dEff/Math.abs(adoptedDipole.value)}):'';
     dipoleLine.hidden=!adoptedDipole;
@@ -243,6 +244,7 @@ export function start() {
       piTime.textContent='';
       intensity.textContent='';
     }
+    renderRabiCurrentFormula(currentFormula,state,{valid,dipole:dipoleField});
     const announcementText=valid?`${solved.label} ${displayQuantity(reading)}${derived.hidden?'':`，π 时间 ${piTime.textContent}`}`
       : state.inputStatus==='invalid'?state.inputError:error.textContent;
     stickyResult.hidden=!valid;
@@ -259,39 +261,22 @@ export function start() {
     const previousOpen=evidence.querySelector('details')?.open;
     evidence.replaceChildren();
     if(state.transition&&!pending&&!issue){
-      const dipole=createDipoleFieldView(state.transition.id,state.selectedChannel?.Fp ?? state.F_upper);
+      const dipole=dipoleField;
       const benchmark=review.comparisons.find(item=>item.id==='kroeze-t2-theory'&&item.status==='theory-compatible');
       const validation=document.createElement('p');validation.className='result-validation';
       validation.textContent=benchmark?'该通道的固定文献算例已复现 · 未独立实验验证':review.summary;
-      const basis=document.createElement('p');basis.className='result-basis';
       const adoption=getRecordAdoption(state.transition.id,state.F_upper);
-      basis.textContent=dipole?`采用 ${dipole.valueText}（${dipole.convention||'约定待核查'}） · ${adoption.label}`:'矩阵元：当前记录缺失';
+      const conclusion=document.createElement('p');conclusion.className='result-evidence-conclusion';
+      conclusion.textContent=`${review.summary}。`;
+      const limits=[];
+      if(isZeroField(adoption.conditions))limits.push('B=E=0，模型不确定度未建立，独立实验标定待补');
+      if(dipole?.missingArtifact)limits.push('原始生成工件待补');
+      const sourceName=dipole?.sourceId?dipoleSourceName(catalog.getSourceRecord(dipole.sourceId),state.transition.id):'';
+      const limit=document.createElement('p');limit.className='result-evidence-limit';
+      limit.textContent=`采用 ${dipole?`${dipole.valueText}（${dipole.convention||'约定待核查'}）`:'矩阵元：当前记录缺失'} · ${adoption.label}${sourceName?` · 来源：${sourceName}`:''}${limits.length?` · ${limits.join(' · ')}`:''}。`;
       evidence.append(validation);
       const detail=document.createElement('details');detail.open=Boolean(previousOpen);
-      const summary=document.createElement('summary');summary.textContent='证据与适用条件';detail.append(summary,basis);
-      if(isZeroField(adoption.conditions)){
-        const limit=document.createElement('p');limit.textContent='B=E=0 · 模型不确定度未建立，独立实验标定待补。';detail.append(limit);
-      }
-      if(dipole?.missingArtifact){
-        const artifact=document.createElement('p'), badge=document.createElement('span');
-        badge.className='rabi-pending-badge';badge.textContent='待补';
-        artifact.append(badge,' 原始计算的 Notebook、Run 与版本定位');detail.append(artifact);
-      }
-      if(benchmark){
-        const fixed=document.createElement('p');
-        fixed.textContent=`Kroeze v2 第 24 页表 10：原子处 σ⁺ 分量功率 ${benchmark.power_mW} mW，1/e² 强度半径 w₀=${benchmark.waist_um} µm。固定算例计算 Ω/2π 为 ${displayQuantity(naturalRabiQuantity('rabi',benchmark.calculatedRabi_MHz))}，文献 Ω/2π 为 ${benchmark.publishedRabi_MHz}(${Math.round(benchmark.publishedRabiUncertainty_MHz*1000)}) MHz。偏振按表列态对 ΔmF=+1 核对。`;
-        detail.append(fixed);
-      }
-      const explanation=document.createElement('p');explanation.textContent='工作点取高斯光束中心。完整 Rabi 不确定度和独立实验标定待补。';detail.append(explanation);
-      if(dipole){
-        const angular=document.createElement('p');
-        angular.textContent=state.convention==='J-reduced'
-          ? 'J 级约化量的角向因子含 J→F 的 6j 重耦合权重与所选通道的 Clebsch–Gordan 投影。'
-          : 'F 级约化量的角向因子为所选通道的 Clebsch–Gordan 系数除以 √(2F′+1)。';
-        const uncertainty=document.createElement('p');
-        uncertainty.textContent=`矩阵元不确定度：${dipole.uncertainty} · ${dipole.review}`;
-        detail.append(angular,uncertainty);
-      }
+      const summary=document.createElement('summary');summary.textContent='证据与适用条件';detail.append(summary,conclusion,limit);
       evidence.append(detail);
       const sourceLink=document.createElement('a');
       sourceLink.href='#selectedSource';sourceLink.textContent='本跃迁数值与来源';

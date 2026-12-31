@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { openRabiChartSettings, openRabiOutput, openRabiRecords, showRabiChart } from './docs-sidebar.js';
+import { openRabiChartSettings, openRabiRecords, showRabiChart } from './docs-sidebar.js';
 
 const t2 = ['T2', .5, 1.5, 'sigmap', '0.5|0.5|1.5|1.5|1', null];
 const r61 = ['NS-61-F12', .5, .5, 'sigmap', '0.5|-0.5|0.5|0.5|1', null];
@@ -65,7 +65,6 @@ test('a numeric draft retains the precise Rabi workpoint, share, units and reado
   await expect(power).toHaveValue('4.256');
   await expect(result).not.toHaveText(originalResult);
 
-  await openRabiOutput(page);
   const output = page.locator('#rpCalcR');
   await expect(output).toHaveAttribute('readonly', '');
   const displayed = await output.inputValue();

@@ -1181,7 +1181,6 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
   const calcW=document.getElementById('rpCalcW');
   const calcFields={power:calcP,rabi:calcR,waist:calcW};
   const parameters = document.querySelector('.rp-calc-mini');
-  const outputField = document.querySelector('.rabi-output-field');
   const fieldContainers = Object.fromEntries(Object.entries(calcFields).map(([key,input]) => [key,input.parentElement]));
   const unitNotices=Object.fromEntries(Object.entries(calcFields).map(([key,input])=>
     [key,input.parentElement.querySelector('.rabi-unit-notice')]));
@@ -1317,19 +1316,16 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
     normalizedSummary.replaceChildren(main,detail);
   }
   function reflectDirection(target){
-    const output = fieldContainers[target];
-    if (output.parentElement !== outputField) {
-      for (const field of Object.values(fieldContainers)) {
-        if (field !== output) parameters.append(field);
-      }
-      outputField.append(output);
-    }
     for(const [key,input] of Object.entries(calcFields)){
       input.readOnly=key===target;
       const label={power:document.getElementById('rpPowerTitle').textContent+' P',rabi:'Rabi 普通频率 Ω/2π',waist:definitionControls.sizeKind.value==='diameter'?'1/e² 强度直径 D':'1/e² 强度半径 w₀'}[key];
       input.setAttribute('aria-label',label+(input.readOnly?'（计算结果）':'（输入）'));
       input.parentElement.classList.toggle('auto',input.readOnly);
     }
+    const ordered=Object.keys(calcFields).filter(key=>key!==target).map(key=>fieldContainers[key]);
+    ordered.push(fieldContainers[target]);
+    const current=[...parameters.children];
+    if(ordered.length!==current.length||ordered.some((node,index)=>current[index]!==node))parameters.append(...ordered);
   }
   function showInputError(error, target) {
     const key=error?.field==='beamIntensity' && target==='rabi' ? lastEditedField ?? 'power'
