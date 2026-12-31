@@ -2,7 +2,7 @@ import {test, expect} from '@playwright/test';
 import {readFile} from 'node:fs/promises';
 import {CORE_TRANSITIONS} from '../../src/data/catalog.js';
 import {rabiHz} from '../../src/physics/rabi.js';
-import {chooseRabiChannel, exportRabiConfig, goLevelsPage, goRabiPage, openPolarizationDiagram, showRabiChart, selectRabiUnit } from './docs-sidebar.js';
+import {chooseRabiChannel, exportRabiConfig, goLevelsPage, goRabiPage, openPolarizationDiagram, rabiDirection, rabiInputUnit, showRabiChart, selectRabiUnit } from './docs-sidebar.js';
 
 const browserProblems=new WeakMap();
 const t2Dipole=CORE_TRANSITIONS.find(row=>row.id==='T2').d_num/3;
@@ -177,11 +177,10 @@ test('hidden or edited waist curves cannot retain or invent pinned readings',asy
 test('unit, scale and viewport changes preserve the physical pinned point and refresh display units',async({page},testInfo)=>{
   await pinnedCurve(page,testInfo);
   const before=await reading(page);
-  await page.locator('#rpCurveXUnit').selectOption('W');
-  await page.locator('#rpCurveYUnit').selectOption('kHz');
+  await rabiInputUnit(page, 'power').selectOption('W');
   await expect(readoutFor(page)).toHaveAttribute('data-mode','pinned');
   await expect(readoutFor(page)).toContainText(/\bW\b/);
-  await expect(readoutFor(page)).toContainText('kHz');
+  await expect(readoutFor(page)).toContainText('MHz');
   expect(await reading(page)).toEqual(before);
   await page.locator('#rpScaleLog').click();
   await expect(readoutFor(page)).toHaveAttribute('data-mode','pinned');
@@ -203,10 +202,11 @@ test('both pinned readouts and the heat colorbar share the selected frequency un
     y:heatGeometry.plotTop+heatGeometry.plotHeight*.57},testInfo);
   await expect(readoutFor(page,'heat')).toHaveAttribute('data-mode','pinned');
   const before={curve:await reading(page),heat:await reading(page,'heat')};
+  await rabiDirection(page, 'waist').check();
   const evidenceKey=await page.getByTestId('evidence-context').getAttribute('data-context-key');
   for(const unit of ['kHz','Hz','MHz']){
     await showRabiChart(page,'curve');
-    await page.locator('#rpCurveYUnit').selectOption(unit);
+    await rabiInputUnit(page, 'rabi').selectOption(unit);
     for(const kind of ['curve','heat']){
       await expect(readoutFor(page,kind)).toHaveAttribute('data-mode','pinned');
       await expect(readoutFor(page,kind)).toContainText(new RegExp(`Ω/2π=[^·]*\\s${unit}(?:\\s|·|$)`));
@@ -232,7 +232,7 @@ test('the heatmap pins an actual model reading, keeps it on mouse leave and clea
   await moveAway(page);
   await expect(readoutFor(page,'heat')).toHaveAttribute('data-mode','pinned');
   expect(await reading(page,'heat')).toEqual(value);
-  await page.locator('#rpHeatYUnit').selectOption('mm');
+  await rabiInputUnit(page, 'waist').selectOption('mm');
   await expect(readoutFor(page,'heat')).toContainText('mm');
   expect(await reading(page,'heat')).toEqual(value);
   await page.locator('#rpHeatReadoutClear').click();

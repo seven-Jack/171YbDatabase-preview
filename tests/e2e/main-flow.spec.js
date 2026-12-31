@@ -439,6 +439,7 @@ test('choosing a clock-line mF component sets its Rabi result and updates the re
 test('chart controls live on the axes without duplicate transition strips or separate axis modules',async ({page})=>{
   await goRabiPage(page);
   await chooseRabiChannel(page);
+  await expect(page.locator('#rabiScan .chart-axis-title select')).toHaveCount(0);
   await expect(page.locator('#rpCurveLegendTop,#rpHeatLegendTop,.rabi-viz-grid .axis-ctl,.rabi-viz-grid .rp-top-row')).toHaveCount(0);
   for(const [wrap,maximum,unit,axis] of [
     ['rpCurveWrap','rpCurveXMax','rpCurveXUnit','x'],
@@ -450,9 +451,9 @@ test('chart controls live on the axes without duplicate transition strips or sep
     await expect(input).toHaveCount(1);
     await expect(input).toHaveAttribute('data-axis-mode','auto');
     await expect.poll(async()=>Number(await input.inputValue())).toBeGreaterThan(0);
-    const unitSelect=page.locator(`#${unit}`);
-    await expect(unitSelect).toHaveCount(1);
-    const title=await unitSelect.evaluate(el=>{
+    const unitLabel=page.locator(`#${unit}`);
+    await expect(unitLabel).toHaveCount(1);
+    const title=await unitLabel.evaluate(el=>{
       const title=el.closest('[data-axis-title]');
       return {axis:title?.dataset.axisTitle,text:title?.textContent,inAxisLayer:!!title?.closest('.chart-axis-title-layer'),inTopTitle:!!title?.closest('.chart-title-row')};
     });

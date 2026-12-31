@@ -148,9 +148,9 @@ function validateChartView(view) {
   option(view.powerAxis, `${root}.powerAxis`, ['component', 'sigma-double']);
   option(view.theme, `${root}.theme`, ['screen', 'paper', 'dark']);
   const units = object(view.units, `${root}.units`, ['power', 'rabi', 'waist']);
-  option(units.power, `${root}.units.power`, ['µW', 'mW', 'W']);
+  option(units.power, `${root}.units.power`, ['nW', 'µW', 'mW', 'W']);
   option(units.rabi, `${root}.units.rabi`, ['Hz', 'kHz', 'MHz', 'GHz']);
-  option(units.waist, `${root}.units.waist`, ['nm', 'µm', 'mm']);
+  option(units.waist, `${root}.units.waist`, ['nm', 'µm', 'mm', 'm']);
   const axes = ['curveX', 'curveY', 'heatX', 'heatY'];
   object(view.maxima, `${root}.maxima`, axes);
   for (const key of axes) if (view.maxima[key] !== null) number(view.maxima[key], `${root}.maxima.${key}`, 0, true);

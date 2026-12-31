@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { exportRabiChartRecord, exportRabiConfig, gotoRabiRecord, rabiDirection, showRabiChart } from './docs-sidebar.js';
+import { exportRabiChartRecord, exportRabiConfig, gotoRabiRecord, rabiDirection, rabiInputUnit, showRabiChart } from './docs-sidebar.js';
 
 const t3Selection = ['T3', 0.5, 0.5, 'pi', '0.5|0.5|0.5|0.5|0', null];
 
@@ -82,10 +82,11 @@ test('old global chart config and manual axis limits stay in the workpoint-based
   expect(restored.xMax / restored.xFactor).toBeLessThan(100);
 
   await showRabiChart(page, 'curve');
+  await page.locator('#rpScaleLog').click();
+  expect((await geometry(page)).scale).toBe('log');
   const maxInput = page.locator('#rpCurveXMax');
-  const unit = await page.locator('#rpCurveXUnit').inputValue();
   const manualMw = 0.0002;
-  const manualValue = unit === 'W' ? manualMw * 1e-3 : unit === 'mW' ? manualMw : unit === 'µW' ? manualMw * 1e3 : manualMw * 1e6;
+  const manualValue = manualMw * restored.xFactor;
   await maxInput.fill(String(manualValue));
   await maxInput.press('Enter');
   await expect(maxInput).toHaveAttribute('data-axis-mode', 'manual');
@@ -97,5 +98,58 @@ test('old global chart config and manual axis limits stay in the workpoint-based
   await maxInput.press('Enter');
   await expect(maxInput).toHaveAttribute('data-axis-mode', 'auto');
   const auto = await geometry(page, 'curve');
-  expect(auto.xMax / auto.xFactor).toBeCloseTo(1.4e-4, 10);
+  expect(auto.xMax / auto.xFactor).toBeCloseTo(7e-4, 10);
+});
+
+test('scan follows input and result units across all solve directions without moving physical limits', async ({ page }) => {
+  await openT3(page);
+  await expect(page.locator('#rabiScan select')).toHaveCount(0);
+  const expectUnits = async (power, frequency, waist) => {
+    await expect(page.locator('#rpCurveXUnit')).toHaveText(power);
+    await expect(page.locator('#rpHeatXUnit')).toHaveText(power);
+    await expect(page.locator('#rpCurveYUnit')).toHaveText(frequency);
+    await expect(page.locator('#heatColorQuantity')).toHaveText(`颜色 = Ω/2π (${frequency})`);
+    await expect(page.locator('#rpHeatYUnit')).toHaveText(waist);
+  };
+  await expectUnits('nW', 'Hz', 'µm');
+  await page.locator('#beamDefinitionSettings > summary').click();
+  const before = await geometry(page, 'heat');
+  await page.locator('#beamSizeKind').selectOption('diameter');
+  await rabiInputUnit(page, 'waist').selectOption('mm');
+  await expect(page.locator('#rpCalcW')).toHaveValue('0.4');
+  await expectUnits('nW', 'Hz', 'mm');
+  const diameter = await geometry(page, 'heat');
+  expect(diameter.yMax / diameter.yFactor).toBeCloseTo(before.yMax / before.yFactor, 10);
+  await showRabiChart(page, 'curve');
+
+  const frequencyMax = page.locator('#rpCurveYMax');
+  await frequencyMax.fill('3000');
+  await frequencyMax.press('Enter');
+  await page.locator('#rpCalcP').fill('700000');
+  await expectUnits('nW', 'kHz', 'mm');
+  await expect(frequencyMax).toHaveValue('3');
+  await expect(frequencyMax).toHaveAttribute('data-axis-mode', 'manual');
+
+  await rabiDirection(page, 'power').check();
+  await rabiInputUnit(page, 'rabi').selectOption('MHz');
+  await expectUnits('µW', 'MHz', 'mm');
+  await page.locator('#rpCalcR').fill('0.002');
+  await expectUnits('mW', 'MHz', 'mm');
+  await expect(frequencyMax).toHaveValue('0.003');
+
+  await rabiDirection(page, 'waist').check();
+  await rabiInputUnit(page, 'power').selectOption('µW');
+  await rabiInputUnit(page, 'rabi').selectOption('kHz');
+  await expectUnits('µW', 'kHz', 'µm');
+  await page.locator('#rpCalcR').fill('0.1');
+  await expectUnits('µW', 'kHz', 'mm');
+
+  await rabiDirection(page, 'rabi').check();
+  await page.locator('#rpCalcP').fill('0');
+  await expect(page.locator('#rabiResult strong')).toHaveText('0 Hz');
+  await expectUnits('µW', 'Hz', 'mm');
+  await page.locator('#rpCalcW').fill('0');
+  await expect(page.locator('#rabiResult')).toHaveAttribute('data-status', 'invalid');
+  await expectUnits('µW', 'Hz', 'mm');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(page.viewportSize().width);
 });

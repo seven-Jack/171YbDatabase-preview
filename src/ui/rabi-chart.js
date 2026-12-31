@@ -2,7 +2,7 @@ import { powerFromRabiHz, rabiHz } from '../physics/rabi.js';
 import { PhysicsInputError } from '../physics/constants.js';
 import { evaluateRabiWorkpoint, solveRabiPower, solveRabiWaist } from '../physics/rabi-workpoint.js';
 import { checkedMagnitude, convert, fromSI, toSI } from '../physics/units.js';
-import { displayQuantity, naturalRabiQuantity } from './solved-quantity.js';
+import { currentSolvedQuantity, displayQuantity, naturalRabiQuantity } from './solved-quantity.js';
 import { parseAxisMaximum, hasFiniteRange, bindAxisMaximumInput, niceAxisMaximum, linearChartTicks, formatChartTick } from './chart-ranges.js';
 import { getDipoleQuantity } from '../data/catalog.js';
 import { createDipoleFieldView, rabiChannelSelection } from './source-panel.js';
@@ -57,19 +57,6 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
     var s = calculator ? calculator.getState() : null;
     return chartPowerConvention==='sigma-double' && s && (s.pol==='sigmap'||s.pol==='sigmam') ? 2 : 1;
   }
-  function getPwrUnit() {
-    var s = calculator ? calculator.getState() : null;
-    return s ? s.powerUnit : 'mW';
-  }
-  function getRabiUnitLabel() {
-    var s = calculator ? calculator.getState() : null;
-    return s ? s.rabiUnit : 'MHz';
-  }
-  // mW → display power factor (e.g. µW: ×1000)
-  function pwrDispFactor() { return convert(1,'power','mW',getPwrUnit()); }
-  // MHz → display Rabi factor (e.g. Hz: ×1e6)
-  function rabiDispFactor() { return convert(1,'frequency','MHz',getRabiUnitLabel()); }
-  // Combined: single-component mW → display power
 
   // Turbo-like colormap (approximation) for heatmap
   function turboColor(t) {
@@ -141,19 +128,15 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
     const range=focusRangeFor(state);
     focusedView=range?{...range,heatPowerMax:range.powerMax}:null;
     focusedPointKey=workingPointKey(state);
-    if(!range)return;
-    if(autoAxis.x&&autoUnitFlag.x)scaleAxisUnit('x',autoPwrUnit(range.powerMax*getPFactor()));
-    if(autoAxis.y&&autoUnitFlag.y)scaleAxisUnit('y',autoRabiUnit(range.rabiMax));
   }
 
-  // Axis display state: unit + optional user-set max (null => auto)
+  // Maxima stay in mW (the chart's power convention), MHz and µm.
   var curveAxis = {
-    x: { unit: getPwrUnit(), max: 200 },
-    y: { unit: getRabiUnitLabel(), max: 1000 }
+    x: { unit: 'mW', max: 200 },
+    y: { unit: 'Hz', max: 1000 }
   };
   // Heatmap axis ranges follow the curve chart by default; user can override
   // the upper limits via the heatmap's own axis inputs (null => follow/auto).
-  // Power maxima use the shared displayed power unit; waist maxima stay in µm.
   var heatAxis = { xMax: null, yMax: null, yUnit: 'µm' };
   var drawnLimits = { curveX: null, curveY: null, heatX: null, heatY: null };
   var lastValidRanges = Object.create(null);
@@ -172,26 +155,29 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
     return { minimum: fallback.minimum * factor, maximum: fallback.maximum * factor };
   }
   function getCurvePowerRange() {
-    const pf = getPFactor() * pwrFactor(curveAxis.x.unit);
+    const unitFactor = pwrFactor(curveAxis.x.unit);
+    const pf = getPFactor() * unitFactor;
     if(lockedAxes)return {minimum:lockedAxes.curveMin*pf,maximum:lockedAxes.curveMax*pf};
     if(focusedView){
       const minimum=focusedView.powerMin*pf;
       const automaticMax=focusedView.powerMax*pf;
       if(!autoAxis.x&&curveAxis.x.max!==null&&Number.isFinite(curveAxis.x.max)){
-        if(curveAxis.x.max>minimum)return {minimum,maximum:curveAxis.x.max};
+        const manualMax=curveAxis.x.max*unitFactor;
+        if(hasFiniteRange(minimum, manualMax))return {minimum,maximum:manualMax};
         setAxisFeedback(axisInputs.curveX,'上限必须大于当前工作点范围下限；仍显示工作点范围。',true,'range');
         return {minimum,maximum:automaticMax};
       }
       return {minimum,maximum:automaticMax};
     }
     const minimum = (curveScale === 'log' ? 0.1 : 0) * pf;
-    const requested = curveAxis.x.max ?? (curveScale === 'log' ? 5000 : 1000) * pf;
-    const maximum = autoAxis.x ? niceAxisMaximum(requested) : requested;
+    const requested = curveAxis.x.max ?? (curveScale === 'log' ? 5000 : 1000) * getPFactor();
+    const maximum = (autoAxis.x ? niceAxisMaximum(requested) : requested) * unitFactor;
     return safeAxisRange('curveX', minimum, maximum, pf);
   }
   function getHeatRange() {
     var pUnit = curveAxis.x.unit;
-    var pf = getPFactor() * pwrFactor(pUnit);
+    const unitFactor = pwrFactor(pUnit);
+    var pf = getPFactor() * unitFactor;
     var isSigma = getPFactor() === 2;
     if(lockedAxes){
       const wf=waistFactor(heatAxis.yUnit);
@@ -201,7 +187,7 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
     if(focusedView){
       const wf=waistFactor(heatAxis.yUnit);
       const Pmin=focusedView.powerMin*pf;
-      const Pmax=heatAxis.xMax!==null&&isFinite(heatAxis.xMax)&&heatAxis.xMax>0?heatAxis.xMax:focusedView.heatPowerMax*pf;
+      const Pmax=heatAxis.xMax!==null?heatAxis.xMax*unitFactor:focusedView.heatPowerMax*pf;
       const Wmin=focusedView.waistMin*wf;
       const Wmax=heatAxis.yMax!==null&&isFinite(heatAxis.yMax)&&heatAxis.yMax>0?heatAxis.yMax*wf:focusedView.waistMax*wf;
       const powerRange=safeAxisRange('heatX',Pmin,Pmax,pf);
@@ -214,7 +200,7 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
     var Pmax, Pmin;
     // Heatmap X: heatAxis override first, then curve chart, then default
     if (heatAxis.xMax !== null && isFinite(heatAxis.xMax) && heatAxis.xMax > 0) {
-      Pmax = heatAxis.xMax;
+      Pmax = heatAxis.xMax * unitFactor;
       Pmin = Pmin_mW * pf;
     } else if (curveAxis.x.max !== null && isFinite(curveAxis.x.max) && curveAxis.x.max > 0) {
       Pmax = getCurvePowerRange().maximum;
@@ -244,7 +230,7 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
       var wMin = Math.min.apply(null, visWaists);
       var wMax = Math.max.apply(null, visWaists);
       Wmin = Math.max(1, wMin * 0.5) * wf;
-      Wmax = niceAxisMaximum(wMax * 1.5 * wf);
+      Wmax = niceAxisMaximum(wMax * 1.5) * wf;
     } else {
       Wmin = 10 * wf;
       Wmax = 200 * wf;
@@ -314,7 +300,7 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
     var plotW = W - pad.left - pad.right;
     var plotH = H - pad.top - pad.bottom;
 
-    // Display units selected by user; sigma experimental factor included
+    // Use the calculator's current units and the chart's power convention.
     var pUnit = curveAxis.x.unit;
     var rUnit = curveAxis.y.unit;
     var pf = getPFactor() * pwrFactor(pUnit);
@@ -329,14 +315,14 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
     var maxRabi = 0;
     var Pmax_mW = Pmax / pf;
     waistSeries.forEach(function(w) {
-      var fR = rabiHz(d_ea0, Pmax_mW, w) / 1e6 * rf;
+      var fR = rabiHz(d_ea0, Pmax_mW, w) / 1e6;
       if (fR > maxRabi) maxRabi = fR;
     });
     if (maxRabi <= 0) maxRabi = 1;
-    var manualY=!autoAxis.y&&curveAxis.y.max!==null&&Number.isFinite(curveAxis.y.max)?curveAxis.y.max:null;
-    var yMax = safeAxisRange('curveY', 0,
-      lockedAxes?lockedAxes.rabiMax*rf:manualY!==null?manualY:focusedView?focusedView.rabiMax*rf
-        :autoAxis.y ? niceAxisMaximum(Math.max(curveAxis.y.max ?? 0, maxRabi)) : curveAxis.y.max, rf).maximum;
+    const manualY=autoAxis.y?null:curveAxis.y.max;
+    const maxMHz=lockedAxes?.rabiMax ?? manualY ?? focusedView?.rabiMax
+      ?? niceAxisMaximum(Math.max(curveAxis.y.max ?? 0, maxRabi));
+    var yMax = safeAxisRange('curveY', 0, maxMHz*rf, rf).maximum;
     drawnLimits.curveX = Pmax;
     drawnLimits.curveY = yMax;
     updatePowerAxisLabels(isSigma);
@@ -612,22 +598,6 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
   // 需求4：坐标轴自动调整模式
   // autoAxis=true 时根据可见曲线自动计算上限；用户手动输入后切为 false
   var autoAxis = { x: true, y: true };
-  // Tracks whether the display unit should be auto-selected (user manual override → false)
-  var autoUnitFlag = { x: true, y: true };
-
-  // Pick best power display unit so value falls in [1, 1000)
-  function autoPwrUnit(baseVal_mW) {
-    if (baseVal_mW >= 1e3) return 'W';
-    if (baseVal_mW >= 1) return 'mW';
-    return 'µW';
-  }
-  // Pick best Rabi display unit so value falls in [1, 1000)
-  function autoRabiUnit(baseVal_MHz) {
-    if (baseVal_MHz >= 1e3) return 'GHz';
-    if (baseVal_MHz >= 1) return 'MHz';
-    if (baseVal_MHz >= 1e-3) return 'kHz';
-    return 'Hz';
-  }
 
   function autoAdjustAxes() {
     if(focusedView||lockedAxes)return;
@@ -640,18 +610,16 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
     if (d <= 0) return;
 
     var wMin = Math.min.apply(null, visWaists);
-    var rf = rabiFactor(curveAxis.y.unit);
-    var pf = pwrFactor(curveAxis.x.unit);
 
     // 自动 Y 上限：最上面曲线(wMin)在参考功率处的 Ω，ceil2sf 紧凑取整使右端点接近 Y 上限(对角线)
     // 当 X 也是自动模式时，用固定 200mW 参考避免反馈循环（否则每次调用用上次 Xmax 会导致值持续 creep）
     // 当 X 手动模式时，用用户设定的 X 上限
     if (autoAxis.y) {
       var testPmax_mW = autoAxis.x ? 200
-        : ((curveAxis.x.max && curveAxis.x.max > 0) ? curveAxis.x.max / pf : 1000);
+        : (curveAxis.x.max ?? 1000);
       var maxRabi = 0;
       visWaists.forEach(function(w) {
-        var fR = rabiHz(d, testPmax_mW, w) / 1e6 * rf;
+        var fR = rabiHz(d, testPmax_mW, w) / 1e6;
         if (fR > maxRabi) maxRabi = fR;
       });
       if (maxRabi > 0) {
@@ -661,18 +629,16 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
 
     // 自动 X 上限：使最小束腰曲线在 Pmax 处 Ω ≈ yMax（右端点落在右上角附近）
     if (autoAxis.x) {
-      var yMaxVal = (curveAxis.y.max || 1000);
-      var targetRabi = yMaxVal / rf; // display → MHz (base)
-      var targetHz = targetRabi * 1e6;
+      var targetHz = (curveAxis.y.max ?? 1000) * 1e6;
       var autoPmax_mW = powerFromRabiHz(d, targetHz, wMin);
       if (autoPmax_mW > 0 && isFinite(autoPmax_mW)) {
         autoPmax_mW = ceil2sf(autoPmax_mW);
-        curveAxis.x.max = autoPmax_mW * pf;
+        curveAxis.x.max = autoPmax_mW;
         // 设了 X 后重算 Y：最上面曲线在新 X 处的 Ω，ceil2sf 使右端点接近 Y 上限(对角线)
         if (autoAxis.y) {
           var maxRabi2 = 0;
           visWaists.forEach(function(w) {
-            var fR = rabiHz(d, autoPmax_mW, w) / 1e6 * rf;
+            var fR = rabiHz(d, autoPmax_mW, w) / 1e6;
             if (fR > maxRabi2) maxRabi2 = fR;
           });
           if (maxRabi2 > 0) {
@@ -682,23 +648,6 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
       }
     }
 
-    // Auto-select display unit so max value falls in [1, 1000)
-    // Only when autoAxis is true (full auto mode) AND autoUnitFlag is true (user hasn't manually overridden unit)
-    if (autoAxis.x && autoUnitFlag.x && curveAxis.x.max && curveAxis.x.max > 0) {
-      var xBase_mW = curveAxis.x.max / pf; // display → mW (base)
-      var newXUnit = autoPwrUnit(xBase_mW);
-      if (heatAxis.xMax !== null) heatAxis.xMax *= pwrFactor(newXUnit) / pwrFactor(curveAxis.x.unit);
-      curveAxis.x.unit = newXUnit;
-      curveAxis.x.max = xBase_mW * pwrFactor(newXUnit); // mW → new display
-    }
-    if (autoAxis.y && autoUnitFlag.y && curveAxis.y.max && curveAxis.y.max > 0) {
-      var yBase_MHz = curveAxis.y.max / rf; // display → MHz (base)
-      var newYUnit = autoRabiUnit(yBase_MHz);
-      curveAxis.y.unit = newYUnit;
-      curveAxis.y.max = yBase_MHz * rabiFactor(newYUnit); // MHz → new display
-    }
-
-    updateAxisUI();
   }
 
   // Pointer and touch reading are handled together by the read-only probe controller.
@@ -711,9 +660,9 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
   });
   document.getElementById('rpScaleLog').addEventListener('click', function() {
     const range=focusRangeFor(calculator.getState(),'log');
-    const minimum = 0.1 * getPFactor() * pwrFactor(curveAxis.x.unit);
+    const minimum = 0.1 * getPFactor();
     if (!range && curveAxis.x.max !== null && !hasFiniteRange(minimum, curveAxis.x.max)) {
-      setAxisFeedback(rpCurveXMax, '对数功率轴上限必须大于 ' + minimum + ' ' + curveAxis.x.unit + '；已保留原范围。', true, 'range');
+      setAxisFeedback(rpCurveXMax, '对数功率轴上限必须大于 ' + minimum*pwrFactor(curveAxis.x.unit) + ' ' + curveAxis.x.unit + '；已保留原范围。', true, 'range');
       return;
     }
     curveScale = 'log';
@@ -723,7 +672,7 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
     redrawAll();
   });
 
-  // Axis max / unit controls
+  // Editable axis maxima and read-only unit labels.
   var rpCurveXMax = document.getElementById('rpCurveXMax');
   var rpCurveXUnit = document.getElementById('rpCurveXUnit');
   var rpCurveYMax = document.getElementById('rpCurveYMax');
@@ -783,14 +732,35 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
     else setAxisFeedback(input, '', false);
   }
   function updateAxisUI() {
-    if (rpCurveXUnit) rpCurveXUnit.value = curveAxis.x.unit;
-    if (rpCurveYUnit) rpCurveYUnit.value = curveAxis.y.unit;
-    if (rpHeatXUnit) rpHeatXUnit.value = curveAxis.x.unit;
-    updateAxisNumber(rpCurveXMax, drawnLimits.curveX ?? curveAxis.x.max, !lockedAxes&&autoAxis.x);
-    updateAxisNumber(rpCurveYMax, drawnLimits.curveY ?? curveAxis.y.max, !lockedAxes&&autoAxis.y);
+    updateAxisNumber(rpCurveXMax, drawnLimits.curveX, !lockedAxes&&autoAxis.x);
+    updateAxisNumber(rpCurveYMax, drawnLimits.curveY, !lockedAxes&&autoAxis.y);
+  }
+  function updateChartUnits(state) {
+    const units = { ...bases, ...state.calculatorUnits };
+    const solved = currentSolvedQuantity(state);
+    units[solved.key] = solved.unit;
+    if (units.power !== curveAxis.x.unit) {
+      setAxisFeedback(axisInputs.curveX, '', false);
+      setAxisFeedback(axisInputs.heatX, '', false);
+      curveAxis.x.unit = units.power;
+      rpCurveXUnit.textContent = rpHeatXUnit.textContent = units.power;
+    }
+    if (units.rabi !== curveAxis.y.unit) {
+      setAxisFeedback(axisInputs.curveY, '', false);
+      curveAxis.y.unit = units.rabi;
+      rpCurveYUnit.textContent = units.rabi;
+    }
+    if (units.waist !== heatAxis.yUnit) {
+      setAxisFeedback(axisInputs.heatY, '', false);
+      heatAxis.yUnit = units.waist;
+      rpHeatYUnit.textContent = units.waist;
+    }
   }
   function rangeMinimum(key) {
-    if (key === 'curveX') return (curveScale === 'log' ? 0.1 : 0) * getPFactor() * pwrFactor(curveAxis.x.unit);
+    if (key === 'curveX') {
+      const minimum = focusedView?.powerMin ?? (curveScale === 'log' ? 0.1 : 0);
+      return minimum * getPFactor() * pwrFactor(curveAxis.x.unit);
+    }
     if (key === 'heatX') return 0;
     if (key === 'curveY') return 0;
     const visible = waistSeries.filter((_, index) => curveVisible[index]);
@@ -814,52 +784,23 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
       sync:()=>{updateAxisUI();updateHeatAxisUI();}
     });
   }
-  function scaleAxisUnit(axisKey,unit) {
-    const axisObj=curveAxis[axisKey];
-    const factorFn=axisKey==='x'?pwrFactor:rabiFactor;
-    const ratio=factorFn(unit)/factorFn(axisObj.unit);
-    if(axisObj.max!==null)axisObj.max*=ratio;
-    if(axisKey==='x'&&heatAxis.xMax!==null)heatAxis.xMax*=ratio;
-    axisObj.unit=unit;
-  }
-  function changeAxisUnit(axisKey,unit) {
-    scaleAxisUnit(axisKey,unit);
-    autoUnitFlag[axisKey]=false;
-    setAxisFeedback(axisKey==='x'?rpCurveXMax:rpCurveYMax,'',false);
-    if(axisKey==='x')setAxisFeedback(axisInputs.heatX,'',false);
-    redrawAll();
-  }
-  function bindAxisControl(elMax, elUnit, axisObj, axisKey) {
-    bindMaximum(elMax,axisKey==='x'?'curveX':'curveY',value=>{
-      autoAxis[axisKey] = value === null;
-      if (value === null) autoUnitFlag[axisKey] = true;
-      else axisObj.max = value;
+  for (const [axis, inputKey, kind, base] of [['x', 'curveX', 'power', 'mW'], ['y', 'curveY', 'frequency', 'MHz']]) {
+    bindMaximum(axisInputs[inputKey], inputKey, value => {
+      if (value !== null) curveAxis[axis].max = convert(value, kind, curveAxis[axis].unit, base);
+      autoAxis[axis] = value === null;
     });
-    if(elUnit)elUnit.addEventListener('change',()=>changeAxisUnit(axisKey,elUnit.value));
   }
-  bindAxisControl(rpCurveXMax, rpCurveXUnit, curveAxis.x, 'x');
-  bindAxisControl(rpCurveYMax, rpCurveYUnit, curveAxis.y, 'y');
   function updateHeatAxisUI() {
     const range=getHeatRange();
-    rpHeatXUnit.value=curveAxis.x.unit;
-    rpHeatYUnit.value=heatAxis.yUnit;
     updateAxisNumber(axisInputs.heatX, range.Pmax, !lockedAxes&&heatAxis.xMax === null);
     updateAxisNumber(axisInputs.heatY, range.Wmax, !lockedAxes&&heatAxis.yMax === null);
   }
-  for (const [inputKey, stateKey] of [['heatX', 'xMax'], ['heatY', 'yMax']]) {
-    const input = axisInputs[inputKey];
-    bindMaximum(input,inputKey,value=>{
-      heatAxis[stateKey]=value===null?null:inputKey==='heatY'?value/waistFactor(heatAxis.yUnit):value;
-    });
-  }
-  rpHeatXUnit.addEventListener('change',()=>changeAxisUnit('x',rpHeatXUnit.value));
-  rpHeatYUnit.addEventListener('change',()=>{
-    heatAxis.yUnit=rpHeatYUnit.value;
-    setAxisFeedback(axisInputs.heatY,'',false);
-    redrawAll();
+  bindMaximum(axisInputs.heatX, 'heatX', value => {
+    heatAxis.xMax = value === null ? null : convert(value, 'power', curveAxis.x.unit, 'mW');
   });
-  updateAxisUI();
-  updateHeatAxisUI();
+  bindMaximum(axisInputs.heatY, 'heatY', value => {
+    heatAxis.yMax = value === null ? null : convert(value, 'length', heatAxis.yUnit, 'µm');
+  });
 
   function fLegendStr(F) {
     return F === 0.5 ? '1/2' : F === 1.5 ? '3/2' : F === 2.5 ? '5/2' : String(F);
@@ -1127,6 +1068,7 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
   function redrawAll() {
     var state = calculator ? calculator.getState() : null;
     if (!state) return;
+    updateChartUnits(state);
     if(!lockedAxes&&focusedPointKey!==workingPointKey(state))refreshFocusedView(state);
     const d = state.dEff;
     const scan=document.getElementById('rabiScanCharts');
@@ -1580,8 +1522,11 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
     return {
       scale:curveScale,rangeMode:'workpoint',powerAxis:chartPowerConvention,theme:chartThemeMode,
       units:{power:curveAxis.x.unit,rabi:curveAxis.y.unit,waist:heatAxis.yUnit},
-      maxima:{curveX:curveAxis.x.max,curveY:curveAxis.y.max,heatX:heatAxis.xMax,heatY:heatAxis.yMax},
-      autoAxes:{...autoAxis},autoUnits:{...autoUnitFlag},
+      // Saved views encode power and frequency maxima in their recorded units.
+      maxima:{curveX:curveAxis.x.max===null?null:curveAxis.x.max*pwrFactor(curveAxis.x.unit),
+        curveY:curveAxis.y.max===null?null:curveAxis.y.max*rabiFactor(curveAxis.y.unit),
+        heatX:heatAxis.xMax===null?null:heatAxis.xMax*pwrFactor(curveAxis.x.unit),heatY:heatAxis.yMax},
+      autoAxes:{...autoAxis},autoUnits:{x:true,y:true}, // Legacy v3 field.
       series:waistSeries.map((waist_um,i)=>({waist_um,visible:curveVisible[i],preset:waistIsDefault[i]})),
       fixedAxes:lockedAxes?{...lockedAxes}:null,focus,color:fixedColor?{...fixedColor}:null,pins:chartProbes.getPins(waistSeries.length),
     };
@@ -1592,11 +1537,12 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
     document.getElementById('rpScaleLin').classList.toggle('active',curveScale==='lin');
     document.getElementById('rpScaleLog').classList.toggle('active',curveScale==='log');
     chartPowerConvention=view.powerAxis==='sigma-double'?'sigma-double':'component';
-    curveAxis.x.unit=view.units.power;curveAxis.x.max=view.maxima.curveX;
-    curveAxis.y.unit=view.units.rabi;curveAxis.y.max=view.maxima.curveY;
-    heatAxis.xMax=view.maxima.heatX;heatAxis.yMax=view.maxima.heatY;heatAxis.yUnit=view.units.waist;
+    const powerFactor = pwrFactor(view.units.power);
+    curveAxis.x.max=view.maxima.curveX===null?null:view.maxima.curveX/powerFactor;
+    curveAxis.y.max=view.maxima.curveY===null?null:view.maxima.curveY/rabiFactor(view.units.rabi);
+    heatAxis.xMax=view.maxima.heatX===null?null:view.maxima.heatX/powerFactor;
+    heatAxis.yMax=view.maxima.heatY;
     autoAxis={...view.autoAxes};
-    autoUnitFlag={...view.autoUnits};
     waistSeries=view.series.map(series=>series.waist_um);
     curveVisible=view.series.map(series=>series.visible);
     waistIsDefault=view.series.map(series=>series.preset);

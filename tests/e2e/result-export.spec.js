@@ -2,7 +2,7 @@ import {test, expect} from '@playwright/test';
 import {rabiHz} from '../../src/physics/rabi.js';
 import {
   chooseRabiChannel, downloadRabiChart, exportRabiConfig, goLevelsPage, goRabiPage,
-  openPolarizationDiagram, rabiCalculationState, rabiDirection, selectRabiUnit, showRabiChart,
+  openPolarizationDiagram, rabiCalculationState, rabiDirection, rabiInputUnit, selectRabiUnit, showRabiChart,
 } from './docs-sidebar.js';
 
 const problems = new WeakMap();
@@ -86,20 +86,17 @@ test.afterEach(async ({ page }) => {
 });
 
 test('curve and heat exports use current units, place axis titles on the axes and keep CSV units consistent', async ({ page }) => {
-  await page.locator('#rpCurveXUnit').selectOption('W');
-  await page.locator('#rpCurveYUnit').selectOption('kHz');
-  await showRabiChart(page, 'heat');
-  await page.locator('#rpHeatXUnit').selectOption('µW');
-  await page.locator('#rpHeatYUnit').selectOption('mm');
+  await rabiInputUnit(page, 'power').selectOption('µW');
+  await rabiInputUnit(page, 'waist').selectOption('mm');
   await showRabiChart(page, 'curve');
   const curveSvg = await svgDocument(page, (await downloadRabiChart(page, 'curve', 'svg')).bytes);
   expect(curveSvg.metadata.record.configuration.transitionId).toBe('T2');
   expect(curveSvg.metadata.view.geometry.pUnit).toBe('µW');
-  expect(curveSvg.metadata.view.geometry.rUnit).toBe('kHz');
-  expectAxisTitlePositions(curveSvg, 'curve', '功率 Pq (µW)', 'Ω/2π (kHz)');
+  expect(curveSvg.metadata.view.geometry.rUnit).toBe('MHz');
+  expectAxisTitlePositions(curveSvg, 'curve', '功率 Pq (µW)', 'Ω/2π (MHz)');
   const curveRows = parseCSV((await downloadRabiChart(page, 'curve', 'csv')).bytes.toString('utf8'));
   expect(curveRows[0].power_axis_unit).toBe('µW');
-  expect(curveRows[0].value_axis_unit).toBe('kHz');
+  expect(curveRows[0].value_axis_unit).toBe('MHz');
   expect(curveRows[0].power_axis_convention).toBe('Pq');
   expect(curveRows[0].wavelength_source_id).toBe('ref-01');
   expect(curveRows[0].dipole_source_id).toBe('ref-01');
@@ -112,20 +109,22 @@ test('curve and heat exports use current units, place axis titles on the axes an
   const heatSvg = await svgDocument(page, (await downloadRabiChart(page, 'heat', 'svg')).bytes);
   expect(heatSvg.metadata.view.geometry.pUnit).toBe('µW');
   expect(heatSvg.metadata.view.geometry.wUnit).toBe('mm');
+  expect(heatSvg.metadata.view.geometry.rUnit).toBe('MHz');
   expectAxisTitlePositions(heatSvg, 'heat', '功率 Pq (µW)', '束腰 w₀ (mm)');
   const heatRows = parseCSV((await downloadRabiChart(page, 'heat', 'csv')).bytes.toString('utf8'));
   expect(heatRows).toHaveLength(15000);
   expect(heatRows[0].power_axis_unit).toBe('µW');
   expect(heatRows[0].value_axis_unit).toBe('mm');
   expect(heatRows[0].color_scale_mode).toBe('quantile');
+  expect(heatRows[0].color_unit).toBe('MHz');
+  close(Number(heatRows.at(-1).color_value) * 1e6, Number(heatRows.at(-1).frequency_Hz));
   const heatPng = await downloadRabiChart(page, 'heat', 'png');
   expect(heatPng.bytes.readUInt32BE(16)).toBe(heatSvg.width * 2);
   expect(heatPng.bytes.readUInt32BE(20)).toBe(heatSvg.height * 2);
 });
 
 test('curve SVG reflects log axes, shared units, hidden series and a pinned model reading with a coloured legend', async ({ page }) => {
-  await page.locator('#rpCurveXUnit').selectOption('W');
-  await page.locator('#rpCurveYUnit').selectOption('kHz');
+  await rabiInputUnit(page, 'power').selectOption('W');
   await page.locator('#rpScaleLog').click();
   await page.locator('#rpLegend .lg-visibility[data-idx="0"]').click();
   const reference = (await svgDocument(page, (await downloadRabiChart(page, 'curve', 'svg')).bytes)).metadata.record;
@@ -145,12 +144,12 @@ test('curve SVG reflects log axes, shared units, hidden series and a pinned mode
   expect(parsed.images).toBe(0);
   expect(parsed.metadata.view.geometry.scale).toBe('log');
   expect(parsed.metadata.view.geometry.pUnit).toBe('W');
-  expect(parsed.metadata.view.geometry.rUnit).toBe('kHz');
+  expect(parsed.metadata.view.geometry.rUnit).toBe('MHz');
   expect(parsed.metadata.view.visibleWaists_um).not.toContain(25);
   expect(parsed.metadata.view.visibleSeries.every(item => item.color)).toBe(true);
   expect(parsed.metadata.view.pinned).toBeTruthy();
   close(parsed.metadata.record.configuration.result.frequency_Hz, reference.configuration.result.frequency_Hz);
-  expectAxisTitlePositions(parsed, 'curve', '功率 Pq (W)', 'Ω/2π (kHz)');
+  expectAxisTitlePositions(parsed, 'curve', '功率 Pq (W)', 'Ω/2π (MHz)');
   expect(await rabiCalculationState(page)).toEqual(before);
 });
 

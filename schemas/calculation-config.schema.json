@@ -128,8 +128,8 @@
         "units": {
           "type": "object", "additionalProperties": false, "required": ["power", "rabi", "waist"],
           "properties": {
-            "power": { "enum": ["W", "mW", "µW"] }, "rabi": { "enum": ["Hz", "kHz", "MHz", "GHz"] },
-            "waist": { "enum": ["mm", "µm", "nm"] }
+            "power": { "enum": ["W", "mW", "µW", "nW"] }, "rabi": { "enum": ["Hz", "kHz", "MHz", "GHz"] },
+            "waist": { "enum": ["m", "mm", "µm", "nm"] }
           }
         },
         "maxima": {
@@ -141,7 +141,7 @@
           }
         },
         "autoAxes": { "$ref": "#/$defs/axisFlags" },
-        "autoUnits": { "$ref": "#/$defs/axisFlags" },
+        "autoUnits": { "$ref": "#/$defs/axisFlags", "description": "Legacy fields. Live chart units follow the calculator." },
         "series": {
           "type": "array", "minItems": 1,
           "items": {

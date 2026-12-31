@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import {chooseRabiChannel, exportRabiChartRecord, goIndexPage, goRabiPage, sidebarLink, openPolarizationDiagram, openRabiSources, showRabiChart } from './docs-sidebar.js';
+import {chooseRabiChannel, exportRabiChartRecord, goIndexPage, goRabiPage, sidebarLink, openPolarizationDiagram, openRabiSources, rabiInputUnit, showRabiChart } from './docs-sidebar.js';
 
 const transitionIds = ['T1','T2','T3','T4','T5','T6','T7','NS-65-F32'];
 const lineFor = (page,id) => page.locator(`#levelDiagram .transition-line[data-id="${id}"]`);
@@ -309,18 +309,17 @@ test('axis power units convert manual limits in both plots without changing the 
   await setAxisMaximum(page,'rpCurveXMax',400);
   await setAxisMaximum(page,'rpHeatXMax',600);
   await showRabiChart(page,'curve');
-  await page.locator('#rpCurveXUnit').selectOption('W');
+  await rabiInputUnit(page, 'power').selectOption('W');
   await expectAxisNumber(page,'rpCurveXMax',.4);
   await expectAxisNumber(page,'rpHeatXMax',.6);
   expect(Number(await page.locator('#rpCurveXMax').inputValue())*1000).toBeCloseTo(400,6);
-  await expect(page.locator('#rpHeatXUnit')).toHaveValue('W');
+  await expect(page.locator('#rpHeatXUnit')).toHaveText('W');
 
-  // The unit in either power-axis title controls the same display convention.
-  await showRabiChart(page,'heat');
-  await page.locator('#rpHeatXUnit').selectOption('µW');
+  await rabiInputUnit(page, 'power').selectOption('µW');
   await expectAxisNumber(page,'rpCurveXMax',400000);
   await expectAxisNumber(page,'rpHeatXMax',600000);
-  await expect(page.locator('#rpCurveXUnit')).toHaveValue('µW');
+  await expect(page.locator('#rpCurveXUnit')).toHaveText('µW');
+  await rabiInputUnit(page, 'power').selectOption('mW');
   expect(await calculationIdentity(page)).toEqual(before);
 });
 
@@ -328,11 +327,11 @@ test('heatmap waist-axis units preserve the physical range and selected mF chann
   await selectExplicitChannel(page);
   const before=await calculationIdentity(page);
   await setAxisMaximum(page,'rpHeatYMax',300);
-  await page.locator('#rpHeatYUnit').selectOption('mm');
+  await rabiInputUnit(page, 'waist').selectOption('mm');
   await expectAxisNumber(page,'rpHeatYMax',.3);
-  await page.locator('#rpHeatYUnit').selectOption('nm');
+  await rabiInputUnit(page, 'waist').selectOption('nm');
   await expectAxisNumber(page,'rpHeatYMax',300000);
-  await page.locator('#rpHeatYUnit').selectOption('µm');
+  await rabiInputUnit(page, 'waist').selectOption('µm');
   await expectAxisNumber(page,'rpHeatYMax',300);
   expect(await calculationIdentity(page)).toEqual(before);
 });
@@ -347,7 +346,7 @@ test('invalid endpoint limits preserve the last valid display range and clearing
   await expect(powerMaximum).toHaveAttribute('aria-invalid','true');
   // A unit conversion exposes the retained range, rather than accepting zero.
   await showRabiChart(page,'curve');
-  await page.locator('#rpCurveXUnit').selectOption('W');
+  await rabiInputUnit(page, 'power').selectOption('W');
   await expectAxisNumber(page,'rpCurveXMax',.4);
   await expect(powerMaximum).not.toHaveAttribute('aria-invalid','true');
   await powerMaximum.fill('');
@@ -366,5 +365,6 @@ test('invalid endpoint limits preserve the last valid display range and clearing
   await expect(waistMaximum).not.toHaveAttribute('aria-invalid','true');
   await expect(waistMaximum).toHaveAttribute('data-axis-mode','auto');
   await expect.poll(async()=>Number(await waistMaximum.inputValue())).toBeGreaterThan(12.5);
+  await rabiInputUnit(page, 'power').selectOption('mW');
   expect(await calculationIdentity(page)).toEqual(before);
 });

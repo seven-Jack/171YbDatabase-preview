@@ -34,6 +34,7 @@ export const goRabiPage = page => sidebarLink(page, 'a[href="#secRabi"]').click(
 export const goIndexPage = page => sidebarLink(page, 'a[data-section-link][href="#secData"]').click();
 export const goLevelsPage = page => sidebarLink(page, '[data-page-link="levels"]').click();
 export const rabiDirection = (page, value) => page.locator(`#calcSolveFor input[value="${value}"]`);
+export const rabiInputUnit = (page, field) => page.locator(`.rp-calc-unit[data-field="${field}"]`);
 
 export async function chooseRabiTransition(page, id, n) {
   await page.locator('#rabiTransition').click();
@@ -114,9 +115,10 @@ export async function gotoRabiRecord(page, state, options) {
 export async function rabiUiState(page) {
   return page.evaluate(() => {
     const value = id => document.getElementById(id)?.value ?? null;
+    const text = id => document.getElementById(id)?.textContent ?? null;
     const unit = field => document.querySelector(`.rp-calc-unit[data-field="${field}"]`)?.value ?? null;
     const chartView = {
-      curveXUnit: value('rpCurveXUnit'), curveYUnit: value('rpCurveYUnit'), heatYUnit: value('rpHeatYUnit'),
+      curveXUnit: text('rpCurveXUnit'), curveYUnit: text('rpCurveYUnit'), heatYUnit: text('rpHeatYUnit'),
       curveXMax: value('rpCurveXMax'), curveYMax: value('rpCurveYMax'), heatXMax: value('rpHeatXMax'), heatYMax: value('rpHeatYMax'),
       log: document.getElementById('rpScaleLog')?.classList.contains('active') ?? false,
       visible: [...document.querySelectorAll('#rpLegend .lg-visibility')].map(node => node.checked),

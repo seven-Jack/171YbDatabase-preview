@@ -148,6 +148,8 @@ export function serializeChartCSV(snapshot,record) {
     axes_locked:!!snapshot.axesLocked,color_scale_mode:snapshot.kind==='heat'?(snapshot.grid.colorMode??'quantile'):null,
     color_low_Hz:snapshot.kind==='heat'?snapshot.grid.colorLo_MHz*1e6:null,color_high_Hz:snapshot.kind==='heat'?snapshot.grid.colorHi_MHz*1e6:null,
     color_saturated:snapshot.kind==='heat'?(Hz<=snapshot.grid.colorLo_MHz*1e6||Hz>=snapshot.grid.colorHi_MHz*1e6):false,
+    color_value:snapshot.kind==='heat'?Hz/1e6*g.rf:null,color_unit:snapshot.kind==='heat'?g.rUnit:null,
+    color_low:snapshot.kind==='heat'?snapshot.grid.colorLo_MHz*g.rf:null,color_high:snapshot.kind==='heat'?snapshot.grid.colorHi_MHz*g.rf:null,
     wavelength_source_id:record.transition.wavelength.sourceId,dipole_source_id:record.primaryQuantity.sourceId,adoption_status:record.transition.adoption?.status??null,
     batch_id:record.transition.adoption?.batchId??null,formula_version:record.configuration.formulaVersion,dataset_version:record.configuration.datasetVersion,context_json:rows.length?'':context};}
   if(snapshot.kind==='curve')for(const curve of g.curves.filter(item=>item.visible))for(const sample of curve.samples)rows.push(row(sample.power_mW,sample.waist_um,sample.rabi_Hz,sample.power_display,sample.rabi_display,curve.waist_um));

@@ -1,4 +1,4 @@
-import {chooseRabiTransition, exportRabiChartRecord, goRabiPage, gotoRabiRecord, openRabiEvidence, openRabiSources, showRabiChart, selectRabiUnit, rabiDirection} from './docs-sidebar.js';
+import {chooseRabiTransition, exportRabiChartRecord, goRabiPage, gotoRabiRecord, openRabiEvidence, openRabiSources, showRabiChart, selectRabiUnit, rabiDirection, rabiInputUnit} from './docs-sidebar.js';
 import { expect, test } from '@playwright/test';
 
 const nsSelection = ['NS-61-F12', 0.5, 0.5, 'sigmap', '0.5|-0.5|0.5|0.5|1', null];
@@ -391,10 +391,8 @@ test('sharing and opening a saved record restore the full chart view and old fil
   await openSelection(page, nsSelection);
   await page.locator('#rpScaleLog').click();
   await expect(page.locator('.chart-presentation')).toHaveCount(0);
-  await page.locator('#rpCurveXUnit').selectOption('µW');
-  await page.locator('#rpCurveYUnit').selectOption('kHz');
-  await showRabiChart(page,'heat');
-  await page.locator('#rpHeatYUnit').selectOption('nm');
+  await rabiInputUnit(page, 'power').selectOption('µW');
+  await rabiInputUnit(page, 'waist').selectOption('nm');
   await showRabiChart(page,'curve');
   await page.locator('#rpCurveXMax').fill('20000');
   await page.locator('#rpCurveXMax').press('Enter');
@@ -414,7 +412,10 @@ test('sharing and opening a saved record restore the full chart view and old fil
     return target.evaluate(ids => {
       const panes = [...document.querySelectorAll('.chart-readout')].filter(element => element.id.startsWith('rp'));
       return {
-        values: ids.map(id => document.getElementById(id).value),
+        values: ids.map(id => {
+          const element = document.getElementById(id);
+          return element.value ?? element.textContent;
+        }),
         log: document.getElementById('rpScaleLog').classList.contains('active'),
         visible: [...document.querySelectorAll('.lg-visibility')].map(element => element.checked),
         pins: panes.map(({dataset}) => [dataset.mode,dataset.powerMw,dataset.waistUm,dataset.rabiHz]),
@@ -427,6 +428,15 @@ test('sharing and opening a saved record restore the full chart view and old fil
   expect(config.chartView.color).toBeNull();
   const reopened = await context.newPage();
   await gotoRabiRecord(reopened, config);
+  await expect(reopened.locator('#configStatus')).toContainText('已恢复工作点');
+  expect(await chartState(reopened)).toEqual(original);
+
+  const legacyView = structuredClone(config);
+  legacyView.chartView.units = { power: 'mW', rabi: 'MHz', waist: 'mm' };
+  legacyView.chartView.autoUnits = { x: false, y: false };
+  legacyView.chartView.maxima.curveX /= 1000;
+  legacyView.chartView.maxima.curveY /= 1000;
+  await gotoRabiRecord(reopened, legacyView);
   await expect(reopened.locator('#configStatus')).toContainText('已恢复工作点');
   expect(await chartState(reopened)).toEqual(original);
 

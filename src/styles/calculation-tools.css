@@ -893,10 +893,9 @@ html[data-guide-active="true"] .rabi-solve-choices input.guide-target + span {
 .chart-axis-max:is(:hover, :focus) { border-color: var(--calc-control); background: var(--calc-card); }
 .chart-axis-max[aria-invalid="true"] { border-color: var(--calc-error); color: var(--calc-error); }
 .chart-axis-title-layer { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
-.chart-axis-title { position: absolute; display: flex; align-items: center; justify-content: center; gap: 2px; margin: 0; color: var(--calc-muted); font-size: var(--calc-note-size); line-height: 1.2; white-space: nowrap; pointer-events: auto; }
+.chart-axis-title { position: absolute; display: flex; align-items: center; justify-content: center; gap: 2px; margin: 0; color: var(--calc-muted); font-size: var(--calc-note-size); line-height: 1.2; white-space: nowrap; }
 .chart-axis-title .chart-axis-quantity { display: inline-flex; align-items: center; gap: 2px; }
 .chart-axis-title .chart-axis-unit { display: inline-flex; align-items: center; gap: 1px; }
-#docsContent .chart-axis-title select { min-width: 0; width: 58px; max-width: 100%; height: 24px; min-height: 24px; box-sizing: border-box; padding: 0 14px 0 3px; font: inherit; line-height: 1; color: var(--calc-ink); background-color: var(--calc-card); }
 .chart-axis-title-x { left: var(--axis-left); width: calc(100% - var(--axis-left) - var(--axis-right)); top: calc(100% - var(--axis-bottom) + 26px); }
 .chart-axis-title-y { left: 0; width: calc(var(--axis-left) - 40px); top: var(--axis-top); height: calc(100% - var(--axis-top) - var(--axis-bottom)); flex-direction: column; gap: 4px; }
 .chart-axis-title-y .chart-axis-quantity { writing-mode: vertical-rl; transform: rotate(180deg); }
@@ -994,7 +993,6 @@ html[data-guide-active="true"] .rabi-solve-choices input.guide-target + span {
   .calculation-object-slot .tools-context-actions a:first-child { display: none; }
   .calculation-object-slot .tools-selection select { font-size: var(--calc-body-size); }
   .rabi-chart-switch { display: flex; margin-bottom: 10px; }
-  #docsContent .chart-axis-title select { height: var(--calc-touch-height); min-height: var(--calc-touch-height); }
   .chart-axis-title-x { top: calc(100% - var(--axis-bottom) + 47px); }
   .chart-axis-max { padding-block: 2px 16px; }
   .chart-axis-endpoint-y .chart-axis-max { padding-block: 2px; }
