@@ -28,8 +28,12 @@ export const rabiDirection = (page, value) => page.locator(`#calcSolveFor input[
 
 export async function chooseRabiTransition(page, id, n) {
   await page.locator('#rabiTransition').click();
-  if (n !== undefined) await page.locator('#rabiRydbergN').fill(String(n));
-  await page.locator(`#rabiTransitionOptions button[data-transition-id="${id}"]`).click();
+  if (n === undefined) {
+    await page.locator(`#rabiTransitionOptions button[data-transition-id="${id}"]`).click();
+  } else {
+    await page.locator('#rabiRydbergN').fill(String(n));
+    await page.locator(`#rabiRydbergMatches button[data-series-n="${n}"]`).click();
+  }
 }
 
 export async function chooseRabiChannel(page, key = '0.5|-0.5|0.5|-0.5|0') {

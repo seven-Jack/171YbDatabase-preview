@@ -42,8 +42,8 @@ function groupedToolChannels(calculator, state, rabi) {
   });
 }
 
-function rabiTransitionLabel(row) {
-  if (row.n !== undefined) return `R${row.n} · ${row.lower} → ${row.upper}`;
+function toolTransitionLabel(row, aggregateNS = false) {
+  if (row.n !== undefined) return `R${row.n} · ${row.lower} → ${aggregateNS ? `${row.n}S` : row.upper}`;
   const legacyNS = row.upper.match(/^(\d+)[¹³]S/);
   if (legacyNS) return `R${legacyNS[1]} · ${row.lower} → ${legacyNS[1]}S · 历史 ${row.id}`;
   return `${row.id} · ${row.lower} → ${row.upper}`;
@@ -94,19 +94,27 @@ function initCalculationTransitionPicker(picker, calculator) {
   const direct = panel.querySelector('#rabiLowTransitions');
   const legacy = panel.querySelector('[data-zeeman-legacy-options]');
   const legacyChoices = legacy.querySelector('[data-zeeman-legacy-transitions]');
+  let aggregateNS = false;
 
-  function option(row) {
+  function option(row, groupNS = false) {
     const button = document.createElement('button');
     button.type = 'button';
     button.dataset.transitionId = row.id;
-    button.textContent = rabiTransitionLabel(row);
+    if (groupNS) button.dataset.seriesN = row.n;
+    button.textContent = toolTransitionLabel(row, groupNS);
     return button;
   }
-  direct.append(...CORE_TRANSITIONS.filter(row => row.id.startsWith('T')).map(option));
+  direct.append(...CORE_TRANSITIONS.filter(row => row.id.startsWith('T')).map(row => option(row)));
+
+  function isCurrent(button) {
+    return button.dataset.seriesN
+      ? Number(button.dataset.seriesN) === selectionTransitions.get(trigger.dataset.transitionId)?.n
+      : button.dataset.transitionId === trigger.dataset.transitionId;
+  }
 
   function markCurrent() {
     for (const button of panel.querySelectorAll('button[data-transition-id]')) {
-      if (button.dataset.transitionId === trigger.dataset.transitionId) button.setAttribute('aria-current', 'true');
+      if (isCurrent(button)) button.setAttribute('aria-current', 'true');
       else button.removeAttribute('aria-current');
     }
   }
@@ -114,7 +122,7 @@ function initCalculationTransitionPicker(picker, calculator) {
   function setSelection(id) {
     const row = selectionTransitions.get(id);
     trigger.dataset.transitionId = id;
-    text.textContent = row ? rabiTransitionLabel(row) : '选择跃迁线';
+    text.textContent = row ? toolTransitionLabel(row, aggregateNS) : '选择跃迁线';
     markCurrent();
   }
 
@@ -122,14 +130,17 @@ function initCalculationTransitionPicker(picker, calculator) {
     const query = nInput.value.trim();
     const n = /^\d+$/.test(query) ? Number(query) : NaN;
     const valid = Number.isSafeInteger(n) && n > 0;
-    const matches = valid ? getRydbergPair(n) : [];
+    const branches = valid ? getRydbergPair(n) : [];
+    // Loading a new n starts with the first catalogued branch and a pending
+    // channel. The channel selector already switches to its exact branch.
+    const matches = aggregateNS ? branches.slice(0, 1) : branches;
     status.textContent = !query ? '输入整数 n 查找 nS 跃迁。'
       : !valid ? '请输入正整数 n。'
       : matches.length ? `找到 ${matches.length} 条 ${n}S 跃迁。`
       : `未收录 ${n}S 跃迁。`;
     if (query && !valid) nInput.setAttribute('aria-invalid', 'true');
     else nInput.removeAttribute('aria-invalid');
-    results.replaceChildren(...matches.map(option));
+    results.replaceChildren(...matches.map(row => option(row, aggregateNS)));
     results.hidden = !matches.length;
     markCurrent();
   }
@@ -154,8 +165,7 @@ function initCalculationTransitionPicker(picker, calculator) {
   panel.addEventListener('click', event => {
     const choice = event.target.closest('button[data-transition-id]');
     if (!choice) return;
-    const id = choice.dataset.transitionId;
-    if (id !== trigger.dataset.transitionId) calculator.loadTransition(selectionTransitions.get(id));
+    if (!isCurrent(choice)) calculator.loadTransition(selectionTransitions.get(choice.dataset.transitionId));
     close(true);
   });
   picker.addEventListener('keydown', event => {
@@ -182,10 +192,12 @@ function initCalculationTransitionPicker(picker, calculator) {
     setSelection,
     setVisible(active, zeeman) {
       close();
+      aggregateNS = active && !zeeman;
       picker.hidden = !active;
       legacy.hidden = !zeeman;
-      legacyChoices.replaceChildren(...(zeeman ? RYDBERG_QC_TRANSITIONS.map(option) : []));
-      markCurrent();
+      legacyChoices.replaceChildren(...(zeeman ? RYDBERG_QC_TRANSITIONS.map(row => option(row)) : []));
+      searchRydberg();
+      setSelection(trigger.dataset.transitionId ?? '');
     },
   };
 }

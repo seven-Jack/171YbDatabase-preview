@@ -126,15 +126,15 @@ test('axis, dynamic figure controls and the numeric n finder retain their existi
   const n = page.locator('#rabiRydbergN');
   const matches = page.locator('#rabiRydbergMatches button');
   await n.fill('61');
-  await expect(matches).toHaveCount(2);
+  await expect(matches).toHaveCount(1);
   await page.locator('#rabiTransition').click();
   await page.locator('#rabiTransition').click();
   await activate(n, hasTouch);
   await expectVisualDraft(n, '61');
-  await expect(matches).toHaveCount(2);
+  await expect(matches).toHaveCount(1);
   await page.keyboard.type('70');
   await expect(n).toHaveValue('70');
-  await expect(matches).toHaveCount(2);
+  await expect(matches).toHaveCount(1);
   await expect(matches.first()).toContainText('70');
 });
 
