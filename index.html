@@ -603,7 +603,7 @@
       <div class="rabi-chart-card" id="rabiHeatCard" data-rabi-chart="heat">
         <div class="rabi-chart-heading">
           <div class="chart-title-row"><h3>功率 × 束腰</h3><div class="rabi-card-export" data-chart-export-slot="heat"></div></div>
-          <p class="heat-scale-summary"><span id="heatColorQuantity">颜色 = Ω/2π；单位见色标</span><span class="chart-scale-note" id="heatScaleNote">色标：当前网格 2%–98% 分位；≤/≥ 饱和，数值不变；悬浮读数。</span></p>
+          <p class="heat-scale-summary chart-scale-note" id="heatScaleNote">当前网格 2%–98% 分位；≤/≥ 饱和，数值不变；悬浮读数。</p>
         </div>
         <div class="chart-frame">
           <div class="rabi-canvas-wrap" id="rpHeatWrap">
@@ -618,9 +618,12 @@
             </div>
             <div class="chart-tooltip" id="rpHeatTip"></div>
           </div>
-          <div id="heatColorBar" class="heat-color-bar" hidden>
-            <div class="heat-color-gradient" aria-hidden="true"></div>
-            <div class="heat-color-range"><span id="heatColorBarLow"></span><span id="heatColorBarHigh"></span></div>
+          <div class="heat-color-bar">
+            <div id="heatColorQuantity" class="heat-color-title" lang="en">Rabi frequency (Hz)</div>
+            <div id="heatColorBar" hidden>
+              <div class="heat-color-gradient" aria-hidden="true"></div>
+              <div class="heat-color-range"><span id="heatColorBarLow"></span><span id="heatColorBarHigh"></span></div>
+            </div>
           </div>
           <div class="chart-axis-feedback" aria-live="polite"></div>
         </div>

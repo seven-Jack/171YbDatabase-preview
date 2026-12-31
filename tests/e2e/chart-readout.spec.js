@@ -212,7 +212,7 @@ test('both pinned readouts and the heat colorbar share the selected frequency un
       await expect(readoutFor(page,kind)).toContainText(new RegExp(`Ω/2π=[^·]*\\s${unit}(?:\\s|·|$)`));
       expect(await reading(page,kind)).toEqual(before[kind]);
     }
-    await expect(page.locator('#heatColorQuantity')).toHaveText(`颜色 = Ω/2π (${unit})`);
+    await expect(page.locator('#heatColorQuantity')).toHaveText(`Rabi frequency (${unit})`);
     expect(await page.getByTestId('evidence-context').getAttribute('data-context-key')).toBe(evidenceKey);
   }
 });

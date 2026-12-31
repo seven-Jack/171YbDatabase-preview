@@ -34,7 +34,7 @@ async function svgDocument(page, bytes) {
       return {
         text: node.textContent, x: Number(node.getAttribute('x') ?? NaN), y: Number(node.getAttribute('y') ?? NaN),
         tx: translate ? Number(translate[1]) : NaN, ty: translate ? Number(translate[2]) : NaN,
-        transform, anchor: node.getAttribute('text-anchor'),
+        transform, anchor: node.getAttribute('text-anchor'), className: node.getAttribute('class'),
       };
     });
     return {
@@ -110,10 +110,15 @@ test('curve and heat exports use current units, place axis titles on the axes an
   await showRabiChart(page, 'heat');
   await expect(page.locator('#rpHeatWrap [data-axis-title="x"]')).toHaveText('Power (µW)');
   await expect(page.locator('#rpHeatWrap [data-axis-title="y"]')).toHaveText('Beam waist (mm)');
+  await expect(page.locator('.chart-frame #heatColorQuantity')).toHaveText('Rabi frequency (MHz)');
   const heatSvg = await svgDocument(page, (await downloadRabiChart(page, 'heat', 'svg')).bytes);
   expect(heatSvg.metadata.view.geometry.pUnit).toBe('µW');
   expect(heatSvg.metadata.view.geometry.wUnit).toBe('mm');
   expect(heatSvg.metadata.view.geometry.rUnit).toBe('MHz');
+  const colorTitles = heatSvg.texts.filter(item => item.className === 'export-color-title');
+  expect(colorTitles.map(item => item.text)).toEqual(['Rabi frequency (MHz)']);
+  expect(colorTitles[0].y).toBeLessThan(heatSvg.metadata.view.geometry.top);
+  expect(colorTitles[0].x).toBeGreaterThan(heatSvg.metadata.view.geometry.left + heatSvg.metadata.view.geometry.plotW);
   expectAxisTitlePositions(heatSvg, 'heat', 'Power (µW)', 'Beam waist (mm)');
   const heatRows = parseCSV((await downloadRabiChart(page, 'heat', 'csv')).bytes.toString('utf8'));
   expect(heatRows).toHaveLength(15000);
@@ -125,6 +130,12 @@ test('curve and heat exports use current units, place axis titles on the axes an
   const heatPng = await downloadRabiChart(page, 'heat', 'png');
   expect(heatPng.bytes.readUInt32BE(16)).toBe(heatSvg.width * 2);
   expect(heatPng.bytes.readUInt32BE(20)).toBe(heatSvg.height * 2);
+  await rabiDirection(page, 'waist').check();
+  await rabiInputUnit(page, 'rabi').selectOption('kHz');
+  await expect(page.locator('#heatColorQuantity')).toHaveText('Rabi frequency (kHz)');
+  const convertedSvg = await svgDocument(page, (await downloadRabiChart(page, 'heat', 'svg')).bytes);
+  expect(convertedSvg.texts.filter(item => item.className === 'export-color-title').map(item => item.text))
+    .toEqual(['Rabi frequency (kHz)']);
 });
 
 test('curve SVG reflects log axes, shared units, hidden series and a pinned model reading with a coloured legend', async ({ page }) => {

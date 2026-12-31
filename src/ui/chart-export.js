@@ -65,7 +65,19 @@ function heatTicks(g) {
 export function renderChartSVG(snapshot,record) {
   validateChartSnapshot(snapshot,record);
   const g=snapshot.geometry;
-  const width=Math.ceil(Math.max(320,snapshot.width,snapshot.kind==='heat'?g.left+g.plotW+116:0));
+  const colorBar = snapshot.kind === 'heat' ? {
+    x: g.left + g.plotW + 16,
+    title: snapshot.colorTitle ?? `Rabi frequency (${g.rUnit})`,
+    ticks: [0, .25, .5, .75, 1].map(fraction => {
+      const value = (snapshot.grid.colorLo_MHz + fraction * (snapshot.grid.colorHi_MHz - snapshot.grid.colorLo_MHz)) * g.rf;
+      const prefix = fraction === 0 ? '≤ ' : fraction === 1 ? '≥ ' : '';
+      return { y: g.top + g.plotH * (1 - fraction) + 4, label: `${prefix}${num(value)} ${g.rUnit}` };
+    }),
+  } : null;
+  const colorRight = colorBar
+    ? colorBar.x + 8 + Math.max(colorBar.title.length * 8, ...colorBar.ticks.map(({ label }) => 14 + label.length * 8))
+    : 0;
+  const width=Math.ceil(Math.max(320,snapshot.width,colorRight));
   const offset=snapshot.kind==='heat'?0:(width-snapshot.width)/2;
   const c=record.configuration;
   const title=snapshot.kind==='curve'?'功率与耦合强度':'功率 × 束腰参数图';
@@ -74,7 +86,7 @@ export function renderChartSVG(snapshot,record) {
   const header=[`${title} · ${record.transition.id} · ${record.transition.lower} → ${record.transition.upper}`,...formatWorkingPointLines(record),
     `图轴功率：${snapshot.powerConvention}；${g.scale==='log'?'对数':'线性'}横轴；Pq 为原子处所选偏振分量`,
     snapshot.kind==='curve'?`可见束腰 w₀（1/e²强度半径）${visible.length?'':'：无'}`
-      :`色标 = Ω/2π (${g.rUnit}) · ${colorMode==='fixed'?'固定范围':'2%–98% 分位'} ${num(snapshot.grid.colorLo_MHz*g.rf)}–${num(snapshot.grid.colorHi_MHz*g.rf)} · ≤/≥ 颜色饱和，网格数值保留`,
+      :`${colorMode==='fixed'?'固定范围':'2%–98% 分位'} · ≤/≥ 颜色饱和，网格数值保留`,
     ...(snapshot.pinned?[snapshot.pinned.text]:[])];
   const headerText=textLines(header,16,24,{width:width-32,size:12,lineHeight:18,color:snapshot.theme?.text||'#b9cee8'});
   const legendColumns=Math.max(1,Math.floor((width-32)/150));
@@ -123,9 +135,11 @@ export function renderChartSVG(snapshot,record) {
       parts.push(line(g.left,y,g.left+g.plotW,y));
       parts.push(`<text x="${g.left-8}" y="${y+4}" text-anchor="end">${escape(label ?? formatChartTick(value))}</text>`);
     }
-    const cbX=g.left+g.plotW+16;parts.push(`<image x="${cbX}" y="${g.top}" width="8" height="${g.plotH}" href="${snapshot.raster.colorbar}" preserveAspectRatio="none"/>`);
-    for(const fraction of [0,.25,.5,.75,1]){const value=(snapshot.grid.colorLo_MHz+fraction*(snapshot.grid.colorHi_MHz-snapshot.grid.colorLo_MHz))*g.rf,y=g.top+g.plotH*(1-fraction);parts.push(`<text x="${cbX+14}" y="${y+4}" font-size="10">${fraction===0?'≤ ':fraction===1?'≥ ':''}${escape(num(value))} ${escape(g.rUnit)}</text>`);}
-    parts.push(`<text x="${cbX+4}" y="${g.top-5}" text-anchor="middle" font-size="10">Ω/2π</text>`);
+    parts.push(`<image x="${colorBar.x}" y="${g.top}" width="8" height="${g.plotH}" href="${snapshot.raster.colorbar}" preserveAspectRatio="none"/>`);
+    for (const { y, label } of colorBar.ticks) {
+      parts.push(`<text class="export-color-tick" x="${colorBar.x+14}" y="${y}" font-size="10">${escape(label)}</text>`);
+    }
+    parts.push(`<text class="export-color-title" x="${colorBar.x}" y="${g.top-14}" font-size="10">${escape(colorBar.title)}</text>`);
   }
   for(const [point,pinned]of [[snapshot.workPoint,false],[snapshot.pinned,true]])if(point){const p=pointPosition(snapshot,point);if(p.visible){parts.push(`<g clip-path="url(#plot-clip)">${pinned?`<line x1="${p.x}" x2="${p.x}" y1="${p.y}" y2="${g.top+g.plotH}" stroke="${pinColor}" stroke-dasharray="3 4"/>`:''}<circle cx="${p.x}" cy="${p.y}" r="${pinned?5:6}" stroke="${pinned?pinColor:escape(theme.calloutBorder||'#91b9f2')}" stroke-width="2" fill="${escape(theme.background||'#0e1a2b')}"/></g>`);}}
   parts.push(`<rect x="${g.left}" y="${g.top}" width="${g.plotW}" height="${g.plotH}" fill="none" stroke="${escape(theme.axis||'#4e6684')}"/>`);

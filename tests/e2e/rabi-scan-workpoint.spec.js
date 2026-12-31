@@ -108,7 +108,7 @@ test('scan follows input and result units across all solve directions without mo
     await expect(page.locator('#rpCurveXUnit')).toHaveText(power);
     await expect(page.locator('#rpHeatXUnit')).toHaveText(power);
     await expect(page.locator('#rpCurveYUnit')).toHaveText(frequency);
-    await expect(page.locator('#heatColorQuantity')).toHaveText(`颜色 = Ω/2π (${frequency})`);
+    await expect(page.locator('#heatColorQuantity')).toHaveText(`Rabi frequency (${frequency})`);
     await expect(page.locator('#rpHeatYUnit')).toHaveText(waist);
   };
   await expectUnits('nW', 'Hz', 'µm');

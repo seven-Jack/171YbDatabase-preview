@@ -897,7 +897,10 @@ html[data-guide-active="true"] .rabi-solve-choices input.guide-target + span {
 .chart-axis-title-x { left: var(--axis-left); width: calc(100% - var(--axis-left) - var(--axis-right)); top: calc(100% - var(--axis-bottom) + 26px); }
 .chart-axis-title-y { left: 0; width: calc(var(--axis-left) - 40px); top: var(--axis-top); height: calc(100% - var(--axis-top) - var(--axis-bottom)); }
 .chart-axis-title-y > span { writing-mode: vertical-rl; text-orientation: sideways; transform: rotate(180deg); }
-.heat-color-bar { padding: 0 6px 4px; }
+[data-rabi-chart="heat"] .chart-frame { position: relative; }
+.heat-color-title { position: absolute; top: 4px; right: 6px; color: var(--calc-muted); font-size: var(--calc-note-size); line-height: 1.2; white-space: nowrap; pointer-events: none; }
+.rabi-viz-grid[data-compact="true"] .heat-color-bar { padding: 0 6px 4px; }
+.rabi-viz-grid[data-compact="true"] .heat-color-title { position: static; margin-bottom: 4px; text-align: center; }
 .heat-color-gradient { height: 8px; border-radius: 4px; background: linear-gradient(90deg, #30123b, #4046b4, #22a58a, #bed841, #fce628); }
 .heat-color-range { display: flex; justify-content: space-between; font-size: var(--calc-note-size); }
 .chart-tooltip { position: absolute; z-index: 3; pointer-events: none; opacity: 0; padding: 6px 8px; border: 1px solid var(--calc-rule); border-radius: 8px; background: var(--calc-card); box-shadow: var(--apple-shadow-1); font-size: var(--calc-note-size); }

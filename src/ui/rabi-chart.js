@@ -851,7 +851,8 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
     var rf = rabiFactor(rUnit); // The curve, colorbar and readouts share a display unit.
     var isSigma = hr.isSigma;
 
-    document.getElementById('heatColorQuantity').textContent = '颜色 = Ω/2π (' + rUnit + ')';
+    const colorTitle = rpCurveYUnit.parentElement.textContent;
+    document.getElementById('heatColorQuantity').textContent = colorTitle;
 
     var Pmax = hr.Pmax;
     var Pmin = hr.Pmin;
@@ -914,8 +915,8 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
     if (!isFinite(colorLo) || colorLo >= colorHi) colorLo = 0;
     var colorRange = colorHi - colorLo;
     document.getElementById('heatScaleNote').textContent = fixedColor
-      ? `固定色标 ${formatChartTick(colorLo*rf)}–${formatChartTick(colorHi*rf)} ${rUnit} · ≤/≥ 为饱和区间，采样值保留。`
-      : '当前网格 2%–98% 分位 · ≤/≥ 为饱和区间，采样值保留。';
+      ? `固定色标 ${formatChartTick(colorLo*rf)}–${formatChartTick(colorHi*rf)} ${rUnit} · ≤/≥ 为饱和区间，采样值保留；悬浮读数。`
+      : '当前网格 2%–98% 分位 · ≤/≥ 为饱和区间，采样值保留；悬浮读数。';
 
     var imgW = nx, imgH = ny;
     var imgData = ctx.createImageData(imgW, imgH);
@@ -1002,22 +1003,13 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
       else if (v >= 0.001) label = v.toPrecision(2);
       else label = v.toExponential(1);
       var saturation = fraction === 0 ? '≤ ' : fraction === 1 ? '≥ ' : '';
-      ctx.fillText(saturation + label + ' ' + rUnit, cbX + cbW + 6, y);
+      const labelX = cbX + cbW + 6;
+      ctx.fillText(saturation + label + ' ' + rUnit, labelX, y, W - labelX - 4);
     });
-
-    // Ω/2π label above colorbar
-    ctx.fillStyle = chartTheme.text;
-    ctx.font = chartTheme.font;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'bottom';
-    if(!compactCharts)ctx.fillText('Ω/2π', cbX + cbW / 2, cbTop - 3);
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'middle';
-    ctx.fillStyle = chartTheme.text;
     heatRaster={grid:offCanvas,colorbar:cbCanvas};
     heatExport={kind:'heat',width:W,height:H,geometry:heatGeom,theme:{...chartTheme},
       ticks, grid:{nx,ny,values_MHz:grid,colorLo_MHz:colorLo,colorHi_MHz:colorHi,colorMode:fixedColor?'fixed':'quantile'},
-      powerConvention:isSigma?'2Pq':'Pq',xTitle:rpHeatXUnit.parentElement.textContent,yTitle:rpHeatYUnit.parentElement.textContent,
+      powerConvention:isSigma?'2Pq':'Pq',xTitle:rpHeatXUnit.parentElement.textContent,yTitle:rpHeatYUnit.parentElement.textContent,colorTitle,
       workPoint:exportWorkPoint};
   }
 
