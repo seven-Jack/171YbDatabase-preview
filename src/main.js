@@ -1,0 +1,243 @@
+import * as catalog from './data/catalog.js';
+import { SOFTWARE_VERSION, APP_COMMIT, WORKTREE_DIRTY } from './version.js';
+import { FORMULA_VERSION } from './physics/constants.js';
+import { getBeamFactors } from './physics/beam-conventions.js';
+import { generateRydbergStates, buildRydbergTransitions } from './physics/estimates.js';
+import { currentSolvedQuantity, displayQuantity, displayQuantityNumber, naturalRabiQuantity, rabiDerivedReadings } from './ui/solved-quantity.js';
+import { initResultExportControls } from './ui/result-export-controls.js';
+import { decorateTransition } from './ui/spectral-color.js';
+import { createTooltips } from './ui/tooltips.js';
+import { initEnergyDiagram } from './ui/energy-diagram.js';
+import { initAtlasDiagramPresentation } from './ui/atlas-diagram-presentation.js';
+import { initAtlasViewport } from './ui/atlas-viewport.js';
+import { initDecayHoverDetails } from './ui/decay-details.js';
+import { initHyperfineCalculator } from './ui/hyperfine-diagram.js';
+import { initRabiCharts } from './ui/rabi-chart.js';
+import { initDataTables } from './ui/data-table.js';
+import { initDataBrowser } from './ui/data-browser.js';
+import { initSourcePanel, createDipoleFieldView } from './ui/source-panel.js';
+import { initAtlasSelection } from './ui/atlas-selection.js';
+import { initAtlasHyperfine } from './ui/atlas-hyperfine.js';
+import { initAtlasRydbergConvergence } from './ui/atlas-rydberg-convergence.js';
+import { initPageControls } from './ui/page-controls.js';
+import { initWorkflowNavigation } from './ui/workflow-navigation.js';
+import { initDiagramNavigation } from './ui/transition-navigation.js';
+import { initRydbergSelection } from './ui/rydberg-selection.js';
+import { initTransitionKnowledge } from './ui/transition-knowledge.js';
+import { buildSelectionContext, initSelectionContext, initToolSelection, toolTransitionUnavailable } from './ui/selection-context.js';
+import { initSelectionLocation } from './ui/selection-location.js';
+import { initRecordLinkRestore } from './ui/record-links.js';
+import { createChannelNavigation } from './ui/channel-navigation.js';
+import { preventNumberInputWheelChanges } from './ui/number-input-wheel.js';
+import { initNumericEditing } from './ui/numeric-edit.js';
+import { initOnboarding } from './ui/onboarding.js';
+import { initDocsNavigation } from './ui/docs-navigation.js';
+import { initLifetimeArticle } from './wiki/lifetime.js';
+import { initGyromagneticArticle } from './wiki/gyromagnetic.js';
+import { initWikiDirectory } from './wiki/directory.js';
+import { initPhysicsTopics, initWikiRabiWorkpoint } from './wiki/physics-topics.js';
+import { initDocsPages } from './ui/docs-pages.js';
+import { initGlobalSearch } from './ui/global-search.js';
+import { initZeemanTool } from './ui/zeeman-tool.js';
+import { initLifetimeTool } from './ui/lifetime-tool.js';
+import { initPolarizabilityTool } from './ui/polarizability-tool.js';
+import { initRydbergInteractionTool } from './ui/rydberg-interaction-tool.js';
+import { renderRabiCurrentFormula } from './ui/rabi-current-formula.js';
+
+export function start() {
+  initNumericEditing(document);
+  // Reveal the page that owns the initial fragment before modules measure layout.
+  initWikiDirectory();
+  initLifetimeArticle(document.getElementById('wikiLifetime'));
+  initGyromagneticArticle(document.getElementById('wikiGyromagnetic'));
+  initPhysicsTopics();
+  const docs=initDocsNavigation();
+  const initialHash=location.hash;
+  const initialTarget=initialHash.length>1&&document.getElementById(initialHash.slice(1));
+  const CORE_TRANSITIONS=catalog.CORE_TRANSITIONS.map(decorateTransition);
+  const RYDBERG_QC_TRANSITIONS=catalog.RYDBERG_QC_TRANSITIONS.map(decorateTransition);
+  const data={...catalog, CORE_TRANSITIONS, RYDBERG_QC_TRANSITIONS,
+    RYDBERG_STATES:generateRydbergStates(catalog.ESTIMATE_CONFIG),
+    RYDBERG_TRANSITIONS:buildRydbergTransitions(RYDBERG_QC_TRANSITIONS)};
+  const tooltips=createTooltips();
+  const drawRydbergSelection=initEnergyDiagram({...data,CORE_TRANSITIONS:catalog.CORE_TRANSITIONS},tooltips);
+  const atlasTransitions=[...CORE_TRANSITIONS,...catalog.RYDBERG_SERIES_TRANSITIONS];
+  initAtlasDiagramPresentation(atlasTransitions);
+  initDecayHoverDetails();
+  const result=document.getElementById('rabiResult');
+  const enterRabiResult=createChannelNavigation({destination:result});
+  let onboarding;
+  let chooseRydbergFp;
+  const calculator=initHyperfineCalculator(data,tooltips,{onChannelSelected(origin){
+    tooltips.hideTooltip();
+    if (onboarding?.handleChannelSelection(origin === 'atlas-table' ? 'table' : origin)) return;
+    // The atlas panel keeps the selected channel beside the main diagram; the
+    // calculation workspace still enters the Rabi result as before.
+    if (origin === 'atlas-diagram' || origin === 'atlas-table' || origin === 'selection-context') return;
+    enterRabiResult();
+  }, chooseFp(Fp){ chooseRydbergFp?.(Fp); }});
+  const charts=initRabiCharts(calculator,tooltips);
+  initWikiRabiWorkpoint(calculator);
+  preventNumberInputWheelChanges(document.querySelector('[data-page="tools"]'));
+  document.querySelector('[data-page="tools"]').addEventListener('click', event => {
+    const target = event.target.closest('[data-tool-focus]')?.dataset.toolFocus;
+    if (target) document.getElementById(target).focus();
+  });
+  preventNumberInputWheelChanges(document.getElementById('rydbergSelection'));
+  const tables=initDataTables(data,tooltips);
+  initSourcePanel(calculator,CORE_TRANSITIONS);
+  initAtlasSelection({calculator});
+  initAtlasHyperfine({ calculator });
+  initTransitionKnowledge({transitions:CORE_TRANSITIONS,calculator});
+  initWorkflowNavigation();
+  initSelectionContext({calculator});
+  initToolSelection({calculator});
+  const closeLevelDetails=()=>{
+    document.getElementById('hfsPanel').classList.remove('active');
+    document.querySelectorAll('.core-level-group').forEach(g=>g.classList.remove('selected'));
+  };
+  const levelDiagram=document.getElementById('levelDiagram');
+  initAtlasViewport(levelDiagram, () => {
+    closeLevelDetails();
+    tooltips.hideTooltip();
+  });
+  levelDiagram.setAttribute('tabindex','-1');
+  const enterChannels=createChannelNavigation({destination:document.getElementById('atlasMfPanel'),hideTooltip:tooltips.hideTooltip});
+  let diagramNavigation;
+  const selectionId=initRydbergSelection({transitions:catalog.RYDBERG_SERIES_TRANSITIONS,calculator,
+    draw:drawRydbergSelection,onDraw:()=>diagramNavigation?.refresh(),
+    setFpChooser(chooser){ chooseRydbergFp=chooser; }});
+  initAtlasRydbergConvergence({calculator});
+  initPageControls(catalog.HYPERFINE_DATA);
+  diagramNavigation=initDiagramNavigation({svg:levelDiagram,transitions:atlasTransitions,calculator,selectionId,
+    destination:document.getElementById('atlasMfPanel'),navigate:false,
+    groupLabel:'¹⁷¹Yb 能级与跃迁图，选择跃迁线，同步查看 mF 分量图、系数、数据与性质。',
+    lineAction:'选择并同步查看 mF 分量、系数与数据',
+    hideTooltip:tooltips.hideTooltip,closeLevelDetails});
+  document.getElementById('hfsClose').addEventListener('click',()=>{
+    closeLevelDetails();
+    const lines=[...levelDiagram.querySelectorAll('.transition-line[role="button"]')];
+    const available=lines.filter(line=>line.getAttribute('aria-disabled')!=='true');
+    (available.find(line=>line.getAttribute('aria-pressed')==='true')||available[0]||levelDiagram).focus({preventScroll:true});
+  });
+  const versions={softwareVersion:SOFTWARE_VERSION,appCommit:APP_COMMIT,
+    datasetVersion:catalog.DATASET_VERSION,datasetHash:catalog.DATASET_MANIFEST.contentHash,formulaVersion:FORMULA_VERSION,
+    worktreeDirty:WORKTREE_DIRTY};
+  document.querySelector('[data-page="properties"]').addEventListener('click',event=>{
+    const button=event.target.closest?.('button[data-query-transition]');
+    if (!button) return;
+    const transition=catalog.RYDBERG_SERIES_TRANSITIONS.find(row=>row.id===button.dataset.queryTransition);
+    if (!transition) return;
+    calculator.loadTransition(transition);
+    const destination=document.getElementById(button.dataset.queryTool || 'atlasMfPanel');
+    createChannelNavigation({destination,hideTooltip:tooltips.hideTooltip})();
+  });
+  initDataBrowser({transitions:CORE_TRANSITIONS,calculator,tables,versions,
+    onOpenTransition(transition){
+      calculator.loadTransition(transition);
+      enterChannels();
+    },
+    onLoadComparison(state){
+      charts.applyConfiguration(state,{solveFor:'rabi',units:state.calculatorUnits});tooltips.hideTooltip();
+      createChannelNavigation({destination:document.getElementById('secRabi')})();
+    }
+  });
+  const configStatus=document.getElementById('configStatus');
+  initResultExportControls({calculator,charts,versions,status:configStatus});
+  const title=result.querySelector('.result-title'), number=result.querySelector('.result-number'), unit=result.querySelector('.result-unit');
+  const currentFormula=document.getElementById('rabiCurrentFormula');
+  const conditions=result.querySelector('.result-conditions'), error=result.querySelector('.result-error');
+  const channelAction=document.getElementById('rabiChannelAction');
+  const chooseChannel=document.getElementById('rabiChooseChannel');
+  const power=result.querySelector('[data-result-power]'), waist=result.querySelector('[data-result-waist]');
+  const target=result.querySelector('[data-result-target]');
+  const derived=result.querySelector('.result-derived');
+  const piTime=derived.querySelector('[data-result-pi-time]');
+  const intensity=derived.querySelector('[data-result-intensity]');
+  const announcement=document.getElementById('rabiAnnouncement');
+  let announcementTimer, nextAnnouncement;
+  calculator.onChange(state=>{
+    document.querySelectorAll('#levelDiagram .transition-line').forEach(g=>g.classList.toggle('selected-trans',g.dataset.id===selectionId(state)));
+    const solved=currentSolvedQuantity(state);
+    result.setAttribute('aria-label','当前工作点的'+solved.label);
+    const pending=state.inputStatus==='needs-channel';
+    const issue=state.selectionIssue;
+    const issueLabel=issue?.status==='forbidden'?'禁戒':issue?'数据或旧链接对不上':'';
+    const transitionId=issue?issue.requested?.transitionId:state.transition?.id;
+    result.dataset.status=state.inputStatus;
+    title.textContent=pending?'':issueLabel?[issueLabel,transitionId].filter(Boolean).join(' · '):solved.label;
+    const valid=state.inputStatus==='valid' && solved.value!==null;
+    const reading=solved;
+    number.textContent=valid?displayQuantityNumber(solved):'—';
+    unit.textContent=valid?' '+solved.unit:'';
+    number.parentElement.hidden=pending;
+    const selection=pending?buildSelectionContext(state):null;
+    error.hidden=valid;
+    error.textContent=valid?'':pending?`还差一步：请选择具体的 mF 通道。当前分支为 ${selection.channelText}。`
+      : state.inputStatus==='invalid'?'当前参数未得到结果，请查看参数区的提示。':state.inputError||'请选择适用跃迁与输入';
+    const missingTransition=issue&&toolTransitionUnavailable(state);
+    const canChooseChannel=pending||issue?.status==='forbidden'||issue?.status==='mismatch';
+    channelAction.hidden=!canChooseChannel;
+    channelAction.querySelector('a').hidden=Boolean(missingTransition);
+    chooseChannel.dataset.toolFocus=missingTransition?'rabiTransition':'toolsChannel';
+    chooseChannel.textContent=missingTransition?'选择库中跃迁':issue?.status==='forbidden'?'改选允许的 mF 通道'
+      : issue?.status==='mismatch'?'重新选择 mF 通道':'选择 mF 通道';
+    const beam=state.beamDefinition;
+    const converted=beam?.powerPlane==='upstream'||beam?.powerBasis==='linear-total'||beam?.sizeKind==='diameter';
+    conditions.hidden=!valid||!converted;
+    const hasTarget=valid && solved.key!=='rabi';
+    target.parentElement.hidden=!hasTarget;
+    target.textContent=hasTarget?displayQuantity(naturalRabiQuantity('rabi',state.fR_MHz)):'';
+    power.textContent=valid?displayQuantity(naturalRabiQuantity('power',state.P_mW)):'';
+    waist.textContent=valid?displayQuantity(naturalRabiQuantity('waist',state.w_um)):'';
+    const adoptedDipole=valid?catalog.getDipoleQuantity(state.transition.id,state.F_upper):null;
+    const dipoleField=state.transition?createDipoleFieldView(state.transition.id,state.selectedChannel?.Fp??state.F_upper):null;
+    derived.hidden=!valid||!state.rabiWorkpoint;
+    if(!derived.hidden){
+      const metrics=rabiDerivedReadings({piTime_s:state.rabiWorkpoint.tPi,frequency_Hz:state.rabiWorkpoint.fR,
+        intensity_W_m2:state.rabiWorkpoint.I0});
+      piTime.textContent=state.rabiWorkpoint.fR===0&&getBeamFactors(state.beamDefinition,state.pol).componentFraction===0
+        ? '∞（当前光束不驱动所选偏振）' : metrics.piTime;
+      intensity.textContent=metrics.intensity;
+    }else{
+      piTime.textContent='';
+      intensity.textContent='';
+    }
+    renderRabiCurrentFormula(currentFormula,state,{valid,dipole:dipoleField,adoptedDipole});
+    const announcementText=valid?`${solved.label} ${displayQuantity(reading)}${derived.hidden?'':`，π 时间 ${piTime.textContent}`}`
+      : state.inputStatus==='invalid'?state.inputError:error.textContent;
+    if(nextAnnouncement!==announcementText){
+      nextAnnouncement=announcementText;
+      clearTimeout(announcementTimer);
+      announcementTimer=setTimeout(()=>{announcement.textContent=nextAnnouncement;},500);
+    }
+  });
+  const versionInfo=document.getElementById('versionInfo');
+  const versionEntries=[['软件',SOFTWARE_VERSION],['数据',catalog.DATASET_VERSION],['公式',FORMULA_VERSION],['代码基线',APP_COMMIT?APP_COMMIT.slice(0,8):'本地开发版'],['界面修订',document.documentElement.dataset.uiRevision||'未标记']];
+  versionInfo.replaceChildren();
+  for(const [label,value] of versionEntries){
+    const entry=document.createElement('div');entry.className='version-entry';
+    const term=document.createElement('dt');term.textContent=label;
+    const description=document.createElement('dd');description.textContent=value;
+    entry.append(term,description);versionInfo.append(entry);
+  }
+  const versionState=document.getElementById('versionState');
+  versionState.textContent=WORKTREE_DIRTY?'含本地未提交改动':'工作区无未提交改动';
+  versionState.dataset.dirty=String(WORKTREE_DIRTY);
+  initDocsPages(versions);
+  initGlobalSearch({navigation:docs});
+  if(initialHash.length>1&&(!initialTarget||initialTarget.closest('#pageLevels, #secRabi'))){
+    // The restored anchor needs the rendered content and the measured sticky bars.
+    requestAnimationFrame(()=>{if(location.hash===initialHash)docs.route({force:true});});
+  }
+  const restoreTools = [
+    initZeemanTool({calculator,versions}),
+    initLifetimeTool({calculator,versions}),
+    initPolarizabilityTool({calculator,versions}),
+    initRydbergInteractionTool({calculator,versions,selectionId}),
+  ];
+  const restoreRecord = initRecordLinkRestore({calculator,charts,versions,status:configStatus});
+  initSelectionLocation({calculator,restoreRecord,restoreTools});
+  onboarding=initOnboarding({calculator});
+  document.documentElement.dataset.appReady='true';
+}

@@ -1,10 +1,14 @@
 # 预览发布记录
 
-## 当前源码位置
+## 从 `main` 构建发布
 
-预览源码及提交历史存放在本仓库的 [`source`](https://github.com/seven-Jack/171YbDatabase-preview/tree/source) 分支，迁入时的提交为
-`1e33cdf039d05916eb65c169563d91582a238a68`。`main` 上的 `Rebuild from public source`
-工作流只从本仓库的 `source` 分支构建，校验通过且候选更新时才更新 `site/` 并发布。
+`main` 包含预览源码和发布流程。推送 `main` 或从 `main` 手动运行 `Publish preview website` 都会校验该次事件提交，测试并发布该提交构建的 `dist/`。线上 `build-info.json` 记录 `appCommit`、提交时间、版本和源码指纹，`artifact-manifest.json` 另列制品路径、大小和 SHA-256。
+
+## 双分支发布记录与恢复坐标
+
+- 预览源码 `source` 迁入时的提交为 `1e33cdf039d05916eb65c169563d91582a238a68`，合并时的提交为 `b835eaba78df0b4ec17a56e3fd33457d199de448`。
+- 合并前的 `main` 为 `e9201a056de64863eeb2f5d286b9c73b633a1eb4`。该提交的 `site/` 保存当时的静态产物，`site/build-info.json` 记录构建来源 `a3048138a844258728ab6e8369c3b35a4fd4578e`，对应 [旧发布运行](https://github.com/seven-Jack/171YbDatabase-preview/actions/runs/52688551187)。两个分支的提交都可以从合并后的 `main` 追溯。
+- 如需核对旧网页，可以用 `git archive e9201a056de64863eeb2f5d286b9c73b633a1eb4 site/` 导出历史制品，并按其清单校验。恢复源码行为时，在现行 `main` 上提交经审阅的恢复变更，按正常检查和 Pages 流程发布，随后核对新的 `appCommit`。
 
 ## 首次预览发布
 

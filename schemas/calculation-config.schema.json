@@ -1,0 +1,215 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://seven-jack.github.io/171YbDatabase/schemas/calculation-config.schema.json",
+  "title": "171Yb fixed-model Rabi calculation configuration",
+  "description": "Versioned context and saved output. Version 1 uses atom-plane component power and 1/e² intensity radius. Version 2 adds entered values and their definitions. Version 3 can also record the chart view. Restore uses the current catalog and formula. Cross-field normalization and channel validity are checked at runtime.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "kind", "exportedAt", "softwareVersion", "appCommit", "datasetVersion", "datasetHash", "formulaVersion", "transitionId", "matrixElement", "selection", "parameters", "display", "result"],
+  "properties": {
+    "schemaVersion": { "enum": [1, 2, 3] },
+    "chartView": { "$ref": "#/$defs/chartView" },
+    "kind": { "const": "171yb-rabi-config" },
+    "exportedAt": { "type": "string", "format": "date-time", "maxLength": 240 },
+    "softwareVersion": { "$ref": "#/$defs/shortText" },
+    "appCommit": { "anyOf": [{ "$ref": "#/$defs/shortText" }, { "type": "null" }] },
+    "datasetVersion": { "$ref": "#/$defs/shortText" },
+    "datasetHash": { "type": "string", "pattern": "^[a-fA-F0-9]{64}$" },
+    "formulaVersion": { "$ref": "#/$defs/shortText" },
+    "transitionId": { "$ref": "#/$defs/shortText", "description": "Must reference an available current-catalog transition, validated at runtime." },
+    "matrixElement": {
+      "type": "object", "additionalProperties": false,
+      "required": ["reduced_ea0", "convention", "sourceId"],
+      "properties": {
+        "reduced_ea0": { "type": ["number", "null"], "description": "Signed for F-reduced records; older J-reduced and effective F-reduced values are nonnegative." },
+        "convention": { "$ref": "#/$defs/shortText" },
+        "sourceId": { "anyOf": [{ "$ref": "#/$defs/shortText" }, { "type": "null" }] }
+      },
+      "if": { "properties": { "convention": { "const": "F-reduced" } } },
+      "else": { "properties": { "reduced_ea0": { "minimum": 0 } } }
+    },
+    "selection": {
+      "type": "object", "additionalProperties": false,
+      "required": ["F_lower", "F_upper", "diagF_lower", "diagF_upper", "pol", "channel"],
+      "properties": {
+        "F_lower": { "type": "number", "minimum": 0 },
+        "F_upper": { "type": "number", "minimum": 0 },
+        "diagF_lower": { "anyOf": [{ "const": "all" }, { "type": "number", "minimum": 0 }] },
+        "diagF_upper": { "anyOf": [{ "const": "all" }, { "type": "number", "minimum": 0 }] },
+        "pol": { "enum": ["pi", "sigmap", "sigmam"] },
+        "channel": { "anyOf": [{ "$ref": "#/$defs/channel" }, { "type": "null" }] }
+      }
+    },
+    "parameters": {
+      "type": "object", "additionalProperties": false,
+      "required": ["power_W", "waist_m", "targetRabi_Hz"],
+      "properties": {
+        "power_W": { "type": "number", "minimum": 0 },
+        "waist_m": { "type": "number", "exclusiveMinimum": 0, "description": "Gaussian 1/e² intensity radius." },
+        "targetRabi_Hz": { "type": "number", "minimum": 0, "description": "Ordinary frequency Ω/(2π), used as input in inverse mode." }
+      }
+    },
+    "inputDefinition": {
+      "type": "object", "additionalProperties": false,
+      "required": ["powerPlane", "powerBasis", "transmission", "linearOrientation", "manualFraction", "sizeKind"],
+      "description": "Version-2 input definitions. Fractions use 0–1, not percentages. Runtime additionally checks required transmission/orientation values and polarization-specific limits.",
+      "properties": {
+        "powerPlane": { "enum": ["atoms", "upstream"] },
+        "powerBasis": { "enum": ["component", "linear-total"] },
+        "transmission": { "type": ["number", "null"], "exclusiveMinimum": 0, "maximum": 1 },
+        "linearOrientation": { "enum": [null, "parallel", "perpendicular", "manual"] },
+        "manualFraction": { "type": ["number", "null"], "minimum": 0, "maximum": 1 },
+        "sizeKind": { "enum": ["radius", "diameter"] }
+      }
+    },
+    "enteredParameters": {
+      "type": "object", "additionalProperties": false,
+      "required": ["power_W", "size_m"],
+      "description": "Version-2 entered values in SI units, before transmission/polarization and radius/diameter normalization. Definitions are in inputDefinition; parameters retains atom-plane component power and 1/e² intensity radius.",
+      "properties": {
+        "power_W": { "type": "number", "minimum": 0 },
+        "size_m": { "type": "number", "exclusiveMinimum": 0 }
+      }
+    },
+    "display": {
+      "type": "object", "additionalProperties": false,
+      "required": ["powerUnit", "rabiUnit", "calcMode"],
+      "properties": {
+        "powerUnit": { "enum": ["W", "mW", "µW", "nW"] },
+        "rabiUnit": { "enum": ["Hz", "kHz", "MHz", "GHz"] },
+        "calcMode": { "enum": ["power", "rabi"] },
+        "solveFor": { "enum": ["rabi", "power", "waist"], "description": "Optional for older schemaVersion=1 files. If absent, calcMode=rabi means solve for power; otherwise solve for Rabi frequency." },
+        "units": {
+          "type": "object", "additionalProperties": false,
+          "required": ["power", "rabi", "waist"],
+          "description": "Optional display choices for the three-field calculator; numerical inputs above remain SI. Older files use powerUnit/rabiUnit and µm.",
+          "properties": {
+            "power": { "enum": ["W", "mW", "µW", "nW"] },
+            "rabi": { "enum": ["Hz", "kHz", "MHz", "GHz"] },
+            "waist": { "enum": ["mm", "µm", "nm"] }
+          }
+        }
+      }
+    },
+    "result": {
+      "type": "object", "additionalProperties": false,
+      "required": ["status", "power_W", "frequency_Hz", "omega_rad_s", "piTime_s"],
+      "properties": {
+        "status": { "enum": ["ok", "missing-data", "forbidden", "unsupported", "invalid-input"] },
+        "power_W": { "$ref": "#/$defs/nonnegativeOrNull" },
+        "frequency_Hz": { "$ref": "#/$defs/nonnegativeOrNull" },
+        "omega_rad_s": { "$ref": "#/$defs/nonnegativeOrNull" },
+        "piTime_s": { "$ref": "#/$defs/nonnegativeOrNull", "description": "null when frequency is zero and π time is infinite." }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "schemaVersion": { "const": 2 } }, "required": ["schemaVersion"] },
+      "then": { "required": ["inputDefinition", "enteredParameters"], "properties": { "chartView": false } }
+    },
+    {
+      "if": { "properties": { "schemaVersion": { "const": 3 } }, "required": ["schemaVersion"] },
+      "then": { "required": ["inputDefinition", "enteredParameters"] }
+    },
+    {
+      "if": { "properties": { "schemaVersion": { "const": 1 } }, "required": ["schemaVersion"] },
+      "then": { "properties": { "inputDefinition": false, "enteredParameters": false, "chartView": false } }
+    }
+  ],
+  "$defs": {
+    "chartView": {
+      "type": "object", "additionalProperties": false,
+      "required": ["scale", "powerAxis", "theme", "units", "maxima", "autoAxes", "autoUnits", "series", "fixedAxes", "focus", "color", "pins"],
+      "properties": {
+        "scale": { "enum": ["lin", "log"] },
+        "powerAxis": { "enum": ["component", "sigma-double"] },
+        "theme": { "enum": ["dark", "paper"] },
+        "units": {
+          "type": "object", "additionalProperties": false, "required": ["power", "rabi", "waist"],
+          "properties": {
+            "power": { "enum": ["W", "mW", "µW", "nW"] }, "rabi": { "enum": ["Hz", "kHz", "MHz", "GHz"] },
+            "waist": { "enum": ["m", "mm", "µm", "nm"] }
+          }
+        },
+        "maxima": {
+          "type": "object", "additionalProperties": false, "required": ["curveX", "curveY", "heatX", "heatY"],
+          "description": "Power and Rabi maxima are in display units. heatY is in µm.",
+          "properties": {
+            "curveX": { "$ref": "#/$defs/positiveOrNull" }, "curveY": { "$ref": "#/$defs/positiveOrNull" },
+            "heatX": { "$ref": "#/$defs/positiveOrNull" }, "heatY": { "$ref": "#/$defs/positiveOrNull" }
+          }
+        },
+        "autoAxes": { "$ref": "#/$defs/axisFlags" },
+        "autoUnits": { "$ref": "#/$defs/axisFlags", "description": "Legacy fields. Live chart units follow the calculator." },
+        "series": {
+          "type": "array", "minItems": 1,
+          "items": {
+            "type": "object", "additionalProperties": false, "required": ["waist_um", "visible", "preset"],
+            "properties": {
+              "waist_um": { "type": "number", "exclusiveMinimum": 0 },
+              "visible": { "type": "boolean" }, "preset": { "type": "boolean" }
+            }
+          }
+        },
+        "fixedAxes": {
+          "type": ["object", "null"], "additionalProperties": false,
+          "required": ["curveMin", "curveMax", "heatMin", "heatMax", "waistMin", "waistMax", "rabiMax"],
+          "description": "Locked bounds use canonical mW, µm and MHz.",
+          "properties": {
+            "curveMin": { "type": "number", "minimum": 0 }, "curveMax": { "type": "number", "exclusiveMinimum": 0 },
+            "heatMin": { "type": "number", "minimum": 0 }, "heatMax": { "type": "number", "exclusiveMinimum": 0 },
+            "waistMin": { "type": "number", "exclusiveMinimum": 0 }, "waistMax": { "type": "number", "exclusiveMinimum": 0 },
+            "rabiMax": { "type": "number", "exclusiveMinimum": 0 }
+          }
+        },
+        "focus": {
+          "type": ["object", "null"], "additionalProperties": false,
+          "required": ["powerMin", "powerMax", "heatPowerMax", "waistMin", "waistMax", "rabiMax", "baseScale"],
+          "description": "Focused bounds use canonical mW, µm and MHz.",
+          "properties": {
+            "powerMin": { "type": "number", "minimum": 0 }, "powerMax": { "type": "number", "exclusiveMinimum": 0 },
+            "heatPowerMax": { "type": "number", "exclusiveMinimum": 0 }, "waistMin": { "type": "number", "exclusiveMinimum": 0 },
+            "waistMax": { "type": "number", "exclusiveMinimum": 0 }, "rabiMax": { "type": "number", "exclusiveMinimum": 0 },
+            "baseScale": { "enum": ["lin", "log"] }
+          }
+        },
+        "color": {
+          "type": ["object", "null"], "additionalProperties": false, "required": ["low", "high"],
+          "description": "Fixed heatmap color scale in MHz.",
+          "properties": { "low": { "type": "number", "minimum": 0 }, "high": { "type": "number", "exclusiveMinimum": 0 } }
+        },
+        "pins": {
+          "type": "object", "additionalProperties": false, "required": ["curve", "heat"],
+          "properties": { "curve": { "$ref": "#/$defs/chartPin" }, "heat": { "$ref": "#/$defs/chartPin" } }
+        }
+      }
+    },
+    "positiveOrNull": { "type": ["number", "null"], "exclusiveMinimum": 0 },
+    "axisFlags": {
+      "type": "object", "additionalProperties": false, "required": ["x", "y"],
+      "properties": { "x": { "type": "boolean" }, "y": { "type": "boolean" } }
+    },
+    "chartPin": {
+      "type": ["object", "null"], "additionalProperties": false, "required": ["power_mW", "waist_um", "rabi_Hz"],
+      "properties": {
+        "power_mW": { "type": "number", "minimum": 0 },
+        "waist_um": { "type": "number", "exclusiveMinimum": 0 },
+        "rabi_Hz": { "type": "number", "minimum": 0 },
+        "curveIndex": { "type": "integer", "minimum": 0 }, "workpoint": { "type": "boolean" }
+      }
+    },
+    "shortText": { "type": "string", "minLength": 1, "maxLength": 240, "pattern": "\\S" },
+    "nonnegativeOrNull": { "type": ["number", "null"], "minimum": 0 },
+    "channel": {
+      "type": "object", "additionalProperties": false,
+      "required": ["F", "m", "Fp", "mp", "q"],
+      "description": "Runtime verifies this tuple against current-catalog angular channels; matEl and CG are deliberately not imported.",
+      "properties": {
+        "F": { "type": "number", "minimum": 0 }, "m": { "type": "number" },
+        "Fp": { "type": "number", "minimum": 0 }, "mp": { "type": "number" },
+        "q": { "enum": [-1, 0, 1] }
+      }
+    }
+  }
+}
