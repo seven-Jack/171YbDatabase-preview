@@ -65,7 +65,7 @@ export function getBeamFactors(definition = {}, pol = 'pi') {
   let transmission = 1;
   if (def.powerPlane === 'upstream') {
     if (def.transmission === null) {
-      throw new PhysicsInputError('transmission', '请填写上游位置到原子处的传输效率 η', 'incomplete-input');
+      throw new PhysicsInputError('transmission', '请填写入射参考面到原子平面的功率透过率 η', 'incomplete-input');
     }
     transmission = def.transmission;
   }

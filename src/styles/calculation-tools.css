@@ -661,11 +661,8 @@ html[data-guide-active="true"] .rabi-viz-section .guide-target:not(tr, line) { o
   cursor: pointer;
 }
 .rabi-solve-choices label > span {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  gap: 2px;
+  display: grid;
+  place-items: center;
   min-height: var(--calc-touch-height);
   padding: 6px 4px;
   border: 1px solid var(--calc-control);
@@ -676,7 +673,6 @@ html[data-guide-active="true"] .rabi-viz-section .guide-target:not(tr, line) { o
   text-align: center;
   overflow-wrap: anywhere;
 }
-.rabi-solve-choices var { white-space: nowrap; }
 @container rabi-quantity (max-width: 290px) {
   .rabi-solve-choices label > span { font-size: 13px; }
 }
@@ -724,6 +720,8 @@ html[data-guide-active="true"] .rabi-solve-choices input.guide-target + span {
 .beam-definition-settings { border-top: 1px solid var(--calc-rule); margin-top: 12px; }
 .beam-definition-settings > summary span { color: var(--calc-muted); font-size: var(--calc-note-size); margin-inline-start: 4px; }
 .beam-definition-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 8px; }
+.beam-power-guide { margin-top: 12px; padding-top: 4px; border-top: 1px solid var(--calc-rule); font-size: var(--calc-note-size); }
+.beam-power-guide p { margin: 6px 0 0; }
 .beam-definition-field { display: grid; gap: 4px; align-content: start; min-width: 0; }
 .beam-definition-field :is(input, select) { width: 100%; min-width: 0; }
 .beam-definition-field small, .beam-summary-detail, .beam-definition-notice { font-size: var(--calc-note-size); color: var(--calc-muted); }

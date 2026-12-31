@@ -26,7 +26,7 @@ export function naturalRabiQuantity(key, value) {
 function describe(key, definition, units, power_W, size_m, frequency_Hz) {
   let label, valueSI, kind, siUnit, unit;
   if (key === 'power') {
-    const plane = definition.powerPlane === 'upstream' ? '上游' : '原子处';
+    const plane = definition.powerPlane === 'upstream' ? '入射' : '原子处';
     const basis = definition.powerBasis === 'linear-total' ? '总功率' : '分量功率';
     label = '所需' + plane + basis;
     kind = 'power'; valueSI = power_W; siUnit = 'W'; unit = units?.power ?? 'mW';

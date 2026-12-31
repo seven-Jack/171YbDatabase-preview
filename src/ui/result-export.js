@@ -95,7 +95,7 @@ export function formatWorkingPointLines(record) {
   return [
     `主结果 · ${solved.label} = ${display(solved.value)} ${solved.unit}`,
     `F=${fraction(ch.F)}, mF=${signed(ch.m)} → F′=${fraction(ch.Fp)}, mF′=${signed(ch.mp)} · ${pol(ch.q)} · ${ch.selectionOrigin==='auto'?'自动解析的实际通道':'手选通道'}`,
-    `录入：P=${display(c.enteredParameters.power_W)} W（${def.powerPlane==='upstream'?'上游':'原子处'}，${def.powerBasis==='linear-total'?'线偏振总功率':'指定偏振分量功率'}）；尺寸=${display(c.enteredParameters.size_m)} m（1/e²强度${def.sizeKind==='diameter'?'直径':'半径'}）；η=${def.transmission===null?'未使用':display(def.transmission*100)+'%'}；分量分配：${allocation}（f_q=${display(factors.componentFraction)}）`,
+    `录入：P=${display(c.enteredParameters.power_W)} W（${def.powerPlane==='upstream'?'入射':'原子处'}，${def.powerBasis==='linear-total'?'线偏振总功率':'指定偏振分量功率'}）；尺寸=${display(c.enteredParameters.size_m)} m（1/e²强度${def.sizeKind==='diameter'?'直径':'半径'}）；η=${def.transmission===null?'未使用':display(def.transmission*100)+'%'}；分量分配：${allocation}（f_q=${display(factors.componentFraction)}）`,
     `进入公式：Pq=${display(c.parameters.power_W)} W；w₀=${display(c.parameters.waist_m)} m（1/e²强度半径）；d_eff=${display(ch.dEff_ea0)} ea₀`,
     ...(inverse?[`反算目标 Ω/2π=${display(c.parameters.targetRabi_Hz)} Hz`]:[]),
     `${inverse?'重算 ':''}Ω/2π=${display(c.result.frequency_Hz)} Hz；Ω=${display(c.result.omega_rad_s)} rad/s；tπ=${c.result.frequency_Hz===0?'∞（零耦合）':display(c.result.piTime_s)+' s'}`,

@@ -421,15 +421,15 @@
         <div class="rabi-solve-choices">
           <label>
             <input type="radio" name="calcSolveFor" value="rabi" checked>
-            <span><span class="rabi-solve-name">Rabi 频率</span><var>Ω/(2π)</var></span>
+            <span>Rabi 频率</span>
           </label>
           <label>
             <input type="radio" name="calcSolveFor" value="power">
-            <span data-solve-quantity="power"><span class="rabi-solve-name">驱动光功率</span><var>P<sub hidden>q</sub></var></span>
+            <span data-solve-quantity="power">驱动光功率</span>
           </label>
           <label>
             <input type="radio" name="calcSolveFor" value="waist">
-            <span data-solve-quantity="waist"><span class="rabi-solve-name">束腰半径</span><var>w₀</var></span>
+            <span data-solve-quantity="waist">束腰半径</span>
           </label>
         </div>
       </fieldset>
@@ -471,12 +471,18 @@
     <details id="beamDefinitionSettings" class="beam-definition-settings">
       <summary>输入定义 <span>功率位置 · 偏振分量 · 半径 / 直径</span></summary>
       <div class="beam-definition-grid">
-        <label class="beam-definition-field" for="beamPowerPlane"><span>功率测量位置</span><select id="beamPowerPlane"><option value="atoms">原子处</option><option value="upstream">上游位置</option></select><small>上游功率乘传输效率 η，得到原子处功率。</small></label>
+        <label class="beam-definition-field" for="beamPowerPlane"><span>功率测量位置</span><select id="beamPowerPlane"><option value="atoms">原子处</option><option value="upstream">入射处</option></select></label>
         <label class="beam-definition-field" for="beamPowerBasis"><span>功率含义</span><select id="beamPowerBasis"><option value="component">当前偏振分量功率</option><option value="linear-total">线偏振总功率</option></select><small>总功率乘所选偏振的功率占比，得到 Pq。</small></label>
-        <label class="beam-definition-field" id="beamTransmissionField" for="beamTransmission" hidden><span>传输效率 η（%）</span><input id="beamTransmission" type="number" inputmode="decimal" min="0" max="100" step="any" placeholder="填写实测或假设值" aria-describedby="beamTransmissionHint"><small id="beamTransmissionHint">填写上游到原子处的实测或假设透射率。</small></label>
+        <label class="beam-definition-field" id="beamTransmissionField" for="beamTransmission" hidden><span>功率透过率 η（%）</span><input id="beamTransmission" type="number" inputmode="decimal" min="0" max="100" step="any" placeholder="填写实测或假设值" aria-describedby="beamTransmissionHint"><small id="beamTransmissionHint">填写入射参考面到原子平面的实测或假设值。</small></label>
         <label class="beam-definition-field" id="beamOrientationField" for="beamLinearOrientation" hidden><span>线偏振相对于量子化轴 B</span><select id="beamLinearOrientation"><option value="">请选择分量分配</option><option value="parallel">平行 B：π 占 100%</option><option value="perpendicular">垂直 B：σ⁺ / σ⁻ 各占 50%</option><option value="manual">手动指定当前分量占比</option></select></label>
         <label class="beam-definition-field" id="beamFractionField" for="beamManualFraction" hidden><span>当前分量占总功率（%）</span><input id="beamManualFraction" type="number" inputmode="decimal" min="0" max="100" step="any" placeholder="填写已知分量占比" aria-describedby="beamFractionHint"><small id="beamFractionHint">π 为 0–100%，单个 σ 分量为 0–50%。</small></label>
         <label class="beam-definition-field" for="beamSizeKind"><span>1/e² 强度尺寸定义</span><select id="beamSizeKind"><option value="radius">半径 w₀</option><option value="diameter">直径 D = 2w₀</option></select><small>高斯光束的 1/e² 强度半径为 w₀，光束直径 D = 2w₀。</small></label>
+      </div>
+      <div class="beam-power-guide">
+        <p><var>P<sub>atoms</sub></var> = <var>η P<sub>in</sub></var>，<var>P<sub>q</sub></var> = <var>f<sub>q</sub> P<sub>atoms</sub></var>。</p>
+        <p><var>P<sub>in</sub></var> 是入射参考面整束光的总功率，<var>P<sub>atoms</sub></var> 是原子平面整束光的总功率，<var>η</var> 是两平面之间的功率透过率。<var>f<sub>q</sub></var> 是原子平面所选 <var>q</var> 偏振分量的功率占比，<var>P<sub>q</sub></var> 是该分量的功率。</p>
+        <p>例如，入射总功率 40 mW、透过率 80%、分量占比 50%，得到原子平面总功率 32 mW、所选分量功率 16 mW。</p>
+        <p>选择「原子处」时直接从原子平面的录入量计算。已录入所选分量的功率时，直接沿用该分量。在入射处录入分量时，只换算透过率。</p>
       </div>
     </details>
     <p id="beamDefinitionNotice" class="beam-definition-notice" role="status" hidden></p>

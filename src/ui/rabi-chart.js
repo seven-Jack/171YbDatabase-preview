@@ -1258,17 +1258,15 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
     const sigma=calculator.getState().pol!=='pi';
     definitionControls.manualFraction.max=sigma?'50':'100';
     document.querySelector('#beamFractionField > span').textContent=`当前分量占总功率（0–${sigma?'50':'100'}%）`;
-    const powerName=(upstream?'上游':'原子处')+(total?'总功率':'分量功率');
+    const powerName=(upstream?'入射':'原子处')+(total?'总功率':'分量功率');
     document.getElementById('rpPowerTitle').textContent=powerName;
-    powerTile.querySelector('.rabi-solve-name').textContent=powerName;
-    powerTile.querySelector('sub').hidden=total;
+    if (powerTile.textContent!==powerName) powerTile.textContent=powerName;
     const diameter=definitionControls.sizeKind.value==='diameter';
     const sizeName=diameter?'光束直径':'束腰半径';
     const sizeSymbol=diameter?'D':'w₀';
     document.getElementById('rpWaistTitle').textContent=sizeName;
     document.getElementById('rpWaistSymbol').textContent=sizeSymbol;
-    waistTile.querySelector('.rabi-solve-name').textContent=sizeName;
-    waistTile.querySelector('var').textContent=sizeSymbol;
+    if (waistTile.textContent!==sizeName) waistTile.textContent=sizeName;
   }
   function setDefinitionControls(definition){
     const def=validateBeamDefinition(definition);
@@ -1313,7 +1311,7 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
     main.textContent=`进入计算：Pq = ${displayQuantity(naturalRabiQuantity('power',normalized.P_mW))} · w₀ = ${displayQuantity(naturalRabiQuantity('waist',normalized.w_um))}`;
     const detail=document.createElement('span');detail.className='beam-summary-detail';
     const power=definition.powerPlane==='upstream'
-      ?`上游 ${numberString(raw.power)} mW × η ${numberString(factors.transmission*100)}%`
+      ?`入射${definition.powerBasis==='linear-total'?'总功率':'分量功率'} ${numberString(raw.power)} mW × η ${numberString(factors.transmission*100)}%`
       :`原子处 ${numberString(raw.power)} mW`;
     const fraction=definition.powerBasis==='linear-total'?` × ${label} 分量 ${numberString(factors.componentFraction*100)}%`:` · 已为 ${label} 分量`;
     const size=definition.sizeKind==='diameter'?`；直径 ${numberString(raw.waist)} µm ÷ 2`:'；输入为 1/e² 强度半径';

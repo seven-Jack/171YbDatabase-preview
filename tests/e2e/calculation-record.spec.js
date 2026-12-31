@@ -262,7 +262,7 @@ test('clock inverse card names the solved definition and preserves normalized co
   await page.locator('#beamPowerBasis').selectOption('linear-total');
   await page.locator('#beamLinearOrientation').selectOption('manual');
   await page.locator('#beamManualFraction').fill('50');
-  await expect(card).toHaveAccessibleName('当前工作点的所需上游总功率');
+  await expect(card).toHaveAccessibleName('当前工作点的所需入射总功率');
   await expect(card.locator('strong')).toHaveText('50.8852 mW');
   await expect(card.locator('small')).toContainText('原子处 Pq=20.3541 mW');
   const upstream=await downloadRecord(page);

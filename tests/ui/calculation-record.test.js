@@ -158,7 +158,7 @@ test('all three solve directions retain upstream total power/diameter definition
     assert.deepEqual(restored.state.beamDefinition,state.beamDefinition);
     assert.deepEqual(state,original);
     const markdown=serializeCalculationRecord(record,'markdown');
-    for(const marker of ['上游','线偏振总功率','1/e² 强度直径','录入功率','原子处分量功率 Pq','W','1/e² 强度半径 w₀','rad/s'])assert.ok(markdown.includes(marker),marker);
+    for(const marker of ['入射','线偏振总功率','1/e² 强度直径','录入功率','原子处分量功率 Pq','W','1/e² 强度半径 w₀','rad/s'])assert.ok(markdown.includes(marker),marker);
   }
 });
 

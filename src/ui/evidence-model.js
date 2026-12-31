@@ -85,7 +85,7 @@ export function buildEvidenceView(state = {}, versionsOverrides = {}) {
     multipole:transition?.multipole ?? null, applicable,
     beamDefinition:definition, inputStatus:calculationStatus, stateInputStatus:state.inputStatus ?? 'unreported', datasetHash:versions.datasetHash,
     formulaVersion:versions.formulaVersion, evidenceVersion:EVIDENCE_VERSION});
-  const beamText = `${definition.powerPlane === 'upstream' ? '上游' : '原子处'}${definition.powerBasis === 'linear-total' ? '总线偏振功率' : '指定分量功率'} · 1/e² 强度${definition.sizeKind === 'diameter' ? '直径' : '半径'}`;
+  const beamText = `${definition.powerPlane === 'upstream' ? '入射' : '原子处'}${definition.powerBasis === 'linear-total' ? '总线偏振功率' : '指定分量功率'} · 1/e² 强度${definition.sizeKind === 'diameter' ? '直径' : '半径'}`;
   const selectionText = channel && !channelError ? `F=${fraction(channel.F)}, mF=${magnetic(channel.m)} → F′=${fraction(channel.Fp)}, mF′=${magnetic(channel.mp)} · ${polLabel(q)}`
     :selectionIssue?.message ?? (needsChannel?'选定 mF 后可核对通道证据':'通道待确认');
   const contextText = transition ? `${transitionId} · ${selectionText} · ${beamText}${calculationStatus === 'invalid' ? ' · 当前计算输入待补正' : ''}` : '请选择跃迁';

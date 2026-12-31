@@ -88,7 +88,7 @@ test('schema documents fractional input bounds while the existing parser enforce
   assert.deepEqual(fields.manualFraction, {type:['number','null'],minimum:0,maximum:1});
   const config = exportCalculationConfig(stateFor());
   config.inputDefinition.powerPlane = 'upstream';
-  assert.throws(() => parseCalculationConfig(config), /传输效率/);
+  assert.throws(() => parseCalculationConfig(config), /功率透过率/);
   config.inputDefinition.transmission = .5;
   assert.throws(() => parseCalculationConfig(config), /换算后的原子处分量功率不一致/);
   config.parameters.power_W = config.enteredParameters.power_W * .5;

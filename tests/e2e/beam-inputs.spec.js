@@ -103,14 +103,13 @@ test.afterEach(async ({ page }) => {
 
 test('solve quantity tiles show beam definitions and update the workpoint by keyboard and pointer', async ({ page }, testInfo) => {
   const directions = page.getByRole('group', { name: '待求量' });
-  const rabi = directions.getByRole('radio', { name: 'Rabi 频率 Ω/(2π)' });
+  const rabi = directions.getByRole('radio', { name: 'Rabi 频率' });
   const power = rabiDirection(page, 'power');
   const waist = rabiDirection(page, 'waist');
   const tile = radio => radio.locator('..').locator(':scope > span');
   await expect(directions.getByRole('radio')).toHaveCount(3);
-  await expect(power).toHaveAccessibleName(/^原子处分量功率 P\s*q$/);
-  await expect(tile(power).locator('sub')).toBeVisible();
-  await expect(waist).toHaveAccessibleName('束腰半径 w₀');
+  await expect(power).toHaveAccessibleName('原子处分量功率');
+  await expect(waist).toHaveAccessibleName('束腰半径');
   await page.locator('#rpCalcP').fill('4');
 
   async function expectDirection(active, key) {
@@ -125,13 +124,12 @@ test('solve quantity tiles show beam definitions and update the workpoint by key
   await expectDirection(rabi, 'rabi');
   const tiles = await directions.getByRole('radio').evaluateAll(radios => radios.map(radio => {
     const { x, y, width, height } = radio.getBoundingClientRect();
-    const [name, symbol] = radio.nextElementSibling.children;
+    const name = radio.nextElementSibling;
     const range = document.createRange();
     range.selectNodeContents(name);
-    return { x, y, width, height, nameLines: range.getClientRects().length,
-      symbolBelow: symbol.getBoundingClientRect().top >= name.getBoundingClientRect().bottom };
+    return { x, y, width, height, nameLines: range.getClientRects().length };
   }));
-  expect(tiles.every(tile => tile.y === tiles[0].y && tile.width >= 44 && tile.height >= 44 && tile.nameLines === 1 && tile.symbolBelow)).toBe(true);
+  expect(tiles.every(tile => tile.y === tiles[0].y && tile.width >= 44 && tile.height >= 44 && tile.nameLines === 1)).toBe(true);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(testInfo.project.use.viewport.width);
 
   await rabi.press('ArrowRight');
@@ -155,20 +153,21 @@ test('solve quantity tiles show beam definitions and update the workpoint by key
   await expect(page.locator('#rabiResult strong')).toHaveText('4 mW');
 
   await openDefinitions(page);
+  await expect(page.locator('.beam-power-guide')).toContainText('原子平面总功率 32 mW、所选分量功率 16 mW');
+  await expect(page.locator('#beamPowerPlane option')).toHaveText(['原子处', '入射处']);
   await page.locator('#beamPowerPlane').selectOption('upstream');
-  await expect(power).toHaveAccessibleName(/^上游分量功率 P\s*q$/);
+  await expect(power).toHaveAccessibleName('入射分量功率');
   await page.locator('#beamTransmission').fill('80');
   await page.locator('#beamPowerBasis').selectOption('linear-total');
-  await expect(power).toHaveAccessibleName('上游总功率 P');
-  await expect(tile(power).locator('sub')).toBeHidden();
+  await expect(power).toHaveAccessibleName('入射总功率');
   await page.locator('#beamPowerPlane').selectOption('atoms');
-  await expect(power).toHaveAccessibleName('原子处总功率 P');
+  await expect(power).toHaveAccessibleName('原子处总功率');
   await page.locator('#beamSizeKind').selectOption('diameter');
-  await expect(waist).toHaveAccessibleName('光束直径 D');
+  await expect(waist).toHaveAccessibleName('光束直径');
   await page.locator('#beamSizeKind').selectOption('radius');
-  await expect(waist).toHaveAccessibleName('束腰半径 w₀');
+  await expect(waist).toHaveAccessibleName('束腰半径');
   await page.locator('#beamPowerBasis').selectOption('component');
-  await expect(power).toHaveAccessibleName(/^原子处分量功率 P\s*q$/);
+  await expect(power).toHaveAccessibleName('原子处分量功率');
   await expect(power).toBeChecked();
 });
 
@@ -373,8 +372,8 @@ test('versioned configuration restores input definitions and recomputes instead 
   await expect(page.locator('#beamTransmission')).toHaveValue('80');
   await expect(page.locator('#beamManualFraction')).toHaveValue('50');
   await expect(page.locator('#beamSizeKind')).toHaveValue('diameter');
-  await expect(rabiDirection(page, 'power')).toHaveAccessibleName('上游总功率 P');
-  await expect(rabiDirection(page, 'waist')).toHaveAccessibleName('光束直径 D');
+  await expect(rabiDirection(page, 'power')).toHaveAccessibleName('入射总功率');
+  await expect(rabiDirection(page, 'waist')).toHaveAccessibleName('光束直径');
   await expectPhysical(page, 'power', 1);
   await expectPhysical(page, 'waist', 100);
   await expectPhysical(page, 'rabi', referenceHz);
