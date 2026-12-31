@@ -114,7 +114,6 @@ test.beforeEach(async({page})=>{
   await expect(page.locator('html')).toHaveAttribute('data-app-ready','true');
   await goRabiPage(page);
   await chooseRabiChannel(page);
-  await page.locator('#rpRestoreView').click();
 });
 
 test.afterEach(async({page})=>{
@@ -248,7 +247,7 @@ test('the heatmap pins an actual model reading, keeps it on mouse leave and clea
   await expect(readoutFor(page,'heat')).toHaveAttribute('data-mode','empty');
 });
 
-test('focus and restore change display ranges only, preserving M1 definitions, M2 context and the original diagram',async({page})=>{
+test('workpoint-based scan and manual axis limits change display ranges only, preserving M1 definitions, M2 context and the original diagram',async({page})=>{
   await clockPiChannel(page);
   await definitions(page);
   await page.locator('#beamPowerPlane').selectOption('upstream');
@@ -263,22 +262,20 @@ test('focus and restore change display ranges only, preserving M1 definitions, M
   const diagram=await page.locator('#levelDiagram').innerHTML();
   const evidenceKey=await page.getByTestId('evidence-context').getAttribute('data-context-key');
   const originalSize=await geometry(page);
+  await expect(page.locator('#rpFocusWorkpoint, #rpRestoreView')).toHaveCount(0);
   await axisMaximum(page,'rpCurveXMax',.05);
-  await axisMaximum(page,'rpCurveYMax',.001);
+  await axisMaximum(page,'rpCurveYMax',1);
   await axisMaximum(page,'rpHeatXMax',.05);
   await axisMaximum(page,'rpHeatYMax',20);
-  await page.locator('#rpFocusWorkpoint').click();
-  const curve=await geometry(page),heat=await geometry(page,'heat');
-  const powerMw=before.parameters.power_W*1000,waistUm=before.parameters.waist_m*1e6;
-  const frequencyHz=before.result.frequency_Hz;
-  expect(curve.xMin/curve.xFactor).toBeLessThan(powerMw);
-  expect(curve.xMax/curve.xFactor).toBeGreaterThan(powerMw);
-  expect(curve.yMax/curve.yFactor*1e6).toBeGreaterThan(frequencyHz);
-  expect(heat.xMin/heat.xFactor).toBeLessThan(powerMw);
-  expect(heat.xMax/heat.xFactor).toBeGreaterThan(powerMw);
-  expect(heat.yMin/heat.yFactor).toBeLessThan(waistUm);
-  expect(heat.yMax/heat.yFactor).toBeGreaterThan(waistUm);
-  expect(await exportCalculation(page)).toEqual(before);
+  const limitedCurve=await geometry(page),limitedHeat=await geometry(page,'heat');
+  expect(limitedCurve.xMax/limitedCurve.xFactor).toBeCloseTo(.05,10);
+  expect(limitedCurve.yMax/limitedCurve.yFactor).toBeCloseTo(.001,10);
+  expect(limitedHeat.xMax/limitedHeat.xFactor).toBeCloseTo(.05,10);
+  expect(limitedHeat.yMax/limitedHeat.yFactor).toBeCloseTo(20,10);
+  await expect(page.locator('#rpCurveXMax')).toHaveAttribute('data-axis-mode','manual');
+  await expect(page.locator('#rpHeatYMax')).toHaveAttribute('data-axis-mode','manual');
+  const chartConfig=await exportCalculation(page);
+  expect(chartConfig).toEqual(before);
   expect(await page.getByTestId('evidence-context').getAttribute('data-context-key')).toBe(evidenceKey);
   await expect(page.getByTestId('evidence-row-experiment')).toHaveAttribute('data-evidence-status','not-closed');
   expect(await page.locator('#levelDiagram').innerHTML()).toBe(diagram);
@@ -287,32 +284,52 @@ test('focus and restore change display ranges only, preserving M1 definitions, M
   expect(curveSize.height).toBeCloseTo(heatSize.height,1);
   expect(curveSize.width).toBeCloseTo(originalSize.bounds.width,1);
   expect(curveSize.height).toBeCloseTo(originalSize.bounds.height,1);
-  await page.locator('#rpRestoreView').click();
-  await expect(page.locator('#rpCurveXMax')).toHaveValue('0.05');
-  await expect(page.locator('#rpHeatXMax')).toHaveValue('0.05');
+
+  for(const id of ['rpCurveXMax','rpCurveYMax','rpHeatXMax','rpHeatYMax']){
+    await showRabiChart(page,id.startsWith('rpHeat')?'heat':'curve');
+    const input=page.locator(`#${id}`);
+    await input.fill('');
+    await input.press('Enter');
+    await expect(input).toHaveAttribute('data-axis-mode','auto');
+  }
+  const restoredCurve=await geometry(page),restoredHeat=await geometry(page,'heat');
+  const powerMw=before.parameters.power_W*1000,waistUm=before.parameters.waist_m*1e6;
+  const frequencyHz=before.result.frequency_Hz;
+  expect(restoredCurve.xMin/restoredCurve.xFactor).toBeLessThan(powerMw);
+  expect(restoredCurve.xMax/restoredCurve.xFactor).toBeGreaterThan(powerMw);
+  expect(restoredCurve.yMax/restoredCurve.yFactor*1e6).toBeGreaterThan(frequencyHz);
+  expect(restoredHeat.xMin/restoredHeat.xFactor).toBeLessThan(powerMw);
+  expect(restoredHeat.xMax/restoredHeat.xFactor).toBeGreaterThan(powerMw);
+  expect(restoredHeat.yMin/restoredHeat.yFactor).toBeLessThan(waistUm);
+  expect(restoredHeat.yMax/restoredHeat.yFactor).toBeGreaterThan(waistUm);
   expect(await exportCalculation(page)).toEqual(before);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width);
 });
 
-test('focusing a nanowatt clock point survives log and linear switches below the ordinary log floor',async({page})=>{
+test('nanowatt clock workpoint stays visible across log and linear switches with workpoint-based scan',async({page})=>{
   await clockPiChannel(page);
   await selectRabiUnit(page.locator('.rp-calc-unit[data-field="power"]'), 'nW');
   await page.locator('#rpCalcP').fill('70');
   await page.locator('#rpCalcW').fill('200');
   await expect(page.locator('#beamNormalizedSummary')).toHaveAttribute('data-status','valid');
-  await expect(page.locator('#rpFocusWorkpoint')).toBeEnabled();
+  await expect(page.locator('#rpFocusWorkpoint, #rpRestoreView')).toHaveCount(0);
   const before=await exportCalculation(page);
   expect(before.parameters.power_W).toBeCloseTo(70e-9,14);
   expect(before.parameters.waist_m).toBeCloseTo(200e-6,12);
   const evidenceKey=await page.getByTestId('evidence-context').getAttribute('data-context-key');
   const original=await geometry(page);
-  await page.locator('#rpFocusWorkpoint').click();
+  expect(original.xMin/original.xFactor).toBeLessThan(7e-5);
+  expect(original.xMax/original.xFactor).toBeGreaterThan(7e-5);
+  expect(original.yMax/original.yFactor*1e6).toBeGreaterThan(before.result.frequency_Hz);
+  const heat0=await geometry(page,'heat');
+  expect(heat0.yMin/heat0.yFactor).toBeLessThan(200);
+  expect(heat0.yMax/heat0.yFactor).toBeGreaterThan(200);
   for(const scale of ['log','lin','log','lin']){
     await showRabiChart(page,'curve');
     await page.locator(scale==='log'?'#rpScaleLog':'#rpScaleLin').click();
     const curve=await geometry(page),heat=await geometry(page,'heat');
     expect(curve.scale).toBe(scale);
-    // 70 nW = 7e-5 mW, far below the normal unfocused log floor of 0.1 mW.
+    // 70 nW = 7e-5 mW, far below the ordinary log floor; the workpoint range keeps it visible.
     expect(curve.xMin/curve.xFactor).toBeLessThan(7e-5);
     expect(curve.xMax/curve.xFactor).toBeGreaterThan(7e-5);
     if(scale==='log')expect(curve.xMin/curve.xFactor).toBeGreaterThan(0);
@@ -322,7 +339,6 @@ test('focusing a nanowatt clock point survives log and linear switches below the
     expect(heat.yMin/heat.yFactor).toBeLessThan(200);
     expect(heat.yMax/heat.yFactor).toBeGreaterThan(200);
   }
-  await page.locator('#rpRestoreView').click();
   const restored=await geometry(page);
   expect(restored.scale).toBe(original.scale);
   expect(restored.xMin/restored.xFactor).toBeCloseTo(original.xMin/original.xFactor,9);
@@ -332,47 +348,38 @@ test('focusing a nanowatt clock point survives log and linear switches below the
   await expect(page.getByTestId('evidence-row-experiment')).toHaveAttribute('data-evidence-status','not-closed');
 });
 
-test('leaving a focused log view restores a valid original linear range below the normal log floor',async({page})=>{
-  await axisMaximum(page,'rpCurveXMax',.05);
-  await axisMaximum(page,'rpHeatXMax',.05);
+test('manual axis limits override the workpoint range without a global mode and clearing restores workpoint auto',async({page})=>{
   const before=await exportCalculation(page);
   const original=await geometry(page);
-  expect(original.scale).toBe('lin');
-  const assertOriginalRange=async()=>{
-    const curve=await geometry(page),heat=await geometry(page,'heat');
-    expect(curve.scale).toBe('lin');
-    expect(curve.xMin).toBe(0);
-    expect(curve.xMax).toBeCloseTo(.05,12);
-    expect(heat.xMin).toBe(0);
-    expect(heat.xMax).toBeCloseTo(.05,12);
-    await expect(page.locator('#rpScaleLin')).toHaveClass(/active/);
-    await expect(page.locator('#rpRestoreView')).toHaveAttribute('aria-pressed','true');
-    await hoverCurve(page);
-    await expect(readoutFor(page)).toHaveAttribute('data-mode','hover');
-    expect((await reading(page)).waist).toBe(50);
-  };
-  await page.locator('#rpFocusWorkpoint').click();
+  await axisMaximum(page,'rpCurveXMax',200);
+  await axisMaximum(page,'rpHeatXMax',200);
+  await showRabiChart(page,'curve');
+  await expect(page.locator('#rpCurveXMax')).toHaveAttribute('data-axis-mode','manual');
+  const limited=await geometry(page);
+  expect(limited.xMax/limited.xFactor).toBeCloseTo(200,9);
+  const limitedHeat=await geometry(page,'heat');
+  expect(limitedHeat.xMax/limitedHeat.xFactor).toBeCloseTo(200,9);
+  await expect(page.locator('#rpFocusWorkpoint, #rpRestoreView')).toHaveCount(0);
+  await showRabiChart(page,'curve');
   await page.locator('#rpScaleLog').click();
-  expect((await geometry(page)).scale).toBe('log');
-  await page.locator('#rpRestoreView').click();
-  await assertOriginalRange();
+  const logCurve=await geometry(page);
+  expect(logCurve.scale).toBe('log');
+  expect(logCurve.xMax/logCurve.xFactor).toBeCloseTo(200,9);
+  expect(logCurve.xMin/logCurve.xFactor).toBeGreaterThan(0);
+  const maxInput=page.locator('#rpCurveXMax');
+  await maxInput.fill('');
+  await maxInput.press('Enter');
+  await expect(maxInput).toHaveAttribute('data-axis-mode','auto');
+  const autoLog=await geometry(page);
+  expect(autoLog.scale).toBe('log');
+  expect(autoLog.xMin/autoLog.xFactor).toBeGreaterThan(0);
+  expect(autoLog.xMax/autoLog.xFactor).toBeGreaterThan(original.xMax/original.xFactor);
+  await page.locator('#rpScaleLin').click();
+  const autoLinear=await geometry(page);
+  expect(autoLinear.scale).toBe('lin');
+  expect(autoLinear.xMin/autoLinear.xFactor).toBeCloseTo(original.xMin/original.xFactor,9);
+  expect(autoLinear.xMax/autoLinear.xFactor).toBeCloseTo(original.xMax/original.xFactor,9);
   expect(await exportCalculation(page)).toEqual(before);
-
-  await page.locator('#rpFocusWorkpoint').click();
-  await page.locator('#rpScaleLog').click();
-  expect((await geometry(page)).scale).toBe('log');
-  await page.locator('#rpCalcP').fill('2');
-  await expect(page.locator('#beamNormalizedSummary')).toHaveAttribute('data-status','valid');
-  await expect(page.locator('#rpFocusWorkpoint')).toHaveAttribute('aria-pressed','true');
-  const changedRange=await geometry(page);
-  expect(changedRange.scale).toBe('log');
-  expect(changedRange.xMax/changedRange.xFactor).toBeCloseTo(20,9);
-  await page.locator('#rpRestoreView').click();
-  await assertOriginalRange();
-  const changed=await exportCalculation(page);
-  expect(changed.parameters.power_W).toBeCloseTo(.002,12);
-  expect(changed.parameters.waist_m).toBeCloseTo(before.parameters.waist_m,12);
-  expect(changed.transitionId).toBe(before.transitionId);
 });
 
 test('current power changes retain a fixed comparison while context changes or invalid inputs discard stale readings',async({page},testInfo)=>{
@@ -385,12 +392,13 @@ test('current power changes retain a fixed comparison while context changes or i
   await page.locator('#beamPowerPlane').selectOption('upstream');
   await expect(page.locator('#beamNormalizedSummary')).toHaveAttribute('data-status','invalid');
   await expect(readoutFor(page)).toHaveAttribute('data-mode','empty');
-  await expect(page.locator('#rpFocusWorkpoint')).toBeDisabled();
+  await expect(page.locator('#rpFocusWorkpoint, #rpRestoreView')).toHaveCount(0);
   await expect(page.locator('#rpReadoutNotice')).toContainText(/有效|输入|参数/);
   await page.locator('#beamTransmission').fill('80');
-  await expect(page.locator('#rpFocusWorkpoint')).toBeEnabled();
+  await expect(page.locator('#rpReadoutNotice')).not.toContainText(/有效计算/);
   await page.locator('#rpCalcP').fill('0');
-  await expect(page.locator('#rpFocusWorkpoint')).toBeDisabled();
+  await showRabiChart(page,'curve');
+  await page.locator('#rpScaleLog').click();
   await expect(page.locator('#rpReadoutNotice')).toContainText(/零|正|大于/);
   await page.locator('#rpCalcP').fill('4');
   await pinnedCurve(page,testInfo);

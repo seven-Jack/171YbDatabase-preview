@@ -116,14 +116,6 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
   var chartProbes = null;
   var focusedView = null;
   var focusedPointKey = null;
-  var focusBaseScale = null;
-  let scanRange='workpoint';
-  function leaveFocusedView(){
-    if(focusBaseScale)curveScale=focusBaseScale;
-    focusedView=null;focusedPointKey=null;focusBaseScale=null;
-    document.getElementById('rpScaleLin').classList.toggle('active',curveScale==='lin');
-    document.getElementById('rpScaleLog').classList.toggle('active',curveScale==='log');
-  }
   function workingPointKey(state){return JSON.stringify([state.transition?.id,state.F_lower,state.F_upper,state.pol,
     state.dEff,state.selectedChannel,state.beamDefinition,state.P_mW,state.w_um,state.fR_MHz,state.inputStatus]);}
   function getWorkpoint(){
@@ -150,7 +142,6 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
     focusedView=range?{...range,heatPowerMax:range.powerMax}:null;
     focusedPointKey=workingPointKey(state);
     if(!range)return;
-    focusBaseScale??=curveScale;
     if(autoAxis.x&&autoUnitFlag.x)scaleAxisUnit('x',autoPwrUnit(range.powerMax*getPFactor()));
     if(autoAxis.y&&autoUnitFlag.y)scaleAxisUnit('y',autoRabiUnit(range.rabiMax));
   }
@@ -183,7 +174,16 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
   function getCurvePowerRange() {
     const pf = getPFactor() * pwrFactor(curveAxis.x.unit);
     if(lockedAxes)return {minimum:lockedAxes.curveMin*pf,maximum:lockedAxes.curveMax*pf};
-    if(focusedView)return {minimum:focusedView.powerMin*pf,maximum:focusedView.powerMax*pf};
+    if(focusedView){
+      const minimum=focusedView.powerMin*pf;
+      const automaticMax=focusedView.powerMax*pf;
+      if(!autoAxis.x&&curveAxis.x.max!==null&&Number.isFinite(curveAxis.x.max)){
+        if(curveAxis.x.max>minimum)return {minimum,maximum:curveAxis.x.max};
+        setAxisFeedback(axisInputs.curveX,'上限必须大于当前工作点范围下限；仍显示工作点范围。',true,'range');
+        return {minimum,maximum:automaticMax};
+      }
+      return {minimum,maximum:automaticMax};
+    }
     const minimum = (curveScale === 'log' ? 0.1 : 0) * pf;
     const requested = curveAxis.x.max ?? (curveScale === 'log' ? 5000 : 1000) * pf;
     const maximum = autoAxis.x ? niceAxisMaximum(requested) : requested;
@@ -200,9 +200,14 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
     }
     if(focusedView){
       const wf=waistFactor(heatAxis.yUnit);
+      const Pmin=focusedView.powerMin*pf;
+      const Pmax=heatAxis.xMax!==null&&isFinite(heatAxis.xMax)&&heatAxis.xMax>0?heatAxis.xMax:focusedView.heatPowerMax*pf;
+      const Wmin=focusedView.waistMin*wf;
+      const Wmax=heatAxis.yMax!==null&&isFinite(heatAxis.yMax)&&heatAxis.yMax>0?heatAxis.yMax*wf:focusedView.waistMax*wf;
+      const powerRange=safeAxisRange('heatX',Pmin,Pmax,pf);
+      const waistRange=safeAxisRange('heatY',Wmin,Wmax,wf);
       return {pUnit,wUnit:heatAxis.yUnit,pf,wf,isSigma,
-        Pmin:focusedView.powerMin*pf,Pmax:focusedView.heatPowerMax*pf,
-        Wmin:focusedView.waistMin*wf,Wmax:focusedView.waistMax*wf};
+        Pmin:powerRange.minimum,Pmax:powerRange.maximum,Wmin:waistRange.minimum,Wmax:waistRange.maximum};
     }
     var defaultPmax_mW = curveScale === 'lin' ? 1000 : 5000;
     var Pmin_mW = 0;
@@ -328,8 +333,9 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
       if (fR > maxRabi) maxRabi = fR;
     });
     if (maxRabi <= 0) maxRabi = 1;
+    var manualY=!autoAxis.y&&curveAxis.y.max!==null&&Number.isFinite(curveAxis.y.max)?curveAxis.y.max:null;
     var yMax = safeAxisRange('curveY', 0,
-      lockedAxes?lockedAxes.rabiMax*rf:focusedView?focusedView.rabiMax*rf
+      lockedAxes?lockedAxes.rabiMax*rf:manualY!==null?manualY:focusedView?focusedView.rabiMax*rf
         :autoAxis.y ? niceAxisMaximum(Math.max(curveAxis.y.max ?? 0, maxRabi)) : curveAxis.y.max, rf).maximum;
     drawnLimits.curveX = Pmax;
     drawnLimits.curveY = yMax;
@@ -698,20 +704,20 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
   // Pointer and touch reading are handled together by the read-only probe controller.
   document.getElementById('rpScaleLin').addEventListener('click', function() {
     curveScale = 'lin';
-    if(scanRange==='workpoint')refreshFocusedView(calculator.getState());
+    refreshFocusedView(calculator.getState());
     document.getElementById('rpScaleLin').classList.add('active');
     document.getElementById('rpScaleLog').classList.remove('active');
     redrawAll();
   });
   document.getElementById('rpScaleLog').addEventListener('click', function() {
-    const range=scanRange==='workpoint'&&focusRangeFor(calculator.getState(),'log');
+    const range=focusRangeFor(calculator.getState(),'log');
     const minimum = 0.1 * getPFactor() * pwrFactor(curveAxis.x.unit);
     if (!range && curveAxis.x.max !== null && !hasFiniteRange(minimum, curveAxis.x.max)) {
       setAxisFeedback(rpCurveXMax, '对数功率轴上限必须大于 ' + minimum + ' ' + curveAxis.x.unit + '；已保留原范围。', true, 'range');
       return;
     }
     curveScale = 'log';
-    if(scanRange==='workpoint')refreshFocusedView(calculator.getState());
+    refreshFocusedView(calculator.getState());
     document.getElementById('rpScaleLog').classList.add('active');
     document.getElementById('rpScaleLin').classList.remove('active');
     redrawAll();
@@ -780,11 +786,11 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
     if (rpCurveXUnit) rpCurveXUnit.value = curveAxis.x.unit;
     if (rpCurveYUnit) rpCurveYUnit.value = curveAxis.y.unit;
     if (rpHeatXUnit) rpHeatXUnit.value = curveAxis.x.unit;
-    updateAxisNumber(rpCurveXMax, drawnLimits.curveX ?? curveAxis.x.max, !lockedAxes&&(!!focusedView||autoAxis.x));
-    updateAxisNumber(rpCurveYMax, drawnLimits.curveY ?? curveAxis.y.max, !lockedAxes&&(!!focusedView||autoAxis.y));
+    updateAxisNumber(rpCurveXMax, drawnLimits.curveX ?? curveAxis.x.max, !lockedAxes&&autoAxis.x);
+    updateAxisNumber(rpCurveYMax, drawnLimits.curveY ?? curveAxis.y.max, !lockedAxes&&autoAxis.y);
   }
   function rangeMinimum(key) {
-    if (key === 'curveX') return ((focusBaseScale??curveScale) === 'log' ? 0.1 : 0) * getPFactor() * pwrFactor(curveAxis.x.unit);
+    if (key === 'curveX') return (curveScale === 'log' ? 0.1 : 0) * getPFactor() * pwrFactor(curveAxis.x.unit);
     if (key === 'heatX') return 0;
     if (key === 'curveY') return 0;
     const visible = waistSeries.filter((_, index) => curveVisible[index]);
@@ -794,9 +800,8 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
     if(lockedAxes)return;
     try {
       const value = parseAxisMaximum(input.value, { minimum: rangeMinimum(key) });
-      scanRange='global';
-      leaveFocusedView();
       apply(value);
+      refreshFocusedView(calculator.getState());
       setAxisFeedback(input, value === null ? '自动范围；清空输入即恢复自动。' : '', false);
       redrawAll();
     } catch (error) {
@@ -838,8 +843,8 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
     const range=getHeatRange();
     rpHeatXUnit.value=curveAxis.x.unit;
     rpHeatYUnit.value=heatAxis.yUnit;
-    updateAxisNumber(axisInputs.heatX, range.Pmax, !lockedAxes&&(!!focusedView||heatAxis.xMax === null));
-    updateAxisNumber(axisInputs.heatY, range.Wmax, !lockedAxes&&(!!focusedView||heatAxis.yMax === null));
+    updateAxisNumber(axisInputs.heatX, range.Pmax, !lockedAxes&&heatAxis.xMax === null);
+    updateAxisNumber(axisInputs.heatY, range.Wmax, !lockedAxes&&heatAxis.yMax === null);
   }
   for (const [inputKey, stateKey] of [['heatX', 'xMax'], ['heatY', 'yMax']]) {
     const input = axisInputs[inputKey];
@@ -1122,7 +1127,7 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
   function redrawAll() {
     var state = calculator ? calculator.getState() : null;
     if (!state) return;
-    if(!lockedAxes&&scanRange==='workpoint'&&focusedPointKey!==workingPointKey(state))refreshFocusedView(state);
+    if(!lockedAxes&&focusedPointKey!==workingPointKey(state))refreshFocusedView(state);
     updatePowerConvention();
     const d = state.dEff;
     const scan=document.getElementById('rabiScanCharts');
@@ -1548,18 +1553,7 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
   });
   document.getElementById('powerAxisConvention').addEventListener('change',redrawAll);
   chartProbes=initChartProbes({calculator,getGeometry:kind=>kind==='curve'?curveGeom:heatGeom,
-    buildTooltip:buildRabiProbeTooltip,showCompactTooltip,scheduleTooltipHide,hideTooltip,getWorkpoint,
-    canFocusWorkpoint:()=>!lockedAxes&&!!focusRangeFor(calculator.getState()),
-    isFocused:()=>scanRange==='workpoint',
-    focusWorkpoint(){
-      if(scanRange==='workpoint')return;
-      scanRange='workpoint';
-      refreshFocusedView(calculator.getState());
-      for(const input of Object.values(axisInputs))setAxisFeedback(input,'',false);
-      redrawAll();
-    },
-    restoreView(){scanRange='global';leaveFocusedView();redrawAll();}
-  });
+    buildTooltip:buildRabiProbeTooltip,showCompactTooltip,scheduleTooltipHide,hideTooltip,getWorkpoint});
   function applyChartTheme(){
     chartGrid.dataset.chartTheme=presentation.theme.value;
     chartTheme=presentation.theme.value==='paper' ? paperTheme : screenTheme;
@@ -1634,10 +1628,10 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
     let focus=null;
     if(focusedView){
       const {scale,...ranges}=focusedView;
-      focus={...ranges,baseScale:focusBaseScale};
+      focus={...ranges,baseScale:curveScale};
     }
     return {
-      scale:curveScale,rangeMode:scanRange,powerAxis:document.getElementById('powerAxisConvention').value,theme:presentation.theme.value,
+      scale:curveScale,rangeMode:'workpoint',powerAxis:document.getElementById('powerAxisConvention').value,theme:presentation.theme.value,
       units:{power:curveAxis.x.unit,rabi:curveAxis.y.unit,waist:heatAxis.yUnit},
       maxima:{curveX:curveAxis.x.max,curveY:curveAxis.y.max,heatX:heatAxis.xMax,heatY:heatAxis.yMax},
       autoAxes:{...autoAxis},autoUnits:{...autoUnitFlag},
@@ -1646,27 +1640,20 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
     };
   }
   function applyChartView(view){
-    leaveFocusedView();
-    scanRange=view.rangeMode??(view.focus?'workpoint':'global');
+    focusedView=null;focusedPointKey=null;
     curveScale=view.scale;
     document.getElementById('rpScaleLin').classList.toggle('active',curveScale==='lin');
     document.getElementById('rpScaleLog').classList.toggle('active',curveScale==='log');
     document.getElementById('powerAxisConvention').value=view.powerAxis;
-    curveAxis.x={unit:view.units.power,max:view.maxima.curveX};
-    curveAxis.y={unit:view.units.rabi,max:view.maxima.curveY};
-    heatAxis={xMax:view.maxima.heatX,yMax:view.maxima.heatY,yUnit:view.units.waist};
+    curveAxis.x.unit=view.units.power;curveAxis.x.max=view.maxima.curveX;
+    curveAxis.y.unit=view.units.rabi;curveAxis.y.max=view.maxima.curveY;
+    heatAxis.xMax=view.maxima.heatX;heatAxis.yMax=view.maxima.heatY;heatAxis.yUnit=view.units.waist;
     autoAxis={...view.autoAxes};
     autoUnitFlag={...view.autoUnits};
     waistSeries=view.series.map(series=>series.waist_um);
     curveVisible=view.series.map(series=>series.visible);
     waistIsDefault=view.series.map(series=>series.preset);
     lockedAxes=view.fixedAxes?{...view.fixedAxes}:null;
-    if(view.focus){
-      const {baseScale,...ranges}=view.focus;
-      focusedView={...ranges,scale:curveScale};
-      focusBaseScale=baseScale;
-      focusedPointKey=workingPointKey(calculator.getState());
-    }
     fixedColor=view.color?{...view.color}:null;
     presentation.colorMode.value=fixedColor?'fixed':'auto';
     presentation.colorLimits.hidden=!fixedColor;

@@ -8,12 +8,9 @@ const keyFor = state => JSON.stringify([state.transition?.id,state.F_lower,state
   [state.selectedChannel.F,state.selectedChannel.Fp,state.selectedChannel.m,state.selectedChannel.mp,state.selectedChannel.q],state.beamDefinition]);
 
 /** Read-only plot interactions. Pins contain canonical model values, never calculator inputs. */
-export function initChartProbes({calculator,getGeometry,buildTooltip,showCompactTooltip,scheduleTooltipHide,hideTooltip,
-  focusWorkpoint,restoreView,isFocused,canFocusWorkpoint,getWorkpoint}) {
+export function initChartProbes({calculator,getGeometry,buildTooltip,showCompactTooltip,scheduleTooltipHide,hideTooltip,getWorkpoint}) {
   const kinds=['curve','heat'], slots={};
   let contextKey;
-  const focusButton=document.getElementById('rpFocusWorkpoint');
-  const restoreButton=document.getElementById('rpRestoreView');
   const notice=document.getElementById('rpReadoutNotice');
   for(const kind of kinds){
     const prefix=kind==='curve'?'rpCurve':'rpHeat';
@@ -160,8 +157,6 @@ export function initChartProbes({calculator,getGeometry,buildTooltip,showCompact
     });
     slot.clear.addEventListener('click',()=>clear(kind));
   }
-  focusButton.addEventListener('click',()=>{focusWorkpoint();sync();});
-  restoreButton.addEventListener('click',()=>{restoreView();sync();});
   function sync(){
     const state=calculator.getState(),key=keyFor(state);
     const changed=contextKey!==key || !canRead();contextKey=key;
@@ -176,15 +171,11 @@ export function initChartProbes({calculator,getGeometry,buildTooltip,showCompact
       render(kind);
     }
     hideTooltip?.();
-    focusButton.disabled=!canRead()||!(state.P_mW>0&&state.w_um>0&&state.fR_MHz>0)||(canFocusWorkpoint&&!canFocusWorkpoint());
     const locked=document.getElementById('chartRangeMode')?.value==='fixed';
-    focusButton.setAttribute('aria-pressed',String(isFocused()));
-    restoreButton.setAttribute('aria-pressed',String(!isFocused()));
-    focusButton.title=locked?'先解除坐标锁定即可聚焦':focusButton.disabled?'需有效、非零且可显示的功率、束腰与耦合强度':'仅调整两图的显示范围';
-    restoreButton.disabled=locked;
+    const positiveWorkpoint=canRead()&&state.P_mW>0&&state.w_um>0&&state.fR_MHz>0;
     const text=canRead()&&state.P_mW===0&&getGeometry('curve')?.scale==='log'
       ?'零功率无法在曲线的对数功率轴上标记。切换到线性轴可查看该工作点。'
-      :locked?'两图已锁定坐标范围，可直接比较不同工作点。':focusButton.disabled?'工作点不可聚焦：请提供有效、非零且可显示的功率、束腰与耦合强度。':isFocused()?'已聚焦工作点 · 点击标记可固定精确读数。':'点击工作点标记固定精确读数。';
+      :locked?'两图已锁定坐标范围，可直接比较不同工作点。':!canRead()?'当前输入未形成有效计算。':!positiveWorkpoint?'工作点需有效、非零的功率、束腰与耦合强度才能显示在扫描图中。':'扫描始终围绕当前工作点；点击工作点标记固定精确读数。';
     if(notice.textContent!==text)notice.textContent=text;
   }
   return Object.freeze({

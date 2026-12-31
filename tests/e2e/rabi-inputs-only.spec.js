@@ -107,7 +107,8 @@ test('input definitions, chart workpoint and evidence entry remain available wit
   await expect(definitions.locator('.beam-input-equations > span')).toHaveCount(3);
   await expect(definitions.getByRole('heading', { name: '符号说明' })).toBeVisible();
   await expect(page.locator('#rabiScan')).toBeVisible();
-  await expect(page.locator('#rpFocusWorkpoint')).toBeVisible();
+  await expect(page.locator('#rpFocusWorkpoint, #rpRestoreView')).toHaveCount(0);
+  await expect(page.locator('#rpReadoutNotice')).toBeVisible();
   await expect(page.locator('#rabiFormulaOpen')).toBeVisible();
   await expect(page.locator('#rabiResult .result-evidence a[href="#selectedSource"]')).toHaveCount(1);
   await expect(page.locator('#rabiResult .result-evidence a[href="#evidenceReview"]')).toHaveCount(1);
