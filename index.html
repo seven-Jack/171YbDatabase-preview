@@ -417,11 +417,20 @@
     <div class="coupling-inputs">
       <h3 id="rabiParametersTitle">光场参数</h3>
       <fieldset id="calcSolveFor" class="rabi-solve-direction">
-        <legend>计算方向</legend>
+        <legend>待求量</legend>
         <div class="rabi-solve-choices">
-          <label><input type="radio" name="calcSolveFor" value="rabi" checked><span>正算 Ω/2π</span></label>
-          <label><input type="radio" name="calcSolveFor" value="power"><span>反算功率</span></label>
-          <label><input type="radio" name="calcSolveFor" value="waist"><span>反算束腰</span></label>
+          <label>
+            <input type="radio" name="calcSolveFor" value="rabi" checked>
+            <span><span class="rabi-solve-name">Rabi 频率</span><var>Ω/(2π)</var></span>
+          </label>
+          <label>
+            <input type="radio" name="calcSolveFor" value="power">
+            <span data-solve-quantity="power"><span class="rabi-solve-name">驱动光功率</span><var>P<sub hidden>q</sub></var></span>
+          </label>
+          <label>
+            <input type="radio" name="calcSolveFor" value="waist">
+            <span data-solve-quantity="waist"><span class="rabi-solve-name">束腰半径</span><var>w₀</var></span>
+          </label>
         </div>
       </fieldset>
     <p id="inputError" data-testid="input-error" class="error-message rabi-input-error" hidden></p>
@@ -467,7 +476,7 @@
         <label class="beam-definition-field" id="beamTransmissionField" for="beamTransmission" hidden><span>传输效率 η（%）</span><input id="beamTransmission" type="number" inputmode="decimal" min="0" max="100" step="any" placeholder="填写实测或假设值" aria-describedby="beamTransmissionHint"><small id="beamTransmissionHint">填写上游到原子处的实测或假设透射率。</small></label>
         <label class="beam-definition-field" id="beamOrientationField" for="beamLinearOrientation" hidden><span>线偏振相对于量子化轴 B</span><select id="beamLinearOrientation"><option value="">请选择分量分配</option><option value="parallel">平行 B：π 占 100%</option><option value="perpendicular">垂直 B：σ⁺ / σ⁻ 各占 50%</option><option value="manual">手动指定当前分量占比</option></select></label>
         <label class="beam-definition-field" id="beamFractionField" for="beamManualFraction" hidden><span>当前分量占总功率（%）</span><input id="beamManualFraction" type="number" inputmode="decimal" min="0" max="100" step="any" placeholder="填写已知分量占比" aria-describedby="beamFractionHint"><small id="beamFractionHint">π 为 0–100%，单个 σ 分量为 0–50%。</small></label>
-        <label class="beam-definition-field" for="beamSizeKind"><span>1/e² 强度尺寸定义</span><select id="beamSizeKind"><option value="radius">半径 w₀</option><option value="diameter">直径 D = 2w₀</option></select><small>光强降到峰值的 1/e² 处，离束轴的距离为 w₀。</small></label>
+        <label class="beam-definition-field" for="beamSizeKind"><span>1/e² 强度尺寸定义</span><select id="beamSizeKind"><option value="radius">半径 w₀</option><option value="diameter">直径 D = 2w₀</option></select><small>高斯光束的 1/e² 强度半径为 w₀，光束直径 D = 2w₀。</small></label>
       </div>
     </details>
     <p id="beamDefinitionNotice" class="beam-definition-notice" role="status" hidden></p>

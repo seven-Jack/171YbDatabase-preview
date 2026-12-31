@@ -105,7 +105,7 @@ export function initOnboarding({ calculator }) {
     } else if (step === 3) {
       setText(title, '计算 Rabi 频率');
       const ready = matchesWorkpoint(state);
-      const help = state.solveFor !== 'rabi' ? '将计算方向切换为「正算 Ω/2π」。' :
+      const help = state.solveFor !== 'rabi' ? '将待求量切换为「Rabi 频率」。' :
         '调整功率和束腰，让「进入计算」显示 Pq = 1 mW、w₀ = 500 µm。';
       setText(instruction, ready ? '原子处分量功率为 1 mW，束腰半径为 500 µm。读出 Ω/2π 后，点击「核对结果」。' : help);
       mark([workpointTarget(state)]);

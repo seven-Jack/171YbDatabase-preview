@@ -101,12 +101,16 @@ test.afterEach(async ({ page }) => {
   expect(browserProblems.get(page), 'No production script exceptions or missing resources').toEqual([]);
 });
 
-test('direction tiles expose one checked radio and update the workpoint by keyboard and pointer', async ({ page }, testInfo) => {
-  const directions = page.getByRole('group', { name: '计算方向' });
-  const rabi = directions.getByRole('radio', { name: '正算 Ω/2π' });
-  const power = directions.getByRole('radio', { name: '反算功率' });
-  const waist = directions.getByRole('radio', { name: '反算束腰' });
+test('solve quantity tiles show beam definitions and update the workpoint by keyboard and pointer', async ({ page }, testInfo) => {
+  const directions = page.getByRole('group', { name: '待求量' });
+  const rabi = directions.getByRole('radio', { name: 'Rabi 频率 Ω/(2π)' });
+  const power = rabiDirection(page, 'power');
+  const waist = rabiDirection(page, 'waist');
+  const tile = radio => radio.locator('..').locator(':scope > span');
   await expect(directions.getByRole('radio')).toHaveCount(3);
+  await expect(power).toHaveAccessibleName(/^原子处分量功率 P\s*q$/);
+  await expect(tile(power).locator('sub')).toBeVisible();
+  await expect(waist).toHaveAccessibleName('束腰半径 w₀');
   await page.locator('#rpCalcP').fill('4');
 
   async function expectDirection(active, key) {
@@ -116,21 +120,25 @@ test('direction tiles expose one checked radio and update the workpoint by keybo
     await expect(page.locator('.rabi-output-field input[type="number"]')).toHaveAttribute('readonly', '');
     const inputs = page.locator('#rpCalcMini input[type="number"]:not([readonly])');
     await expect(inputs).toHaveCount(2);
-    await expect(active.locator('..').locator('span')).toHaveCSS('background-color', 'rgb(231, 242, 250)');
+    await expect(tile(active)).toHaveCSS('background-color', 'rgb(231, 242, 250)');
   }
   await expectDirection(rabi, 'rabi');
   const tiles = await directions.getByRole('radio').evaluateAll(radios => radios.map(radio => {
     const { x, y, width, height } = radio.getBoundingClientRect();
-    return { x, y, width, height };
+    const [name, symbol] = radio.nextElementSibling.children;
+    const range = document.createRange();
+    range.selectNodeContents(name);
+    return { x, y, width, height, nameLines: range.getClientRects().length,
+      symbolBelow: symbol.getBoundingClientRect().top >= name.getBoundingClientRect().bottom };
   }));
-  expect(tiles.every(tile => tile.y === tiles[0].y && Math.abs(tile.width - tiles[0].width) < 1 && tile.height >= 44)).toBe(true);
+  expect(tiles.every(tile => tile.y === tiles[0].y && tile.width >= 44 && tile.height >= 44 && tile.nameLines === 1 && tile.symbolBelow)).toBe(true);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(testInfo.project.use.viewport.width);
 
   await rabi.press('ArrowRight');
   await expectDirection(power, 'power');
   await expect(power).toBeFocused();
-  await expect(power.locator('..').locator('span')).toHaveCSS('outline-style', 'solid');
-  await expect(power.locator('..').locator('span')).toHaveCSS('outline-width', '2px');
+  await expect(tile(power)).toHaveCSS('outline-style', 'solid');
+  await expect(tile(power)).toHaveCSS('outline-width', '2px');
   await page.keyboard.press('Tab');
   await expect(page.locator('#rpCalcR')).toBeFocused();
   await page.keyboard.press('Shift+Tab');
@@ -145,6 +153,23 @@ test('direction tiles expose one checked radio and update the workpoint by keybo
   await activate(power);
   await expectDirection(power, 'power');
   await expect(page.locator('#rabiResult strong')).toHaveText('4 mW');
+
+  await openDefinitions(page);
+  await page.locator('#beamPowerPlane').selectOption('upstream');
+  await expect(power).toHaveAccessibleName(/^上游分量功率 P\s*q$/);
+  await page.locator('#beamTransmission').fill('80');
+  await page.locator('#beamPowerBasis').selectOption('linear-total');
+  await expect(power).toHaveAccessibleName('上游总功率 P');
+  await expect(tile(power).locator('sub')).toBeHidden();
+  await page.locator('#beamPowerPlane').selectOption('atoms');
+  await expect(power).toHaveAccessibleName('原子处总功率 P');
+  await page.locator('#beamSizeKind').selectOption('diameter');
+  await expect(waist).toHaveAccessibleName('光束直径 D');
+  await page.locator('#beamSizeKind').selectOption('radius');
+  await expect(waist).toHaveAccessibleName('束腰半径 w₀');
+  await page.locator('#beamPowerBasis').selectOption('component');
+  await expect(power).toHaveAccessibleName(/^原子处分量功率 P\s*q$/);
+  await expect(power).toBeChecked();
 });
 
 test('all fields convert in both directions while the three solve modes preserve the workpoint', async ({ page }) => {
@@ -348,6 +373,8 @@ test('versioned configuration restores input definitions and recomputes instead 
   await expect(page.locator('#beamTransmission')).toHaveValue('80');
   await expect(page.locator('#beamManualFraction')).toHaveValue('50');
   await expect(page.locator('#beamSizeKind')).toHaveValue('diameter');
+  await expect(rabiDirection(page, 'power')).toHaveAccessibleName('上游总功率 P');
+  await expect(rabiDirection(page, 'waist')).toHaveAccessibleName('光束直径 D');
   await expectPhysical(page, 'power', 1);
   await expectPhysical(page, 'waist', 100);
   await expectPhysical(page, 'rabi', referenceHz);

@@ -647,9 +647,9 @@ html[data-guide-active="true"] .rabi-viz-section .guide-target:not(tr, line) { o
   background: var(--calc-card);
 }
 .coupling-inputs h3 { margin: 0 0 12px; font-size: var(--calc-panel-size); }
-.rabi-solve-direction { min-inline-size: 0; margin: 0; padding: 0; border: 0; }
+.rabi-solve-direction { container: rabi-quantity / inline-size; min-inline-size: 0; margin: 0; padding: 0; border: 0; }
 .rabi-solve-direction legend { padding: 0; margin-block-end: 4px; }
-.rabi-solve-choices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.rabi-solve-choices { display: grid; grid-template-columns: repeat(3, minmax(max-content, 1fr)); gap: 8px; }
 .rabi-solve-choices label { position: relative; display: grid; }
 .rabi-solve-choices input {
   position: absolute;
@@ -660,17 +660,28 @@ html[data-guide-active="true"] .rabi-viz-section .guide-target:not(tr, line) { o
   opacity: 0;
   cursor: pointer;
 }
-.rabi-solve-choices span {
-  display: grid;
-  place-items: center;
+.rabi-solve-choices label > span {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 2px;
   min-height: var(--calc-touch-height);
-  padding: 6px;
+  padding: 6px 4px;
   border: 1px solid var(--calc-control);
   border-radius: 8px;
   background: var(--calc-card);
   color: var(--calc-ink);
+  line-height: 1.35;
   text-align: center;
   overflow-wrap: anywhere;
+}
+.rabi-solve-choices var { white-space: nowrap; }
+@container rabi-quantity (max-width: 290px) {
+  .rabi-solve-choices label > span { font-size: 13px; }
+}
+@container rabi-quantity (max-width: 235px) {
+  .rabi-solve-choices { grid-template-columns: minmax(0, 1fr); }
 }
 .rabi-solve-choices input:hover + span { border-color: var(--calc-accent); }
 .rabi-solve-choices input:checked + span {

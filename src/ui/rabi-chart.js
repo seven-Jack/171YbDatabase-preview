@@ -1201,6 +1201,8 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
   const fieldValues={power:1,rabi:null,waist:50};
   const direction=document.getElementById('calcSolveFor');
   const getDirection=()=>direction.querySelector(':checked').value;
+  const powerTile=direction.querySelector('[data-solve-quantity="power"]');
+  const waistTile=direction.querySelector('[data-solve-quantity="waist"]');
   const errorElement=document.getElementById('inputError');
   const definitionSettings=document.getElementById('beamDefinitionSettings');
   const definitionControls={
@@ -1256,10 +1258,17 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
     const sigma=calculator.getState().pol!=='pi';
     definitionControls.manualFraction.max=sigma?'50':'100';
     document.querySelector('#beamFractionField > span').textContent=`当前分量占总功率（0–${sigma?'50':'100'}%）`;
-    document.getElementById('rpPowerTitle').textContent=(upstream?'上游':'原子处')+(total?'总功率':'分量功率');
+    const powerName=(upstream?'上游':'原子处')+(total?'总功率':'分量功率');
+    document.getElementById('rpPowerTitle').textContent=powerName;
+    powerTile.querySelector('.rabi-solve-name').textContent=powerName;
+    powerTile.querySelector('sub').hidden=total;
     const diameter=definitionControls.sizeKind.value==='diameter';
-    document.getElementById('rpWaistTitle').textContent=diameter?'光束直径':'束腰半径';
-    document.getElementById('rpWaistSymbol').textContent=diameter?'D':'w₀';
+    const sizeName=diameter?'光束直径':'束腰半径';
+    const sizeSymbol=diameter?'D':'w₀';
+    document.getElementById('rpWaistTitle').textContent=sizeName;
+    document.getElementById('rpWaistSymbol').textContent=sizeSymbol;
+    waistTile.querySelector('.rabi-solve-name').textContent=sizeName;
+    waistTile.querySelector('var').textContent=sizeSymbol;
   }
   function setDefinitionControls(definition){
     const def=validateBeamDefinition(definition);
