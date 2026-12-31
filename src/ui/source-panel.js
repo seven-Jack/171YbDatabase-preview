@@ -291,6 +291,7 @@ export function initSourcePanel(calculator,decoratedCoreTransitions=[]) {
   if (!panel||!context) return Object.freeze({destroy(){}});
   if (activePanels.has(panel)) return activePanels.get(panel);
   const details=document.getElementById('selectedSource');
+  const rabiSourceReference=document.getElementById('rabiSourceReference');
   const evidence=document.createElement('section');
   evidence.id='evidenceReview';
   evidence.dataset.testid='evidence-review';
@@ -318,8 +319,33 @@ export function initSourcePanel(calculator,decoratedCoreTransitions=[]) {
     const issue=state.selectionIssue;
     const selectionStatus=view.selectedChannel?'ready':view.status;
     const contextKey=JSON.stringify([view.transition?.id,state.F_lower,state.F_upper,view.channel,selectionStatus,issue]);
+    const updateRabiSourceReference=(transition,issueState)=>{
+      if(!rabiSourceReference)return;
+      if(issueState||!transition){
+        rabiSourceReference.hidden=true;
+        rabiSourceReference.replaceChildren();
+        return;
+      }
+      const Fp=state.selectedChannel?.Fp ?? state.F_upper;
+      const branchText=Number.isFinite(Fp)?` · F′=${fLabel(Fp)}`:'';
+      const sourceId=getDipoleQuantity(transition.id,Fp)?.sourceId ?? getQuantity(transition.id,'wavelength_vac_nm')?.sourceId;
+      const source=sourceId && getSourceRecord(sourceId);
+      rabiSourceReference.hidden=false;
+      if(source){
+        const label=document.createElement('span');label.textContent='来源参考：';
+        const link=document.createElement('a');link.href='#selectedSource';link.dataset.rabiSourceLink='';
+        link.dataset.sourceId=sourceId;link.dataset.sourceBranch=String(Fp);
+        link.textContent=`来源 · ${dipoleSourceName(source,transition.id)}${branchText}`;
+        rabiSourceReference.replaceChildren(label,link);
+      }else{
+        const text=document.createElement('span');text.dataset.rabiSourceMissing='';
+        text.textContent=`来源 · 当前记录未提供来源标识${branchText}`;
+        rabiSourceReference.replaceChildren(text);
+      }
+    };
     if(contextKey!==lastContextKey){
       lastContextKey=contextKey;
+      const rabiContext=Boolean(context.closest('#secRabi'));
       if (issue) {
         context.dataset.status=issue.status;
         const request=issue.requested;
@@ -330,8 +356,11 @@ export function initSourcePanel(calculator,decoratedCoreTransitions=[]) {
           typeof request?.pol==='string'?polLabel(request.pol):null].filter(Boolean).join(' · ');
         context.innerHTML=`<strong data-selection-transition>${escapeHTML(transition)}</strong>
           <span class="selection-context-channel" data-selection-channel>${escapeHTML(channel)}</span>`;
-      } else if (!view.transition) context.innerHTML='<span>当前计算对象</span><strong>请先选择跃迁</strong>';
-      else {
+        updateRabiSourceReference(null,issue);
+      } else if (!view.transition) {
+        context.innerHTML='<span>当前计算对象</span><strong>请先选择跃迁</strong>';
+        updateRabiSourceReference(null,issue);
+      } else {
         const transition=decoratedCoreTransitions.find(row=>row.id===view.transition.id)||view.transition;
         context.dataset.status=selectionStatus;
         const wavelength=getTransitionWavelength(transition.id,{F:state.F_lower,Fp:state.F_upper});
@@ -340,13 +369,15 @@ export function initSourcePanel(calculator,decoratedCoreTransitions=[]) {
           : '未记录';
         const offset=formatZeroFieldOffset(wavelength.zeroFieldOffset);
         const waveText=[wavelengthLabel(wavelength),value,wavelength.sourceConflict?'频率推导，原表有冲突':''].filter(Boolean).join(' · ');
-        const sourceId=getDipoleQuantity(transition.id,state.F_upper)?.sourceId ?? getQuantity(transition.id,'wavelength_vac_nm')?.sourceId;
+        const Fp=state.selectedChannel?.Fp ?? state.F_upper;
+        const sourceId=getDipoleQuantity(transition.id,Fp)?.sourceId ?? getQuantity(transition.id,'wavelength_vac_nm')?.sourceId;
         const source=sourceId && getSourceRecord(sourceId);
         context.innerHTML=`<strong data-selection-transition>${escapeHTML(transition.id)} · ${escapeHTML(transition.lower)} → ${escapeHTML(transition.upper)}</strong>
           <span data-wavelength-reference="${escapeHTML(wavelength.reference)}">${escapeHTML(waveText)}</span>
           ${offset?`<span data-zero-field-offset>零场频移（相对重心） ${escapeHTML(offset)}</span>`:''}
           <span class="selection-context-channel" data-selection-channel>${selectionStatus==='needs-channel'?'候选分支 · ':''}${escapeHTML(view.channel)}</span>${selectionStatus==='needs-channel'?'':`<span class="context-status">${escapeHTML(view.selectedChannel?'使用所选通道':view.statusText)}</span>`}
-          ${source?`<a href="#selectedSource">来源 · ${escapeHTML(dipoleSourceName(source,transition.id))}</a>`:''}`;
+          ${source && !rabiContext?`<a href="#selectedSource">来源 · ${escapeHTML(dipoleSourceName(source,transition.id))}</a>`:''}`;
+        updateRabiSourceReference(transition,issue);
       }
     }
     if (details) details.hidden=Boolean(issue && issue.requested?.transitionId!==state.transition.id);
@@ -358,6 +389,9 @@ export function initSourcePanel(calculator,decoratedCoreTransitions=[]) {
     }
     context.dataset.datasetVersion=DATASET_VERSION;
   };
+  const toolContext=context.closest('.tools-context-section');
+  const onToolChange=()=>{lastContextKey=null;render(calculator.getState());};
+  toolContext?.addEventListener('docs-tool-change',onToolChange);
   const unsubscribe=calculator.onChange(render);
   const openEvidence=(showCalculationRecord=false)=>{
     if(details)details.open=true;
@@ -373,7 +407,7 @@ export function initSourcePanel(calculator,decoratedCoreTransitions=[]) {
     openEvidence(link.dataset.evidenceOpen==='calculation');
   };
   document.addEventListener('click',onEvidenceLink);
-  const api=Object.freeze({openEvidence,destroy(){unsubscribe?.();document.removeEventListener('click',onEvidenceLink);evidence.remove();activePanels.delete(panel);}});
+  const api=Object.freeze({openEvidence,destroy(){unsubscribe?.();toolContext?.removeEventListener('docs-tool-change',onToolChange);document.removeEventListener('click',onEvidenceLink);evidence.remove();activePanels.delete(panel);}});
   activePanels.set(panel,api);
   return api;
 }

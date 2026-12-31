@@ -90,6 +90,32 @@ test('Rabi offers the T lines directly and uses exact nS results for keyboard se
   await expect(matches).toHaveCount(1);
 });
 
+test('Rabi source reference sits at the bottom source area and follows transition and F′ branch', async ({ page }) => {
+  await openRabi(page, ['T2', .5, 1.5, 'sigmap', '0.5|0.5|1.5|1.5|1', null]);
+  const ref = page.locator('#rabiSourceReference');
+  await expect(page.locator('#currentContext a[href="#selectedSource"]')).toHaveCount(0);
+  await expect(page.locator('#toolsContextSection .tools-context-actions a')).toHaveCount(2);
+  await expect(page.locator('[data-rabi-sources-slot] #rabiSourceReference')).toHaveCount(1);
+  await expect(ref).toBeVisible();
+  await expect(ref.locator('a')).toHaveAttribute('href', '#selectedSource');
+  await expect(ref.locator('a')).toContainText('来源 · Kroeze 等 · 表 10 · F′=3/2');
+  await expect(ref.locator('a')).toHaveAttribute('data-source-id', 'ref-01');
+  await expect(ref.locator('a')).toHaveAttribute('data-source-branch', '1.5');
+
+  await chooseRabiTransition(page, 'T3');
+  await expect(ref.locator('a')).toContainText('T3 内部补充记录 · F′=1/2');
+  await expect(ref.locator('a')).toHaveAttribute('data-source-id', 'internal-t3-20260908');
+  await expect(ref.locator('a')).toHaveAttribute('data-source-branch', '0.5');
+
+  await openRabi(page, ['R2', .5, 1.5, 'sigmap', '0.5|0.5|1.5|1.5|1', null]);
+  await expect(ref.locator('a')).toHaveAttribute('data-source-id', 'internal-r017-20261110');
+  await expect(ref.locator('a')).toContainText('F′=3/2');
+  await expect(ref.locator('a')).not.toHaveAttribute('href', /Calculation/);
+
+  await openRabi(page, ['NS-legacy', .5, .5, 'sigmap', '0.5|-0.5|0.5|0.5|1', null]);
+  await expect(page.locator('#rabiSourceReference')).toBeHidden();
+});
+
 test('Rabi displays the restored legacy ID and exact channel after opening an old link or config', async ({ page }) => {
   const key = '0.5|0.5|1.5|1.5|1';
   await openRabi(page, ['R2', .5, 1.5, 'sigmap', key, null]);
@@ -227,11 +253,18 @@ test('Rabi keeps both selector labels beside their fields and fits long options 
       scrollWidth: document.documentElement.scrollWidth,
     };
   });
+  const baselineWidth = Math.min(535.25, layout.channelAvailable);
+  const expectedWidth = baselineWidth * 2 / 3;
   expect(layout.labelsBeside).toBe(true);
-  expect(layout.channelWidth).toBeCloseTo(Math.min(535.25, layout.channelAvailable), 1);
-  expect(layout.sameRow).toBe(layout.roomBesideTransition >= 535.25);
+  expect(layout.channelWidth).toBeCloseTo(expectedWidth, 1);
+  if (page.viewportSize().width <= 640) expect(layout.channelWidth).toBeCloseTo(169, 1);
+  else expect(layout.channelWidth).toBeCloseTo(535.25 * 2 / 3, 1);
+  expect(layout.sameRow).toBe(layout.roomBesideTransition >= expectedWidth);
   expect(layout.transitionWidth).toBeLessThan(350);
   expect(layout.scrollWidth).toBe(layout.width);
+  await expect(page.locator('#currentContext a')).toHaveCount(0);
+  await expect(page.locator('#rabiSourceReference')).toBeVisible();
+  await expect(page.locator('#rabiSourceReference a')).toHaveAttribute('href', '#selectedSource');
 
   await channel.click();
   const picker = await channel.evaluate(select => {
@@ -261,7 +294,7 @@ test('Rabi keeps both selector labels beside their fields and fits long options 
   await expect(match).toBeInViewport({ratio:1});
   const openLayout = await panel.evaluate(node => {
     const bounds = node.getBoundingClientRect();
-    const source = document.querySelector('#currentContext a').getBoundingClientRect();
+    const source = document.querySelector('#rabiSourceReference a').getBoundingClientRect();
     const left = Math.max(bounds.left, source.left);
     const right = Math.min(bounds.right, source.right);
     const top = Math.max(bounds.top, source.top);

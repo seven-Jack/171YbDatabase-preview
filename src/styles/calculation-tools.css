@@ -534,8 +534,8 @@ html[data-guide-active="true"] .rabi-viz-section .guide-target:not(tr, line) { o
 .calculation-object-slot .tools-selection > .tools-transition-field { width: var(--rabi-transition-field-width); }
 .calculation-object-slot .tools-selection > label { width: max-content; }
 .calculation-object-slot .tools-selection > label select {
-  /* Double the measured 267.625px control, excluding the label and gap. */
-  width: 535.25px;
+  /* Two-thirds of the measured baseline 73bb2be width: 535.25px * 2 / 3. */
+  width: calc(535.25px * 2 / 3);
   max-width: 100%;
 }
 .calculation-object-slot .tools-selection > label select,
@@ -920,6 +920,9 @@ html[data-guide-active="true"] .rabi-solve-choices input.guide-target + span {
 .rabi-disclosures { display: grid; gap: 0; margin-top: 20px; border-top: 1px solid var(--calc-rule); }
 .rabi-disclosures > :is(.rabi-records, .rabi-disclosure-button, .rabi-sources-slot) { border-bottom: 1px solid var(--calc-rule); }
 .rabi-sources-slot .object-workspace { margin: 0; padding: 0; border: 0; background: transparent; }
+.rabi-source-reference { margin: 0; padding: 8px 0; border-bottom: 1px solid var(--calc-rule); color: var(--calc-muted); font-size: var(--calc-note-size); overflow-wrap: anywhere; }
+.rabi-source-reference[hidden] { display: none; }
+.rabi-source-reference a { color: var(--calc-accent); }
 .rabi-disclosures .rabi-disclosure-button { text-align: start; border-radius: 0; border-width: 0 0 1px; background: transparent; }
 .rabi-disclosures summary, .rabi-disclosure-button, .beam-definition-settings > summary, .chart-presentation > summary { min-height: var(--calc-control-height); padding: 8px 0; }
 .rabi-record-actions { justify-content: start; gap: 8px 12px; margin: 0; }
@@ -959,6 +962,7 @@ html[data-guide-active="true"] .rabi-solve-choices input.guide-target + span {
   .rabi-current-symbols > div { grid-template-columns: minmax(0, 1fr); gap: 2px; }
   .rabi-viz-section :is(button, summary, a), .rabi-formula-panel :is(button, summary, a) { min-width: var(--calc-touch-height); }
   .rabi-viz-section :is(.current-context, .tools-context-actions, .result-evidence, .result-channel-action, .rabi-records, .rabi-sources-slot) a, .rabi-formula-panel a { display: inline-flex; align-items: center; min-height: var(--calc-touch-height); }
+  .calculation-object-slot .tools-selection > label select { width: calc(253.5px * 2 / 3); }
   .calculation-object-slot .tools-context-section { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .calculation-object-slot .tools-selection { --rabi-transition-field-width: 100%; }
   .calculation-object-slot .tools-selection > label { width: 100%; }
