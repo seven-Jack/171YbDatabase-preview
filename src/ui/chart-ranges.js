@@ -1,3 +1,5 @@
+import { isNumericEditPending } from './numeric-edit.js';
+
 /** Parse an optional display-axis maximum; this does not alter calculator inputs. */
 export function parseAxisMaximum(raw, { minimum = 0, maximum = 1e12 } = {}) {
   const text = String(raw).trim();
@@ -24,7 +26,7 @@ export function bindAxisMaximumInput(input,{commit,sync}={}) {
   const keydown=event=>{
     if(event.key!=='Enter')return;
     event.preventDefault();submitting=true;
-    try{commit?.();input.blur();}
+    try{if(!isNumericEditPending(input))commit?.();input.blur();}
     finally{submitting=false;sync?.();}
   };
   input.addEventListener('change',change);

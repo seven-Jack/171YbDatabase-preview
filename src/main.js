@@ -33,6 +33,7 @@ import { buildSelectionContext, initSelectionContext, initToolSelection, toolTra
 import { initSelectionLocation } from './ui/selection-location.js';
 import { createChannelNavigation } from './ui/channel-navigation.js';
 import { preventNumberInputWheelChanges } from './ui/number-input-wheel.js';
+import { initNumericEditing } from './ui/numeric-edit.js';
 import {buildEvidenceView} from './ui/evidence-model.js';
 import { initRecordLinks } from './ui/record-links.js';
 import { initOnboarding } from './ui/onboarding.js';
@@ -49,6 +50,7 @@ import { initPolarizabilityTool } from './ui/polarizability-tool.js';
 import { initRydbergInteractionTool } from './ui/rydberg-interaction-tool.js';
 
 export function start() {
+  initNumericEditing(document);
   // Reveal the page that owns the initial fragment before modules measure layout.
   initWikiDirectory();
   initLifetimeArticle(document.getElementById('wikiLifetime'));

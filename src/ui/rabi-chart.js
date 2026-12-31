@@ -534,13 +534,11 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
         hideTooltip?.();
       });
     });
-    // 绑定输入：聚焦自动清零等待输入；实时重算重绘，非法值回退默认
+    // 实时重算重绘，非法值回退默认。
     var inputs = legend.querySelectorAll('.lg-winput');
     inputs.forEach(function(inp) {
       inp.addEventListener('focus', function() {
-        // 聚焦时记录当前值并清空，等待新输入
         inp.dataset.prev = inp.value;
-        inp.value = '';
       });
       inp.addEventListener('input', function() {
         var idx = parseInt(inp.getAttribute('data-idx'), 10);
@@ -565,7 +563,7 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
         var raw = inp.value;
         var v = parseFloat(raw);
         if (raw.trim() === '') {
-          // 清空后未输入任何内容：回退到聚焦前的原值，不触发重绘
+          // 主动清空时回退到聚焦前的原值，不触发重绘。
           var prev = inp.dataset.prev;
           inp.value = (prev !== undefined && prev !== '') ? prev : waistSeries[idx];
           var pv = parseFloat(inp.value);

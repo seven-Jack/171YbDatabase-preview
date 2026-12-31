@@ -493,7 +493,7 @@ test('restores legacy R2 and round-trips the new selected branch', async ({ page
   await expect(page.locator('#rydbergInputMessage')).toHaveText('');
 });
 
-test('n and ν inputs ignore wheel steps, clear on focus, restore on blur, and keep the branch when cleared', async ({ page }) => {
+test('n and ν inputs ignore wheel steps, hide untouched values during editing, and keep the branch when cleared', async ({ page }) => {
   const n = page.locator('#rydbergN');
   const nu = page.locator('#rydbergNu');
   const line = page.locator('#rydbergDiagramSelection .transition-line');
@@ -520,19 +520,21 @@ test('n and ν inputs ignore wheel steps, clear on focus, restore on blur, and k
   }));
   expect(appearances).toEqual({ n: 'textfield', nu: 'textfield', other: 'auto' });
 
-  // Focus clears the field; leaving it empty restores the value it had before focus.
-  await n.focus();
-  await expect(n).toHaveValue('');
-  await nu.focus();
+  // The visual draft retains the actual branch values and precision.
+  await n.click();
+  await expect(n).toHaveCSS('-webkit-text-fill-color', 'rgba(0, 0, 0, 0)');
   await expect(n).toHaveValue('65');
-  await expect(nu).toHaveValue('');
+  await nu.click();
+  await expect(n).not.toHaveAttribute('data-numeric-replace', '');
+  await expect(nu).toHaveAttribute('data-numeric-replace', '');
+  await expect(nu).toHaveValue('60.561073029');
   await nu.blur();
   await expect(nu).toHaveValue('60.561073029');
   await expect(line).toHaveAttribute('data-id', 'NS-65-F32');
 
   // Clearing stays on the Rydberg branch, and a valid new n syncs in place without navigating.
-  await n.focus();
-  await expect(n).toHaveValue('');
+  await n.click();
+  await expect(n).toHaveAttribute('data-numeric-replace', '');
   await page.waitForTimeout(700);
   await onRydbergBranch();
   await expect(line).toHaveAttribute('data-id', 'NS-65-F32');
@@ -560,8 +562,8 @@ test('n and ν inputs ignore wheel steps, clear on focus, restore on blur, and k
   await expect(line).toHaveAttribute('data-id', 'NS-85-F32');
 
   // ν behaves the same way, using the active F′ branch.
-  await nu.focus();
-  await expect(nu).toHaveValue('');
+  await nu.click();
+  await expect(nu).toHaveValue('80.561101041');
   await nu.fill('79.7246383569');
   await nu.press('Enter');
   await expect(nu).toHaveAttribute('aria-invalid', 'true');
@@ -602,7 +604,8 @@ test('n and ν inputs ignore wheel steps, clear on focus, restore on blur, and k
   await expect(line).toHaveAttribute('data-id', 'NS-85-F12');
 
   await nu.click();
-  await expect(nu).toHaveValue('');
+  await expect(nu).toHaveAttribute('data-numeric-replace', '');
+  await expect(nu).toHaveValue('79.7246383569');
   const nuBox = await nu.boundingBox();
   await page.mouse.move(nuBox.x + nuBox.width / 2, nuBox.y + nuBox.height / 2);
   await page.mouse.wheel(0, 120);

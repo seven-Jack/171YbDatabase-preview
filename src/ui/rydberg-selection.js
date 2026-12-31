@@ -95,25 +95,30 @@ export function initRydbergSelection({ transitions, calculator, draw, onDraw, se
     readControl(input, true);
   }
   for (const input of [nInput, nuInput]) {
+    let edited = false;
     input.addEventListener('focus', () => {
-      input.value = '';
+      edited = false;
       input.removeAttribute('aria-invalid');
       inputMessage.textContent = '';
     });
     input.addEventListener('input', event => {
       if (event.isComposing) return;
+      edited = true;
       readControl(input, false);
     });
     input.addEventListener('blur', () => {
       // Empty or unrecorded drafts fall back to the active branch without moving.
-      if (!readControl(input, false)) syncControls(active);
+      if (edited && !readControl(input, false)) syncControls(active);
     });
     input.addEventListener('keydown', event => {
       if (event.isComposing) return;
-      if (event.key === 'Escape') syncControls(active);
+      if (event.key === 'Escape') {
+        syncControls(active);
+        edited = false;
+      }
       if (event.key === 'Enter') {
         event.preventDefault();
-        commitInput(input);
+        if (edited) commitInput(input);
       }
     });
   }

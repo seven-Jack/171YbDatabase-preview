@@ -1143,3 +1143,10 @@
   }
 
   /* Type is inherited from the theme; mathematical notation keeps native math fonts. */
+input[data-numeric-replace]:focus:not([readonly], :disabled) {
+  -webkit-text-fill-color: transparent;
+}
+input[data-numeric-replace]:focus:not([readonly], :disabled)::selection {
+  background: transparent;
+  color: transparent;
+}
