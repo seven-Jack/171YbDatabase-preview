@@ -1,6 +1,6 @@
 import { CATALOG, getLevelRecord, getTransitionRecord } from '../data/catalog.js';
 import { PROPERTIES_VERSION, getPropertySource } from '../data/properties.js';
-import { getZeemanLevel, nuclearG, nuclearMoment } from '../data/zeeman.js';
+import { getZeemanLevel, getZeemanMissingInfo, nuclearG, nuclearMoment } from '../data/zeeman.js';
 import { channelKey } from '../physics/angular.js';
 import { bohrHzPerGauss, zeemanGF, zeemanShiftHz, zeemanSublevels, zeemanTransitionHz } from '../physics/zeeman.js';
 import { calculationInputKey, calculationInputValue, restoreCalculationInput, showCalculationFeedback, validCalculationInput } from './calculation-input.js';
@@ -11,10 +11,12 @@ import { escapeHTML as esc } from './source-panel.js';
 import { formatMeasurementWithUncertainty } from './format.js';
 import { fraction, renderZeemanLevelDiagram, shiftLabel, signedMagnetic } from './zeeman-level-diagram.js';
 
-const CALCULATOR_FORMULA_VERSION = '1.1.0';
+const CALCULATOR_FORMULA_VERSION = '1.1.1';
 const coreLevelByTerm = new Map(CATALOG.levels.coreLevelIds.map(id => [getLevelRecord(id).attributes.term, id]));
 const sublevelLabel = ({F, m}) => `F = ${fraction(F)}，mF = ${signedMagnetic(m)}`;
 const kHz = value => value === null ? null : value / 1000;
+const shortNumber = value => Number.isFinite(value) ? (value === 0 ? '0' : String(Number(value.toPrecision(3)))) : '—';
+const rangeNumber = value => Number.isFinite(value) ? String(Number(value.toPrecision(3))) : '—';
 const workpoint = (label, value, unit) => ({label, value:Number.isFinite(value) ? `${num(value, 8)} ${unit}` : '未收录'});
 const sourceText = record => record && `${record.sourceLocator} · ${getPropertySource(record.sourceIds[0])?.doi}`;
 const evidenceLabels = {
@@ -32,21 +34,65 @@ function levelTable(term, rows) {
   </div>`;
 }
 
+function modelRangeNote(branch) {
+  if (!branch?.modelRange) return '';
+  return `<p data-zeeman-model-range="${branch.modelRange.linearRangeGauss}"><strong>一阶模型估计</strong>：|B| ≤ ${rangeNumber(branch.modelRange.linearRangeGauss)} G（模型推导，1% 抗磁判据；C₂ = ${branch.modelRange.diamagneticHzPerG2} Hz/G²；未量化模型误差，非实验拟合范围）。</p>`;
+}
+
 function renderRydbergSource(level, F) {
   const branch = level.branches[F];
-  if (!branch) return `<p>n = ${level.n}，F = ${fraction(F)} 的弱场 g<sub>F</sub> 未收录。表 S26 仅覆盖有对应 ν 的 F = 1/2 观测点。</p>`;
+  if (!branch) return `<p>n = ${level.n}，F = ${fraction(F)} 的弱场 g<sub>F</sub> 未收录。</p>`;
   if (branch.kind === 'measurement') {
-    return `<p>${esc(branch.sourceLocator)}。n = ${level.n}，F = 1/2，ν(F<sub>c</sub> = 1) = ${branch.nu}。
+    return `<div class="zeeman-branch" data-zeeman-branch="measurement" data-branch-f="${F}">
+      <p><strong>数据证据（实测）</strong>：${esc(branch.sourceLocator)}。n = ${level.n}，F = 1/2，ν(F<sub>c</sub> = 1) = ${branch.nu}。
       <strong>实测 g<sub>F</sub> = ${branch.gMeasured.toFixed(2)} ± ${branch.standardError.toFixed(2)}</strong>（式 B2，线性拟合标准误）。
       <strong>MQDT 预测约 ${branch.gMqdt.toFixed(2)}</strong>（式 A21，未报告模型不确定度）。本站采用实测拟合值。
-      作者在可忽略非线性抗磁位移的弱场拟合，表中未逐态给出磁场范围。
-      <a href="${esc(level.supplementUrl.replace(/#page=\d+$/, `#page=${branch.pdfPage}`))}" target="_blank" rel="noopener noreferrer">补充表 S26</a></p>`;
+      <a href="${esc(level.supplementUrl.replace(/#page=\d+$/, `#page=${branch.pdfPage}`))}" target="_blank" rel="noopener noreferrer">补充表 S26</a></p>
+      ${modelRangeNote(branch)}
+    </div>`;
   }
-  return `<p>n = ${level.n}，F = 3/2，<strong>g<sub>F</sub> ≈ ${num(zeemanGF(level, F))}</strong>（单通道模型，n = 29–100）。
+  if (branch.kind === 'model') {
+    const ev = branch.modelEvidence ?? {};
+    const val = ev.validation ?? {};
+    return `<div class="zeeman-branch" data-zeeman-branch="model" data-branch-f="${F}">
+      <p><strong>数据证据（模型计算，非实测）</strong>：n = ${level.n}，F = 1/2，ν(F<sub>c</sub> = 1) = ${branch.nu}。
+      <strong>g<sub>F</sub> ≈ ${num(branch.gModel, 6)}</strong>（本次复算，不确定度未量化）。
+      来源：${esc(branch.sourceLocator)}。${esc(ev.method ?? '')}</p>
+      <p>复现核对：S26 全部 ${val.s26RowsChecked ?? '—'} 行 g<sub>th</sub> 最大差 ${shortNumber(val.s26MaxAbsDiff)}；
+      ${val.r017MeasuredRowsChecked ?? '—'} 个 R017 对应实测 g<sub>exp</sub> 最大差 ${shortNumber(val.r017MeasuredMaxAbsDiff)}（n = 75）；
+      R017 ν 与模型本征值最大差 ${shortNumber(val.r017NuMaxAbsDiff)}。${esc(ev.boundary ?? '')}</p>
+      ${modelRangeNote(branch)}
+    </div>`;
+  }
+  return `<div class="zeeman-branch" data-zeeman-branch="single-channel" data-branch-f="${F}">
+    <p><strong>数据证据（单通道模型）</strong>：n = ${level.n}，F = 3/2，<strong>g<sub>F</sub> ≈ ${num(zeemanGF(level, F))}</strong>（单通道模型，n = 29–100）。
     对照 Peper 第 III A 节的 6sns ³S₁、F = 3/2 分支，将式 (A21) 投影得 (2g<sub>s</sub> + g<sub>I</sub><sup>(B)</sup>)/3。
     正的核磁矩 ${esc(formatMeasurementWithUncertainty(nuclearMoment.measurement))} 在能量哈密顿量中取负，
     g<sub>I</sub><sup>(B)</sup> = −μ<sub>I</sub>/(I μ<sub>B</sub>)，μ<sub>N</sub>/μ<sub>B</sub> ≈ 1/1836.15。
-    该近似未定量计入组态混合与高阶响应的不确定度。<a href="${esc(getPropertySource(nuclearMoment.sourceIds[1]).url)}" target="_blank" rel="noopener noreferrer">核磁矩原表</a></p>`;
+    该近似未定量计入组态混合与高阶响应的不确定度。<a href="${esc(getPropertySource(nuclearMoment.sourceIds[1]).url)}" target="_blank" rel="noopener noreferrer">核磁矩原表</a></p>
+    ${modelRangeNote(branch)}
+  </div>`;
+}
+
+function renderRydbergField(field, siteLimitGauss) {
+  if (!field) return '';
+  const fixed = (field.fixedFieldPoints ?? []).map(point =>
+    `${point.value}${point.uncertainty !== null ? ` ± ${point.uncertainty}` : ''} ${point.unit}（${point.context}）`).join('；');
+  return `<div class="zeeman-field-evidence" data-field-evidence="rydberg">
+    <p><strong>磁场范围证据</strong>：${esc(field.fitFieldRangeNote)}。${esc(field.measurementConditions)}</p>
+    <p>${esc(field.firstOrderModelRangeNote)} 本站仅在 |B| ≤ ${siteLimitGauss} G 显示里德堡线性频移。</p>
+    <p>固定实验场点仅作条件，不作逐态拟合区间：${esc(fixed)}。</p>
+    ${field.modelRangeEvidence?.note ? `<p>${esc(field.modelRangeEvidence.note)}</p>` : ''}
+    <p>${esc(field.sourceLocator)}</p>
+  </div>`;
+}
+
+function renderLowField(field) {
+  if (!field) return '';
+  return `<div class="zeeman-field-evidence" data-field-evidence="low">
+    <p><strong>磁场范围证据</strong>：${esc(field.fitFieldRangeNote)}。${esc(field.measurementConditions)}</p>
+    <p>${esc(field.modelBoundary)} ${esc(field.siteLimitNote)}</p>
+  </div>`;
 }
 
 function renderRydbergLevel(id, level, field, open) {
@@ -59,14 +105,20 @@ function renderRydbergLevel(id, level, field, open) {
     ${levelTable(level.term, rows)}
     <details class="calculation-source" open><summary>来源与适用条件</summary>
       ${Fs.map(F => renderRydbergSource(level, F)).join('')}
-      <p>本站仅在 |B| ≤ ${linearLimitGauss} G 显示里德堡线性频移。该显示范围独立于各态的实验拟合区间。</p>
+      ${renderRydbergField(level.field, linearLimitGauss)}
       <a href="${esc(paper.url)}" target="_blank" rel="noopener noreferrer">${esc(paper.title)} · ${esc(paper.doi)}</a>
     </details>
   </details>`;
 }
 
 function renderLevel(id, term, level, field, open) {
-  if (!level) return `<details class="calculation-level" open><summary>${esc(term)}</summary><p>该态的 g<sub>F</sub> 和有限磁场下的塞曼参数未收录。</p></details>`;
+  if (!level) {
+    const missing = getZeemanMissingInfo(id);
+    return `<details class="calculation-level" open><summary>${esc(term)}</summary>
+      <p>该态的 g<sub>F</sub> 和有限磁场下的塞曼参数未收录。</p>
+      ${missing ? `<p data-zeeman-missing-reason>${esc(missing.reason)}</p>` : ''}
+    </details>`;
+  }
   if (level.branches) return renderRydbergLevel(id, level, field, open);
   const {J, gJ, source, hyperfineSource} = level;
   const measurement = source.measurement;
@@ -81,6 +133,7 @@ function renderLevel(id, term, level, field, open) {
     <details class="calculation-source"><summary>来源与适用条件</summary>
       <p>${esc(source.sourceLocator)}。${esc(source.conditions.join('；'))}。${esc(source.boundary)}</p>
       <p>A/h 来源为 ${esc(hyperfineSource.sourceLocator)}。</p>
+      ${renderLowField(level.field)}
       <a href="${esc(sourceLink.url)}" target="_blank" rel="noopener noreferrer">${esc(sourceLink.title)} · ${esc(sourceLink.doi)}</a>
     </details>
   </details>`;
@@ -167,6 +220,8 @@ export function initZeemanTool({calculator, versions}) {
     const slope = Number.isFinite(initial?.gF) && Number.isFinite(final?.gF)
       ? bohrHzPerGauss * (final.gF * channel.mp - initial.gF * channel.m) : null;
     const limit = Math.min(lower?.linearLimitGauss ?? Infinity, upper?.linearLimitGauss ?? Infinity);
+    const modelLimit = channel ? Math.min(lower?.modelRanges?.[channel.F]?.linearRangeGauss ?? Infinity,
+      upper?.modelRanges?.[channel.Fp]?.linearRangeGauss ?? Infinity) : Infinity;
     const inRange = Math.abs(B) <= limit;
     if (!inRange) notice.hidden = true;
     const status = !channel ? renderToolSelectionStatus(state)
@@ -188,6 +243,7 @@ export function initZeemanTool({calculator, versions}) {
           <div><dt>下态位移 ΔE/h</dt><dd data-zeeman-lower-shift>${shiftLabel(lowerShift)}</dd></div>
         </dl>` : ''}
         ${slope === null ? '' : `<p>零场跃迁斜率 <strong data-zeeman-slope-hz-per-gauss="${slope}">${signed(slope, 8)} Hz/G</strong>。</p>`}
+        ${Number.isFinite(modelLimit) ? `<p data-zeeman-model-limit="${modelLimit}">一阶模型估计（取两端较小值）：|B| ≤ ${rangeNumber(modelLimit)} G（模型推导，未量化模型误差；不是本站计算上限）。</p>` : ''}
         ${channel ? '<p>Δν 为上态位移减去下态位移。正值表示升频。</p>' : ''}
       </div>
       ${channel ? renderZeemanLevelDiagram({lower:initial, upper:final, field:`${signed(B, 8)} G`, polarization:polarizationLabel[state.pol], q:channel.q}) : ''}

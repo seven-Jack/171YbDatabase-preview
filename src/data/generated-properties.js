@@ -2,7 +2,7 @@
 // Reference records retain evidence and applicability boundaries.
 export const propertiesData = {
   "schemaVersion": 1,
-  "propertiesVersion": "2026.12.31.1",
+  "propertiesVersion": "2026.12.31.2",
   "reviewedAt": "2026-12-31",
   "definition": "物性参考记录必须同时保存数值、量的类型、适用态、条件、证据类型、来源和使用边界；未知量保持 null，不以零或标度估算补位。",
   "sources": [
@@ -62,6 +62,15 @@ export const propertiesData = {
       "locations": [
         "Section IV and Fig. 6, published PDF p.8; pair-shift benchmark and conditional C₆ anchor",
         "主文第 III A 节、图 3、附录 A 式 (A21)、附录 B 式 (B2)；补充材料表 S26，第 27 页"
+      ]
+    },
+    {
+      "id": "muniz-2025-prxq",
+      "title": "Muniz 等，High-Fidelity Universal Gates in the 171Yb Ground-State Nuclear-Spin Qubit",
+      "doi": "10.1103/PRXQuantum.6.020334",
+      "url": "https://doi.org/10.1103/PRXQuantum.6.020334",
+      "locations": [
+        "图 1(a),(b)，PDF 第 2 页；正文 PDF 第 8 页；附录 D/图 7，PDF 第 11 页；518 G 固定实验场点"
       ]
     }
   ],
@@ -839,6 +848,1237 @@ export const propertiesData = {
         "gMeasured": 0.65,
         "standardError": 0.05,
         "gMqdt": 0.68
+      }
+    ],
+    "fHalfModel": [
+      {
+        "n": 29,
+        "nu": 24.5448869845,
+        "gModel": 2.654121
+      },
+      {
+        "n": 30,
+        "nu": 25.5407254057,
+        "gModel": 2.652706
+      },
+      {
+        "n": 31,
+        "nu": 26.5366967878,
+        "gModel": 2.650276
+      },
+      {
+        "n": 32,
+        "nu": 27.5326388455,
+        "gModel": 2.647001
+      },
+      {
+        "n": 33,
+        "nu": 28.5284492955,
+        "gModel": 2.64297
+      },
+      {
+        "n": 34,
+        "nu": 29.5240608663,
+        "gModel": 2.638222
+      },
+      {
+        "n": 36,
+        "nu": 31.5145130046,
+        "gModel": 2.626638
+      },
+      {
+        "n": 37,
+        "nu": 32.5092921335,
+        "gModel": 2.619814
+      },
+      {
+        "n": 38,
+        "nu": 33.5037417385,
+        "gModel": 2.612311
+      },
+      {
+        "n": 39,
+        "nu": 34.4978420615,
+        "gModel": 2.604141
+      },
+      {
+        "n": 40,
+        "nu": 35.4915751398,
+        "gModel": 2.595323
+      },
+      {
+        "n": 41,
+        "nu": 36.4849242213,
+        "gModel": 2.585886
+      },
+      {
+        "n": 42,
+        "nu": 37.4778734246,
+        "gModel": 2.575862
+      },
+      {
+        "n": 43,
+        "nu": 38.4704075441,
+        "gModel": 2.565293
+      },
+      {
+        "n": 44,
+        "nu": 39.4625119389,
+        "gModel": 2.554226
+      },
+      {
+        "n": 46,
+        "nu": 41.4453754681,
+        "gModel": 2.530811
+      },
+      {
+        "n": 47,
+        "nu": 42.4361077055,
+        "gModel": 2.518576
+      },
+      {
+        "n": 48,
+        "nu": 43.4263563881,
+        "gModel": 2.506069
+      },
+      {
+        "n": 49,
+        "nu": 44.4161091404,
+        "gModel": 2.493348
+      },
+      {
+        "n": 50,
+        "nu": 45.4053539948,
+        "gModel": 2.48047
+      },
+      {
+        "n": 51,
+        "nu": 46.3940793811,
+        "gModel": 2.467491
+      },
+      {
+        "n": 52,
+        "nu": 47.382274116,
+        "gModel": 2.454461
+      },
+      {
+        "n": 53,
+        "nu": 48.3699273941,
+        "gModel": 2.441429
+      },
+      {
+        "n": 54,
+        "nu": 49.3570287804,
+        "gModel": 2.428435
+      },
+      {
+        "n": 56,
+        "nu": 51.32953597,
+        "gModel": 2.40271
+      },
+      {
+        "n": 57,
+        "nu": 52.3149227424,
+        "gModel": 2.390036
+      },
+      {
+        "n": 58,
+        "nu": 53.2997195814,
+        "gModel": 2.377516
+      },
+      {
+        "n": 59,
+        "nu": 54.2839179548,
+        "gModel": 2.365163
+      },
+      {
+        "n": 60,
+        "nu": 55.267509776,
+        "gModel": 2.352985
+      },
+      {
+        "n": 61,
+        "nu": 56.2504874551,
+        "gModel": 2.34098
+      },
+      {
+        "n": 62,
+        "nu": 57.2328439688,
+        "gModel": 2.329142
+      },
+      {
+        "n": 63,
+        "nu": 58.2145729566,
+        "gModel": 2.317454
+      },
+      {
+        "n": 64,
+        "nu": 59.1956688502,
+        "gModel": 2.305891
+      },
+      {
+        "n": 66,
+        "nu": 61.1559441426,
+        "gModel": 2.282971
+      },
+      {
+        "n": 67,
+        "nu": 62.1351182525,
+        "gModel": 2.271493
+      },
+      {
+        "n": 68,
+        "nu": 63.1136494417,
+        "gModel": 2.259885
+      },
+      {
+        "n": 69,
+        "nu": 64.0915403285,
+        "gModel": 2.248018
+      },
+      {
+        "n": 70,
+        "nu": 65.0687969279,
+        "gModel": 2.23572
+      },
+      {
+        "n": 71,
+        "nu": 66.0454298551,
+        "gModel": 2.222751
+      },
+      {
+        "n": 72,
+        "nu": 67.0214560726,
+        "gModel": 2.208775
+      },
+      {
+        "n": 73,
+        "nu": 67.9969014735,
+        "gModel": 2.193314
+      },
+      {
+        "n": 74,
+        "nu": 68.971804778,
+        "gModel": 2.17567
+      }
+    ],
+    "fHalfModelEvidence": {
+      "sourceIds": [
+        "peper-2025-prx"
+      ],
+      "sourceLocator": "Peper 等，补充表 S6（PDF 第 5 页，171Yb L=0 F=1/2 七通道 MQDT 参数）；本次以 rydcalc commit d17b981af24b0ef7132819d53504bc84c42f95b2 复算",
+      "method": "rydcalc Ytterbium171.get_state/get_g：按式 (21)/(B2) 的磁偶极矩阵元计算 g_F；未含核磁矩项，与 S26 的 g_th 口径一致。",
+      "modelVersion": "rydcalc d17b981af24b0ef7132819d53504bc84c42f95b2；numpy 1.26.4；scipy 1.14.1",
+      "validation": {
+        "s26RowsChecked": 69,
+        "s26MaxAbsDiff": 0.004935128,
+        "r017MeasuredRowsChecked": 30,
+        "r017MeasuredMaxAbsDiff": 0.196585077,
+        "r017NuMaxAbsDiff": 0,
+        "note": "复现 S26 全部 69 行 g_th，最大差 0.00494（g_th 仅印两位小数）；与 30 个 R017 对应实测 g_exp 最大差 0.197（n=75，1.98 对 1.78）；模型误差未量化。"
+      },
+      "conditions": [
+        "¹⁷¹Yb，L=0，F=1/2，ν 相对离子芯 F_c=1 阈值",
+        "R017 弱超精细连续跟踪支（混合态）",
+        "模型计算值，非实验测量；不确定度未量化"
+      ],
+      "boundary": "用于 R017 n=29–100 中 42 个缺 S26 实测值的 F=1/2 分支；n=29–31 低于 S26 g 最低对应 ν≈30.52，属向低 ν 的模型外推；不得外推到更高场或其它同位素/分支。"
+    },
+    "fieldApplicability": {
+      "rydberg": {
+        "measurementConditions": "Peper 等（2025）原子束激光光谱：磁场由 n′³S₁←n¹S₀ 的射频塞曼分裂标定并取 g(³S₁)=g_s≈2.0023；对 ΔE_Zeeman=m g μ_B B 作线性拟合（附录 B 式 B2，主文 PDF 第 17 页）。原文只说明在足够小的磁场下测量以避免非线性抗磁位移；未给逐态磁场区间或具体场点。",
+        "fitFieldRange": null,
+        "fitFieldRangeNote": "文献未给逐态适用范围",
+        "firstOrderModelRange": null,
+        "firstOrderModelRangeNote": "文献未给逐态一阶模型适用区间；本站沿用 |B|≤5 G 弱场显示口径，该显示范围独立于各态实验拟合区间。",
+        "siteLimitGauss": 5,
+        "fixedFieldPoints": [
+          {
+            "value": 4.88,
+            "uncertainty": 0.06,
+            "unit": "G",
+            "context": "Peper 等图 6（主文 PDF 第 8 页）原子对相互作用谱固定场点，非 g_F 拟合区间"
+          },
+          {
+            "value": 5.03,
+            "uncertainty": 0.06,
+            "unit": "G",
+            "context": "Peper 等图 7（主文 PDF 第 9 页）原子对相互作用谱固定场点，非 g_F 拟合区间"
+          },
+          {
+            "value": 30,
+            "uncertainty": null,
+            "unit": "G",
+            "context": "Peper 等图 22/附录 G（主文 PDF 第 26 页）C6 预测场点，非 g_F 拟合区间"
+          },
+          {
+            "value": 518,
+            "uncertainty": null,
+            "unit": "G",
+            "context": "Muniz 等（2025）图 1/正文（PDF 第 2、8、11 页）65S F=3/2 固定实验场点，非弱场 g_F 拟合"
+          }
+        ],
+        "sourceLocator": "Peper 等，附录 B 式 (B2)（主文 PDF 第 17 页）与补充表 S26（PDF 第 27–28 页）；Muniz 等，PRX Quantum 6, 020334 (2025)",
+        "modelRangeEvidence": {
+          "criterion": "|ΔE_dia(B)| ≤ 0.01 |ΔE_lin(B)|，取 |m_F|=1/2 的最不利通道；ΔE_dia/h = C2 B²（Peper 式 (25) 抗磁哈密顿量对角元），ΔE_lin/h = g_F μ_B/h m_F B。",
+          "units": "G",
+          "modelValidation": "MQDT 波函数与 S26 全部 69 行 g_th 复现最大差 0.00494；R017 ν 与模型本征值最大差 0；抗磁矩阵元由 rydcalc diamagnetic_int 按 Peper 式 (25) 计算。",
+          "evidenceLevel": "模型推导（本次工作），模型不确定度未量化，不是实验拟合范围。",
+          "note": "高 n 混合态与近简并态的模型一阶估计短于本站 5 G 显示口径；n=29–31 的模型 g 属低 ν 外推。本站计算上限仍沿用 5 G，未用该估计改写计算边界。"
+        }
+      },
+      "lowStates": [
+        {
+          "stateId": "yb171-6s2-1s0",
+          "term": "¹S₀",
+          "measurementConditions": "Kroeze 等（2025）表 5（PDF/印刷第 21 页）：J=0，F=1/2，弱场一阶系数 −0.7505(6) kHz/G（μ_B g_F/h 约定，由 Stone 核磁矩 [73] 推得）；A/h=0 为 J=0 定义。",
+          "fitFieldRange": null,
+          "fitFieldRangeNote": "文献未给逐态适用范围",
+          "modelBoundary": "Kroeze §4.2（PDF 第 6 页）：孤立精细结构模型仅在塞曼作用远小于精细结构分裂时成立；¹S₀–³P₀ 钟跃迁总位移含二阶塞曼项 ηB²，η = −0.06084(6) Hz/G²（修正后 −0.06021(12) Hz/G²，式 25）。",
+          "siteLimitNote": "本站 J=0 线性模型沿用该弱场系数；与里德堡态组合时取两端已知上限的较小值。"
+        },
+        {
+          "stateId": "yb171-6s6p-3p0",
+          "term": "³P₀",
+          "measurementConditions": "Kroeze 等（2025）表 5（第 21 页）：J=0，F=1/2，弱场一阶系数 −1.1496(6) kHz/G（含超精细混合 ghfs = −0.0001425496(14)）；A/h=0 为 J=0 定义。",
+          "fitFieldRange": null,
+          "fitFieldRangeNote": "文献未给逐态适用范围",
+          "modelBoundary": "Kroeze §4.2（PDF 第 6 页）：孤立精细结构模型仅在塞曼作用远小于精细结构分裂时成立；³P₀ 与 ³P₁ 的混合产生二阶塞曼项 ηB²（钟跃迁 η = −0.06084(6) Hz/G²，修正后 −0.06021(12) Hz/G²，式 25）；高场下 ³P₀ 精细结构混合不可忽略。按最不利 π 通道 |ηB²| ≤ 1% |线性项| 的模型估计约 |B| ≤ 33 G（未量化模型误差）。",
+          "siteLimitNote": "本站 J=0 线性模型沿用该弱场系数；与里德堡态组合时取两端已知上限的较小值。"
+        },
+        {
+          "stateId": "yb171-6s6p-3p1",
+          "term": "³P₁",
+          "measurementConditions": "Kroeze 等（2025）表 5（第 21 页）：g_J = 1.492820(31)，A/h = 3957.85(5) MHz；弱场 F=1/2 系数 2786.10(6) kHz/G、F=3/2 系数 1392.674(29) kHz/G。",
+          "fitFieldRange": null,
+          "fitFieldRangeNote": "文献未给逐态适用范围",
+          "modelBoundary": "Kroeze §4.2（PDF 第 6 页）：孤立 J 能级模型仅在塞曼作用远小于精细结构分裂时成立；本站按孤立 J 的 Breit–Rabi 模型计算。",
+          "siteLimitNote": "本站沿用孤立 J 模型；与里德堡态组合时取两端已知上限的较小值。"
+        },
+        {
+          "stateId": "yb171-6s6p-1p1",
+          "term": "¹P₁",
+          "measurementConditions": "Kroeze 等（2025）表 5（第 21 页）：g_J = 1.035(5)，A/h = −214.06(17) MHz；弱场 F=1/2 系数 1932(9) kHz/G、F=3/2 系数 965(5) kHz/G。",
+          "fitFieldRange": null,
+          "fitFieldRangeNote": "文献未给逐态适用范围",
+          "modelBoundary": "Kroeze §4.2（PDF 第 6 页）：孤立 J 能级模型仅在塞曼作用远小于精细结构分裂时成立；本站按孤立 J 的 Breit–Rabi 模型计算。",
+          "siteLimitNote": "本站沿用孤立 J 模型；与里德堡态组合时取两端已知上限的较小值。"
+        },
+        {
+          "stateId": "yb171-6s6p-3p2",
+          "term": "³P₂",
+          "measurementConditions": "Kroeze 等（2025）表 5（第 21 页）：g_J = 1.501（理论星号，纯 LS），A/h = 2680.9(20) MHz；弱场 F=3/2、F=5/2 系数为理论近似 ~2521、~1681 kHz/G。",
+          "fitFieldRange": null,
+          "fitFieldRangeNote": "文献未给逐态适用范围",
+          "modelBoundary": "Kroeze §4.2（PDF 第 6 页）：孤立 J 能级模型仅在塞曼作用远小于精细结构分裂时成立；g_J 为纯 LS 理论近似，本站按孤立 J 模型计算。",
+          "siteLimitNote": "本站沿用孤立 J 模型；与里德堡态组合时取两端已知上限的较小值。"
+        },
+        {
+          "stateId": "yb171-6s5d-3d1",
+          "term": "³D₁",
+          "measurementConditions": "Kroeze 等（2025）表 5（第 21 页）：g_J = 0.499（理论星号，纯 LS），A/h = −2038.30(11) MHz；弱场 F=1/2、F=3/2 系数为理论近似 ~931、~465 kHz/G。",
+          "fitFieldRange": null,
+          "fitFieldRangeNote": "文献未给逐态适用范围",
+          "modelBoundary": "Kroeze §4.2（PDF 第 6 页）：孤立 J 能级模型仅在塞曼作用远小于精细结构分裂时成立；g_J 为纯 LS 理论近似，本站按孤立 J 模型计算。",
+          "siteLimitNote": "本站沿用孤立 J 模型；与里德堡态组合时取两端已知上限的较小值。"
+        },
+        {
+          "stateId": "yb171-6s7s-3s1",
+          "term": "³S₁",
+          "measurementConditions": "Kroeze 等（2025）表 5（第 21 页）：g_J = 2.01(1)，A/h = 6838.41(26) MHz；弱场 F=1/2 系数 3751(19) kHz/G、F=3/2 系数 1875(9) kHz/G。",
+          "fitFieldRange": null,
+          "fitFieldRangeNote": "文献未给逐态适用范围",
+          "modelBoundary": "Kroeze §4.2（PDF 第 6 页）：孤立 J 能级模型仅在塞曼作用远小于精细结构分裂时成立；本站按孤立 J 的 Breit–Rabi 模型计算。",
+          "siteLimitNote": "本站沿用孤立 J 模型；与里德堡态组合时取两端已知上限的较小值。"
+        }
+      ],
+      "historicalMissing": [
+        {
+          "transitionId": "R1",
+          "levelId": "yb171-6s50s-3s1",
+          "reason": "历史 50³S₁ 的 F 分支与零场能量未核实：旧标度能量 33105.94 cm⁻¹ 与 R017 n=50 的 50389.99 cm⁻¹ 冲突，且历史 ID 未指定 F 分支；R017 n=50 分支另列，不自动改写历史 ID。"
+        },
+        {
+          "transitionId": "R3",
+          "levelId": "yb171-6s80s-3s1",
+          "reason": "历史 80³S₁ 的 F 分支与零场能量未核实：旧标度能量 33136.35 cm⁻¹ 与 R017 n=80 的 50423.61 cm⁻¹ 冲突，且历史 ID 未指定 F 分支；R017 n=80 分支另列，不自动改写历史 ID。"
+        },
+        {
+          "transitionId": "R4",
+          "levelId": "yb171-6s65d-3d1",
+          "reason": "历史 65³D₁ 的 ν、F 与混合归属未核实：旧标度能量 33127.49 cm⁻¹ 与里德堡 D 态不符；Peper 补充表 S39–S42 的 L=2 态按 ν、F 区分且 ³D₁/¹D₂/³D₂ 混合，不能对应旧 65³D₁，保持缺值。"
+        },
+        {
+          "transitionId": "R5",
+          "levelId": "yb171-6s65d-3d2",
+          "reason": "历史 65³D₂ 的 ν、F 与混合归属未核实：旧标度能量 33127.48 cm⁻¹ 与里德堡 D 态不符；Peper 补充表 S39–S42 的 L=2 态按 ν、F 区分且 ³D₂/¹D₂/³D₃ 混合，不能对应旧 65³D₂，保持缺值。"
+        }
+      ]
+    },
+    "modelFieldRanges": [
+      {
+        "n": 29,
+        "F": 0.5,
+        "diamagneticHzPerG2": 90.288,
+        "linearRangeGauss": 205.717
+      },
+      {
+        "n": 29,
+        "F": 1.5,
+        "diamagneticHzPerG2": 90.415,
+        "linearRangeGauss": 103.3124
+      },
+      {
+        "n": 30,
+        "F": 0.5,
+        "diamagneticHzPerG2": 105.942,
+        "linearRangeGauss": 175.2272
+      },
+      {
+        "n": 30,
+        "F": 1.5,
+        "diamagneticHzPerG2": 106.036,
+        "linearRangeGauss": 88.0928
+      },
+      {
+        "n": 31,
+        "F": 0.5,
+        "diamagneticHzPerG2": 123.537,
+        "linearRangeGauss": 150.1324
+      },
+      {
+        "n": 31,
+        "F": 1.5,
+        "diamagneticHzPerG2": 123.606,
+        "linearRangeGauss": 75.5708
+      },
+      {
+        "n": 32,
+        "F": 0.5,
+        "diamagneticHzPerG2": 143.231,
+        "linearRangeGauss": 129.33
+      },
+      {
+        "n": 32,
+        "F": 1.5,
+        "diamagneticHzPerG2": 143.279,
+        "linearRangeGauss": 65.1944
+      },
+      {
+        "n": 33,
+        "F": 0.5,
+        "diamagneticHzPerG2": 165.186,
+        "linearRangeGauss": 111.97
+      },
+      {
+        "n": 33,
+        "F": 1.5,
+        "diamagneticHzPerG2": 165.216,
+        "linearRangeGauss": 56.5382
+      },
+      {
+        "n": 34,
+        "F": 0.5,
+        "diamagneticHzPerG2": 189.57,
+        "linearRangeGauss": 97.392
+      },
+      {
+        "n": 34,
+        "F": 1.5,
+        "diamagneticHzPerG2": 189.583,
+        "linearRangeGauss": 49.2714
+      },
+      {
+        "n": 35,
+        "F": 0.5,
+        "diamagneticHzPerG2": 216.558,
+        "linearRangeGauss": 85.0787
+      },
+      {
+        "n": 35,
+        "F": 1.5,
+        "diamagneticHzPerG2": 216.553,
+        "linearRangeGauss": 43.135
+      },
+      {
+        "n": 36,
+        "F": 0.5,
+        "diamagneticHzPerG2": 246.33,
+        "linearRangeGauss": 74.6216
+      },
+      {
+        "n": 36,
+        "F": 1.5,
+        "diamagneticHzPerG2": 246.305,
+        "linearRangeGauss": 37.9247
+      },
+      {
+        "n": 37,
+        "F": 0.5,
+        "diamagneticHzPerG2": 279.072,
+        "linearRangeGauss": 65.6956
+      },
+      {
+        "n": 37,
+        "F": 1.5,
+        "diamagneticHzPerG2": 279.023,
+        "linearRangeGauss": 33.4776
+      },
+      {
+        "n": 38,
+        "F": 0.5,
+        "diamagneticHzPerG2": 314.975,
+        "linearRangeGauss": 58.0404
+      },
+      {
+        "n": 38,
+        "F": 1.5,
+        "diamagneticHzPerG2": 314.898,
+        "linearRangeGauss": 29.6636
+      },
+      {
+        "n": 39,
+        "F": 0.5,
+        "diamagneticHzPerG2": 354.237,
+        "linearRangeGauss": 51.4461
+      },
+      {
+        "n": 39,
+        "F": 1.5,
+        "diamagneticHzPerG2": 354.128,
+        "linearRangeGauss": 26.3775
+      },
+      {
+        "n": 40,
+        "F": 0.5,
+        "diamagneticHzPerG2": 397.062,
+        "linearRangeGauss": 45.742
+      },
+      {
+        "n": 40,
+        "F": 1.5,
+        "diamagneticHzPerG2": 396.914,
+        "linearRangeGauss": 23.5341
+      },
+      {
+        "n": 41,
+        "F": 0.5,
+        "diamagneticHzPerG2": 443.659,
+        "linearRangeGauss": 40.7888
+      },
+      {
+        "n": 41,
+        "F": 1.5,
+        "diamagneticHzPerG2": 443.467,
+        "linearRangeGauss": 21.0636
+      },
+      {
+        "n": 42,
+        "F": 0.5,
+        "diamagneticHzPerG2": 494.244,
+        "linearRangeGauss": 36.4722
+      },
+      {
+        "n": 42,
+        "F": 1.5,
+        "diamagneticHzPerG2": 493.999,
+        "linearRangeGauss": 18.909
+      },
+      {
+        "n": 43,
+        "F": 0.5,
+        "diamagneticHzPerG2": 549.039,
+        "linearRangeGauss": 32.6976
+      },
+      {
+        "n": 43,
+        "F": 1.5,
+        "diamagneticHzPerG2": 548.733,
+        "linearRangeGauss": 17.0229
+      },
+      {
+        "n": 44,
+        "F": 0.5,
+        "diamagneticHzPerG2": 608.27,
+        "linearRangeGauss": 29.3863
+      },
+      {
+        "n": 44,
+        "F": 1.5,
+        "diamagneticHzPerG2": 607.895,
+        "linearRangeGauss": 15.3662
+      },
+      {
+        "n": 45,
+        "F": 0.5,
+        "diamagneticHzPerG2": 672.171,
+        "linearRangeGauss": 26.4728
+      },
+      {
+        "n": 45,
+        "F": 1.5,
+        "diamagneticHzPerG2": 671.717,
+        "linearRangeGauss": 13.9062
+      },
+      {
+        "n": 46,
+        "F": 0.5,
+        "diamagneticHzPerG2": 740.981,
+        "linearRangeGauss": 23.902
+      },
+      {
+        "n": 46,
+        "F": 1.5,
+        "diamagneticHzPerG2": 740.438,
+        "linearRangeGauss": 12.6155
+      },
+      {
+        "n": 47,
+        "F": 0.5,
+        "diamagneticHzPerG2": 814.945,
+        "linearRangeGauss": 21.6276
+      },
+      {
+        "n": 47,
+        "F": 1.5,
+        "diamagneticHzPerG2": 814.303,
+        "linearRangeGauss": 11.4712
+      },
+      {
+        "n": 48,
+        "F": 0.5,
+        "diamagneticHzPerG2": 894.314,
+        "linearRangeGauss": 19.6103
+      },
+      {
+        "n": 48,
+        "F": 1.5,
+        "diamagneticHzPerG2": 893.561,
+        "linearRangeGauss": 10.4537
+      },
+      {
+        "n": 49,
+        "F": 0.5,
+        "diamagneticHzPerG2": 979.344,
+        "linearRangeGauss": 17.8168
+      },
+      {
+        "n": 49,
+        "F": 1.5,
+        "diamagneticHzPerG2": 978.47,
+        "linearRangeGauss": 9.5466
+      },
+      {
+        "n": 50,
+        "F": 0.5,
+        "diamagneticHzPerG2": 1070.3,
+        "linearRangeGauss": 16.2185
+      },
+      {
+        "n": 50,
+        "F": 1.5,
+        "diamagneticHzPerG2": 1069.292,
+        "linearRangeGauss": 8.7357
+      },
+      {
+        "n": 51,
+        "F": 0.5,
+        "diamagneticHzPerG2": 1167.448,
+        "linearRangeGauss": 14.7911
+      },
+      {
+        "n": 51,
+        "F": 1.5,
+        "diamagneticHzPerG2": 1166.294,
+        "linearRangeGauss": 8.0091
+      },
+      {
+        "n": 52,
+        "F": 0.5,
+        "diamagneticHzPerG2": 1271.063,
+        "linearRangeGauss": 13.5136
+      },
+      {
+        "n": 52,
+        "F": 1.5,
+        "diamagneticHzPerG2": 1269.753,
+        "linearRangeGauss": 7.3566
+      },
+      {
+        "n": 53,
+        "F": 0.5,
+        "diamagneticHzPerG2": 1381.427,
+        "linearRangeGauss": 12.3679
+      },
+      {
+        "n": 53,
+        "F": 1.5,
+        "diamagneticHzPerG2": 1379.946,
+        "linearRangeGauss": 6.7691
+      },
+      {
+        "n": 54,
+        "F": 0.5,
+        "diamagneticHzPerG2": 1498.824,
+        "linearRangeGauss": 11.3385
+      },
+      {
+        "n": 54,
+        "F": 1.5,
+        "diamagneticHzPerG2": 1497.162,
+        "linearRangeGauss": 6.2392
+      },
+      {
+        "n": 55,
+        "F": 0.5,
+        "diamagneticHzPerG2": 1623.547,
+        "linearRangeGauss": 10.4118
+      },
+      {
+        "n": 55,
+        "F": 1.5,
+        "diamagneticHzPerG2": 1621.692,
+        "linearRangeGauss": 5.76
+      },
+      {
+        "n": 56,
+        "F": 0.5,
+        "diamagneticHzPerG2": 1755.893,
+        "linearRangeGauss": 9.576
+      },
+      {
+        "n": 56,
+        "F": 1.5,
+        "diamagneticHzPerG2": 1753.834,
+        "linearRangeGauss": 5.3261
+      },
+      {
+        "n": 57,
+        "F": 0.5,
+        "diamagneticHzPerG2": 1896.165,
+        "linearRangeGauss": 8.8208
+      },
+      {
+        "n": 57,
+        "F": 1.5,
+        "diamagneticHzPerG2": 1893.892,
+        "linearRangeGauss": 4.9322
+      },
+      {
+        "n": 58,
+        "F": 0.5,
+        "diamagneticHzPerG2": 2044.673,
+        "linearRangeGauss": 8.1373
+      },
+      {
+        "n": 58,
+        "F": 1.5,
+        "diamagneticHzPerG2": 2042.176,
+        "linearRangeGauss": 4.5741
+      },
+      {
+        "n": 59,
+        "F": 0.5,
+        "diamagneticHzPerG2": 2201.731,
+        "linearRangeGauss": 7.5176
+      },
+      {
+        "n": 59,
+        "F": 1.5,
+        "diamagneticHzPerG2": 2199.002,
+        "linearRangeGauss": 4.2478
+      },
+      {
+        "n": 60,
+        "F": 0.5,
+        "diamagneticHzPerG2": 2367.659,
+        "linearRangeGauss": 6.9547
+      },
+      {
+        "n": 60,
+        "F": 1.5,
+        "diamagneticHzPerG2": 2364.693,
+        "linearRangeGauss": 3.9502
+      },
+      {
+        "n": 61,
+        "F": 0.5,
+        "diamagneticHzPerG2": 2542.784,
+        "linearRangeGauss": 6.4427
+      },
+      {
+        "n": 61,
+        "F": 1.5,
+        "diamagneticHzPerG2": 2539.575,
+        "linearRangeGauss": 3.6782
+      },
+      {
+        "n": 62,
+        "F": 0.5,
+        "diamagneticHzPerG2": 2727.434,
+        "linearRangeGauss": 5.9762
+      },
+      {
+        "n": 62,
+        "F": 1.5,
+        "diamagneticHzPerG2": 2723.983,
+        "linearRangeGauss": 3.4292
+      },
+      {
+        "n": 63,
+        "F": 0.5,
+        "diamagneticHzPerG2": 2921.947,
+        "linearRangeGauss": 5.5504
+      },
+      {
+        "n": 63,
+        "F": 1.5,
+        "diamagneticHzPerG2": 2918.257,
+        "linearRangeGauss": 3.2009
+      },
+      {
+        "n": 64,
+        "F": 0.5,
+        "diamagneticHzPerG2": 3126.661,
+        "linearRangeGauss": 5.1611
+      },
+      {
+        "n": 64,
+        "F": 1.5,
+        "diamagneticHzPerG2": 3122.742,
+        "linearRangeGauss": 2.9913
+      },
+      {
+        "n": 65,
+        "F": 0.5,
+        "diamagneticHzPerG2": 3341.923,
+        "linearRangeGauss": 4.8046
+      },
+      {
+        "n": 65,
+        "F": 1.5,
+        "diamagneticHzPerG2": 3337.79,
+        "linearRangeGauss": 2.7986
+      },
+      {
+        "n": 66,
+        "F": 0.5,
+        "diamagneticHzPerG2": 3568.079,
+        "linearRangeGauss": 4.4776
+      },
+      {
+        "n": 66,
+        "F": 1.5,
+        "diamagneticHzPerG2": 3563.759,
+        "linearRangeGauss": 2.6211
+      },
+      {
+        "n": 67,
+        "F": 0.5,
+        "diamagneticHzPerG2": 3805.481,
+        "linearRangeGauss": 4.1772
+      },
+      {
+        "n": 67,
+        "F": 1.5,
+        "diamagneticHzPerG2": 3801.012,
+        "linearRangeGauss": 2.4575
+      },
+      {
+        "n": 68,
+        "F": 0.5,
+        "diamagneticHzPerG2": 4054.48,
+        "linearRangeGauss": 3.9006
+      },
+      {
+        "n": 68,
+        "F": 1.5,
+        "diamagneticHzPerG2": 4049.918,
+        "linearRangeGauss": 2.3065
+      },
+      {
+        "n": 69,
+        "F": 0.5,
+        "diamagneticHzPerG2": 4315.426,
+        "linearRangeGauss": 3.6455
+      },
+      {
+        "n": 69,
+        "F": 1.5,
+        "diamagneticHzPerG2": 4310.855,
+        "linearRangeGauss": 2.1669
+      },
+      {
+        "n": 70,
+        "F": 0.5,
+        "diamagneticHzPerG2": 4588.668,
+        "linearRangeGauss": 3.4097
+      },
+      {
+        "n": 70,
+        "F": 1.5,
+        "diamagneticHzPerG2": 4584.202,
+        "linearRangeGauss": 2.0377
+      },
+      {
+        "n": 71,
+        "F": 0.5,
+        "diamagneticHzPerG2": 4874.543,
+        "linearRangeGauss": 3.1911
+      },
+      {
+        "n": 71,
+        "F": 1.5,
+        "diamagneticHzPerG2": 4870.347,
+        "linearRangeGauss": 1.9179
+      },
+      {
+        "n": 72,
+        "F": 0.5,
+        "diamagneticHzPerG2": 5173.375,
+        "linearRangeGauss": 2.9879
+      },
+      {
+        "n": 72,
+        "F": 1.5,
+        "diamagneticHzPerG2": 5169.683,
+        "linearRangeGauss": 1.8069
+      },
+      {
+        "n": 73,
+        "F": 0.5,
+        "diamagneticHzPerG2": 5485.459,
+        "linearRangeGauss": 2.7981
+      },
+      {
+        "n": 73,
+        "F": 1.5,
+        "diamagneticHzPerG2": 5482.611,
+        "linearRangeGauss": 1.7038
+      },
+      {
+        "n": 74,
+        "F": 0.5,
+        "diamagneticHzPerG2": 5811.042,
+        "linearRangeGauss": 2.6201
+      },
+      {
+        "n": 74,
+        "F": 1.5,
+        "diamagneticHzPerG2": 5809.535,
+        "linearRangeGauss": 1.6079
+      },
+      {
+        "n": 75,
+        "F": 0.5,
+        "diamagneticHzPerG2": 6150.298,
+        "linearRangeGauss": 2.4518
+      },
+      {
+        "n": 75,
+        "F": 1.5,
+        "diamagneticHzPerG2": 6150.866,
+        "linearRangeGauss": 1.5187
+      },
+      {
+        "n": 76,
+        "F": 0.5,
+        "diamagneticHzPerG2": 6503.264,
+        "linearRangeGauss": 2.2911
+      },
+      {
+        "n": 76,
+        "F": 1.5,
+        "diamagneticHzPerG2": 6507.022,
+        "linearRangeGauss": 1.4355
+      },
+      {
+        "n": 77,
+        "F": 0.5,
+        "diamagneticHzPerG2": 6869.761,
+        "linearRangeGauss": 2.1354
+      },
+      {
+        "n": 77,
+        "F": 1.5,
+        "diamagneticHzPerG2": 6878.426,
+        "linearRangeGauss": 1.358
+      },
+      {
+        "n": 78,
+        "F": 0.5,
+        "diamagneticHzPerG2": 7249.242,
+        "linearRangeGauss": 1.9812
+      },
+      {
+        "n": 78,
+        "F": 1.5,
+        "diamagneticHzPerG2": 7265.506,
+        "linearRangeGauss": 1.2857
+      },
+      {
+        "n": 79,
+        "F": 0.5,
+        "diamagneticHzPerG2": 7640.573,
+        "linearRangeGauss": 1.8239
+      },
+      {
+        "n": 79,
+        "F": 1.5,
+        "diamagneticHzPerG2": 7668.699,
+        "linearRangeGauss": 1.2181
+      },
+      {
+        "n": 80,
+        "F": 0.5,
+        "diamagneticHzPerG2": 8041.784,
+        "linearRangeGauss": 1.6579
+      },
+      {
+        "n": 80,
+        "F": 1.5,
+        "diamagneticHzPerG2": 8088.444,
+        "linearRangeGauss": 1.1549
+      },
+      {
+        "n": 81,
+        "F": 0.5,
+        "diamagneticHzPerG2": 8450.104,
+        "linearRangeGauss": 1.477
+      },
+      {
+        "n": 81,
+        "F": 1.5,
+        "diamagneticHzPerG2": 8525.189,
+        "linearRangeGauss": 1.0957
+      },
+      {
+        "n": 82,
+        "F": 0.5,
+        "diamagneticHzPerG2": 8863.093,
+        "linearRangeGauss": 1.2789
+      },
+      {
+        "n": 82,
+        "F": 1.5,
+        "diamagneticHzPerG2": 8979.387,
+        "linearRangeGauss": 1.0403
+      },
+      {
+        "n": 83,
+        "F": 0.5,
+        "diamagneticHzPerG2": 9281.6,
+        "linearRangeGauss": 1.0723
+      },
+      {
+        "n": 83,
+        "F": 1.5,
+        "diamagneticHzPerG2": 9451.497,
+        "linearRangeGauss": 0.9883
+      },
+      {
+        "n": 84,
+        "F": 0.5,
+        "diamagneticHzPerG2": 9712.107,
+        "linearRangeGauss": 0.8785
+      },
+      {
+        "n": 84,
+        "F": 1.5,
+        "diamagneticHzPerG2": 9941.984,
+        "linearRangeGauss": 0.9396
+      },
+      {
+        "n": 85,
+        "F": 0.5,
+        "diamagneticHzPerG2": 10163.618,
+        "linearRangeGauss": 0.7182
+      },
+      {
+        "n": 85,
+        "F": 1.5,
+        "diamagneticHzPerG2": 10451.317,
+        "linearRangeGauss": 0.8938
+      },
+      {
+        "n": 86,
+        "F": 0.5,
+        "diamagneticHzPerG2": 10641.874,
+        "linearRangeGauss": 0.5978
+      },
+      {
+        "n": 86,
+        "F": 1.5,
+        "diamagneticHzPerG2": 10979.975,
+        "linearRangeGauss": 0.8507
+      },
+      {
+        "n": 87,
+        "F": 0.5,
+        "diamagneticHzPerG2": 11148.077,
+        "linearRangeGauss": 0.5111
+      },
+      {
+        "n": 87,
+        "F": 1.5,
+        "diamagneticHzPerG2": 11528.44,
+        "linearRangeGauss": 0.8103
+      },
+      {
+        "n": 88,
+        "F": 0.5,
+        "diamagneticHzPerG2": 11681.191,
+        "linearRangeGauss": 0.4489
+      },
+      {
+        "n": 88,
+        "F": 1.5,
+        "diamagneticHzPerG2": 12097.199,
+        "linearRangeGauss": 0.7722
+      },
+      {
+        "n": 89,
+        "F": 0.5,
+        "diamagneticHzPerG2": 12239.866,
+        "linearRangeGauss": 0.4032
+      },
+      {
+        "n": 89,
+        "F": 1.5,
+        "diamagneticHzPerG2": 12686.749,
+        "linearRangeGauss": 0.7363
+      },
+      {
+        "n": 90,
+        "F": 0.5,
+        "diamagneticHzPerG2": 12823.134,
+        "linearRangeGauss": 0.3683
+      },
+      {
+        "n": 90,
+        "F": 1.5,
+        "diamagneticHzPerG2": 13297.59,
+        "linearRangeGauss": 0.7025
+      },
+      {
+        "n": 91,
+        "F": 0.5,
+        "diamagneticHzPerG2": 13430.496,
+        "linearRangeGauss": 0.3409
+      },
+      {
+        "n": 91,
+        "F": 1.5,
+        "diamagneticHzPerG2": 13930.227,
+        "linearRangeGauss": 0.6706
+      },
+      {
+        "n": 92,
+        "F": 0.5,
+        "diamagneticHzPerG2": 14061.827,
+        "linearRangeGauss": 0.3187
+      },
+      {
+        "n": 92,
+        "F": 1.5,
+        "diamagneticHzPerG2": 14585.174,
+        "linearRangeGauss": 0.6404
+      },
+      {
+        "n": 93,
+        "F": 0.5,
+        "diamagneticHzPerG2": 14717.292,
+        "linearRangeGauss": 0.3002
+      },
+      {
+        "n": 93,
+        "F": 1.5,
+        "diamagneticHzPerG2": 15262.949,
+        "linearRangeGauss": 0.612
+      },
+      {
+        "n": 94,
+        "F": 0.5,
+        "diamagneticHzPerG2": 15397.29,
+        "linearRangeGauss": 0.2846
+      },
+      {
+        "n": 94,
+        "F": 1.5,
+        "diamagneticHzPerG2": 15964.076,
+        "linearRangeGauss": 0.5851
+      },
+      {
+        "n": 95,
+        "F": 0.5,
+        "diamagneticHzPerG2": 16102.444,
+        "linearRangeGauss": 0.2712
+      },
+      {
+        "n": 95,
+        "F": 1.5,
+        "diamagneticHzPerG2": 16689.086,
+        "linearRangeGauss": 0.5597
+      },
+      {
+        "n": 96,
+        "F": 0.5,
+        "diamagneticHzPerG2": 16833.652,
+        "linearRangeGauss": 0.2599
+      },
+      {
+        "n": 96,
+        "F": 1.5,
+        "diamagneticHzPerG2": 17438.515,
+        "linearRangeGauss": 0.5357
+      },
+      {
+        "n": 97,
+        "F": 0.5,
+        "diamagneticHzPerG2": 17592.218,
+        "linearRangeGauss": 0.2504
+      },
+      {
+        "n": 97,
+        "F": 1.5,
+        "diamagneticHzPerG2": 18212.906,
+        "linearRangeGauss": 0.5129
+      },
+      {
+        "n": 98,
+        "F": 0.5,
+        "diamagneticHzPerG2": 18380.141,
+        "linearRangeGauss": 0.2431
+      },
+      {
+        "n": 98,
+        "F": 1.5,
+        "diamagneticHzPerG2": 19012.805,
+        "linearRangeGauss": 0.4913
+      },
+      {
+        "n": 99,
+        "F": 0.5,
+        "diamagneticHzPerG2": 19200.745,
+        "linearRangeGauss": 0.2382
+      },
+      {
+        "n": 99,
+        "F": 1.5,
+        "diamagneticHzPerG2": 19838.768,
+        "linearRangeGauss": 0.4708
+      },
+      {
+        "n": 100,
+        "F": 0.5,
+        "diamagneticHzPerG2": 20060.06,
+        "linearRangeGauss": 0.2371
+      },
+      {
+        "n": 100,
+        "F": 1.5,
+        "diamagneticHzPerG2": 20691.354,
+        "linearRangeGauss": 0.4514
       }
     ]
   },

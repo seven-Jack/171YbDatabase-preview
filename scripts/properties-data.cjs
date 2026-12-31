@@ -169,28 +169,117 @@ function validateProperties(data, {levels, rydbergSeries} = {}) {
     provenance(row,at);
   });
   unique(data.magneticResponse,'magneticResponse');
-  if (Object.hasOwn(data, 'rydbergZeeman') &&
-      exact(data.rydbergZeeman, ['sourceIds', 'supplementUrl', 'linearLimitGauss', 'fHalf'], 'rydbergZeeman')) {
-    const {sourceIds, supplementUrl, linearLimitGauss, fHalf} = data.rydbergZeeman;
-    refs(sourceIds, 'rydbergZeeman.sourceIds');
-    text(supplementUrl, 'rydbergZeeman.supplementUrl', /^https:\/\/journals\.aps\.org\/prx\/supplemental\/\S+$/);
-    number(linearLimitGauss, 'rydbergZeeman.linearLimitGauss', {min:Number.MIN_VALUE});
-    rydbergSeries ||= JSON.parse(fs.readFileSync(path.join(rootDirectory,'data/rydberg-series.json'),'utf8'));
-    const registered = new Map(rydbergSeries.states.filter(row => row.Fp === 0.5).map(row => [row.n, row.nu]));
-    const ns = new Set(), nus = new Set();
-    list(fHalf, 'rydbergZeeman.fHalf', (row, at) => {
-      if (!exact(row, ['n', 'nu', 'pdfPage', 'gMeasured', 'standardError', 'gMqdt'], at)) return;
-      if (!registered.has(row.n) || Math.abs(registered.get(row.n) - row.nu) >= 1e-4)
-        error(at, 'expected matching R017 F=1/2 root at the same ionic threshold');
-      if (ns.has(row.n) || nus.has(row.nu)) error(at, 'duplicate S26 state');
-      ns.add(row.n);
-      nus.add(row.nu);
-      enumeration(row.pdfPage, [27, 28], `${at}.pdfPage`);
-      number(row.nu, `${at}.nu`, {min:Number.MIN_VALUE});
-      number(row.gMeasured, `${at}.gMeasured`);
-      number(row.standardError, `${at}.standardError`, {min:Number.MIN_VALUE});
-      number(row.gMqdt, `${at}.gMqdt`);
-    }, 1);
+  if (Object.hasOwn(data, 'rydbergZeeman')) {
+    const keys = ['sourceIds', 'supplementUrl', 'linearLimitGauss', 'fHalf'];
+    for (const key of ['fHalfModel', 'fHalfModelEvidence', 'modelFieldRanges', 'fieldApplicability'])
+      if (Object.hasOwn(data.rydbergZeeman, key)) keys.push(key);
+    if (exact(data.rydbergZeeman, keys, 'rydbergZeeman')) {
+      const {sourceIds, supplementUrl, linearLimitGauss, fHalf} = data.rydbergZeeman;
+      refs(sourceIds, 'rydbergZeeman.sourceIds');
+      text(supplementUrl, 'rydbergZeeman.supplementUrl', /^https:\/\/journals\.aps\.org\/prx\/supplemental\/\S+$/);
+      number(linearLimitGauss, 'rydbergZeeman.linearLimitGauss', {min:Number.MIN_VALUE});
+      rydbergSeries ||= JSON.parse(fs.readFileSync(path.join(rootDirectory,'data/rydberg-series.json'),'utf8'));
+      const registered = new Map(rydbergSeries.states.filter(row => row.Fp === 0.5).map(row => [row.n, row.nu]));
+      const ns = new Set(), nus = new Set();
+      list(fHalf, 'rydbergZeeman.fHalf', (row, at) => {
+        if (!exact(row, ['n', 'nu', 'pdfPage', 'gMeasured', 'standardError', 'gMqdt'], at)) return;
+        if (!registered.has(row.n) || Math.abs(registered.get(row.n) - row.nu) >= 1e-4)
+          error(at, 'expected matching R017 F=1/2 root at the same ionic threshold');
+        if (ns.has(row.n) || nus.has(row.nu)) error(at, 'duplicate S26 state');
+        ns.add(row.n);
+        nus.add(row.nu);
+        enumeration(row.pdfPage, [27, 28], `${at}.pdfPage`);
+        number(row.nu, `${at}.nu`, {min:Number.MIN_VALUE});
+        number(row.gMeasured, `${at}.gMeasured`);
+        number(row.standardError, `${at}.standardError`, {min:Number.MIN_VALUE});
+        number(row.gMqdt, `${at}.gMqdt`);
+      }, 1);
+      if (Object.hasOwn(data.rydbergZeeman, 'fHalfModel')) {
+        const modelNs = new Set(), modelNus = new Set();
+        list(data.rydbergZeeman.fHalfModel, 'rydbergZeeman.fHalfModel', (row, at) => {
+          if (!exact(row, ['n', 'nu', 'gModel'], at)) return;
+          if (!registered.has(row.n) || Math.abs(registered.get(row.n) - row.nu) >= 1e-4)
+            error(at, 'expected matching R017 F=1/2 root at the same ionic threshold');
+          if (ns.has(row.n) || nus.has(row.nu)) error(at, 'model row duplicates a measured S26 state');
+          if (modelNs.has(row.n) || modelNus.has(row.nu)) error(at, 'duplicate model state');
+          modelNs.add(row.n);
+          modelNus.add(row.nu);
+          number(row.nu, `${at}.nu`, {min:Number.MIN_VALUE});
+          number(row.gModel, `${at}.gModel`);
+        }, 1);
+      }
+      if (Object.hasOwn(data.rydbergZeeman, 'fHalfModelEvidence')) {
+        const ev = data.rydbergZeeman.fHalfModelEvidence;
+        if (exact(ev, ['sourceIds', 'sourceLocator', 'method', 'modelVersion', 'validation', 'conditions', 'boundary'], 'rydbergZeeman.fHalfModelEvidence')) {
+          refs(ev.sourceIds, 'rydbergZeeman.fHalfModelEvidence.sourceIds');
+          for (const key of ['sourceLocator', 'method', 'modelVersion', 'boundary'])
+            text(ev[key], `rydbergZeeman.fHalfModelEvidence.${key}`);
+          texts(ev.conditions, 'rydbergZeeman.fHalfModelEvidence.conditions');
+          if (exact(ev.validation, ['s26RowsChecked', 's26MaxAbsDiff', 'r017MeasuredRowsChecked', 'r017MeasuredMaxAbsDiff', 'r017NuMaxAbsDiff', 'note'], 'rydbergZeeman.fHalfModelEvidence.validation')) {
+            for (const key of ['s26RowsChecked', 'r017MeasuredRowsChecked'])
+              number(ev.validation[key], `rydbergZeeman.fHalfModelEvidence.validation.${key}`, {min:1});
+            for (const key of ['s26MaxAbsDiff', 'r017MeasuredMaxAbsDiff', 'r017NuMaxAbsDiff'])
+              number(ev.validation[key], `rydbergZeeman.fHalfModelEvidence.validation.${key}`, {min:0});
+            text(ev.validation.note, 'rydbergZeeman.fHalfModelEvidence.validation.note');
+          }
+        }
+      }
+      if (Object.hasOwn(data.rydbergZeeman, 'modelFieldRanges')) {
+        const rangeKeys = new Set();
+        list(data.rydbergZeeman.modelFieldRanges, 'rydbergZeeman.modelFieldRanges', (row, at) => {
+          if (!exact(row, ['n', 'F', 'diamagneticHzPerG2', 'linearRangeGauss'], at)) return;
+          if (!registered.has(row.n)) error(`${at}.n`, 'expected an R017 n');
+          enumeration(row.F, [0.5, 1.5], `${at}.F`);
+          const key = `${row.n}:${row.F}`;
+          if (rangeKeys.has(key)) error(at, 'duplicate model range');
+          rangeKeys.add(key);
+          number(row.diamagneticHzPerG2, `${at}.diamagneticHzPerG2`, {min:Number.MIN_VALUE});
+          number(row.linearRangeGauss, `${at}.linearRangeGauss`, {min:Number.MIN_VALUE});
+        }, 1, 200);
+      }
+      if (Object.hasOwn(data.rydbergZeeman, 'fieldApplicability')) {
+        const fa = data.rydbergZeeman.fieldApplicability;
+        if (exact(fa, ['rydberg', 'lowStates', 'historicalMissing'], 'rydbergZeeman.fieldApplicability')) {
+          if (exact(fa.rydberg, ['measurementConditions', 'fitFieldRange', 'fitFieldRangeNote', 'firstOrderModelRange', 'firstOrderModelRangeNote', 'siteLimitGauss', 'fixedFieldPoints', 'sourceLocator', 'modelRangeEvidence'], 'rydbergZeeman.fieldApplicability.rydberg')) {
+            for (const key of ['measurementConditions', 'fitFieldRangeNote', 'firstOrderModelRangeNote', 'sourceLocator'])
+              text(fa.rydberg[key], `rydbergZeeman.fieldApplicability.rydberg.${key}`);
+            if (fa.rydberg.fitFieldRange !== null) error('rydbergZeeman.fieldApplicability.rydberg.fitFieldRange', 'literature fit range is not disclosed; retain null');
+            if (fa.rydberg.firstOrderModelRange !== null) error('rydbergZeeman.fieldApplicability.rydberg.firstOrderModelRange', 'no original per-state model range; retain null');
+            number(fa.rydberg.siteLimitGauss, 'rydbergZeeman.fieldApplicability.rydberg.siteLimitGauss', {min:Number.MIN_VALUE});
+            list(fa.rydberg.fixedFieldPoints, 'rydbergZeeman.fieldApplicability.rydberg.fixedFieldPoints', (row, at) => {
+              if (!exact(row, ['value', 'uncertainty', 'unit', 'context'], at)) return;
+              number(row.value, `${at}.value`, {min:0});
+              number(row.uncertainty, `${at}.uncertainty`, {min:0, nullable:true});
+              text(row.unit, `${at}.unit`);
+              text(row.context, `${at}.context`);
+            }, 1);
+            if (exact(fa.rydberg.modelRangeEvidence, ['criterion', 'units', 'modelValidation', 'evidenceLevel', 'note'], 'rydbergZeeman.fieldApplicability.rydberg.modelRangeEvidence')) {
+              for (const key of ['criterion', 'units', 'modelValidation', 'evidenceLevel', 'note'])
+                text(fa.rydberg.modelRangeEvidence[key], `rydbergZeeman.fieldApplicability.rydberg.modelRangeEvidence.${key}`);
+            }
+          }
+          const lowIds = new Set();
+          list(fa.lowStates, 'rydbergZeeman.fieldApplicability.lowStates', (row, at) => {
+            if (!exact(row, ['stateId', 'term', 'measurementConditions', 'fitFieldRange', 'fitFieldRangeNote', 'modelBoundary', 'siteLimitNote'], at)) return;
+            if (!levelIds.has(row.stateId)) error(`${at}.stateId`, 'unknown canonical level');
+            if (lowIds.has(row.stateId)) error(`${at}.stateId`, 'duplicate low-state field record');
+            lowIds.add(row.stateId);
+            for (const key of ['term', 'measurementConditions', 'fitFieldRangeNote', 'modelBoundary', 'siteLimitNote'])
+              text(row[key], `${at}.${key}`);
+            if (row.fitFieldRange !== null) error(`${at}.fitFieldRange`, 'literature fit range is not disclosed; retain null');
+          }, 1);
+          const missingIds = new Set();
+          list(fa.historicalMissing, 'rydbergZeeman.fieldApplicability.historicalMissing', (row, at) => {
+            if (!exact(row, ['transitionId', 'levelId', 'reason'], at)) return;
+            text(row.transitionId, `${at}.transitionId`);
+            if (!levelIds.has(row.levelId)) error(`${at}.levelId`, 'unknown canonical level');
+            if (missingIds.has(row.levelId)) error(`${at}.levelId`, 'duplicate missing record');
+            missingIds.add(row.levelId);
+            text(row.reason, `${at}.reason`);
+          }, 1);
+        }
+      }
+    }
   }
   list(data.missingQuantities,'missingQuantities',(row,at)=>{
     if(!exact(row,['quantity','status','reason'],at))return;text(row.quantity,`${at}.quantity`);enumeration(row.status,['pending'],`${at}.status`);text(row.reason,`${at}.reason`);

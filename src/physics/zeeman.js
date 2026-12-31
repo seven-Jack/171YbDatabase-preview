@@ -12,6 +12,7 @@ export function zeemanGF({ J, gJ, gI, linearKHzPerGauss, branches }, F) {
     const branch = branches[F];
     if (!branch) return null;
     if (branch.kind === 'measurement') return branch.gMeasured;
+    if (branch.kind === 'model') return branch.gModel;
     // Pure 6sns ³S₁, F=3/2: project S=J=1 and I=1/2 onto F.
     return hyperfineGF(I, 1, F, ELECTRON_SPIN_G, rydbergNuclearG);
   }

@@ -14,7 +14,7 @@ const clone=()=>structuredClone(input);
 
 test('properties references are independently versioned, immutable and generated deterministically',()=>{
   assert.deepEqual(validateProperties(input),{valid:true,errors:[]});
-  assert.equal(PROPERTIES_VERSION,'2026.12.31.1');
+  assert.equal(PROPERTIES_VERSION,'2026.12.31.2');
   assert.deepEqual(PROPERTIES,input);
   assert.equal(prepareProperties(input),fs.readFileSync(new URL('../../src/data/generated-properties.js',import.meta.url),'utf8'));
   assert.equal(exportProperties({check:true}).changed,false);
@@ -104,6 +104,34 @@ test('C6 is a single conditional literature anchor and cannot become an n-scalin
   assert.ok(PROPERTIES.missingQuantities.some(row=>/阻塞半径/.test(row.quantity)&&row.status==='pending'));
 });
 
+test('Rydberg Zeeman model rows and field applicability preserve evidence and missing boundaries',()=>{
+  const rz=PROPERTIES.rydbergZeeman;
+  assert.equal(rz.fHalf.length,30);
+  assert.equal(rz.fHalfModel.length,42);
+  const model=Object.fromEntries(rz.fHalfModel.map(row=>[row.n,row]));
+  assert.equal(model[29].nu,24.5448869845);
+  assert.ok(Math.abs(model[29].gModel-2.654121)<1e-9);
+  assert.equal(model[61].nu,56.2504874551);
+  assert.ok(Math.abs(model[61].gModel-2.34098)<1e-9);
+  assert.equal(rz.fHalfModelEvidence.validation.s26RowsChecked,69);
+  assert.ok(rz.fHalfModelEvidence.validation.s26MaxAbsDiff<0.005);
+  assert.equal(rz.fieldApplicability.rydberg.fitFieldRange,null);
+  assert.match(rz.fieldApplicability.rydberg.fitFieldRangeNote,/文献未给逐态适用范围/);
+  assert.equal(rz.fieldApplicability.rydberg.siteLimitGauss,5);
+  assert.deepEqual(rz.fieldApplicability.rydberg.fixedFieldPoints.map(row=>row.value),[4.88,5.03,30,518]);
+  assert.equal(rz.fieldApplicability.lowStates.length,7);
+  assert.ok(rz.fieldApplicability.lowStates.every(row=>row.fitFieldRange===null&&/文献未给逐态适用范围/.test(row.fitFieldRangeNote)));
+  assert.equal(rz.modelFieldRanges.length,144);
+  const range65=rz.modelFieldRanges.find(row=>row.n===65&&row.F===0.5);
+  const range100=rz.modelFieldRanges.find(row=>row.n===100&&row.F===0.5);
+  assert.ok(Math.abs(range65.linearRangeGauss-4.805)<0.01);
+  assert.ok(Math.abs(range100.linearRangeGauss-0.237)<0.001);
+  assert.match(rz.fieldApplicability.rydberg.modelRangeEvidence.criterion,/0\.01|1%/);
+  assert.match(rz.fieldApplicability.rydberg.modelRangeEvidence.evidenceLevel,/未量化/);
+  assert.deepEqual(rz.fieldApplicability.historicalMissing.map(row=>row.transitionId),['R1','R3','R4','R5']);
+  assert.ok(rz.fieldApplicability.historicalMissing.every(row=>/未核实/.test(row.reason)));
+});
+
 test('public validator rejects unsafe provenance, false evidence upgrades and lost applicability conditions',()=>{
   const mutations=[
     data=>{data.originalPDF='/private/fixture/private.pdf';},
@@ -123,6 +151,11 @@ test('public validator rejects unsafe provenance, false evidence upgrades and lo
     data=>{data.interactionAnchors[0].boundary='';},
     data=>{data.staticPolarizabilities.push(structuredClone(data.staticPolarizabilities[0]));},
     data=>{data.rydbergZeeman.fHalf[0].nu+=0.2;},
+    data=>{data.rydbergZeeman.fHalfModel[0].n=35;},
+    data=>{data.rydbergZeeman.fieldApplicability.rydberg.fitFieldRange=[0,5];},
+    data=>{data.rydbergZeeman.fieldApplicability.historicalMissing[0].levelId='missing-level';},
+    data=>{data.rydbergZeeman.modelFieldRanges[0].linearRangeGauss=0;},
+    data=>{data.rydbergZeeman.modelFieldRanges.push(structuredClone(data.rydbergZeeman.modelFieldRanges[0]));},
   ];
   for(const mutate of mutations){const data=clone();mutate(data);assert.equal(validateProperties(data).valid,false);assert.throws(()=>prepareProperties(data),/Invalid public properties data/);}
 });

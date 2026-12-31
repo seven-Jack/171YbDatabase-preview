@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { getZeemanLevel, nuclearG } from '../../src/data/zeeman.js';
+import { getZeemanLevel, getZeemanMissingInfo, nuclearG } from '../../src/data/zeeman.js';
 import { bohrHzPerGauss, zeemanGF, zeemanShiftHz, zeemanSublevels, zeemanTransitionHz } from '../../src/physics/zeeman.js';
 import { YB171_NUCLEAR_G_BOHR, landeGJ } from '../../src/wiki/gyromagnetic.js';
 import { readFileSync } from 'node:fs';
@@ -54,27 +54,56 @@ test('low-lying LS inputs reproduce the Wiki formula', () => {
   close(getZeemanLevel('yb171-6s5d-3d1').gJ, landeGJ(2,1,1), 1e-14);
 });
 
-test('Rydberg F=1/2 anchors match Peper S26 and uncovered n do not acquire a slope', () => {
+test('Rydberg F=1/2 anchors match Peper S26 and missing n use the documented MQDT model', () => {
   const {tables: {S26}} = JSON.parse(readFileSync(new URL('../../data/literature/rydberg-audit/peper-s-f12-tables-s25-s27.json', import.meta.url)));
-  let supported = 0;
+  let measured = 0, modeled = 0;
   for (const transition of RYDBERG_SERIES_TRANSITIONS.filter(({Fp}) => Fp === 0.5)) {
     const level = getZeemanLevel(getTransitionRecord(transition.id).upperLevelId);
     assert.equal(zeemanGF(level, 1.5), null);
     const reference = S26.find(row => Math.abs(row.nu_Fcore1 - transition.nu) < 1e-4);
     if (reference) {
-      supported++;
+      measured++;
+      assert.equal(level.branches[0.5].kind, 'measurement');
       assert.equal(level.branches[0.5].nu, reference.nu_Fcore1);
       assert.equal(zeemanGF(level, 0.5), reference.g_exp.value);
       assert.equal(level.branches[0.5].standardError, reference.g_exp.uncertainty);
       assert.equal(level.branches[0.5].gMqdt, reference.g_model.value);
     } else {
-      assert.equal(zeemanGF(level, 0.5), null);
-      assert.equal(zeemanShiftHz(level, 0.5, 0.5, 1), null);
+      modeled++;
+      assert.equal(level.branches[0.5].kind, 'model');
+      assert.equal(level.branches[0.5].nu, transition.nu);
+      assert.ok(Number.isFinite(zeemanGF(level, 0.5)));
+      assert.ok(Number.isFinite(zeemanShiftHz(level, 0.5, 0.5, 1)));
+      assert.equal(level.branches[0.5].modelEvidence.validation.s26RowsChecked, 69);
     }
+    assert.equal(level.field.fitFieldRange, null);
+    assert.match(level.field.fitFieldRangeNote, /文献未给逐态适用范围/);
+    assert.equal(level.linearLimitGauss, 5);
   }
-  assert.equal(supported, 30);
+  assert.equal(measured, 30);
+  assert.equal(modeled, 42);
+  const n29 = getZeemanLevel(getTransitionRecord('NS-29-F12').upperLevelId);
+  const n61 = getZeemanLevel(getTransitionRecord('NS-61-F12').upperLevelId);
+  close(zeemanGF(n29, 0.5), 2.654121, 1e-9);
+  close(zeemanGF(n61, 0.5), 2.34098, 1e-9);
+  assert.ok(Number.isFinite(zeemanTransitionHz(getZeemanLevel('yb171-6s6p-3p0'), n61, {F:0.5, Fp:0.5, m:0.5, mp:-0.5}, 1)));
+  assert.equal(zeemanTransitionHz(getZeemanLevel('yb171-6s6p-3p0'), n61, {F:0.5, Fp:0.5, m:0.5, mp:-0.5}, 5.01), null);
   const f32 = getZeemanLevel(getTransitionRecord('NS-65-F32').upperLevelId);
   assert.equal(zeemanGF(f32, 0.5), null);
+  assert.ok(Math.abs(zeemanGF(f32, 1.5) - 1.3347007929341608) < 1e-13);
+});
+
+test('historical S/D Zeeman entries remain missing with explicit reasons', () => {
+  for (const id of ['yb171-6s50s-3s1', 'yb171-6s80s-3s1', 'yb171-6s65d-3d1', 'yb171-6s65d-3d2']) {
+    assert.equal(getZeemanLevel(id), null);
+    const missing = getZeemanMissingInfo(id);
+    assert.ok(missing);
+    assert.match(missing.reason, /未核实/);
+  }
+  const clock = getZeemanLevel('yb171-6s6p-3p0');
+  assert.equal(clock.field.fitFieldRange, null);
+  assert.match(clock.field.fitFieldRangeNote, /文献未给逐态适用范围/);
+  assert.match(clock.field.modelBoundary, /η/);
 });
 
 test('65S Zeeman model and fit preserve the field sign, branch and range', () => {

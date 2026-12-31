@@ -443,6 +443,9 @@ test('Zeeman draws the exact R2 channel and preserves signed, zero and missing s
   expect(Number(await shift.getAttribute('data-transition-shift-hz'))).toBeCloseTo(-1692970.8349691, 6);
   expect(Number(await shift.getAttribute('data-transition-shift-hz'))).toBeCloseTo(await read(upper) - await read(lower), 6);
   await expect(tool.locator('[data-zeeman-level="yb171-6s65s-3s1-triplet-connected"]')).toContainText('2.42 ± 0.13');
+  await expect(tool.locator('[data-zeeman-level="yb171-6s65s-3s1-triplet-connected"] [data-field-evidence="rydberg"]')).toContainText('文献未给逐态适用范围');
+  await expect(tool.locator('[data-zeeman-level="yb171-6s65s-3s1-triplet-connected"] [data-field-evidence="rydberg"]')).toContainText('518 G');
+  await expect(tool.locator('[data-zeeman-model-limit]')).toContainText('4.8 G');
   await field.fill('0');
   await expect(shift).toHaveText('≈ 0 kHz');
   await expect(diagram.locator('[data-shift-hz="0"]')).toHaveCount(4);
@@ -461,11 +464,33 @@ test('Zeeman draws the exact R2 channel and preserves signed, zero and missing s
   await tool.locator('#rabiRydbergMatches button[data-transition-id="NS-61-F12"]').click();
   await field.fill('1');
   await tool.locator('#toolsChannel').selectOption('0.5|0.5|0.5|-0.5|-1');
-  await expect(shift).toHaveText('—');
+  await expect(shift).not.toHaveText('—');
+  expect(Number(await shift.getAttribute('data-transition-shift-hz'))).toBeCloseTo(-1637671.6713016378, 5);
+  await expect(tool.locator('[data-tool-selection-status]')).toHaveCount(0);
+  await expect(upper).not.toContainText('未收录');
+  await expect(tool.locator('[data-zeeman-level="yb171-6s61s-f12"] [data-zeeman-branch="model"]')).toContainText('模型计算，非实测');
+  await expect(tool.locator('[data-zeeman-level="yb171-6s61s-f12"] [data-zeeman-branch="model"]')).toContainText('2.34098');
+  await expect(tool.locator('[data-zeeman-level="yb171-6s61s-f12"] [data-field-evidence="rydberg"]')).toContainText('文献未给逐态适用范围');
+  await expect(tool.locator('[data-zeeman-level="yb171-6s61s-f12"] [data-zeeman-model-range]')).toContainText('6.44 G');
+  await expect(tool.locator('[data-zeeman-model-limit]')).toContainText('6.44 G');
+});
+
+test('Zeeman keeps historical S/D missing and shows low-state field boundaries', async ({page}) => {
+  await page.goto(selectedUrl('secZeeman', ['R4', .5, .5, 'sigmam', '0.5|0.5|0.5|-0.5|-1', null]));
+  const tool = page.locator('#secZeeman');
   await expect(tool.locator('[data-tool-selection-status]')).toHaveAttribute('data-tool-selection-status', 'missing-data');
-  await expect(upper).toContainText('未收录');
-  await expect(lower).toContainText('−0.5748 kHz');
-  await expect(diagram.locator('[data-zeeman-arrow]')).toHaveAttribute('data-missing', '');
+  await expect(tool.locator('[data-zeeman-missing-reason]')).toContainText('未核实');
+  await expect(tool.locator('[data-zeeman-missing-reason]')).toContainText('保持缺值');
+
+  await page.goto(selectedUrl('secZeeman'));
+  await tool.locator('#rabiTransition').click();
+  await tool.locator('#rabiLowTransitions [data-transition-id="T3"]').click();
+  await tool.locator('#toolsChannel').selectOption('0.5|0.5|0.5|0.5|0');
+  const clock = tool.locator('[data-zeeman-level="yb171-6s6p-3p0"]');
+  await clock.locator(':scope > summary').click();
+  await clock.locator('.calculation-source > summary').click();
+  await expect(clock.locator('[data-field-evidence="low"]')).toContainText('文献未给逐态适用范围');
+  await expect(clock.locator('[data-field-evidence="low"]')).toContainText('η');
 });
 
 test('lifetime changes the decay evidence independently of the driven upper state and marks invalid parameters', async ({page}) => {
