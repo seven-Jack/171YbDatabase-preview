@@ -1,0 +1,75 @@
+{
+  "schemaVersion": 1,
+  "propertiesVersion": "2026.12.31.3",
+  "reviewedAt": "2026-12-31",
+  "definition": "物性参考记录必须同时保存数值、量的类型、适用态、条件、证据类型、来源和使用边界；未知量保持 null，不以零或标度估算补位。",
+  "sources": [
+    {
+      "id": "porsev-1999-pra",
+      "title": "Electric-dipole amplitudes, lifetimes, and polarizabilities of the low-lying levels of atomic ytterbium",
+      "doi": "10.1103/PhysRevA.60.2781",
+      "url": "https://arxiv.org/abs/physics/9903004",
+      "locations": [
+        "Table III, arXiv PDF p.11; static scalar and tensor polarizabilities"
+      ]
+    },
+    {
+      "id": "kroeze-2026-arxiv",
+      "title": "¹⁷¹Yb Reference Data",
+      "doi": "10.48550/arXiv.2509.04416",
+      "url": "https://arxiv.org/abs/2509.04416v2",
+      "locations": [
+        "Section 5, PDF pp.10–17; polarizability definitions and interpretation",
+        "Table 7, PDF/printed p.23; magic wavelengths and ¹S₀ model polarizability",
+        "表 5，第 21 页，电子 g_J 与弱场塞曼系数",
+        "表 2，第 20 页，¹⁷¹Yb 同位素质量、天然丰度与独立核磁矩"
+      ]
+    },
+    {
+      "id": "ma-2022-prx",
+      "title": "Ma 等，Universal Gate Operations on Nuclear Spin Qubits in an Optical Tweezer Array of ¹⁷¹Yb Atoms",
+      "doi": "10.1103/PhysRevX.12.021028",
+      "url": "https://doi.org/10.1103/PhysRevX.12.021028",
+      "locations": [
+        "第 II 节，刊版第 021028-2 页，图 1(d)"
+      ]
+    },
+    {
+      "id": "hoehn-2023-pra",
+      "title": "State-dependent potentials for the ¹S₀ and ³P₀ clock states of neutral ytterbium atoms",
+      "doi": "10.1103/PhysRevA.108.053325",
+      "url": "https://arxiv.org/abs/2305.20084v2",
+      "locations": [
+        "主文图 4；补充材料 Derivation of the empirical ac polarizability model，表 I、图 S6 及线宽换算公式"
+      ]
+    },
+    {
+      "id": "stone-2019-iaea",
+      "title": "Stone，核磁偶极矩推荐值（IAEA，2019）",
+      "doi": "10.61092/iaea.yjpc-cns6",
+      "url": "https://doi.org/10.61092/iaea.yjpc-cns6",
+      "locations": [
+        "PDF 第 34 页，Z=70、A=171、E=0 条目"
+      ]
+    },
+    {
+      "id": "peper-2025-prx",
+      "title": "Spectroscopy and Modeling of ¹⁷¹Yb Rydberg States for High-Fidelity Two-Qubit Gates",
+      "doi": "10.1103/PhysRevX.15.011009",
+      "url": "https://doi.org/10.1103/PhysRevX.15.011009",
+      "locations": [
+        "Section IV and Fig. 6, published PDF p.8; pair-shift benchmark and conditional C₆ anchor",
+        "主文第 III A 节、图 3、附录 A 式 (A21)、附录 B 式 (B2)；补充材料表 S26，第 27 页"
+      ]
+    },
+    {
+      "id": "muniz-2025-prxq",
+      "title": "Muniz 等，High-Fidelity Universal Gates in the 171Yb Ground-State Nuclear-Spin Qubit",
+      "doi": "10.1103/PRXQuantum.6.020334",
+      "url": "https://doi.org/10.1103/PRXQuantum.6.020334",
+      "locations": [
+        "图 1(a),(b)，PDF 第 2 页；正文 PDF 第 8 页；附录 D/图 7，PDF 第 11 页；518 G 固定实验场点"
+      ]
+    }
+  ]
+}

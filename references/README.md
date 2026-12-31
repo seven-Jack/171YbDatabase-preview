@@ -79,10 +79,16 @@ Git仓库公开保存书目、DOI/下载入口、原件SHA-256、结构化提取
 
 ## 只读检查与显式更新
 
+`index.json` 登记稳定的来源身份。`runtime-source-ids.json` 只登记运行时来源的角色与顺序，`data/sources.json` 保存逐字节核对过的公开投影。旧补充书目和审计保留原出处，文档关联与页码按原登记核对。`calculations/rydcalc-c6/` 保存逐态 C₆ 和网格归档，不进入网页制品。
+
 ```sh
 # 默认及 --check 均不改索引或原件；适用于缺少本地PDF的新检出。
 npm run references:check
 npm run literature:check
+
+# 生成候选投影，独立审阅后再决定是否采用。
+mkdir -p tmp
+python3 -B scripts/references/build-index.py --runtime-candidate tmp/sources-candidate.json
 
 # 明确更新书目导出；先全量校验输入及现有原件，再集中写出。
 npm run references:write

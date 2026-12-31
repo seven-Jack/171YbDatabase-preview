@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "sourceId": "this-work-rydcalc-c6-20261229",
+  "catalogSourceId": "internal-r017-ns-20261111",
+  "catalog": "data/levels/rydberg/rydberg-series.json",
+  "table": "references/calculations/rydcalc-c6/rydberg-c6.json",
+  "fine": "references/calculations/rydcalc-c6/rydberg-pair-potentials-f32-fine.json",
+  "extended": "references/calculations/rydcalc-c6/73s-f32-full-grid.json",
+  "historicalComparison": "references/calculations/rydcalc-c6/73s-f32-pair-potential.json"
+}

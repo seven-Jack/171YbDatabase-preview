@@ -6,6 +6,16 @@
 - 预览源码：<https://github.com/seven-Jack/171YbDatabase-preview>
 - 正式站：<https://seven-jack.github.io/171YbDatabase/>
 
+## 快速启动
+
+```sh
+npm ci
+just build
+npm run preview
+```
+
+本地预览默认监听 `127.0.0.1:8766`。准备变更时可用 `just check` 只读检查源码和数据，`just test` 运行 Node 测试，`npm run test:e2e` 检查浏览器产物。[使用指南](docs/guide/using-the-database.md) · [文档总览](docs/README.md) · [参与维护](docs/development/contributing.md)
+
 ## 页面结构
 
 网页采用文档站布局：左侧固定侧边栏，右侧一次显示一页，页顶有面包屑，页底有上一页 / 下一页。窄屏（≤ 1023 px）时侧边栏收进左上角菜单按钮。侧边栏按六个长期职责分组，每组只有两层：
@@ -21,13 +31,13 @@
 
 原有的页内链接（如 `#secRabi`、`#secData`、`#pageLifetime`、记录链接）仍然有效，会先切到所在页再定位。样式按固定顺序分层：自动生成的 `src/styles/docs-theme.css` 负责旧深色组件的浅色兼容，`src/styles/docs-layout.css` 负责文档站结构，`src/styles/apple-hig.css` 沿用 Apple HIG 的排版和交互，随后加载的 `src/styles/atomic-navigation.css` 负责新导航、全站检索与浅色图谱画布，并覆盖 HIG 层中旧的深色图谱规则。原子图谱使用白色绘图区、极浅灰外围和细分隔线，在系统深色偏好下仍保持浅底；能级、跃迁类别、波长标签和交互状态按可读对比度重新着色。`npm run theme:write` 重建生成层，`npm run check` 核对它是否过期。受哈希保护的物理数据、计算代码和文献快照不由通用主题重写。
 
-Wiki 词条放在 `src/wiki/`，共用 `wiki.css` 和站点主题。新增词条时，在 `index.html` 的 Wiki 页里添加正文容器和侧栏入口，并为容器保留稳定的链接锚点。寿命词条与「原子数据库 › 原子物性」可双向跳转。
+Wiki 词条的渲染入口在 `src/features/wiki/`。寿命与旋磁比长文使用 `docs/physics/wiki-*.md` 的公开片段，`npm run wiki:write` 更新网页模块。新增词条时保留稳定锚点和可导航的侧栏入口。寿命词条与「原子数据库 › 原子物性」可双向跳转。
 
 ## 当前发布与引用
 
 预览站当前运行的软件、数据、证据和公式版本以[线上构建清单](https://seven-jack.github.io/171YbDatabase-preview/build-info.json)和页面页脚为准。本地审阅时使用本地 `dist/build-info.json`。两个构建即使版本相同，也可以具有不同的提交、工作区状态和产物指纹。
 
-引用一个工作点时，保存研究记录并注明跃迁和通道、所求量、录入功率与光束定义、规范化的 Pq 和 w₀。引用原子参数时，分别引用波长和矩阵元的原始来源，带上稳定记录 ID、批次、采用状态及数据版本。原代码与科学数据的总体许可待权利人确认，CIE 色匹配数据保留其独立署名和许可。[许可范围](docs/licensing-review.md)
+引用一个工作点时，保存研究记录并注明跃迁和通道、所求量、录入功率与光束定义、规范化的 Pq 和 w₀。引用原子参数时，分别引用波长和矩阵元的原始来源，带上稳定记录 ID、批次、采用状态及数据版本。原代码与科学数据的总体许可待权利人确认，CIE 色匹配数据保留其独立署名和许可。[许可范围](docs/development/licensing-review.md)
 
 ## 选择与复核跃迁
 
@@ -39,7 +49,7 @@ Wiki 词条放在 `src/wiki/`，共用 `wiki.css` 和站点主题。新增词条
 
 在跃迁主图上方的“里德堡分支”输入区，可按 **n 或有效主量子数 ν** 选择 29S–100S，两个输入使用当前 F′ 分支的 R017 零场表双向查找。点开 ν 输入的建议列表可查看对应的 n。末态 F′ 在下方 mF 分量模块的「末态 F′」分段控件或上能级 F′ 分组中切换；切换会保留 n 并更新 ν、波长和带符号的 F 约化矩阵元。ν 的阈值参考为离子芯 F_c=1。历史 R2 的 301.87 nm 为标度估算，当前计算对象在图下标出。
 
-“分享记录与引用数据”提供当前跃迁或完整工作点的链接，以及版本化数据清单与原始 JSON。可用 `data/transitions.json` 的 `lowerLevelId` 和 `upperLevelId` 关联 `data/levels.json`，按每个物理量的 `sourceId` 连接 `data/sources.json`。R017 的两条分支按 `data/rydberg-series.json` 的 `(n, Fp)` 选取。清单中的 `files[].sha256` 用于逐文件校验。
+“分享记录与引用数据”提供当前跃迁或完整工作点的链接，以及版本化数据清单与原始 JSON。可用 `data/transitions.json` 的 `lowerLevelId` 和 `upperLevelId` 关联 `data/levels.json`，按每个物理量的 `sourceId` 连接 `data/sources.json`。R017 的两条分支按 `data/levels/rydberg/rydberg-series.json` 的 `(n, Fp)` 选取。清单中的 `files[].sha256` 用于逐文件校验。
 
 R017 跃迁的「数值与来源」显示 **This work · R017 零场计算**。ν 和带符号的 D_F 来自正式交付，真空波长由该分支的模型能量换算，Rabi 使用当前磁子态矩阵元的绝对值。展开「查看计算记录」可找到批次、态记录、当前通道的原始 CSV 行，以及数据集和通道表的 SHA-256。数值检查限于已测试的径向网格，物理不确定度及独立实验标定待补。
 
@@ -71,7 +81,7 @@ R017 跃迁的「数值与来源」显示 **This work · R017 零场计算**。�
 
 ## 本地预览与检查
 
-里德堡选择器默认显示 65S 的 F′=3/2，可切换 n=29–100 和两条 F′ 分支。R017 零场模型的实际 ν 和带符号 D_F 来自 `delivery_20261111T085031Z`。光谱按固定 RydCalc 的 F_c=1 阈值、质量修正里德堡常数和 ³P₀ 频率换算，物理不确定度未知。旧 R2 配置仍按 R2 记录重算。需要重新导入时，运行 `node scripts/import-rydberg-series.cjs <R017 交付 data 目录>` 和 `npm run data:export`。导入会核对交付清单的 SHA-256。
+里德堡选择器默认显示 65S 的 F′=3/2，可切换 n=29–100 和两条 F′ 分支。R017 零场模型的实际 ν 和带符号 D_F 来自 `delivery_20261111T085031Z`。光谱按固定 RydCalc 的 F_c=1 阈值、质量修正里德堡常数和 ³P₀ 频率换算，物理不确定度未知。旧 R2 配置仍按 R2 记录重算。需要重新导入时，运行 `node scripts/data/import/import-rydberg-series.cjs "<R017 交付 data 目录>"`，再运行 `npm run data:export`。导入会核对交付清单的 SHA-256，可用 `node scripts/data/import/import-rydberg-series.cjs --help` 查看用法。
 
 M1输入定义已接入计算区的“输入定义”折叠面板：默认沿用原子处分量功率及1/e²强度半径，可录入入射功率与η、线偏振总功率与分量分配、或强度直径。线偏振手动占比中，单个σ分量限0–50%，π限0–100%；无效值拒绝计算，不自动截断。下方始终显示规范化Pq/w₀；求功率和求尺寸的结果按当前录入定义显示。图轴仍是原子处Pq及可选2Pq参考视图，不对功率重复拆分。配置导出为v2并继续兼容v1，导入使用当前原子数据重算；输入元数据不构成实验标定。原子数据和公式版本未变。
 
@@ -79,7 +89,7 @@ M2证据状态首批接入578 nm（T3）：结果卡的“查看核查详情”�
 
 M4将已有低能级核查接入同一证据面板：T1/T2/T5/T6/T7分别展示399/556/1389/649/770 nm的来源、数据链和固定理论基准。固定输入为原子处所选偏振分量功率1 mW、1/e²强度半径500 µm；前四条为F=1/2,mF=+1/2→F′=3/2,mF′=+3/2、σ⁺，T7为F=5/2,mF=+5/2→F′=3/2,mF′=+3/2、σ⁻。仅匹配已核通道、采用矩阵元及约定、数值来源、数据哈希和公式版本时显示“文献理论基准相容”；其他通道或版本显示需重核。理论对照不跟随当前P/w改变，不构成独立实验验证。保留原文π/q下标与明确态对的冲突、T7源表波长冲突以及开放分支的归一化边界。T4仍为模型不适用，R2未接入本轮核查；切换跃迁后不沿用其他跃迁展开的记录。2026-11-02仅接入2026-10-30已有审计，不修改原审计快照、原子参数和物理公式。
 
-公开证据摘要独立存于`data/evidence.json`，生成`src/data/generated-evidence.js`，拥有独立证据版本，不改变原子数据及公式版本。修改摘要后运行`npm run evidence:export`；`npm run evidence:validate`、`npm run check`及构建会校验字段、链接和生成文件一致性。完整审计、结构化提取和指纹可在源码仓库查阅；PDF和全文只留本地。`references/`与`data/literature/`都不进入网页产物。
+公开证据摘要独立存于`data/provenance/evidence.json`，生成`src/catalog/generated/evidence.js`，拥有独立证据版本，不改变原子数据及公式版本。修改摘要后运行`npm run evidence:export`；`npm run evidence:validate`、`npm run check`及构建会校验字段、链接和生成文件一致性。完整审计、结构化提取和指纹可在源码仓库查阅；PDF和全文只留本地。`references/`与`data/literature/`都不进入网页产物。
 
 M3图表读数已接入：曲线图在18 CSS像素内吸附最近的可见曲线，显示真实模型值与对应束腰；热图读取指向位置的模型值。点击或触屏可固定读数，离开后保留，点击另一点替换，清除按钮或Esc取消。曲线纵轴、热图色标和两图读数共用所选频率单位。固定读数保留原子处分量功率、1/e²强度半径及频率数值，单位/视图变化只重排显示；有效P/w变化可保留同模型对照，更换通道、矩阵元、输入定义或输入无效会清除旧读数，隐藏或修改被固定曲线也会清除该点。来源小标仍只归于矩阵元输入，不将图表读数冒充文献测量。
 
@@ -89,11 +99,11 @@ M5新增“导出研究记录”折叠入口，提供JSON与Markdown。记录包
 
 M6在核心数据表接入检索与同条件Rabi比较：搜索波长（含556等整数显示别名）、普通或上下标态名、用途及矩阵元证据；波段、跃迁类别和矩阵元证据筛选可组合，保留数值排序及主要／全部字段。最多选三条跃迁，比较使用当前有效工作点的原子处分量功率Pq、1/e²强度半径w₀与完整(F,mF,F′,mF′,q)通道。每条跃迁按自己的canonical矩阵元及J/F约定调用现有计算接口；不适用、缺失或无相同通道时不回退最强通道、不填零。浏览和比较不改变计算器，只有显式载入比较工作点才切换到Rabi区；M5仍只导出当前计算对象。各条来源与证据独立显示，比较结果不是文献实测或独立实验验证。主图下方的旧目录模块不恢复，主图、原子参数及公式不改。
 
-后续decay工作分支新增独立的`data/decay.json`及能级悬浮展示：低态理论分支含³S₁→¹P₁弱支，来源、误差、J/F适用范围与未核状态逐项保留。原文事实包、运行时采用值和原始PDF分别管理；详见[数据与显示说明](docs/decay-data-management-20261104.md)、[文献事实归档](data/literature/decay-audit-2026-11-04/README.md)和[手动下载清单](references/decay-literature-queue-20261104.md)。提交或本地预览不表示该分支已公开发布。
+后续decay工作分支新增独立的`data/decay.json`及能级悬浮展示：低态理论分支含³S₁→¹P₁弱支，来源、误差、J/F适用范围与未核状态逐项保留。原文事实包、运行时采用值和原始PDF分别管理；详见[数据与显示说明](docs/data/decay-data-management-20261104.md)、[文献事实归档](data/literature/decay-audit-2026-11-04/README.md)和[手动下载清单](references/decay-literature-queue-20261104.md)。提交或本地预览不表示该分支已公开发布。
 
 后续工作分支增加结果CSV、复制计算摘要，以及两张Rabi图的PNG／SVG／采样CSV导出。工作点CSV保留录入定义、规范化SI参数、完整通道、采用来源和各版本；PNG由同一SVG以2×渲染，曲线和坐标为矢量，热图网格与色带明确作为嵌入位图。采样数值不随热图颜色饱和而改变；导出只读取当前有效计算和视图，不修改输入、通道或图域。JSON／Markdown及旧配置恢复保持原接口。
 
-该分支同时增加原生ES模块预加载、启动阶段耗时记录和慢加载的手动恢复入口，图表渲染器按导出操作延迟加载；清理不再挂载的旧目录CSS。源index、主图、原子参数及物理公式不变。实际性能收益须按受控测量记录，不把此前初始化等待超时写成已查明根因；参见[导出与性能说明](docs/result-export-performance-20261103.md)。
+该分支同时增加原生ES模块预加载、启动阶段耗时记录和慢加载的手动恢复入口，图表渲染器按导出操作延迟加载；清理不再挂载的旧目录CSS。源index、主图、原子参数及物理公式不变。实际性能收益须按受控测量记录，不把此前初始化等待超时写成已查明根因；参见[导出与性能说明](docs/development/result-export-performance-20261103.md)。
 
 需要 Node.js 22 或更新的受支持版本，文献检查另需Python 3.9+；若要检查本地PDF解析与页数，需Poppler的`pdfinfo`。开发依赖只用于检查，网站运行无需前端框架或服务器计算。
 
@@ -103,9 +113,9 @@ npm run check
 npm run preview
 ```
 
-打开 <http://localhost:8766/index.html> 预览实际 `dist/` 构建产物。预览服务仅监听本机，使用 HTTP/1.1 并禁用缓存；文献原件不在可访问范围内。修改源码后重新运行 `npm run check` 更新构建。端口被占用时先停止对应预览，或用 `PORT=8767 npm run preview` 指定其他端口。ES Modules / JSON 需通过 HTTP，不能双击 `file://`。浏览器回归检查见 `docs/testing.md`：先 `npx playwright install chromium`，再 `npm run test:e2e`，测试会在 Pages 仓库子路径访问实际 `dist/`。
+打开 <http://localhost:8766/index.html> 预览实际 `dist/` 构建产物。预览服务仅监听本机，使用 HTTP/1.1 并禁用缓存；文献原件不在可访问范围内。修改源码后重新运行 `npm run check` 更新构建。端口被占用时先停止对应预览，或用 `PORT=8767 npm run preview` 指定其他端口。ES Modules / JSON 需通过 HTTP，不能双击 `file://`。浏览器回归检查见 `docs/development/testing.md`：先 `npx playwright install chromium`，再 `npm run test:e2e`，测试会在 Pages 仓库子路径访问实际 `dist/`。
 
-`npm run check` 执行只读文献检查、数据校验、预检、Node 测试、干净构建及产物检查。构建仅清理本仓库 `dist/`，复制 `index.html`、`src/`、运行时 `data/` 和 `assets/`；排除 `data/literature/` 及 `references/`，生成版本与文件 hash 清单。GitHub Pages 仅发布 `dist/`。`wrangler.jsonc` 是旧 Cloudflare 配置，不参与当前发布。
+`npm run check` 执行只读文献检查、数据校验、预检、Node 测试、干净构建及产物检查。`scripts/build/public-resources.json` 声明可发布的文件和历史下载别名。构建生成 `dist/` 及对应文件清单，隔离预览使用同一份产物。GitHub Pages 仅发布 `dist/`。`wrangler.jsonc` 保留旧 Cloudflare 配置，供核对清理范围。
 
 Git公开跟踪结构化文献数据、来源索引、哈希、核查脚本和报告。原始PDF、全文文本、论文页截图及Notebook原件由`.gitignore`保留在本地。新检出缺少PDF时只将原件字节校验标为`unavailable`，其余数值和保护哈希检查照常运行；把PDF放到索引指定路径后会自动核对，原件被改动仍会失败。详见[文献归档约定](references/README.md)。
 
@@ -123,7 +133,7 @@ npm run sync -- push
 
 `commit` 先运行检查，只暂存明确列出的文件，不接受整个目录；不会自动推送。`push` 推送当前已审阅分支，先检查工作区和远端祖先关系，不会创建 PR 或合并。旧式只给一句提交说明的调用会提示新用法，不再隐式提交并发布。
 
-PR 运行 `.github/workflows/check.yml`，新提交会取消同一 PR 尚未完成的旧检查。三个浏览器视口并行测试同一份构建产物，`check` 汇总构建和浏览器结果。`main` 推送后，`Publish preview website` 对该提交复用这套流程，校验 `build-info.json` 的 `appCommit` 后发布 `dist/`。也可以在 Actions 中选择该工作流，从 `main` 手动运行，无需填写参数。发布使用同一预览路径 `/171YbDatabase-preview/`，制品保存在 Actions 和 Pages。推送前使用 `git remote get-url origin` 核对目标为预览仓库。迁移前的分支、制品和恢复坐标见[预览发布记录](RELEASE.md)。
+PR 运行 `.github/workflows/check.yml`，新提交会取消同一 PR 尚未完成的旧检查。三个浏览器视口并行测试同一份构建产物，`check` 汇总构建和浏览器结果。`main` 推送后，`Publish preview website` 对该提交复用这套流程，校验 `build-info.json` 的 `appCommit` 后发布 `dist/`。也可以在 Actions 中选择该工作流，从 `main` 手动运行，无需填写参数。发布使用同一预览路径 `/171YbDatabase-preview/`，制品保存在 Actions 和 Pages。推送前使用 `git remote get-url origin` 核对目标为预览仓库。迁移前的分支、制品和恢复坐标见[预览发布记录](docs/development/release.md)。
 
 正式站的历史部署快照包括 2026-11-03 的 [M1–M6 验收](https://github.com/seven-Jack/171YbDatabase/actions/runs/41559585246) 和 2026-11-18 曾观察到的 0.3.3（提交 `ad20cd78`）。当前运行版本见文首构建清单。
 
@@ -135,7 +145,7 @@ PR 运行 `.github/workflows/check.yml`，新提交会取消同一 PR 尚未完�
 
 核心能级图包含 6s65s ³S₁；点击 ³P₀→65³S₁ 激发线会自动填写参数并跳转到通用超精细计算器，可选择 F/mF 和偏振。独立里德堡图谱已移除，R1–R7 数据表保留。旧 R2 的波长和寿命沿用历史估算。当前选中 R017 系列的波长按各 F′ 的实际 ν 换算，图中的 F 分组位置用于示意。
 
-历史 R2 配置按 `local_20261110T025200Z` 解释。当前 nS 系列另按 `delivery_20261111T085031Z` 解释。下面的数值属于历史 R2。F′=1/2 三重态关联根 ν=60.1761270465 对应 D_F=+2.165816490×10⁻³ ea₀，F′=3/2 根 ν=60.5610730290 对应 D_F=−3.491291695×10⁻³ ea₀。数据版本 2026.11.10.2 补记由 F′=3/2 拉伸通道折算的 D_J=−0.00302354730001 ea₀，符号采用 Rydcalc 态相位。Rabi 计算采用各分支的 D_F，旧值 0.0376 ea₀ 保留于历史记录。分支标签沿用教程序列，物理误差和独立实验验证尚未建立。见 [Rabi 与矩阵元约定](docs/formula-conventions.md#角动量与矩阵元)。
+历史 R2 配置按 `local_20261110T025200Z` 解释。当前 nS 系列另按 `delivery_20261111T085031Z` 解释。下面的数值属于历史 R2。F′=1/2 三重态关联根 ν=60.1761270465 对应 D_F=+2.165816490×10⁻³ ea₀，F′=3/2 根 ν=60.5610730290 对应 D_F=−3.491291695×10⁻³ ea₀。数据版本 2026.11.10.2 补记由 F′=3/2 拉伸通道折算的 D_J=−0.00302354730001 ea₀，符号采用 Rydcalc 态相位。Rabi 计算采用各分支的 D_F，旧值 0.0376 ea₀ 保留于历史记录。分支标签沿用教程序列，物理误差和独立实验验证尚未建立。见 [Rabi 与矩阵元约定](docs/physics/formula-conventions.md#角动量与矩阵元)。
 
 `npm test` 预检 HTML / 正式模块并运行 Node 数据、计算、状态和构建测试；`npm run test:e2e` 另查实际页面。检查内容和实际通过范围分别记录，不能用旧的独立模块测试代表正式入口。项目没有独立 lint 或 typecheck 命令。
 
@@ -150,4 +160,4 @@ PR 运行 `.github/workflows/check.yml`，新提交会取消同一 PR 尚未完�
 
 软件版本唯一来源是 `package.json`。预检和构建会生成被 Git 忽略的 `src/version.js`，供源预览和发布页面共享；新检出先运行 `npm run check`。数据源、公式与显示版本分别追溯；构建的 `build-info.json` 和 `artifact-manifest.json` 记录实际文件、提交及 hash。配置 JSON 用于保存跃迁、通道、输入、单位和版本，跨版本恢复应检查差异。
 
-参阅 `CONTRIBUTING.md`、`CHANGELOG.md`、`docs/architecture.md`、`docs/data-policy.md` 和 `docs/licensing-review.md`。原科学数据库许可仍待维护者确认；新增第三方光谱色匹配数据单独保留原元数据和署名，不扩大其许可到整库。
+参阅 `docs/development/contributing.md`、`CHANGELOG.md`、`docs/development/architecture.md`、`docs/data/data-policy.md` 和 `docs/development/licensing-review.md`。原科学数据库许可仍待维护者确认；新增第三方光谱色匹配数据单独保留原元数据和署名，不扩大其许可到整库。
