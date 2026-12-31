@@ -115,9 +115,11 @@ test('solve quantity tiles show beam definitions and update the workpoint by key
   async function expectDirection(active, key) {
     await expect(active).toBeChecked();
     await expect(directions.getByRole('radio', { checked: true })).toHaveCount(1);
-    await expect(page.locator('#rpCalcMini .rp-calc-field.auto input[type="number"]')).toHaveAttribute('id', fieldIds[key]);
-    await expect(page.locator('#rpCalcMini .rp-calc-field.auto input[type="number"]')).toHaveAttribute('readonly', '');
-    const inputs = page.locator('#rpCalcMini input[type="number"]:not([readonly])');
+    await expect(page.locator(`#rpCalcMini .rp-calc-field[data-field="${key}"]`)).toBeHidden();
+    await expect(page.locator('#rpCalcMini .rp-calc-field:visible')).toHaveCount(2);
+    await expect(page.locator('#rpCalcMini .rp-calc-field:visible .rp-calc-unit')).toHaveCount(2);
+    await expect(page.locator('#rpCalcMini input[readonly]:visible')).toHaveCount(0);
+    const inputs = page.locator('#rpCalcMini .rp-calc-field:visible input[type="number"]');
     await expect(inputs).toHaveCount(2);
     await expect(tile(active)).toHaveCSS('background-color', 'rgb(231, 242, 250)');
   }
@@ -185,12 +187,14 @@ test('all fields convert in both directions while the three solve modes preserve
     return JSON.parse(fields.get('workpoint'));
   });
   const choices = { power: ['mW', 'µW'], rabi: ['MHz', 'Hz'], waist: ['µm', 'mm'] };
+  const enteredByDirection = { rabi: ['power', 'waist'], power: ['rabi', 'waist'], waist: ['power', 'rabi'] };
   for (const direction of ['rabi', 'power', 'waist']) {
     await rabiDirection(page, direction).check();
     const original = await shareWorkpoint();
     const physical = {};
-    for (const key of Object.keys(choices)) physical[key] = await physicalField(page, key);
-    for (const [key, [base, alternate]] of Object.entries(choices)) {
+    for (const key of enteredByDirection[direction]) physical[key] = await physicalField(page, key);
+    for (const key of enteredByDirection[direction]) {
+      const [base, alternate] = choices[key];
       const select = page.locator(`.rp-calc-unit[data-field="${key}"]`);
       for (const unit of [base, alternate, base]) {
         await selectRabiUnit(select, unit);
@@ -203,30 +207,39 @@ test('all fields convert in both directions while the three solve modes preserve
   }
 });
 
-test('switching units preserves full input precision and restores the saved result unit', async ({ page }) => {
+test('switching input units preserves full input precision while result display stays natural in the card', async ({ page }) => {
   const power = page.locator('.rp-calc-unit[data-field="power"]');
   const frequency = page.locator('.rp-calc-unit[data-field="rabi"]');
+  const waist = page.locator('.rp-calc-unit[data-field="waist"]');
   await page.locator('#rpCalcP').fill('1.2345678901234567');
   const naturalUnit = await page.locator('#rabiResult .result-unit').textContent();
-  await selectRabiUnit(frequency, 'kHz');
-  const saved = await exportConfig(page);
+  await expect(frequency).toBeHidden();
+  await expect(page.locator('#rpCalcR')).toBeHidden();
   await selectRabiUnit(power, 'nW');
   await expectPhysical(page, 'power', 1.2345678901234567);
   await selectRabiUnit(power, 'mW');
-  const after = await exportConfig(page);
-  expect(after.parameters).toEqual(saved.parameters);
-  expect(after.result).toEqual(saved.result);
+  const saved = await exportConfig(page);
+  expect(saved.parameters.power_W).toBeCloseTo(.0012345678901234567, 15);
+  await selectRabiUnit(power, 'nW');
+  await expect(page.locator('#rabiResult .result-unit')).toHaveText(naturalUnit);
 
   await page.locator('#rpCalcW').fill('');
-  await selectRabiUnit(page.locator('.rp-calc-unit[data-field="waist"]'), 'mm');
+  await selectRabiUnit(waist, 'mm');
   await expect(page.locator('#rpCalcW')).toBeEmpty();
-  await selectRabiUnit(frequency, 'GHz');
-  await expect(page.locator('#rpCalcR')).toBeEmpty();
   await expect(page.locator('#inputError')).toBeVisible();
   await importConfig(page, saved, 'saved-units.json');
-  await expect(frequency).toHaveValue('kHz');
+  await expect(power).toHaveValue('mW');
   await expect(page.locator('#rabiResult .result-unit')).toHaveText(naturalUnit);
   await expect(page.locator('#inputError')).toBeHidden();
+
+  await rabiDirection(page, 'power').check();
+  await expect(frequency).toBeVisible();
+  await selectRabiUnit(frequency, 'kHz');
+  const savedFrequencyUnit = await exportConfig(page);
+  expect(savedFrequencyUnit.display.units.rabi).toBe('kHz');
+  await selectRabiUnit(frequency, 'MHz');
+  await importConfig(page, savedFrequencyUnit, 'saved-frequency-unit.json');
+  await expect(frequency).toHaveValue('kHz');
 });
 
 test('radius, diameter and length units preserve the physical beam', async ({ page }) => {
@@ -325,7 +338,7 @@ test('all three solve directions close in raw upstream-power and intensity-diame
   await setAdvancedBeam(page);
   const referenceHz = await physicalField(page, 'rabi');
   await rabiDirection(page, 'power').check();
-  await expect(page.locator('#rpCalcP')).toHaveAttribute('readonly', '');
+  await expect(page.locator('#rpCalcP')).toBeHidden();
   const frequencyUnit = await page.locator('.rp-calc-unit[data-field="rabi"]').inputValue();
   await page.locator('#rpCalcR').fill(String(2 * referenceHz / unitScales.rabi[frequencyUnit]));
   await expectPhysical(page, 'power', 4);
@@ -334,7 +347,7 @@ test('all three solve directions close in raw upstream-power and intensity-diame
   expect(powerConfig.enteredParameters.power_W).toBeCloseTo(.004, 7);
 
   await rabiDirection(page, 'waist').check();
-  await expect(page.locator('#rpCalcW')).toHaveAttribute('readonly', '');
+  await expect(page.locator('#rpCalcW')).toBeHidden();
   await selectRabiUnit(page.locator('.rp-calc-unit[data-field="power"]'), 'mW');
   await page.locator('#rpCalcP').fill('1');
   await expectPhysical(page, 'waist', 50);

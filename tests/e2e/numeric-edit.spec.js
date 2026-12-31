@@ -20,7 +20,7 @@ async function expectVisualDraft(input, original) {
   await expect(input).toHaveCSS('-webkit-text-fill-color', transparent);
 }
 
-test('a numeric draft retains the precise Rabi workpoint, share, units and readonly result until genuine input', async ({ page, hasTouch }) => {
+test('a numeric draft retains the precise Rabi workpoint, share and units until genuine input', async ({ page, hasTouch }) => {
   await page.addInitScript(() => Object.defineProperty(navigator, 'clipboard', {
     value: {writeText: async text => { window.sharedWorkpoint = text; }},
   }));
@@ -66,11 +66,11 @@ test('a numeric draft retains the precise Rabi workpoint, share, units and reado
   await expect(result).not.toHaveText(originalResult);
 
   const output = page.locator('#rpCalcR');
-  await expect(output).toHaveAttribute('readonly', '');
-  const displayed = await output.inputValue();
-  await activate(output, hasTouch);
-  await expect(output).toHaveValue(displayed);
-  await expect(output).not.toHaveAttribute(pending, '');
+  await expect(output).toBeHidden();
+  await expect(page.locator('#rpCalcMini .rp-calc-field[data-field="rabi"]')).toBeHidden();
+  await expect(page.locator('#rpCalcMini .rp-calc-field:visible')).toHaveCount(2);
+  await expect(page.locator('#rpCalcMini input[readonly]:visible')).toHaveCount(0);
+  await expect(result).not.toHaveText(originalResult);
 });
 
 test('axis, dynamic figure controls and the numeric n finder retain their existing commit behavior', async ({ page, context, hasTouch }) => {

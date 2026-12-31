@@ -93,24 +93,26 @@ test('40 mW upstream total, 32 mW atoms total and 16 mW component stay visible i
   await expect(body.locator('[data-formula-part="frequency"]')).toContainText('1.26098 MHz');
 
   await rabiDirection(page, 'power').check();
-  await expect(page.locator('#rpCalcP')).toHaveValue('40');
+  await expect(page.locator('#rpCalcMini .rp-calc-field[data-field="power"]')).toBeHidden();
+  await expect(page.locator('#rabiResult strong')).toHaveText('40 mW');
   await expect(body.locator('[data-formula-part="component-power"]')).toContainText('16 mW');
   await expect(body.locator('[data-formula-part="power-conversion"]')).toContainText('η f');
   await expect(body.locator('[data-formula-part="power-conversion"]')).toContainText('16 mW / (0.8 × 0.5) = 40 mW');
   await expect(body.locator('[data-formula-part="power-conversion"]')).toContainText('只有求入射总功率时才同时除 η f');
 
   await page.locator('#beamPowerPlane').selectOption('atoms');
-  await expect(page.locator('#rpCalcP')).toHaveValue('32');
+  await expect(page.locator('#rabiResult strong')).toHaveText('32 mW');
   await expect(body.locator('[data-formula-part="power-conversion"]')).toContainText('16 mW / 0.5 = 32 mW');
   await expect(body.locator('[data-formula-part="power-conversion"]')).not.toContainText('η f');
 
   await page.locator('#beamPowerBasis').selectOption('component');
-  await expect(page.locator('#rpCalcP')).toHaveValue('16');
+  await expect(page.locator('#rabiResult strong')).toHaveText('16 mW');
   await expect(body.locator('[data-formula-part="power-conversion"]')).toContainText('16 mW');
   await expect(body.locator('[data-formula-part="power-conversion"]')).not.toContainText('η f');
 
   await rabiDirection(page, 'waist').check();
-  await expect(page.locator('#rpCalcW')).toHaveValue('80');
+  await expect(page.locator('#rpCalcMini .rp-calc-field[data-field="waist"]')).toBeHidden();
+  await expect(page.locator('#rabiResult strong')).toHaveText('80 µm');
   await expect(body.locator('[data-formula-part="waist"]')).toContainText('40 µm');
   await expect(body.locator('[data-formula-part="diameter"]')).toContainText('2 × 40 µm = 80 µm');
 });
@@ -166,14 +168,16 @@ test('the exact-reading disclosure is removed while calculations, inputs and sim
   await expect(result.locator('[data-rabi-output]')).toHaveCount(0);
   await expect(result.locator('.rabi-output-field')).toHaveCount(0);
   await expect(result).not.toContainText('结果单位与精确读数');
-  await expect(page.locator('#rpCalcMini input[type="number"]')).toHaveCount(3);
-  await expect(page.locator('#rpCalcMini .rp-calc-field.auto input[type="number"]')).toHaveAttribute('id', 'rpCalcR');
-  await expect(page.locator('#rpCalcMini .rp-calc-field.auto input[type="number"]')).toHaveAttribute('readonly', '');
-  await expect(page.locator('#rpCalcMini .rp-calc-field.auto input[type="number"]')).toBeVisible();
+  await expect(page.locator('#rpCalcMini .rp-calc-field:visible')).toHaveCount(2);
+  await expect(page.locator('#rpCalcMini .rp-calc-field[data-field="rabi"]')).toBeHidden();
+  await expect(page.locator('#rpCalcMini input[readonly]:visible')).toHaveCount(0);
+  await expect(page.locator('#rpCalcMini .rp-calc-unit:visible')).toHaveCount(2);
+  await expect(page.locator('.rabi-output-marker')).toHaveCount(0);
   await expect(result.locator('strong')).toHaveText('55.2367 MHz');
   await page.locator('#rpCalcP').fill('2');
   await expect(result.locator('strong')).toHaveText('78.1166 MHz');
-  await expect(page.locator('#rpCalcR')).toHaveValue('78.1166');
+  await expect(page.locator('#rpCalcR')).toBeHidden();
+  await expect(page.locator('#rabiParameters .coupling-inputs')).not.toContainText('78.1166');
 
   const evidence = result.locator('.result-evidence details');
   await evidence.locator('summary').click();
@@ -197,22 +201,30 @@ test('the exact-reading disclosure is removed while calculations, inputs and sim
   await expect(page.locator('#rabiResult')).not.toContainText('delivery_20261111T085031Z');
 });
 
-test('the formula disclosure works by keyboard and touch, and formulas or long numbers do not overflow', async ({ page, hasTouch }) => {
+test('the formula disclosure starts open, collapses manually and keeps that state across direction switches', async ({ page, hasTouch }) => {
   await openSelection(page, nsSelection);
   const details = page.locator('#rabiCurrentFormula');
   const summary = details.locator(':scope > summary');
-  if (hasTouch) await summary.tap();
-  else { await summary.focus(); await page.keyboard.press('Enter'); }
   await expect(details).toHaveAttribute('open', '');
   await expect(details.locator('[data-formula-part="frequency"]')).toBeVisible();
   if (hasTouch) await summary.tap();
-  else { await summary.focus(); await page.keyboard.press('Space'); }
+  else { await summary.focus(); await page.keyboard.press('Enter'); }
   await expect(details).not.toHaveAttribute('open', '');
-
-  await page.locator('#rpCalcP').fill('1.23456789012345');
+  await rabiDirection(page, 'power').check();
+  await expect(details).toHaveAttribute('data-direction', 'power');
+  await expect(details).not.toHaveAttribute('open', '');
+  await expect(details.locator('[data-formula-part="power-conversion"]')).toBeHidden();
   if (hasTouch) await summary.tap();
   else { await summary.focus(); await page.keyboard.press('Enter'); }
   await expect(details).toHaveAttribute('open', '');
+  await expect(details.locator('[data-formula-part="power-conversion"]')).toBeVisible();
+  await rabiDirection(page, 'waist').check();
+  await expect(details).toHaveAttribute('data-direction', 'waist');
+  await expect(details).toHaveAttribute('open', '');
+  await expect(details.locator('[data-formula-part="waist"]')).toBeVisible();
+
+  await rabiDirection(page, 'rabi').check();
+  await page.locator('#rpCalcP').fill('1.23456789012345');
   const overflow = await page.evaluate(() => {
     const body = document.querySelector('#rabiCurrentFormula [data-rabi-current-formula-body]');
     const lines = [...document.querySelectorAll('#rabiCurrentFormula .rabi-formula-line')];
@@ -230,6 +242,11 @@ test('the formula disclosure works by keyboard and touch, and formulas or long n
   expect(overflow.lines.every(value => value <= 1)).toBe(true);
   const summaryBox = await summary.boundingBox();
   expect(summaryBox.height).toBeGreaterThanOrEqual(hasTouch ? 44 : 36);
+
+  await page.reload();
+  await page.locator('html[data-app-ready="true"]').waitFor();
+  await expect(page.locator('#rabiCurrentFormula')).toHaveAttribute('open', '');
+  await expect(page.locator('#rabiCurrentFormula [data-formula-part="frequency"]')).toBeVisible();
 });
 
 test('restoring a saved record updates the formula direction and substitution with the restored workpoint', async ({ page }) => {

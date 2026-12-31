@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
-import { goRabiPage, openRabiRecords, selectRabiUnit } from './docs-sidebar.js';
+import { goRabiPage, openRabiRecords } from './docs-sidebar.js';
 
 async function selectChannel(page, transition, key) {
   await page.goto('./#secLevel');
@@ -78,10 +78,10 @@ test('旧通道锚点由原子图谱接管，65S 通道表在里德堡记录中�
   await expect(page.locator('[data-page="properties"] #ryd65CalcNote h3')).toHaveText('65S · R017 零场通道表');
 });
 
-for (const [transition, channel, frequencyHz] of [
-  ['T2', '0.5|0.5|1.5|1.5|1', 55236700],
-  ['T3', '0.5|0.5|0.5|-0.5|-1', 9403.96],
-  ['NS-65-F32', '0.5|0.5|1.5|1.5|1', 309302],
+for (const [transition, channel, reading] of [
+  ['T2', '0.5|0.5|1.5|1.5|1', '55.2367 MHz'],
+  ['T3', '0.5|0.5|0.5|-0.5|-1', '9.40396 kHz'],
+  ['NS-65-F32', '0.5|0.5|1.5|1.5|1', '309.302 kHz'],
 ]) {
   test(`${transition} 在 1 mW、50 µm 下的 Rabi 参考值`, async ({ page }) => {
     await selectChannel(page, transition, channel);
@@ -93,10 +93,7 @@ for (const [transition, channel, frequencyHz] of [
     await expect(page.locator('#currentContext [data-selection-transition]')).toContainText(transition);
     await page.locator('#rpCalcP').fill('1');
     await page.locator('#rpCalcW').fill('50');
-    await selectRabiUnit(page.locator('.rp-calc-unit[data-field="rabi"]'), 'Hz');
-    const readout = page.locator('#rpCalcR');
-    await expect(readout).not.toHaveValue('');
-    expect(Number(await readout.inputValue())).toBeCloseTo(frequencyHz, 2);
+    await expect(page.locator('#rabiResult strong')).toHaveText(reading);
     await openRabiRecords(page);
     await expect(page.locator('#rabiRecords #recordLinks')).toBeVisible();
   });

@@ -418,7 +418,6 @@
   <section class="section rabi-viz-section calculation-tool" id="secRabi" data-calculation-tool aria-labelledby="rabiToolTitle">
     <h2 class="section-title" id="rabiToolTitle">Rabi 计算</h2>
     <div class="calculation-object-slot" data-tool-context-slot></div>
-    <div class="rabi-sticky-result" data-rabi-sticky aria-hidden="true" hidden></div>
     <section class="calculation-block" id="rabiParameters" aria-labelledby="rabiParametersTitle">
     <div class="coupling-console">
     <div class="coupling-inputs">
@@ -443,7 +442,7 @@
     <p id="inputError" data-testid="input-error" class="error-message rabi-input-error" hidden></p>
     <div class="rp-calc-mini" id="rpCalcMini" aria-label="光场与计算参数">
               <div class="rp-calc-field" data-field="power">
-                <label for="rpCalcP"><span id="rpPowerTitle">原子处分量功率</span> <var>P</var> <span class="rabi-output-marker" aria-hidden="true">＝</span></label>
+                <label for="rpCalcP"><span id="rpPowerTitle">原子处分量功率</span> <var>P</var></label>
                 <input type="number" id="rpCalcP" step="any" placeholder="—">
                 <select class="rp-calc-unit" data-field="power" aria-label="功率输入单位">
                   <option value="W">W</option>
@@ -454,7 +453,7 @@
                 <div class="rabi-unit-notice" hidden><span role="status"></span> <button type="button" class="rabi-formula-open"></button></div>
               </div>
               <div class="rp-calc-field" data-field="rabi">
-                <label for="rpCalcR"><span>Rabi 频率</span> <var>Ω/2π</var> <span class="rabi-output-marker" aria-hidden="true">＝</span></label>
+                <label for="rpCalcR"><span>Rabi 频率</span> <var>Ω/2π</var></label>
                 <input type="number" id="rpCalcR" step="any" placeholder="—">
                 <select class="rp-calc-unit" data-field="rabi" aria-label="Rabi 普通频率单位">
                   <option value="GHz">GHz</option>
@@ -465,7 +464,7 @@
                 <div class="rabi-unit-notice" hidden><span role="status"></span> <button type="button" class="rabi-formula-open"></button></div>
               </div>
               <div class="rp-calc-field" data-field="waist">
-                <label for="rpCalcW"><span id="rpWaistTitle">束腰半径</span> <var id="rpWaistSymbol">w₀</var> <span class="rabi-output-marker" aria-hidden="true">＝</span></label>
+                <label for="rpCalcW"><span id="rpWaistTitle">束腰半径</span> <var id="rpWaistSymbol">w₀</var></label>
                 <input type="number" id="rpCalcW" step="any" placeholder="—">
                 <select class="rp-calc-unit" data-field="waist" aria-label="束腰单位">
                   <option value="mm">mm</option>
@@ -531,7 +530,7 @@
         </span>
         <span class="result-dipole-line" hidden>|<var>d<sub>eff</sub></var>| = <b data-result-dipole></b> = <span data-result-dipole-factor></span> × |<var data-result-dipole-symbol></var>|</span>
       </small>
-      <details class="rabi-current-formula" id="rabiCurrentFormula" data-rabi-current-formula>
+      <details class="rabi-current-formula" id="rabiCurrentFormula" data-rabi-current-formula open>
         <summary><span>本次计算公式</span><span class="rabi-current-formula-tag" data-rabi-formula-direction></span></summary>
         <div class="rabi-current-formula-body" data-rabi-current-formula-body></div>
       </details>

@@ -53,7 +53,7 @@ for(const item of cases)test(`${item.id}: low-state paper channel and forward/in
   // source-consistency check, not an independent experimental validation.
   await rabiDirection(page, 'power').check();
   await page.locator('#rpCalcR').fill(String(item.paperMHz));
-  await expect(page.locator('#rpCalcP')).toHaveAttribute('readonly','');
+  await expect(page.locator('#rpCalcP')).toBeHidden();
   const powerUnit=await page.locator(unitSelector('power')).inputValue();
   expect(Object.hasOwn(powerToMilliwatts,powerUnit)).toBe(true);
   const power=Number(await page.locator('#rpCalcP').inputValue())*powerToMilliwatts[powerUnit];
@@ -63,7 +63,7 @@ for(const item of cases)test(`${item.id}: low-state paper channel and forward/in
   await page.locator(unitSelector('power')).selectOption('mW');
   await page.locator('#rpCalcP').fill('1');
   await page.locator('#rpCalcR').fill(String(item.paperMHz));
-  await expect(page.locator('#rpCalcW')).toHaveAttribute('readonly','');
+  await expect(page.locator('#rpCalcW')).toBeHidden();
   const waistUnit=await page.locator(unitSelector('waist')).inputValue();
   expect(Object.hasOwn(waistToMicrometres,waistUnit)).toBe(true);
   const waist=Number(await page.locator('#rpCalcW').inputValue())*waistToMicrometres[waistUnit];

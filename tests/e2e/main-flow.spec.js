@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import {chooseRabiChannel, goLevelsPage, goRabiPage, openPolarizationDiagram, openRabiRecords, selectRabiUnit, rabiDirection } from './docs-sidebar.js';
+import {chooseRabiChannel, goLevelsPage, goRabiPage, openPolarizationDiagram, openRabiRecords, rabiDirection } from './docs-sidebar.js';
 
 const expectedTransitions = ['NS-65-F32', 'T1', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
 const lineFor = (page, id) => page.locator(`#levelDiagram .transition-line[data-id="${id}"]`);
@@ -193,7 +193,7 @@ test('invalid beam input has an error, and valid input recovers', async ({ page 
   const result = page.locator('#rabiResult');
   await expect(page.locator('#toolsChannel')).not.toHaveValue('');
   await expect(rabiDirection(page, 'rabi')).toBeChecked();
-  await expect(page.locator('#rpCalcR')).toHaveAttribute('readonly', '');
+  await expect(page.locator('#rpCalcR')).toBeHidden();
   await page.locator('#rpCalcW').fill('50');
   await page.locator('#rpCalcP').fill('-1');
   await expect(page.getByTestId('input-error')).toBeVisible();
@@ -217,9 +217,9 @@ test('atlas and Rabi share explicit channel selection and keep the reference fre
     await page.locator(`#levelDiagram .transition-line[data-id="${id}"]`).first().press('Enter');
   };
   const channels = [
-    {id: 'T2', key: '0.5|0.5|1.5|1.5|1', hertz: '55236700', dipole: '0.311654 ea₀'},
-    {id: 'T3', key: '0.5|0.5|0.5|-0.5|-1', hertz: '9403.96', dipole: '0.0000530585 ea₀'},
-    {id: 'NS-65-F32', key: '0.5|0.5|1.5|1.5|1', hertz: '309302', dipole: '0.00174513 ea₀'},
+    {id: 'T2', key: '0.5|0.5|1.5|1.5|1', reading: '55.2367 MHz', dipole: '0.311654 ea₀'},
+    {id: 'T3', key: '0.5|0.5|0.5|-0.5|-1', reading: '9.40396 kHz', dipole: '0.0000530585 ea₀'},
+    {id: 'NS-65-F32', key: '0.5|0.5|1.5|1.5|1', reading: '309.302 kHz', dipole: '0.00174513 ea₀'},
   ];
   const expectPending = async () => {
     await expect(atlas).toHaveAttribute('data-selection-mode', 'pending');
@@ -232,7 +232,7 @@ test('atlas and Rabi share explicit channel selection and keep the reference fre
   };
   await goRabiPage(page);
   await expectPending();
-  for (const {id, key, hertz, dipole} of channels) {
+  for (const {id, key, reading, dipole} of channels) {
     await pickTransition(id);
     await page.locator(`#atlasMfCoefficientRows button[data-channel-key="${key}"]`).click();
     const summary = await atlas.locator('[data-selection-channel]').textContent();
@@ -242,8 +242,8 @@ test('atlas and Rabi share explicit channel selection and keep the reference fre
     await expect(atlas).toHaveAttribute('data-selection-mode', 'explicit');
     await expect(page.locator('#rpCalcP')).toHaveValue('1');
     await expect(page.locator('#rpCalcW')).toHaveValue('50');
-    await selectRabiUnit(page.locator('.rp-calc-unit[data-field="rabi"]'), 'Hz');
-    await expect(page.locator('#rpCalcR')).toHaveValue(hertz);
+    await expect(result.locator('strong')).toHaveText(reading);
+    await expect(page.locator('#rpCalcR')).toBeHidden();
     await expect(result.locator('[data-result-dipole]')).toHaveText(dipole);
   }
   await page.locator('#toolsContextSection a[href="#atlasMfPanel"]').click();
@@ -290,12 +290,12 @@ test('explicit solve direction supports power and waist inversion', async ({ pag
   const frequency = Number(await page.locator('#rpCalcR').inputValue());
   expect(frequency).toBeGreaterThan(0);
   await rabiDirection(page, 'power').check();
-  await expect(page.locator('#rpCalcP')).toHaveAttribute('readonly', '');
+  await expect(page.locator('#rpCalcP')).toBeHidden();
   await expect(page.locator('#rpCalcR')).not.toHaveAttribute('readonly', '');
   await page.locator('#rpCalcR').fill(String(frequency * 2));
   await expect.poll(async () => Number(await page.locator('#rpCalcP').inputValue())).toBeCloseTo(4, 3);
   await rabiDirection(page, 'waist').check();
-  await expect(page.locator('#rpCalcW')).toHaveAttribute('readonly', '');
+  await expect(page.locator('#rpCalcW')).toBeHidden();
   await page.locator('#rpCalcP').fill('1');
   await expect.poll(async () => Number(await page.locator('#rpCalcW').inputValue())).toBeCloseTo(25, 2);
 });

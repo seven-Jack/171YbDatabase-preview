@@ -165,7 +165,6 @@ export function start() {
   });
   initSavedRecordView({calculator,charts,versions,status:configStatus});
   const title=result.querySelector('.result-title'), number=result.querySelector('.result-number'), unit=result.querySelector('.result-unit');
-  const stickyResult=document.querySelector('[data-rabi-sticky]');
   const currentFormula=document.getElementById('rabiCurrentFormula');
   const conditions=result.querySelector('.result-conditions'), error=result.querySelector('.result-error');
   const channelAction=document.getElementById('rabiChannelAction');
@@ -247,8 +246,6 @@ export function start() {
     renderRabiCurrentFormula(currentFormula,state,{valid,dipole:dipoleField});
     const announcementText=valid?`${solved.label} ${displayQuantity(reading)}${derived.hidden?'':`，π 时间 ${piTime.textContent}`}`
       : state.inputStatus==='invalid'?state.inputError:error.textContent;
-    stickyResult.hidden=!valid;
-    if(valid)stickyResult.textContent=`${solved.label} ${displayQuantity(reading)} · tπ ${piTime.textContent}`;
     if(nextAnnouncement!==announcementText){
       nextAnnouncement=announcementText;
       clearTimeout(announcementTimer);

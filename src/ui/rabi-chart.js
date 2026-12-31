@@ -1180,8 +1180,6 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
   const calcR=document.getElementById('rpCalcR');
   const calcW=document.getElementById('rpCalcW');
   const calcFields={power:calcP,rabi:calcR,waist:calcW};
-  const parameters = document.querySelector('.rp-calc-mini');
-  const fieldContainers = Object.fromEntries(Object.entries(calcFields).map(([key,input]) => [key,input.parentElement]));
   const unitNotices=Object.fromEntries(Object.entries(calcFields).map(([key,input])=>
     [key,input.parentElement.querySelector('.rabi-unit-notice')]));
   const calcUnitSels={
@@ -1296,7 +1294,7 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
       notice.querySelector('button').onclick=null;
     }
   }
-  function showNormalizedSummary(raw,normalized,definition,factors,pol){
+  function showNormalizedSummary(raw,normalized,definition,factors,pol,target){
     const label=({pi:'π',sigmap:'σ⁺',sigmam:'σ⁻'})[pol];
     normalizedSummary.dataset.status='valid';
     normalizedSummary.dataset.converted=String(definition.powerPlane==='upstream'||definition.powerBasis==='linear-total'||definition.sizeKind==='diameter');
@@ -1304,28 +1302,35 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
     normalizedSummary.dataset.powerMw=String(normalized.P_mW);
     normalizedSummary.dataset.waistUm=String(normalized.w_um);
     normalizedSummary.dataset.powerFactor=String(factors.powerFactor);
+    const mainParts=[],detailParts=[];
+    // The solved quantity belongs only to the result card; the summary explains the two entered inputs.
+    if(target!=='power'){
+      mainParts.push(`Pq = ${displayQuantity(naturalRabiQuantity('power',normalized.P_mW))}`);
+      const power=definition.powerPlane==='upstream'
+        ?`入射${definition.powerBasis==='linear-total'?'总功率':'分量功率'} ${numberString(raw.power)} mW × η ${numberString(factors.transmission*100)}%`
+        :`原子处 ${numberString(raw.power)} mW`;
+      const fraction=definition.powerBasis==='linear-total'?` × ${label} 分量 ${numberString(factors.componentFraction*100)}%`:` · 已为 ${label} 分量`;
+      detailParts.push(power+fraction+(factors.componentFraction===0?'；当前所选分量无驱动':''));
+    }
+    if(target!=='waist'){
+      mainParts.push(`w₀ = ${displayQuantity(naturalRabiQuantity('waist',normalized.w_um))}`);
+      detailParts.push(definition.sizeKind==='diameter'?`直径 ${numberString(raw.waist)} µm ÷ 2`:'输入为 1/e² 强度半径');
+    }
     const main=document.createElement('span');
-    main.textContent=`进入计算：Pq = ${displayQuantity(naturalRabiQuantity('power',normalized.P_mW))} · w₀ = ${displayQuantity(naturalRabiQuantity('waist',normalized.w_um))}`;
+    main.textContent=`进入计算：${mainParts.join(' · ')}`;
     const detail=document.createElement('span');detail.className='beam-summary-detail';
-    const power=definition.powerPlane==='upstream'
-      ?`入射${definition.powerBasis==='linear-total'?'总功率':'分量功率'} ${numberString(raw.power)} mW × η ${numberString(factors.transmission*100)}%`
-      :`原子处 ${numberString(raw.power)} mW`;
-    const fraction=definition.powerBasis==='linear-total'?` × ${label} 分量 ${numberString(factors.componentFraction*100)}%`:` · 已为 ${label} 分量`;
-    const size=definition.sizeKind==='diameter'?`；直径 ${numberString(raw.waist)} µm ÷ 2`:'；输入为 1/e² 强度半径';
-    detail.textContent=power+fraction+size+(factors.componentFraction===0?'；当前所选分量无驱动':'');
+    detail.textContent=detailParts.join('；');
     normalizedSummary.replaceChildren(main,detail);
   }
   function reflectDirection(target){
     for(const [key,input] of Object.entries(calcFields)){
-      input.readOnly=key===target;
+      const solved=key===target;
+      input.readOnly=false;
       const label={power:document.getElementById('rpPowerTitle').textContent+' P',rabi:'Rabi 普通频率 Ω/2π',waist:definitionControls.sizeKind.value==='diameter'?'1/e² 强度直径 D':'1/e² 强度半径 w₀'}[key];
-      input.setAttribute('aria-label',label+(input.readOnly?'（计算结果）':'（输入）'));
-      input.parentElement.classList.toggle('auto',input.readOnly);
+      input.setAttribute('aria-label',label+(solved?'（计算结果）':'（输入）'));
+      input.parentElement.classList.remove('auto');
+      input.parentElement.hidden=solved;
     }
-    const ordered=Object.keys(calcFields).filter(key=>key!==target).map(key=>fieldContainers[key]);
-    ordered.push(fieldContainers[target]);
-    const current=[...parameters.children];
-    if(ordered.length!==current.length||ordered.some((node,index)=>current[index]!==node))parameters.append(...ordered);
   }
   function showInputError(error, target) {
     const key=error?.field==='beamIntensity' && target==='rabi' ? lastEditedField ?? 'power'
@@ -1444,7 +1449,7 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
       showField(target,numberString);
       showInputError(null,target);
       const units=reuseRecord(s.calculatorUnits,calcUnits);
-      showNormalizedSummary(fieldValues,normalized,definition,factors,s.pol);
+      showNormalizedSummary(fieldValues,normalized,definition,factors,s.pol,target);
       calculator.patchInputs({P_mW:normalized.P_mW,w_um:normalized.w_um,fR_MHz:fieldValues.rabi,
         rabiWorkpoint:reuseRecord(s.rabiWorkpoint,workpoint),
         beamDefinition:reuseRecord(s.beamDefinition,definition),beamInput:reuseRecord(s.beamInput,{power_mW:fieldValues.power,size_um:fieldValues.waist}),

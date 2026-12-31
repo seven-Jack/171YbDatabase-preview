@@ -28,21 +28,27 @@ test('a unit switch preserves the workpoint until the entered number is reinterp
   await expect(notice).toBeHidden();
 });
 
-test('the result marker and field styling follow all three solve directions', async ({ page }) => {
+test('only the two entered quantities stay in the light-field parameters for all three solve directions', async ({ page }) => {
   await openSelection(page, nsSelection);
+  const expected = {
+    rabi: { visible: ['power', 'waist'], hidden: 'rabi' },
+    power: { visible: ['rabi', 'waist'], hidden: 'power' },
+    waist: { visible: ['power', 'rabi'], hidden: 'waist' },
+  };
   for (const direction of ['rabi', 'power', 'waist']) {
     await rabiDirection(page, direction).check();
-    const marked = page.locator('.rp-calc-field.auto');
-    await expect(marked).toHaveCount(1);
-    await expect(marked).toHaveAttribute('data-field', direction);
-    await expect(marked.locator('.rabi-output-marker')).toBeVisible();
-    const input = marked.locator('input');
-    await expect(input).toHaveAttribute('readonly', '');
-    const inputs = page.locator('.rp-calc-field:not(.auto) input');
-    const background = await input.evaluate(node => getComputedStyle(node).backgroundColor);
-    for (const editable of await inputs.all()) {
-      await expect(editable).toBeEditable();
-      expect(await editable.evaluate(node => getComputedStyle(node).backgroundColor)).not.toBe(background);
+    const fields = page.locator('#rpCalcMini .rp-calc-field:visible');
+    await expect(fields).toHaveCount(2);
+    expect(await fields.evaluateAll(nodes => nodes.map(node => node.dataset.field))).toEqual(expected[direction].visible);
+    await expect(page.locator(`#rpCalcMini .rp-calc-field[data-field="${expected[direction].hidden}"]`)).toBeHidden();
+    await expect(page.locator('#rpCalcMini input[readonly]:visible')).toHaveCount(0);
+    await expect(page.locator('#rpCalcMini .rp-calc-unit:visible')).toHaveCount(2);
+    await expect(page.locator('.rabi-output-marker')).toHaveCount(0);
+    await expect(page.locator('#rabiResult strong')).not.toHaveText('—');
+    for (const key of expected[direction].visible) {
+      const field = page.locator(`#rpCalcMini .rp-calc-field[data-field="${key}"]`);
+      await expect(field.locator('input')).toBeEditable();
+      await expect(field.locator('.rp-calc-unit')).toBeVisible();
     }
   }
 });
@@ -474,13 +480,13 @@ test('the Rabi anchor opens the workspace and the narrow scan exposes one plot a
   await expect(page.locator('#recordLinks')).toBeHidden();
   await expect(page.locator('#rabiResult .result-number')).toHaveText('55.2367');
   if(page.viewportSize().width<=640){
-    await expect(page.locator('[data-rabi-sticky]')).toContainText('55.2367 MHz');
+    await expect(page.locator('[data-rabi-sticky]')).toHaveCount(0);
+    await expect(page.locator('#rabiParameters .coupling-inputs')).not.toContainText('55.2367 MHz');
     await expect(page.locator('#rpCurveCanvas')).toBeVisible();
     await expect(page.locator('#rpHeatCanvas')).toBeHidden();
     await showRabiChart(page,'heat');
     await expect(page.locator('#rpHeatCanvas')).toBeVisible();
     await expect(page.locator('#rpCurveCanvas')).toBeHidden();
-    await expect(page.locator('[data-rabi-sticky]')).toBeInViewport({ratio:1});
   }
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(page.viewportSize().width);
 });
