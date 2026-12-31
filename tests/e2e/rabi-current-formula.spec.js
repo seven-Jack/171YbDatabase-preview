@@ -32,7 +32,14 @@ test('three directions render the same unified formula with highlight, substitut
   page.on('pageerror', error => errors.push(error.message));
   await openSelection(page, nsSelection);
   const details = await openFormula(page);
-  await expect(details.locator(':scope > summary')).toContainText('本次计算公式');
+  await expect(details.locator(':scope > summary .rabi-current-formula-title')).toHaveText('计算公式');
+  await expect(details.locator(':scope > summary')).not.toContainText('本次计算公式');
+  await expect(details.locator(':scope > summary .rabi-current-formula-toggle')).toBeVisible();
+  const result = page.locator('#rabiResult');
+  await expect(result.locator(':scope > strong')).toBeVisible();
+  await expect(result.locator(':scope > .result-derived')).toBeVisible();
+  await expect(result.locator(':scope > .result-context .result-dipole-line')).toBeVisible();
+  await expect(details.locator('.result-derived, .result-dipole-line')).toHaveCount(0);
   await expect(details).toHaveAttribute('data-direction', 'rabi');
   await expect(details).toHaveAttribute('data-status', 'valid');
   await expect(details.locator('[data-rabi-formula-direction]')).toHaveCount(0);
@@ -250,22 +257,53 @@ test('result-card source links and summaries move to the bottom source area whil
   await expect(r017Source).toContainText('需要 Calculation 仓库的授权访问');
 });
 
-test('the unified formula starts open, collapses manually and keeps that state across direction switches', async ({ page, hasTouch }) => {
+test('the formula starts open, shows a stateful toggle and keeps manual collapse across direction and parameter changes', async ({ page, hasTouch }) => {
   await openSelection(page, nsSelection);
   const details = page.locator('#rabiCurrentFormula');
   const summary = details.locator(':scope > summary');
+  const toggle = summary.locator('.rabi-current-formula-toggle');
+  const toggleOpen = toggle.locator('.rabi-current-formula-toggle-open');
+  const toggleClosed = toggle.locator('.rabi-current-formula-toggle-closed');
+  const result = page.locator('#rabiResult');
+  const toggleByUser = async key => {
+    if (hasTouch) await summary.tap();
+    else { await summary.focus(); await page.keyboard.press(key); }
+  };
   await expect(details).toHaveAttribute('open', '');
+  await expect(summary.locator('.rabi-current-formula-title')).toHaveText('计算公式');
+  await expect(toggle).toBeVisible();
+  await expect(toggleOpen).toBeVisible();
+  await expect(toggleClosed).toBeHidden();
   await expect(details.locator('[data-unified-formula="rabi"]')).toBeVisible();
-  if (hasTouch) await summary.tap();
-  else { await summary.focus(); await page.keyboard.press('Enter'); }
+  await expect(result.locator(':scope > strong')).toBeVisible();
+  await expect(result.locator(':scope > .result-derived')).toBeVisible();
+  await expect(result.locator(':scope > .result-context .result-dipole-line')).toBeVisible();
+
+  await toggleByUser('Enter');
   await expect(details).not.toHaveAttribute('open', '');
+  await expect(toggleOpen).toBeHidden();
+  await expect(toggleClosed).toBeVisible();
+  await expect(details.locator('[data-unified-formula="rabi"]')).toBeHidden();
+  await expect(result.locator(':scope > strong')).toBeVisible();
+  await expect(result.locator(':scope > .result-derived')).toBeVisible();
+  await expect(result.locator(':scope > .result-context .result-dipole-line')).toBeVisible();
+
+  await page.locator('#rpCalcP').fill('2');
+  await expect(result.locator('strong')).not.toHaveText('252.197 kHz');
+  await expect(details).not.toHaveAttribute('open', '');
+  await expect(toggleClosed).toBeVisible();
+  await expect(details.locator('[data-unified-formula="rabi"]')).toBeHidden();
+  await expect(details.locator('[data-normalized-values]')).toContainText('Pq = 2 mW');
+  await expect(details.locator('[data-formula-substitution="rabi"]')).toContainText('2 mW');
+
   await rabiDirection(page, 'power').check();
   await expect(details).toHaveAttribute('data-direction', 'power');
   await expect(details).not.toHaveAttribute('open', '');
   await expect(details.locator('[data-unified-formula="power"]')).toBeHidden();
-  if (hasTouch) await summary.tap();
-  else { await summary.focus(); await page.keyboard.press('Enter'); }
+  await toggleByUser('Space');
   await expect(details).toHaveAttribute('open', '');
+  await expect(toggleOpen).toBeVisible();
+  await expect(toggleClosed).toBeHidden();
   await expect(details.locator('[data-unified-formula="power"]')).toBeVisible();
   await rabiDirection(page, 'waist').check();
   await expect(details).toHaveAttribute('data-direction', 'waist');
@@ -299,6 +337,8 @@ test('the unified formula starts open, collapses manually and keeps that state a
   await page.reload();
   await page.locator('html[data-app-ready="true"]').waitFor();
   await expect(page.locator('#rabiCurrentFormula')).toHaveAttribute('open', '');
+  await expect(page.locator('#rabiCurrentFormula .rabi-current-formula-toggle-open')).toBeVisible();
+  await expect(page.locator('#rabiCurrentFormula .rabi-current-formula-toggle-closed')).toBeHidden();
   await expect(page.locator('#rabiCurrentFormula [data-unified-formula="rabi"]')).toBeVisible();
   await expect(page.locator('#rabiCurrentFormula [data-formula-symbols]')).toBeVisible();
 });
