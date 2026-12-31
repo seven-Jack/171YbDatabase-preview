@@ -325,7 +325,6 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
     var yMax = safeAxisRange('curveY', 0, maxMHz*rf, rf).maximum;
     drawnLimits.curveX = Pmax;
     drawnLimits.curveY = yMax;
-    updatePowerAxisLabels(isSigma);
 
     function xScale(P) {
       if (curveScale === 'log') {
@@ -486,7 +485,7 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
     publishGeometry(curveCanvas,curveGeom,'curve');
     curveExport={kind:'curve',width:W,height:H,geometry:curveGeom,theme:{...chartTheme},
       ticks:{x:exportXTicks,y:exportYTicks},workPoint:exportWorkPoint,
-      powerConvention:isSigma?'2Pq':'Pq',xTitle:`功率 ${isSigma?'2Pq':'Pq'} (${pUnit})`,yTitle:`Ω/2π (${rUnit})`};
+      powerConvention:isSigma?'2Pq':'Pq',xTitle:rpCurveXUnit.parentElement.textContent,yTitle:rpCurveYUnit.parentElement.textContent};
   }
   // Build legend（束腰数值可编辑 + 点击 µm 切换曲线显隐）
   function buildLegend() {
@@ -680,12 +679,6 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
   var rpHeatXUnit = document.getElementById('rpHeatXUnit');
   var rpHeatYUnit = document.getElementById('rpHeatYUnit');
   var hfTransTitle = document.getElementById('hfTransTitle');
-
-  function updatePowerAxisLabels(isSigma) {
-    document.querySelectorAll('[data-power-axis-label]').forEach(label=>{
-      label.textContent=isSigma?'2Pq':'Pq';
-    });
-  }
 
   function setNum(el, v) {
     if (!el) return;
@@ -1024,7 +1017,7 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
     heatRaster={grid:offCanvas,colorbar:cbCanvas};
     heatExport={kind:'heat',width:W,height:H,geometry:heatGeom,theme:{...chartTheme},
       ticks, grid:{nx,ny,values_MHz:grid,colorLo_MHz:colorLo,colorHi_MHz:colorHi,colorMode:fixedColor?'fixed':'quantile'},
-      powerConvention:isSigma?'2Pq':'Pq',xTitle:`功率 ${isSigma?'2Pq':'Pq'} (${pUnit})`,yTitle:`束腰 w₀ (${wUnit})`,
+      powerConvention:isSigma?'2Pq':'Pq',xTitle:rpHeatXUnit.parentElement.textContent,yTitle:rpHeatYUnit.parentElement.textContent,
       workPoint:exportWorkPoint};
   }
 

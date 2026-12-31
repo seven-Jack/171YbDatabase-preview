@@ -17,7 +17,7 @@ function fixture(kind='curve',pol='pi'){
   const g={left:60,top:20,plotW:300,plotH:200,Pmin:0,Pmax:10*factor,pf:factor,rf:1,scale:'lin',pUnit:'mW',rUnit:'MHz',yMax:200,unitPowerFactor:1};
   const snapshot={kind,width:500,height:300,geometry:g,theme:{background:'#0b1421',text:'#c0d3ed',grid:'#234',axis:'#789'},
     context:{transitionId:'T2',P_mW:1,w_um:50,dEff_ea0:record.resolvedChannel.dEff_ea0,pol,F:.5,Fp:.5,selectedChannel:null},
-    powerConvention:factor===2?'2Pq':'Pq',xTitle:`功率 ${factor===2?'2Pq':'Pq'} (mW)`,yTitle:kind==='curve'?'Ω/2π (MHz)':'束腰 w₀ (µm)',
+    powerConvention:factor===2?'2Pq':'Pq',xTitle:'Power (mW)',yTitle:kind==='curve'?'Rabi frequency (MHz)':'Beam waist (µm)',
     workPoint:{power_mW:1,waist_um:50,rabi_Hz:record.configuration.result.frequency_Hz}};
   if(kind==='curve'){
     const samples=[0,1,10].map(power=>({power_mW:power,waist_um:50,rabi_Hz:rabiHz(record.resolvedChannel.dEff_ea0,power,50),power_display:power*factor,rabi_display:rabiHz(record.resolvedChannel.dEff_ea0,power,50)/1e6}));
@@ -37,9 +37,9 @@ function parseCSV(input){
 test('curve SVG contains vector paths/axes and only the visible sampled series without changing the snapshot',()=>{
   const {record,snapshot}=fixture(),before=structuredClone(snapshot),svg=renderChartSVG(snapshot,record);
   assert.match(svg,/<polyline/);assert.match(svg,/<clipPath/);assert.doesNotMatch(svg,/<image\b/);
-  assert.equal((svg.match(/<polyline/g)||[]).length,1);assert.match(svg,/功率 Pq \(mW\)/);assert.match(svg,/Ω\/2π \(MHz\)/);
-  const xTitle=svg.match(/<text x="210" y="(\d+)" text-anchor="middle">功率 Pq \(mW\)<\/text>/);
-  const yTitle=svg.match(/<text transform="translate\((\d+) 120\) rotate\(-90\)" text-anchor="middle">Ω\/2π \(MHz\)<\/text>/);
+  assert.equal((svg.match(/<polyline/g)||[]).length,1);assert.match(svg,/Power \(mW\)/);assert.match(svg,/Rabi frequency \(MHz\)/);
+  const xTitle=svg.match(/<text x="210" y="(\d+)" text-anchor="middle">Power \(mW\)<\/text>/);
+  const yTitle=svg.match(/<text transform="translate\((\d+) 120\) rotate\(-90\)" text-anchor="middle">Rabi frequency \(MHz\)<\/text>/);
   assert.ok(xTitle&&Number(xTitle[1])>220,'x axis title sits below x tick labels');
   assert.ok(yTitle&&Number(yTitle[1])<60,'y axis title sits left of y tick labels');
   for(const text of ['T2','当前','软件','数据','公式','证据','非独立实验验证'])if(text!=='当前')assert.ok(svg.includes(text),text);
@@ -100,9 +100,9 @@ test('fixed colouring and locked axes change figure metadata without changing sa
 
 test('display units, log range and pinned values are exported from the supplied plotted view',()=>{
   const {record,snapshot}=fixture();snapshot.geometry.scale='log';snapshot.geometry.Pmin=.1;
-  snapshot.geometry.rUnit='kHz';snapshot.geometry.rf=1000;snapshot.geometry.yMax=200000;snapshot.yTitle='Ω/2π (kHz)';
+  snapshot.geometry.rUnit='kHz';snapshot.geometry.rf=1000;snapshot.geometry.yMax=200000;snapshot.yTitle='Rabi frequency (kHz)';
   snapshot.pinned={power_mW:1,waist_um:50,rabi_Hz:record.configuration.result.frequency_Hz,text:'已固定 · P=1 mW'};
-  const svg=renderChartSVG(snapshot,record);assert.match(svg,/对数横轴/);assert.match(svg,/已固定/);assert.match(svg,/Ω\/2π \(kHz\)/);
+  const svg=renderChartSVG(snapshot,record);assert.match(svg,/对数横轴/);assert.match(svg,/已固定/);assert.match(svg,/Rabi frequency \(kHz\)/);
   assert.match(svg,/stroke-dasharray="3 4"/);
 });
 

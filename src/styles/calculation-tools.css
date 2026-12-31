@@ -893,12 +893,10 @@ html[data-guide-active="true"] .rabi-solve-choices input.guide-target + span {
 .chart-axis-max:is(:hover, :focus) { border-color: var(--calc-control); background: var(--calc-card); }
 .chart-axis-max[aria-invalid="true"] { border-color: var(--calc-error); color: var(--calc-error); }
 .chart-axis-title-layer { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
-.chart-axis-title { position: absolute; display: flex; align-items: center; justify-content: center; gap: 2px; margin: 0; color: var(--calc-muted); font-size: var(--calc-note-size); line-height: 1.2; white-space: nowrap; }
-.chart-axis-title .chart-axis-quantity { display: inline-flex; align-items: center; gap: 2px; }
-.chart-axis-title .chart-axis-unit { display: inline-flex; align-items: center; gap: 1px; }
+.chart-axis-title { position: absolute; display: grid; place-items: center; margin: 0; color: var(--calc-muted); font-size: var(--calc-note-size); line-height: 1.2; white-space: nowrap; }
 .chart-axis-title-x { left: var(--axis-left); width: calc(100% - var(--axis-left) - var(--axis-right)); top: calc(100% - var(--axis-bottom) + 26px); }
-.chart-axis-title-y { left: 0; width: calc(var(--axis-left) - 40px); top: var(--axis-top); height: calc(100% - var(--axis-top) - var(--axis-bottom)); flex-direction: column; gap: 4px; }
-.chart-axis-title-y .chart-axis-quantity { writing-mode: vertical-rl; transform: rotate(180deg); }
+.chart-axis-title-y { left: 0; width: calc(var(--axis-left) - 40px); top: var(--axis-top); height: calc(100% - var(--axis-top) - var(--axis-bottom)); }
+.chart-axis-title-y > span { writing-mode: vertical-rl; text-orientation: sideways; transform: rotate(180deg); }
 .heat-color-bar { padding: 0 6px 4px; }
 .heat-color-gradient { height: 8px; border-radius: 4px; background: linear-gradient(90deg, #30123b, #4046b4, #22a58a, #bed841, #fce628); }
 .heat-color-range { display: flex; justify-content: space-between; font-size: var(--calc-note-size); }
