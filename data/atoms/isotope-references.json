@@ -1,0 +1,40 @@
+{
+  "isotopeReferences": [
+    {
+      "id": "isotope-mass",
+      "measurement": {
+        "value": 170.936331515,
+        "uncertainty": 1.4e-08,
+        "unit": "u"
+      },
+      "evidenceKind": "compilation-of-measurements",
+      "reviewStatus": "reference-compilation",
+      "sourceIds": [
+        "kroeze-2026-arxiv"
+      ],
+      "sourceLocator": "Kroeze、Kristensen、Pucher，¹⁷¹Yb Reference Data v2，表 2，第 20 页；[16] M. Wang 等，AME 2020，Chin. Phys. C 45, 030003（2021）",
+      "conditions": [
+        "中性 ¹⁷¹Yb，同位素原子质量"
+      ],
+      "boundary": "用于同位素质量；天然镱的标准原子量单列。"
+    },
+    {
+      "id": "natural-abundance",
+      "measurement": {
+        "value": 14.239,
+        "uncertainty": 0.005,
+        "unit": "%"
+      },
+      "evidenceKind": "compilation-of-measurements",
+      "reviewStatus": "reference-compilation",
+      "sourceIds": [
+        "kroeze-2026-arxiv"
+      ],
+      "sourceLocator": "Kroeze、Kristensen、Pucher，¹⁷¹Yb Reference Data v2，表 2，第 20 页；[17] J. Wang 等，J. Anal. At. Spectrom. 30, 1377（2015）",
+      "conditions": [
+        "天然镱样品中 ¹⁷¹Yb 的丰度"
+      ],
+      "boundary": "天然丰度为汇编参考值，具体样品可有差异。"
+    }
+  ]
+}

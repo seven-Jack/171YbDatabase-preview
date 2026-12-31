@@ -1,0 +1,41 @@
+{
+  "interactionAnchors": [
+    {
+      "id": "peper-34-c6",
+      "isotope": 171,
+      "pairState": "triplet-connected |ν=54.28, L=0, F=1/2, mF=−1/2⟩ 原子对",
+      "nu": 54.28,
+      "n": null,
+      "magneticField": {
+        "value": 4.88,
+        "uncertainty": 0.06,
+        "unit": "G"
+      },
+      "theta": "π/2",
+      "c6OverH": {
+        "value": 34,
+        "uncertainty": null,
+        "unit": "GHz·µm⁶",
+        "approximate": true,
+        "uncertaintyNote": "原文未给出 C₆ 数值不确定度"
+      },
+      "distanceRange": {
+        "min": 3.3,
+        "max": 4.5,
+        "unit": "µm"
+      },
+      "evidenceKind": "model-benchmarked-by-measurement",
+      "reviewStatus": "specific-state-reference",
+      "sourceIds": [
+        "peper-2025-prx"
+      ],
+      "sourceLocator": "Peper et al. (2025), Section IV and Fig. 6, published PDF p.8",
+      "conditions": [
+        "实验距离按 0.97 因子缩放后与 MQDT pair-shift 比较",
+        "角向差异或各向异性约 46%",
+        "两个原子均取 mF=−1/2"
+      ],
+      "boundary": "仅作为该指定态、磁场和几何条件下的近似文献锚点；不得映射成 n=57 的通用 ¹⁷¹Yb C₆，也不得用于 n¹¹ 外推。"
+    }
+  ]
+}

@@ -1,19 +1,18 @@
 import { I } from './constants.js';
-import { nuclearMoment } from '../data/zeeman.js';
-import { BOHR_MAGNETON_HZ_PER_T, ELECTRON_SPIN_G, GAUSS_PER_TESLA, gyromagneticRatio, hyperfineGF } from '../wiki/gyromagnetic.js';
+import { BOHR_MAGNETON_HZ_PER_T, ELECTRON_SPIN_G, GAUSS_PER_TESLA, gyromagneticRatio, hyperfineGF } from './gyromagnetic.js';
 
 export const bohrHzPerGauss = BOHR_MAGNETON_HZ_PER_T / GAUSS_PER_TESLA;
 // CODATA 2022 proton/electron mass ratio; μ_N/μ_B is its reciprocal.
 const nuclearToBohrMagneton = 1 / 1836.152673426;
-const rydbergNuclearG = -nuclearMoment.measurement.value * nuclearToBohrMagneton / I;
 
-export function zeemanGF({ J, gJ, gI, linearKHzPerGauss, branches }, F) {
+export function zeemanGF({ J, gJ, gI, linearKHzPerGauss, branches, nuclearMomentMuN }, F) {
   if (branches) {
     const branch = branches[F];
     if (!branch) return null;
     if (branch.kind === 'measurement') return branch.gMeasured;
     if (branch.kind === 'model') return branch.gModel;
     // Pure 6sns ³S₁, F=3/2: project S=J=1 and I=1/2 onto F.
+    const rydbergNuclearG = -nuclearMomentMuN * nuclearToBohrMagneton / I;
     return hyperfineGF(I, 1, F, ELECTRON_SPIN_G, rydbergNuclearG);
   }
   if (J === 0) return linearKHzPerGauss * 1000 / bohrHzPerGauss;

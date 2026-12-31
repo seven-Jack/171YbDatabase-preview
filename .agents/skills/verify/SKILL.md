@@ -5,7 +5,7 @@ description: 验收 ¹⁷¹Yb 数据库在线预览，在交付前检查工作�
 
 # 验收 ¹⁷¹Yb 数据库预览
 
-在仓库根目录运行 `just verify`，默认用当前 `HEAD` 核对 `http://127.0.0.1:4176/` 的在线版本。验收用 `curl` 对预览服务发起读取请求。工作区执行 `npm ci && npm run check`，分别记录两条命令的退出码。
+在仓库根目录运行 `just verify`，默认用当前 `HEAD` 核对 `http://127.0.0.1:4176/` 的在线版本。验收用 `curl` 对预览服务发起读取请求。工作区默认执行 `npm ci && npm run check`，安装须符合当前授权。已有依赖时加 `--reuse-deps`。验收流程与证据格式见 `docs/development/preview-verification.md`。
 
 验收一个已上线的候选提交，或同时核对 GitHub 公开预览时，传入对应选项。
 

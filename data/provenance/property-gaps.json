@@ -1,0 +1,14 @@
+{
+  "missingQuantities": [
+    {
+      "quantity": "¹⁷¹Yb 里德堡 nS 逐态静态极化率",
+      "status": "pending",
+      "reason": "审计资料尚未批准进入生产数据；必须绑定 ν/n、分支、F、mF、离子芯阈值和外场。"
+    },
+    {
+      "quantity": "逐态阻塞半径",
+      "status": "pending",
+      "reason": "没有经核查的逐态 C₆、Rabi 频率定义和阈值约定；不从历史错误锚点派生。"
+    }
+  ]
+}

@@ -1,0 +1,479 @@
+{
+  "staticPolarizabilities": [
+    {
+      "id": "static-6s2-1s0",
+      "stateId": "yb171-6s2-1s0",
+      "stateLabel": "6s² ¹S₀",
+      "alpha0": {
+        "value": 118,
+        "uncertainty": 45,
+        "unit": "a.u."
+      },
+      "alpha2": {
+        "value": null,
+        "uncertainty": null,
+        "unit": "a.u.",
+        "missingReason": "J = 0，张量项不适用"
+      },
+      "evidenceKind": "theory",
+      "reviewStatus": "reference-only",
+      "sourceIds": [
+        "porsev-1999-pra"
+      ],
+      "sourceLocator": "Porsev et al. (1999), Table III, arXiv PDF p.11",
+      "conditions": [
+        "静态极化率 α(0)",
+        "电子 J 级结果；未指定同位素、F 或 mF"
+      ],
+      "boundary": "CI+MBPT 理论参考值，不是 ¹⁷¹Yb 逐超精细态直接测量。"
+    },
+    {
+      "id": "static-6s6p-3p0",
+      "stateId": "yb171-6s6p-3p0",
+      "stateLabel": "6s6p ³P₀",
+      "alpha0": {
+        "value": 252,
+        "uncertainty": 25,
+        "unit": "a.u."
+      },
+      "alpha2": {
+        "value": null,
+        "uncertainty": null,
+        "unit": "a.u.",
+        "missingReason": "J = 0，张量项不适用"
+      },
+      "evidenceKind": "theory",
+      "reviewStatus": "reference-only",
+      "sourceIds": [
+        "porsev-1999-pra"
+      ],
+      "sourceLocator": "Porsev et al. (1999), Table III, arXiv PDF p.11",
+      "conditions": [
+        "静态极化率 α(0)",
+        "电子 J 级结果；未指定同位素、F 或 mF"
+      ],
+      "boundary": "CI+MBPT 理论参考值，不是 ¹⁷¹Yb 逐超精细态直接测量。"
+    },
+    {
+      "id": "static-6s6p-3p1",
+      "stateId": "yb171-6s6p-3p1",
+      "stateLabel": "6s6p ³P₁",
+      "alpha0": {
+        "value": 278,
+        "uncertainty": 15,
+        "unit": "a.u."
+      },
+      "alpha2": {
+        "value": 24.3,
+        "uncertainty": 1.5,
+        "unit": "a.u."
+      },
+      "evidenceKind": "theory",
+      "reviewStatus": "reference-only",
+      "sourceIds": [
+        "porsev-1999-pra"
+      ],
+      "sourceLocator": "Porsev et al. (1999), Table III, arXiv PDF p.11",
+      "conditions": [
+        "静态极化率 α(0)",
+        "α₀ 为标量、α₂ 为电子张量分量",
+        "未指定同位素、F 或 mF"
+      ],
+      "boundary": "CI+MBPT 理论参考值；使用到具体 ¹⁷¹Yb |F,mF⟩ 时仍需角动量和偏振换算。"
+    },
+    {
+      "id": "static-6s6p-3p2",
+      "stateId": "yb171-6s6p-3p2",
+      "stateLabel": "6s6p ³P₂",
+      "alpha0": {
+        "value": 383,
+        "uncertainty": 32,
+        "unit": "a.u."
+      },
+      "alpha2": {
+        "value": -76,
+        "uncertainty": 6,
+        "unit": "a.u."
+      },
+      "evidenceKind": "theory",
+      "reviewStatus": "reference-only",
+      "sourceIds": [
+        "porsev-1999-pra"
+      ],
+      "sourceLocator": "Porsev et al. (1999), Table III, arXiv PDF p.11",
+      "conditions": [
+        "静态极化率 α(0)",
+        "α₀ 为标量、α₂ 为电子张量分量",
+        "未指定同位素、F 或 mF"
+      ],
+      "boundary": "CI+MBPT 理论参考值；使用到具体 ¹⁷¹Yb |F,mF⟩ 时仍需角动量和偏振换算。"
+    },
+    {
+      "id": "static-6s5d-3d1",
+      "stateId": "yb171-6s5d-3d1",
+      "stateLabel": "6s5d ³D₁",
+      "alpha0": {
+        "value": 47,
+        "uncertainty": null,
+        "unit": "a.u.",
+        "uncertaintyNote": "原表未给出不确定度；不能解释为零"
+      },
+      "alpha2": {
+        "value": 22,
+        "uncertainty": null,
+        "unit": "a.u.",
+        "uncertaintyNote": "原表未给出不确定度；不能解释为零"
+      },
+      "evidenceKind": "theory",
+      "reviewStatus": "reference-only",
+      "sourceIds": [
+        "porsev-1999-pra"
+      ],
+      "sourceLocator": "Porsev et al. (1999), Table III, arXiv PDF p.11",
+      "conditions": [
+        "静态极化率 α(0)",
+        "α₀ 为标量、α₂ 为电子张量分量",
+        "未指定同位素、F 或 mF"
+      ],
+      "boundary": "原作者提示无误差表项可能仅为数量级估计；本站不补写数值不确定度。"
+    },
+    {
+      "id": "static-6s6p-1p1",
+      "stateId": "yb171-6s6p-1p1",
+      "stateLabel": "6s6p ¹P₁",
+      "alpha0": {
+        "value": 501,
+        "uncertainty": 200,
+        "unit": "a.u."
+      },
+      "alpha2": {
+        "value": -118,
+        "uncertainty": 60,
+        "unit": "a.u."
+      },
+      "evidenceKind": "theory",
+      "reviewStatus": "reference-only",
+      "sourceIds": [
+        "porsev-1999-pra"
+      ],
+      "sourceLocator": "Porsev et al. (1999), Table III, arXiv PDF p.11",
+      "conditions": [
+        "静态极化率 α(0)",
+        "α₀ 为标量、α₂ 为电子张量分量",
+        "未指定同位素、F 或 mF"
+      ],
+      "boundary": "CI+MBPT 理论参考值；较大的理论不确定度按原表保留。"
+    },
+    {
+      "id": "static-6s7s-3s1",
+      "stateId": "yb171-6s7s-3s1",
+      "stateLabel": "6s7s ³S₁",
+      "alpha0": {
+        "value": 2030,
+        "uncertainty": null,
+        "unit": "a.u.",
+        "uncertaintyNote": "原表未给出不确定度；不能解释为零"
+      },
+      "alpha2": {
+        "value": 0.8,
+        "uncertainty": null,
+        "unit": "a.u.",
+        "uncertaintyNote": "原表未给出不确定度；不能解释为零"
+      },
+      "evidenceKind": "theory",
+      "reviewStatus": "reference-only",
+      "sourceIds": [
+        "porsev-1999-pra"
+      ],
+      "sourceLocator": "Porsev et al. (1999), Table III, arXiv PDF p.11",
+      "conditions": [
+        "静态极化率 α(0)",
+        "α₀ 为标量、α₂ 为电子张量分量",
+        "低能 6s7s 态；不是高 n 里德堡态"
+      ],
+      "boundary": "原作者提示无误差表项可能仅为数量级估计；不得将此值外推到 65S。"
+    }
+  ],
+  "dynamicPolarizabilityModels": [
+    {
+      "id": "hoehn-clock-174",
+      "transitionId": "T3",
+      "isotope": 174,
+      "wavelengthMinNm": 420,
+      "evidenceKind": "theory",
+      "reviewStatus": "reference-only",
+      "sourceIds": [
+        "hoehn-2023-pra"
+      ],
+      "sourceLocator": "Höhn 等（2023），补充材料表 I 与线宽换算公式",
+      "conditions": [
+        "¹⁷⁴Yb，电子初态 J = 0、各中间态 J′ = 1。只计算 E1 标量项，忽略超精细结构。",
+        "表 I 频率为 ΔE/h，单位 THz；部分线宽为 ΓJ′J/(2π)，单位 MHz；J 约化 E1 由同一补充材料的线宽公式推导，单位 ea₀。",
+        "原表未给逐项不确定度；有效线的约化量只是模型系数。"
+      ],
+      "boundary": "按作者的约 420 nm 光学适用下限评价。模型以 ¹⁷⁴Yb 魔幻和零极化率条件拟合，用于 ¹⁷¹Yb 仅作电子标量参考。",
+      "levels": [
+        {
+          "stateId": "yb171-6s2-1s0",
+          "offsetHzPerWcm2": -0.79,
+          "offsetSourceLocator": "补充材料图 S7 下方最终拟合参数 c(¹S₀)，由基态零极化率点约束",
+          "remainder": "显式包含一条 4f 芯激发；更高激发态及其余芯贡献归入作者的频率无关偏置。",
+          "lines": [
+            {
+              "state": "(6s6p) ³P₁",
+              "frequencyTHz": 539.3868,
+              "partialWidthMHz": 0.183,
+              "dipoleEa0": 0.540658916536231,
+              "kind": "literature-line",
+              "sourceLocator": "补充材料表 I，¹S₀ 第 1 行；Blagoev、Beloy"
+            },
+            {
+              "state": "(6s6p) ¹P₁",
+              "frequencyTHz": 751.526389,
+              "partialWidthMHz": 29.127,
+              "dipoleEa0": 4.14743722673048,
+              "kind": "literature-line",
+              "sourceLocator": "补充材料表 I，¹S₀ 第 2 行；Takasu"
+            },
+            {
+              "state": "4f¹³5d6s² (7/2,5/2) J=1",
+              "frequencyTHz": 865.111516,
+              "partialWidthMHz": 11.052,
+              "dipoleEa0": 2.06852414384572,
+              "kind": "literature-line",
+              "sourceLocator": "补充材料表 I，¹S₀ 第 3 行；Blagoev"
+            }
+          ]
+        },
+        {
+          "stateId": "yb171-6s6p-3p0",
+          "offsetHzPerWcm2": null,
+          "offsetSourceLocator": null,
+          "remainder": "作者采用单一有效极点合并更高激发态及剩余芯贡献；397.6 nm 的弱芯激发线未逐项求和。",
+          "lines": [
+            {
+              "state": "(6s5d) ³D₁",
+              "frequencyTHz": 215.870446,
+              "partialWidthMHz": 0.308,
+              "dipoleEa0": 2.77034509284494,
+              "kind": "literature-line",
+              "sourceLocator": "补充材料表 I，³P₀ 第 1 行；Beloy"
+            },
+            {
+              "state": "(6s7s) ³S₁",
+              "frequencyTHz": 461.867846,
+              "partialWidthMHz": 1.516,
+              "dipoleEa0": 1.96390874214126,
+              "kind": "ls-branching",
+              "sourceLocator": "补充材料表 I，³P₀ 第 2 行；Baumann 寿命及 LS 分支"
+            },
+            {
+              "state": "(6s6d) ³D₁",
+              "frequencyTHz": 675.14104,
+              "partialWidthMHz": 4.081,
+              "dipoleEa0": 1.82322316795818,
+              "kind": "ls-branching",
+              "sourceLocator": "补充材料表 I，³P₀ 第 3 行；Baumann 寿命及 LS 分支"
+            },
+            {
+              "state": "(6s8s) ³S₁",
+              "frequencyTHz": 729.293151,
+              "partialWidthMHz": 0.625,
+              "dipoleEa0": 0.635528604091281,
+              "kind": "ls-branching",
+              "sourceLocator": "补充材料表 I，³P₀ 第 4 行；Baumann 寿命及 LS 分支"
+            },
+            {
+              "state": "高激发态有效极点",
+              "frequencyTHz": 797.204099,
+              "partialWidthMHz": 22.889,
+              "dipoleEa0": 3.36517319580456,
+              "kind": "effective-fit",
+              "sourceLocator": "补充材料表 I，³P₀ Empirical 行；原作者拟合"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "magicWavelengths": [
+    {
+      "id": "magic-clock-459",
+      "transitionLabel": "¹S₀ ↔ ³P₀",
+      "state": "¹⁷¹Yb；任意偏振角",
+      "specialType": "magic",
+      "wavelength": {
+        "value": 459.596,
+        "uncertainty": 0.0005,
+        "unit": "nm",
+        "approximate": false
+      },
+      "frequency": {
+        "value": 652.2956,
+        "uncertainty": 0.0007,
+        "unit": "THz",
+        "approximate": false
+      },
+      "alpha1S0": {
+        "value": 469,
+        "uncertainty": null,
+        "unit": "a.u.",
+        "uncertaintyNote": "半经验模型值；原表未给出不确定度"
+      },
+      "polarizationAngle": {
+        "value": null,
+        "uncertainty": null,
+        "unit": "deg",
+        "label": "任意角"
+      },
+      "evidenceKind": "compilation-of-measurements",
+      "reviewStatus": "reference-compilation",
+      "sourceIds": [
+        "kroeze-2026-arxiv"
+      ],
+      "sourceLocator": "Kroeze et al. (2026), Table 7 row 3, PDF/printed p.23",
+      "conditions": [
+        "真空波长",
+        "¹S₀ 极化率来自汇编采用的半经验模型"
+      ],
+      "boundary": "波长是测量汇编值；末列 469 a.u. 始终属于 ¹S₀，不能解释为 ³P₀ 的独立测量。"
+    },
+    {
+      "id": "triple-magic-759",
+      "transitionLabel": "¹S₀ ↔ ³P₀ ↔ ³P₁",
+      "state": "¹⁷¹Yb；³P₁ F=3/2, mF=−1/2",
+      "specialType": "triple-magic",
+      "wavelength": {
+        "value": 759.3560633,
+        "uncertainty": 3.1e-06,
+        "unit": "nm",
+        "approximate": false
+      },
+      "frequency": {
+        "value": 394.7982672,
+        "uncertainty": 1.6e-06,
+        "unit": "THz",
+        "approximate": false
+      },
+      "alpha1S0": {
+        "value": 188,
+        "uncertainty": null,
+        "unit": "a.u.",
+        "uncertaintyNote": "半经验模型值；原表未给出不确定度"
+      },
+      "polarizationAngle": {
+        "value": 17,
+        "uncertainty": null,
+        "unit": "deg",
+        "label": "约 17°"
+      },
+      "evidenceKind": "compilation-of-measurements",
+      "reviewStatus": "reference-compilation",
+      "sourceIds": [
+        "kroeze-2026-arxiv"
+      ],
+      "sourceLocator": "Kroeze et al. (2026), Table 7 row 5, PDF/printed p.23",
+      "conditions": [
+        "真空波长",
+        "约 17° 仅适用于包含 ³P₁ 的 triple-magic 条件",
+        "Birge ratio = 4.3"
+      ],
+      "boundary": "汇编平均混合 operational 与 E1 magic 测量；¹S₀↔³P₀ 本身对该角度不敏感，188 a.u. 是 ¹S₀ 模型值。"
+    },
+    {
+      "id": "magic-intercombination-486",
+      "transitionLabel": "¹S₀ ↔ ³P₁",
+      "state": "¹⁷¹Yb；³P₁ F=3/2, mF=±1/2",
+      "specialType": "magic",
+      "wavelength": {
+        "value": 486.78,
+        "uncertainty": null,
+        "unit": "nm",
+        "approximate": false,
+        "range": {
+          "min": 486.68,
+          "max": 486.88
+        }
+      },
+      "frequency": {
+        "value": 615.868,
+        "uncertainty": null,
+        "unit": "THz",
+        "approximate": false,
+        "range": {
+          "min": 615.742,
+          "max": 615.995
+        }
+      },
+      "alpha1S0": {
+        "value": 370,
+        "uncertainty": null,
+        "unit": "a.u.",
+        "uncertaintyNote": "Kroeze 表 7 的半经验模型值；原表未给出不确定度"
+      },
+      "polarizationAngle": {
+        "value": null,
+        "uncertainty": null,
+        "unit": "deg",
+        "label": "未报告"
+      },
+      "evidenceKind": "measurement-based-estimate",
+      "reviewStatus": "specific-state-reference",
+      "sourceIds": [
+        "ma-2022-prx",
+        "kroeze-2026-arxiv"
+      ],
+      "sourceLocator": "Ma 等（2022），第 II 节，刊版第 021028-2 页，图 1(d)；¹S₀ 极化率取 Kroeze 等表 7 第 6 行，第 23 页。",
+      "conditions": [
+        "真空波长",
+        "在 486.78 nm 单波长测量后估计的魔幻范围为 ±0.1 nm，未报告该范围的统计置信度",
+        "频率区间用 ν = c/λ 分别换算波长两端",
+        "偏振相对量子化轴角度未报告"
+      ],
+      "boundary": "Kroeze 表 7 的 ±0.01 nm 为转录误差。370 a.u. 为 Kroeze 表 7 的 ¹S₀ 半经验极化率。"
+    },
+    {
+      "id": "operational-magic-1036",
+      "transitionLabel": "¹S₀ ↔ ³P₁",
+      "state": "¹⁷¹Yb；³P₁ F=3/2, mF=±1/2",
+      "specialType": "operational-magic",
+      "wavelength": {
+        "value": 1036.13,
+        "uncertainty": 0.01,
+        "unit": "nm",
+        "approximate": false
+      },
+      "frequency": {
+        "value": 289.3387,
+        "uncertainty": 0.0028,
+        "unit": "THz",
+        "approximate": false
+      },
+      "alpha1S0": {
+        "value": 162,
+        "uncertainty": null,
+        "unit": "a.u.",
+        "uncertaintyNote": "半经验模型值；原表未给出不确定度"
+      },
+      "polarizationAngle": {
+        "value": null,
+        "uncertainty": null,
+        "unit": "deg",
+        "label": "未报告"
+      },
+      "evidenceKind": "compilation-of-measurements",
+      "reviewStatus": "reference-compilation",
+      "sourceIds": [
+        "kroeze-2026-arxiv"
+      ],
+      "sourceLocator": "Kroeze et al. (2026), Table 7 row 7, PDF/printed p.23",
+      "conditions": [
+        "真空波长",
+        "operational magic 条件",
+        "对残余宽带激光成分敏感",
+        "偏振角未报告"
+      ],
+      "boundary": "这是特定实验条件下的 operational magic 工作点；162 a.u. 是 ¹S₀ 半经验模型值。"
+    }
+  ]
+}

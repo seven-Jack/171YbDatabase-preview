@@ -1,0 +1,43 @@
+{
+  "references": [
+    "ref-01",
+    "ref-02",
+    "ref-03",
+    "ref-04",
+    "ref-05",
+    "ref-06",
+    "ref-07",
+    "ref-08",
+    "ref-09",
+    "ref-10",
+    "ref-11",
+    "ref-12",
+    "ref-13",
+    "ref-14",
+    "ref-15",
+    "ref-16",
+    "ref-17",
+    "qiao-2023-rinp",
+    "porsev-1999-pra",
+    "zhou-2020-pra",
+    "zhao-2024-pra",
+    "beloy-2012-pra",
+    "baumann-1985-jpb",
+    "bowers-1996-pra",
+    "rambow-1976-pra",
+    "burshtein-1974-optspec",
+    "qiao-2023-apl",
+    "mishra-2001-jqsrt",
+    "porsev-2004-pra"
+  ],
+  "sources": [
+    "legacy-levels",
+    "legacy-hfs",
+    "legacy-scaling",
+    "internal-t2-calibration",
+    "internal-t3-20260908",
+    "this-work-hyperfine-65s",
+    "internal-r017-20261110",
+    "internal-r017-ns-20261111"
+  ]
+}
