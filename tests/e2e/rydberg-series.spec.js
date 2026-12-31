@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { CORE_TRANSITIONS, RYDBERG_SERIES_TRANSITIONS } from '../../src/data/catalog.js';
 import { exportCalculationConfig } from '../../src/state/config.js';
-import { chooseRabiChannel, goLevelsPage, goRabiPage, openPolarizationDiagram, openRabiRecords } from './docs-sidebar.js';
+import { chooseRabiChannel, goLevelsPage, goRabiPage, openPolarizationDiagram, openRabiRecords, openRabiSources } from './docs-sidebar.js';
 
 test.beforeEach(async ({ page }) => {
   await page.goto('./');
@@ -13,13 +13,15 @@ test('This work follows the branch and the actual magnetic channel from the Rabi
   await page.locator('#rydbergDiagramSelection .transition-line').press('Enter');
   await openPolarizationDiagram(page);
   await chooseRabiChannel(page, '0.5|-0.5|1.5|-0.5|0');
+  await openRabiSources(page);
   const review = page.getByTestId('evidence-review');
   const details = page.getByTestId('evidence-calculation-record');
   const result = page.locator('#rabiResult');
-  await result.getByRole('link', {name:'查看计算记录'}).click();
+  if (await details.getAttribute('open') === null) await details.locator(':scope > summary').click();
   await expect(details).toHaveAttribute('open','');
   await expect(review.getByRole('heading')).toHaveText('This work · R017 零场计算');
-  await expect(result.locator('.result-validation')).toHaveText('This work · R017 零场计算');
+  await expect(result.locator('.result-evidence, [data-evidence-open]')).toHaveCount(0);
+  await expect(page.locator('[data-rabi-sources-slot] #rabiSourceReference [data-rabi-source-link]')).toHaveAttribute('data-source-id','internal-r017-ns-20261111');
   await expect(review).not.toContainText(/本轮未接入|578 nm|文献核查/);
   await expect(review).toContainText('ν = 60.561073029');
   await expect(review).toContainText('λ = 301.888533 nm');

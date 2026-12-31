@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
-import {chooseRabiChannel, goLevelsPage, goRabiPage, openPolarizationDiagram, openRabiRecords } from './docs-sidebar.js';
+import {chooseRabiChannel, goLevelsPage, goRabiPage, openPolarizationDiagram, openRabiEvidence, openRabiRecords, openRabiSources } from './docs-sidebar.js';
 
 const browserErrors = new WeakMap();
 const rowKeys = ['source', 'formula', 'comparison', 'experiment'];
@@ -20,9 +20,7 @@ async function selectClockPiChannel(page) {
 
 async function openEvidence(page) {
   if (await page.locator('#secRabi').isHidden()) await goRabiPage(page);
-  await page.locator('#rabiResult [data-evidence-open]').click();
-  await page.getByTestId('evidence-review').scrollIntoViewIfNeeded();
-  await expect(page.getByTestId('evidence-review')).toBeVisible();
+  return openRabiEvidence(page);
 }
 
 async function openDefinitions(page) {
@@ -75,21 +73,22 @@ test('clock evidence has four separate statuses and a keyboard entry that preser
   const before = await exportCalculation(page);
   expect(before.matrixElement.sourceId).toBe('internal-t3-20260908');
 
-  const source = page.locator('#selectedSource');
+  const source = page.locator('[data-rabi-sources-slot] #selectedSource');
+  await expect(page.locator('#rabiResult .result-evidence, #rabiResult [data-evidence-open]')).toHaveCount(0);
   if (await source.getAttribute('open') !== null) await source.locator(':scope > summary').click();
-  const entry = page.locator('#rabiResult [data-evidence-open]');
-  await expect(entry).toHaveAttribute('href', '#evidenceReview');
+  const entry = page.locator('[data-rabi-sources-slot] #rabiSourceReference [data-rabi-source-link]');
+  await expect(entry).toHaveAttribute('href', '#selectedSource');
   await entry.scrollIntoViewIfNeeded();
   await entry.focus();
   await page.keyboard.press('Enter');
 
   await expect(source).toHaveAttribute('open', '');
-  await expect(page.getByTestId('evidence-review')).toBeFocused();
+  await expect(page.getByTestId('evidence-review')).toBeVisible();
   await expectStatuses(page, {
     source: 'checked', formula: 'checked', comparison: 'conditional', experiment: 'not-closed',
   });
   await expect(page.getByTestId('evidence-row-source')).toContainText(/历史.*待补/);
-  await expect(page.locator('#rabiResult .result-validation')).toContainText('未独立验证');
+  await expect(page.getByTestId('evidence-review')).toContainText('未独立验证');
   await expect(page.getByTestId('evidence-xu')).not.toHaveAttribute('open', '');
   await expect(page.getByTestId('evidence-offer')).not.toHaveAttribute('open', '');
   expect(await exportCalculation(page)).toEqual(before);
@@ -120,7 +119,7 @@ test('Xu atomic-rate support and Offer conditional inputs remain distinct from i
   await expect(offer).toContainText(/500\s*[µμ]m/);
   await expect(page.getByTestId('evidence-row-comparison')).toHaveAttribute('data-evidence-status', 'conditional');
   await expect(page.getByTestId('evidence-row-experiment')).toHaveAttribute('data-evidence-status', 'not-closed');
-  await expect(page.locator('#rabiResult .result-validation')).toContainText('未独立验证');
+  await expect(page.getByTestId('evidence-review')).toContainText('未独立验证');
 
   const sourceLinks = page.getByTestId('evidence-review').locator('.evidence-source-links a');
   const hrefs = await sourceLinks.evaluateAll(links => links.map(link => link.getAttribute('href')));
@@ -227,7 +226,7 @@ test('incomplete M1 transmission blocks the current calculation while retaining 
   await expect(context).not.toHaveAttribute('data-context-key', incompleteKey);
   await expect(context).not.toContainText('当前计算输入待补正');
   await expect(page.locator('#inputError')).toBeHidden();
-  await expect(page.locator('#rabiResult .result-validation')).toContainText('未独立验证');
+  await expect(page.getByTestId('evidence-review')).toContainText('未独立验证');
 });
 
 test('changing transition clears clock-only evidence and marks unsupported multipole calculations explicitly', async ({ page }) => {

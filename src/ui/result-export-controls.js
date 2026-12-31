@@ -7,7 +7,6 @@ const activeControls=new WeakMap();
 export function initResultExportControls({calculator,charts,versions={},document:doc=globalThis.document,
   status=doc?.getElementById('configStatus')}={}) {
   const workspace=doc?.getElementById('secRabi');
-  const actions=workspace?.querySelector('.rabi-figure-actions');
   if(!workspace||!calculator?.getState||!charts?.getExportSnapshot)return Object.freeze({destroy(){}});
   if(activeControls.has(workspace))return activeControls.get(workspace);
   const view=doc.defaultView,controls=[],cleanups=[];
@@ -15,7 +14,8 @@ export function initResultExportControls({calculator,charts,versions={},document
   const write=message=>{if(status)status.textContent=message;};
   for(const kind of ['curve','heat']){
     const prefix=kind==='curve'?'curve':'heat',canvas=doc.getElementById(kind==='curve'?'rpCurveCanvas':'rpHeatCanvas');
-    if(!canvas||!actions)continue;
+    const slot=workspace.querySelector(`[data-chart-export-slot="${kind}"]`);
+    if(!canvas||!slot)continue;
     const control=doc.createElement('details');control.className='chart-result-export';control.id=prefix+'ChartExport';
     const summary=doc.createElement('summary');summary.textContent=kind==='curve'?'导出功率曲线':'导出束腰热图';
     const panel=doc.createElement('div');panel.className='chart-result-export-panel';
@@ -24,7 +24,7 @@ export function initResultExportControls({calculator,charts,versions={},document
       const button=doc.createElement('button');button.type='button';button.id=prefix+'Export'+format.toUpperCase();button.dataset.chartFormat=format;button.setAttribute('aria-describedby',hint.id);
       button.textContent={png:'PNG · 2× 清晰图像',svg:kind==='curve'?'SVG · 矢量坐标与曲线':'SVG · 矢量坐标与热图位图',csv:kind==='curve'?'CSV · 可见曲线采样':'CSV · 完整网格数值'}[format];return button;
     });
-    panel.append(...buttons,hint);control.append(summary,panel);actions.append(control);controls.push({control,summary,buttons,kind});
+    panel.append(...buttons,hint);control.append(summary,panel);slot.append(control);controls.push({control,summary,buttons,kind});
     bind(control,'keydown',event=>{if(event.key==='Escape'){event.preventDefault();control.open=false;summary.focus({preventScroll:true});}});
     bind(control,'click',async event=>{
       const button=event.target.closest?.('button[data-chart-format]');if(!button||!control.contains(button))return;
@@ -46,7 +46,7 @@ export function initResultExportControls({calculator,charts,versions={},document
       }catch(error){write(`图表导出失败：${error.message}`);}
     });
   }
-  bind(doc,'pointerdown',event=>{for(const {control}of controls)if(!control.contains(event.target))control.open=false;});
+  bind(doc,'click',event=>{for(const {control}of controls)if(!control.contains(event.target))control.open=false;});
   const render=state=>{const ready=canExportCurrentResult(state);for(const {control,buttons}of controls){control.dataset.status=ready?'valid':'invalid';for(const button of buttons)button.disabled=!ready;}};
   render(calculator.getState());const unsubscribe=calculator.onChange(render);
   const api=Object.freeze({destroy(){unsubscribe?.();cleanups.forEach(cleanup=>cleanup());for(const {control}of controls)control.remove();activeControls.delete(workspace);}});

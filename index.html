@@ -477,7 +477,7 @@
     <details id="beamDefinitionSettings" class="beam-definition-settings">
       <summary>输入定义 <span>功率位置 · 偏振分量 · 半径 / 直径</span></summary>
       <div class="beam-definition-grid">
-        <label class="beam-definition-field" for="beamPowerPlane"><span>功率测量位置</span><select id="beamPowerPlane" aria-describedby="beamInputPaths"><option value="atoms">原子处</option><option value="upstream">入射处</option></select></label>
+        <label class="beam-definition-field" for="beamPowerPlane"><span>功率测量位置</span><select id="beamPowerPlane"><option value="atoms">原子处</option><option value="upstream">入射处</option></select></label>
         <label class="beam-definition-field" for="beamPowerBasis"><span>功率含义</span><select id="beamPowerBasis" aria-describedby="beamAtomsPower beamComponentPower"><option value="component">当前偏振分量功率</option><option value="linear-total">线偏振总功率</option></select></label>
         <label class="beam-definition-field" id="beamTransmissionField" for="beamTransmission" hidden><span>功率透过率 η（%）</span><input id="beamTransmission" type="number" inputmode="decimal" min="0" max="100" step="any" placeholder="填写实测或假设值" aria-describedby="beamTransmissionHint"></label>
         <label class="beam-definition-field" id="beamOrientationField" for="beamLinearOrientation" hidden><span>线偏振相对于量子化轴 B</span><select id="beamLinearOrientation" aria-describedby="beamAxisHint"><option value="">请选择分量分配</option><option value="parallel">平行 B：π 占 100%</option><option value="perpendicular">垂直 B：σ⁺ / σ⁻ 各占 50%</option><option value="manual">手动指定当前分量占比</option></select></label>
@@ -491,8 +491,6 @@
           <span><var>P<sub>q</sub></var> = <var>f<sub>q</sub></var> <var>P<sub>atoms</sub></var></span>
           <span><var>D</var> = 2<var>w<sub>0</sub></var></span>
         </div>
-        <p>入射总功率 <strong>40 mW</strong>、透过率 80%、分量占比 50%，得到原子平面总功率 <strong>32 mW</strong>、所选分量功率 <strong>16 mW</strong>。</p>
-        <p id="beamInputPaths">已输入原子平面总功率时，从 <var>P<sub>atoms</sub></var> 开始，只乘所选分量占比。已输入原子处的所选分量功率时，从 <var>P<sub>q</sub></var> 开始。若在入射处测量所选分量，只乘透过率。</p>
         <h4>符号说明</h4>
         <dl class="beam-input-symbols">
           <div><dt><var>P<sub>in</sub></var></dt><dd>入射参考面整束光的总功率。</dd></div>
@@ -531,10 +529,9 @@
         <span class="result-dipole-line" hidden>|<var>d<sub>eff</sub></var>| = <b data-result-dipole></b> = <span data-result-dipole-factor></span> × |<var data-result-dipole-symbol></var>|</span>
       </small>
       <details class="rabi-current-formula" id="rabiCurrentFormula" data-rabi-current-formula open>
-        <summary><span>本次计算公式</span><span class="rabi-current-formula-tag" data-rabi-formula-direction></span></summary>
+        <summary><span>本次计算公式</span></summary>
         <div class="rabi-current-formula-body" data-rabi-current-formula-body></div>
       </details>
-      <div class="result-evidence"></div>
     </div>
     <p id="rabiAnnouncement" class="sr-only" role="status" aria-atomic="true"></p>
     </div>
@@ -547,7 +544,6 @@
     <div class="chart-readout-tools" aria-label="图表读数与工作点">
       <span id="rpReadoutNotice" class="chart-readout-notice" role="status">扫描始终围绕当前工作点；靠近可见曲线自动吸附，点击固定读数。</span>
     </div>
-    <div class="rabi-figure-actions" aria-label="导出扫描图"></div>
     <div class="rabi-chart-switch" role="group" aria-label="扫描图表">
       <button type="button" data-show-chart="curve" aria-pressed="true" aria-controls="rabiCurveCard">功率曲线</button>
       <button type="button" data-show-chart="heat" aria-pressed="false" aria-controls="rabiHeatCard">束腰热图</button>
@@ -559,7 +555,7 @@
           <div class="chart-title-row"><h3>功率与耦合强度</h3><div class="compact-axis-selectors">
               <label class="chart-axis-title chart-axis-title-x" data-axis-title="x"><span>功率 <span data-power-axis-label>P</span></span><span>(</span><select id="rpCurveXUnit" aria-label="曲线及热图横轴功率单位" title="点击切换功率单位"><option value="µW">µW</option><option value="mW" selected>mW</option><option value="W">W</option></select><span>)</span></label>
               <label class="chart-axis-title chart-axis-title-y" data-axis-title="y"><span>Ω/2π</span><span>(</span><select id="rpCurveYUnit" aria-label="曲线及热图色标 Rabi 频率单位" title="点击切换曲线与热图色标的频率单位"><option value="GHz">GHz</option><option value="Hz">Hz</option><option value="kHz">kHz</option><option value="MHz" selected>MHz</option></select><span>)</span></label>
-          </div></div>
+          </div><div class="rabi-card-export" data-chart-export-slot="curve"></div></div>
           <div class="chart-sub">每条曲线对应一个束腰 w₀ (1/e² 强度半径)</div>
           <div class="chart-toolbar" role="group" aria-label="功率轴：线性／对数">
             <span>功率轴</span>
@@ -591,7 +587,7 @@
           <div class="chart-title-row"><h3>功率 × 束腰</h3><div class="compact-axis-selectors">
               <label class="chart-axis-title chart-axis-title-x" data-axis-title="x"><span>功率 <span data-power-axis-label>P</span></span><span>(</span><select id="rpHeatXUnit" aria-label="热图及曲线横轴功率单位" title="点击切换功率单位"><option value="µW">µW</option><option value="mW" selected>mW</option><option value="W">W</option></select><span>)</span></label>
               <label class="chart-axis-title chart-axis-title-y" data-axis-title="y"><span>束腰 w₀</span><span>(</span><select id="rpHeatYUnit" aria-label="热图纵轴束腰单位" title="点击切换束腰单位"><option value="nm">nm</option><option value="µm" selected>µm</option><option value="mm">mm</option></select><span>)</span></label>
-          </div></div>
+          </div><div class="rabi-card-export" data-chart-export-slot="heat"></div></div>
           <p class="heat-scale-summary"><span id="heatColorQuantity">颜色 = Ω/2π；单位见色标</span><span class="chart-scale-note" id="heatScaleNote">色标：当前网格 2%–98% 分位；≤/≥ 饱和，数值不变；悬浮读数。</span></p>
         </div>
         <div class="chart-frame">

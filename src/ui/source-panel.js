@@ -319,7 +319,7 @@ export function initSourcePanel(calculator,decoratedCoreTransitions=[]) {
     const issue=state.selectionIssue;
     const selectionStatus=view.selectedChannel?'ready':view.status;
     const contextKey=JSON.stringify([view.transition?.id,state.F_lower,state.F_upper,view.channel,selectionStatus,issue]);
-    const updateRabiSourceReference=(transition,issueState)=>{
+    const updateRabiSourceReference=(transition,issueState,reviewState)=>{
       if(!rabiSourceReference)return;
       if(issueState||!transition){
         rabiSourceReference.hidden=true;
@@ -342,6 +342,12 @@ export function initSourcePanel(calculator,decoratedCoreTransitions=[]) {
         text.textContent=`来源 · 当前记录未提供来源标识${branchText}`;
         rabiSourceReference.replaceChildren(text);
       }
+      if(reviewState?.comparisons?.some(item=>item.id==='pizzocaro-578-workpoint')){
+        const separator=document.createElement('span');separator.textContent=' · ';
+        const comparison=document.createElement('a');comparison.href='#pizzocaroT3Comparison';
+        comparison.dataset.rabiComparisonLink='';comparison.textContent='Pizzocaro 2017 条件对照';
+        rabiSourceReference.append(separator,comparison);
+      }
     };
     if(contextKey!==lastContextKey){
       lastContextKey=contextKey;
@@ -356,10 +362,10 @@ export function initSourcePanel(calculator,decoratedCoreTransitions=[]) {
           typeof request?.pol==='string'?polLabel(request.pol):null].filter(Boolean).join(' · ');
         context.innerHTML=`<strong data-selection-transition>${escapeHTML(transition)}</strong>
           <span class="selection-context-channel" data-selection-channel>${escapeHTML(channel)}</span>`;
-        updateRabiSourceReference(null,issue);
+        updateRabiSourceReference(null,issue,null);
       } else if (!view.transition) {
         context.innerHTML='<span>当前计算对象</span><strong>请先选择跃迁</strong>';
-        updateRabiSourceReference(null,issue);
+        updateRabiSourceReference(null,issue,null);
       } else {
         const transition=decoratedCoreTransitions.find(row=>row.id===view.transition.id)||view.transition;
         context.dataset.status=selectionStatus;
@@ -377,7 +383,7 @@ export function initSourcePanel(calculator,decoratedCoreTransitions=[]) {
           ${offset?`<span data-zero-field-offset>零场频移（相对重心） ${escapeHTML(offset)}</span>`:''}
           <span class="selection-context-channel" data-selection-channel>${selectionStatus==='needs-channel'?'候选分支 · ':''}${escapeHTML(view.channel)}</span>${selectionStatus==='needs-channel'?'':`<span class="context-status">${escapeHTML(view.selectedChannel?'使用所选通道':view.statusText)}</span>`}
           ${source && !rabiContext?`<a href="#selectedSource">来源 · ${escapeHTML(dipoleSourceName(source,transition.id))}</a>`:''}`;
-        updateRabiSourceReference(transition,issue);
+        updateRabiSourceReference(transition,issue,review);
       }
     }
     if (details) details.hidden=Boolean(issue && issue.requested?.transitionId!==state.transition.id);

@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
-import {chooseRabiChannel, goLevelsPage, goRabiPage, openRabiRecords, openRabiChartSettings, selectRabiUnit, rabiDirection } from './docs-sidebar.js';
+import {chooseRabiChannel, goLevelsPage, goRabiPage, openRabiRecords, selectRabiUnit, rabiDirection } from './docs-sidebar.js';
 
 // Physical comparisons use mW, Hz and µm regardless of the selected display unit.
 const unitScales = {
@@ -155,7 +155,10 @@ test('solve quantity tiles show beam definitions and update the workpoint by key
   await expect(page.locator('#rabiResult strong')).toHaveText('4 mW');
 
   await openDefinitions(page);
-  await expect(page.locator('.beam-power-guide')).toContainText('原子平面总功率 32 mW、所选分量功率 16 mW');
+  await expect(page.locator('.beam-power-guide')).not.toContainText('入射总功率 40 mW、透过率 80%、分量占比 50%');
+  await expect(page.locator('.beam-power-guide')).not.toContainText('已输入原子平面总功率时');
+  await expect(page.locator('.beam-power-guide .beam-input-equations > span')).toHaveCount(3);
+  await expect(page.locator('.beam-power-guide').getByRole('heading', {name:'符号说明'})).toBeVisible();
   await expect(page.locator('#beamPowerPlane option')).toHaveText(['原子处', '入射处']);
   await page.locator('#beamPowerPlane').selectOption('upstream');
   await expect(power).toHaveAccessibleName('入射分量功率');
@@ -526,7 +529,7 @@ test('manual linear-power input enforces each sigma 50% limit while pi allows 90
   await expect(page.getByTestId('evidence-row-experiment')).toHaveAttribute('data-evidence-status', 'not-closed');
 });
 
-test('T3 linear polarization and the sigma-double axis do not repeat the channel or power factor', async ({ page }) => {
+test('T3 linear polarization does not repeat the channel or power factor', async ({ page }) => {
   await selectTransition(page, 'T3');
   await page.locator('#rpCalcP').fill('1');
   await page.locator('#rpCalcW').fill('50');
@@ -547,13 +550,13 @@ test('T3 linear polarization and the sigma-double axis do not repeat the channel
   expect(componentView.enteredParameters.power_W).toBeCloseTo(.001, 12);
   expect(componentView.parameters.power_W).toBeCloseTo(.0005, 12);
 
-  await openRabiChartSettings(page);
-  await page.locator('#powerAxisConvention').selectOption('sigma-double');
+  await expect(page.locator('.chart-presentation, #powerAxisConvention')).toHaveCount(0);
   await expectPhysical(page, 'rabi', piFrequencyHz);
   await expectPhysical(page, 'power', 1);
-  const doubledAxisView = await exportConfig(page);
-  expect(doubledAxisView.parameters).toEqual(componentView.parameters);
-  expect(doubledAxisView.selection).toEqual(componentView.selection);
-  expect(doubledAxisView.inputDefinition).toEqual(componentView.inputDefinition);
-  expect(doubledAxisView.result.frequency_Hz).toBe(componentView.result.frequency_Hz);
+  const defaultAxisView = await exportConfig(page);
+  expect(defaultAxisView.parameters).toEqual(componentView.parameters);
+  expect(defaultAxisView.selection).toEqual(componentView.selection);
+  expect(defaultAxisView.inputDefinition).toEqual(componentView.inputDefinition);
+  expect(defaultAxisView.result.frequency_Hz).toBe(componentView.result.frequency_Hz);
+  expect(defaultAxisView.chartView.powerAxis).toBe('component');
 });

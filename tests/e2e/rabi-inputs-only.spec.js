@@ -110,8 +110,9 @@ test('input definitions, chart workpoint and evidence entry remain available wit
   await expect(page.locator('#rpFocusWorkpoint, #rpRestoreView')).toHaveCount(0);
   await expect(page.locator('#rpReadoutNotice')).toBeVisible();
   await expect(page.locator('#rabiFormulaOpen')).toBeVisible();
-  await expect(page.locator('#rabiResult .result-evidence a[href="#selectedSource"]')).toHaveCount(1);
-  await expect(page.locator('#rabiResult .result-evidence a[href="#evidenceReview"]')).toHaveCount(1);
+  await expect(page.locator('#rabiResult .result-evidence, #rabiResult a[href="#selectedSource"], #rabiResult a[href="#evidenceReview"]')).toHaveCount(0);
+  await expect(page.locator('[data-rabi-sources-slot] #selectedSource')).toHaveCount(1);
+  await expect(page.locator('[data-rabi-sources-slot] #evidenceReview')).toHaveCount(1);
   await expect(page.locator('#rabiResult')).toHaveAttribute('data-status', 'valid');
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
 });

@@ -1,7 +1,7 @@
 import {test,expect} from '@playwright/test';
 import {readFile} from 'node:fs/promises';
 import {rabiHz} from '../../src/physics/rabi.js';
-import {chooseRabiChannel, goLevelsPage, goRabiPage, goIndexPage, openPolarizationDiagram, openRabiRecords, selectRabiUnit, rabiDirection } from './docs-sidebar.js';
+import {chooseRabiChannel, goLevelsPage, goRabiPage, goIndexPage, openPolarizationDiagram, openRabiRecords, selectRabiUnit, showRabiChart, rabiDirection } from './docs-sidebar.js';
 
 const problems=new WeakMap();
 const goRabi=page=>goRabiPage(page);
@@ -9,7 +9,7 @@ async function menu(page,id){if(id==='calculationRecordExport')await openRabiRec
 async function download(page,id){const pending=page.waitForEvent('download');await page.locator('#'+id).click();const value=await pending;return{filename:value.suggestedFilename(),bytes:await readFile(await value.path())};}
 async function record(page){await menu(page,'calculationRecordExport');return JSON.parse((await download(page,'recordExportJSON')).bytes.toString('utf8'));}
 async function config(page){await menu(page,'calculationRecordExport');const value=JSON.parse((await download(page,'configExport')).bytes.toString('utf8'));delete value.exportedAt;return value;}
-async function chart(page,kind,format){await menu(page,kind+'ChartExport');return download(page,kind+'Export'+format.toUpperCase());}
+async function chart(page,kind,format){await showRabiChart(page,kind);await menu(page,kind+'ChartExport');return download(page,kind+'Export'+format.toUpperCase());}
 async function svgDocument(page,bytes){return page.evaluate(text=>{const doc=new DOMParser().parseFromString(text,'image/svg+xml');if(doc.querySelector('parsererror'))throw Error('Invalid SVG XML');return{width:Number(doc.documentElement.getAttribute('width')),height:Number(doc.documentElement.getAttribute('height')),metadata:JSON.parse(doc.querySelector('metadata').textContent),images:doc.querySelectorAll('image').length,polylines:doc.querySelectorAll('polyline').length,legend:doc.querySelectorAll('.export-legend-item').length,text:doc.documentElement.textContent};},bytes.toString('utf8'));}
 function parseCSV(input){
   const text=input.replace(/^\uFEFF/,''),rows=[];let row=[],cell='',quoted=false;
@@ -196,6 +196,7 @@ test('the lazy renderer keeps the click-time chart and record together if inputs
 
 test('both export menus stay keyboard accessible and preserve matched plots without page overflow',async({page})=>{
   for(const kind of ['curve','heat']){
+    await showRabiChart(page,kind);
     const details=await menu(page,kind+'ChartExport');const panel=details.locator('.chart-result-export-panel');await expect(panel).toBeVisible();
     const box=await panel.boundingBox(),width=page.viewportSize().width;expect(box.x).toBeGreaterThanOrEqual(-1);expect(box.x+box.width).toBeLessThanOrEqual(width+1);
     await page.locator('#'+kind+'ExportSVG').focus();await page.keyboard.press('Escape');await expect(details).not.toHaveAttribute('open');await expect(details.locator(':scope > summary')).toBeFocused();

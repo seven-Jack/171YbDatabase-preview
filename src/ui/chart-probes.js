@@ -8,7 +8,7 @@ const keyFor = state => JSON.stringify([state.transition?.id,state.F_lower,state
   [state.selectedChannel.F,state.selectedChannel.Fp,state.selectedChannel.m,state.selectedChannel.mp,state.selectedChannel.q],state.beamDefinition]);
 
 /** Read-only plot interactions. Pins contain canonical model values, never calculator inputs. */
-export function initChartProbes({calculator,getGeometry,buildTooltip,showCompactTooltip,scheduleTooltipHide,hideTooltip,getWorkpoint}) {
+export function initChartProbes({calculator,getGeometry,buildTooltip,showCompactTooltip,scheduleTooltipHide,hideTooltip,getWorkpoint,isLocked}) {
   const kinds=['curve','heat'], slots={};
   let contextKey;
   const notice=document.getElementById('rpReadoutNotice');
@@ -171,7 +171,7 @@ export function initChartProbes({calculator,getGeometry,buildTooltip,showCompact
       render(kind);
     }
     hideTooltip?.();
-    const locked=document.getElementById('chartRangeMode')?.value==='fixed';
+    const locked=Boolean(isLocked?.());
     const positiveWorkpoint=canRead()&&state.P_mW>0&&state.w_um>0&&state.fR_MHz>0;
     const text=canRead()&&state.P_mW===0&&getGeometry('curve')?.scale==='log'
       ?'零功率无法在曲线的对数功率轴上标记。切换到线性轴可查看该工作点。'

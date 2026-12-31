@@ -1,5 +1,5 @@
 import {test,expect} from '@playwright/test';
-import {goRabiPage, openPolarizationDiagram, selectRabiUnit } from './docs-sidebar.js';
+import {goRabiPage, openPolarizationDiagram, openRabiEvidence, selectRabiUnit } from './docs-sidebar.js';
 
 test('the auxiliary clock operating point displays the current prediction without claiming experimental agreement',async({page},testInfo)=>{
   const errors=[];
@@ -19,7 +19,9 @@ test('the auxiliary clock operating point displays the current prediction withou
   await expect(page.locator('.rp-calc-unit[data-field="rabi"]')).toHaveValue('Hz');
   await expect(page.locator('#rpCalcR')).toHaveValue('13.9086');
   await expect(page.locator('#rabiResult strong')).toHaveText('13.9086 Hz');
-  await expect(page.locator('#rabiResult .result-validation')).toContainText('未独立验证');
+  await expect(page.locator('#rabiResult .result-evidence, #rabiResult [data-evidence-open]')).toHaveCount(0);
+  const review = await openRabiEvidence(page);
+  await expect(review).toContainText(/未独立(?:实验)?验证/);
   await expect(page.locator('#inputError')).toBeHidden();
   expect(errors).toEqual([]);
   await goRabiPage(page);

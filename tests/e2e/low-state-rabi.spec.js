@@ -1,5 +1,5 @@
 import {test,expect} from '@playwright/test';
-import {goRabiPage, openPolarizationDiagram, openRabiChartSettings, rabiDirection } from './docs-sidebar.js';
+import {goRabiPage, openPolarizationDiagram, openRabiEvidence, rabiDirection } from './docs-sidebar.js';
 
 // Kroeze v2 PDF Tables8/10/12/13/14: P=1mW, D=1mm, hence w0=500um.
 // Resolve polarization from the printed sublevels instead of the conflicting q=0 label.
@@ -38,8 +38,7 @@ for(const item of cases)test(`${item.id}: low-state paper channel and forward/in
   await expect(page.locator('#currentContext [data-selection-transition]')).toContainText(item.id);
 
   await rabiDirection(page, 'rabi').check();
-  await openRabiChartSettings(page);
-  await page.locator('#powerAxisConvention').selectOption('component');
+  await expect(page.locator('.chart-presentation, #powerAxisConvention')).toHaveCount(0);
   await page.locator(unitSelector('power')).selectOption('mW');
   await page.locator(unitSelector('waist')).selectOption('µm');
   await page.locator('#rpCalcP').fill('1');
@@ -74,7 +73,9 @@ for(const item of cases)test(`${item.id}: low-state paper channel and forward/in
   await page.locator('#rpCalcW').fill('500');
   await expect(page.locator('#rpCalcR')).toHaveValue(item.forward);
   await expect(page.locator('#inputError')).toBeHidden();
-  await expect(page.locator('#rabiResult .result-validation')).toContainText('未独立实验验证');
+  await expect(page.locator('#rabiResult .result-evidence, #rabiResult [data-evidence-open]')).toHaveCount(0);
+  const review = await openRabiEvidence(page);
+  await expect(review).toContainText(/未独立(?:实验)?验证/);
   expect(errors).toEqual([]);
   await goRabiPage(page);
   await page.screenshot({path:testInfo.outputPath(`${item.id.toLowerCase()}-low-state-rabi.png`)});

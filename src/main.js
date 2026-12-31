@@ -6,8 +6,6 @@ import { generateRydbergStates, buildRydbergTransitions } from './physics/estima
 import { exportCalculationConfig } from './state/config.js';
 import { initSavedRecordView } from './ui/saved-record-view.js';
 import { currentSolvedQuantity, displayQuantity, displayQuantityNumber, naturalRabiQuantity, rabiDerivedReadings } from './ui/solved-quantity.js';
-import { dipoleSourceName } from './ui/format.js';
-import { getRecordAdoption, isZeroField } from './ui/record-adoption.js';
 import { initCalculationRecordExport } from './ui/calculation-record-controls.js';
 import { initResultExportControls } from './ui/result-export-controls.js';
 import { decorateTransition } from './ui/spectral-color.js';
@@ -34,7 +32,6 @@ import { initSelectionLocation } from './ui/selection-location.js';
 import { createChannelNavigation } from './ui/channel-navigation.js';
 import { preventNumberInputWheelChanges } from './ui/number-input-wheel.js';
 import { initNumericEditing } from './ui/numeric-edit.js';
-import {buildEvidenceView} from './ui/evidence-model.js';
 import { initRecordLinks } from './ui/record-links.js';
 import { initOnboarding } from './ui/onboarding.js';
 import { initDocsNavigation } from './ui/docs-navigation.js';
@@ -179,10 +176,8 @@ export function start() {
   const derived=result.querySelector('.result-derived');
   const piTime=derived.querySelector('[data-result-pi-time]');
   const intensity=derived.querySelector('[data-result-intensity]');
-  const evidence=result.querySelector('.result-evidence');
   const announcement=document.getElementById('rabiAnnouncement');
   let announcementTimer, nextAnnouncement;
-  let evidenceKey;
   calculator.onChange(state=>{
     document.querySelectorAll('#levelDiagram .transition-line').forEach(g=>g.classList.toggle('selected-trans',g.dataset.id===selectionId(state)));
     const solved=currentSolvedQuantity(state);
@@ -194,9 +189,9 @@ export function start() {
     result.dataset.status=state.inputStatus;
     title.textContent=pending?'':issueLabel?[issueLabel,transitionId].filter(Boolean).join(' · '):solved.label;
     const valid=state.inputStatus==='valid' && solved.value!==null;
-    const reading=naturalRabiQuantity(solved.key, {power:state.beamInput?.power_mW,waist:state.beamInput?.size_um,rabi:state.fR_MHz}[solved.key]);
-    number.textContent=valid?displayQuantityNumber(reading):'—';
-    unit.textContent=valid?' '+reading.unit:'';
+    const reading=solved;
+    number.textContent=valid?displayQuantityNumber(solved):'—';
+    unit.textContent=valid?' '+solved.unit:'';
     number.parentElement.hidden=pending;
     const selection=pending?buildSelectionContext(state):null;
     error.hidden=valid;
@@ -250,45 +245,6 @@ export function start() {
       nextAnnouncement=announcementText;
       clearTimeout(announcementTimer);
       announcementTimer=setTimeout(()=>{announcement.textContent=nextAnnouncement;},500);
-    }
-    const review=buildEvidenceView(state);
-    const key=JSON.stringify([review.contextKey,issue]);
-    if(evidenceKey===key)return;
-    evidenceKey=key;
-    const previousOpen=evidence.querySelector('details')?.open;
-    evidence.replaceChildren();
-    if(state.transition&&!pending&&!issue){
-      const dipole=dipoleField;
-      const benchmark=review.comparisons.find(item=>item.id==='kroeze-t2-theory'&&item.status==='theory-compatible');
-      const validation=document.createElement('p');validation.className='result-validation';
-      validation.textContent=benchmark?'该通道的固定文献算例已复现 · 未独立实验验证':review.summary;
-      const adoption=getRecordAdoption(state.transition.id,state.F_upper);
-      const conclusion=document.createElement('p');conclusion.className='result-evidence-conclusion';
-      conclusion.textContent=`${review.summary}。`;
-      const limits=[];
-      if(isZeroField(adoption.conditions))limits.push('B=E=0，模型不确定度未建立，独立实验标定待补');
-      if(dipole?.missingArtifact)limits.push('原始生成工件待补');
-      const sourceName=dipole?.sourceId?dipoleSourceName(catalog.getSourceRecord(dipole.sourceId),state.transition.id):'';
-      const limit=document.createElement('p');limit.className='result-evidence-limit';
-      limit.textContent=`采用 ${dipole?`${dipole.valueText}（${dipole.convention||'约定待核查'}）`:'矩阵元：当前记录缺失'} · ${adoption.label}${sourceName?` · 来源：${sourceName}`:''}${limits.length?` · ${limits.join(' · ')}`:''}。`;
-      evidence.append(validation);
-      const detail=document.createElement('details');detail.open=Boolean(previousOpen);
-      const summary=document.createElement('summary');summary.textContent='证据与适用条件';detail.append(summary,conclusion,limit);
-      evidence.append(detail);
-      const sourceLink=document.createElement('a');
-      sourceLink.href='#selectedSource';sourceLink.textContent='本跃迁数值与来源';
-      if(dipole?.sourceId){
-        const name=dipoleSourceName(catalog.getSourceRecord(dipole.sourceId),state.transition.id);
-        if(name)sourceLink.textContent+=` · ${name}`;
-        sourceLink.dataset.resultDipoleSource='';sourceLink.title=dipole.sourceId;
-      }
-      const reviewLink=document.createElement('a');reviewLink.href='#evidenceReview';reviewLink.dataset.evidenceOpen=review.calculationSource?'calculation':'';
-      reviewLink.textContent=review.calculationSource?'查看计算记录':'核查记录';
-      const links=document.createElement('div');links.className='rabi-evidence-links';links.append(sourceLink,reviewLink);
-      if(review.comparisons.some(item=>item.id==='pizzocaro-578-workpoint')){
-        const comparison=document.createElement('a');comparison.href='#pizzocaroT3Comparison';comparison.textContent='Pizzocaro 2017 条件对照';links.append(comparison);
-      }
-      evidence.append(links);
     }
   });
   const versionInfo=document.getElementById('versionInfo');

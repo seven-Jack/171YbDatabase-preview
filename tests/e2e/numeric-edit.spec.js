@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { openRabiChartSettings, openRabiRecords, showRabiChart } from './docs-sidebar.js';
+import { openRabiRecords, showRabiChart } from './docs-sidebar.js';
 
 const t2 = ['T2', .5, 1.5, 'sigmap', '0.5|0.5|1.5|1.5|1', null];
 const r61 = ['NS-61-F12', .5, .5, 'sigmap', '0.5|-0.5|0.5|0.5|1', null];
@@ -105,21 +105,7 @@ test('axis, dynamic figure controls and the numeric n finder retain their existi
   await page.keyboard.press('Tab');
   await expect(waist).toHaveValue(preset);
 
-  await openRabiChartSettings(page);
-  const width = page.locator('#chartExportWidth');
-  await width.fill('760');
-  await width.blur();
-  await activate(width, hasTouch);
-  await expectVisualDraft(width, '760');
-  await width.evaluate(input => { input.value = '880'; });
-  await expect(width).not.toHaveAttribute(pending, '');
-  await expect(width).toHaveValue('880');
-  await width.blur();
-  await activate(width, hasTouch);
-  await page.evaluate(() => navigator.clipboard.writeText('1280'));
-  await page.keyboard.press('Control+V');
-  await expect(width).toHaveValue('1280');
-  await expect(width).not.toHaveAttribute(pending, '');
+  await expect(page.locator('.chart-presentation, #chartExportWidth')).toHaveCount(0);
 
   await page.locator('#rabiTransition').click();
   const n = page.locator('#rabiRydbergN');

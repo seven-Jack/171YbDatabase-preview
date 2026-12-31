@@ -1,4 +1,4 @@
-import {chooseRabiTransition, goRabiPage, openRabiRecords, openRabiChartSettings, showRabiChart, selectRabiUnit, rabiDirection } from './docs-sidebar.js';
+import {chooseRabiTransition, goRabiPage, openRabiEvidence, openRabiRecords, openRabiSources, showRabiChart, selectRabiUnit, rabiDirection } from './docs-sidebar.js';
 import { expect, test } from '@playwright/test';
 
 const nsSelection = ['NS-61-F12', 0.5, 0.5, 'sigmap', '0.5|-0.5|0.5|0.5|1', null];
@@ -68,18 +68,18 @@ test('large results and conditions use natural units independently of the input 
 test('the T2 card identifies the fixed literature case only for its matched channel', async ({ page }) => {
   await openSelection(page, ['T2', .5, 1.5, 'sigmap', '0.5|0.5|1.5|1.5|1', null]);
   const result = page.locator('#rabiResult');
-  await expect(result.locator('.result-validation')).toContainText('该通道的固定文献算例已复现');
+  await expect(result.locator('.result-evidence, .result-validation, a[href="#selectedSource"], a[href="#evidenceReview"]')).toHaveCount(0);
   await expect(result.locator('strong')).toHaveText('55.2367 MHz');
-  const evidence = result.locator('.result-evidence details');
-  await evidence.locator('summary').click();
-  await expect(evidence.locator('.result-evidence-conclusion')).toContainText('文献理论基准相容 · 未独立实验验证');
-  await expect(evidence.locator('.result-evidence-limit')).toContainText('采用 0.5398 ea₀（J 级约化量）');
-  await expect(evidence.locator('.result-evidence-limit')).toContainText('来源：Kroeze 等 · 表 10');
-  await expect(evidence).not.toContainText('Kroeze v2 第 24 页表 10');
-  await expect(evidence).not.toContainText('固定算例计算');
-  await result.getByRole('link', {name:'核查记录'}).click();
+  const source = await openRabiSources(page);
+  await expect(source).toContainText('0.5398 ea₀');
+  await expect(source).toContainText('J 级约化量');
+  await expect(source).toContainText('Kroeze');
+  await expect(source).toContainText('表 10');
   const review = page.getByTestId('evidence-review');
   await review.scrollIntoViewIfNeeded();
+  await expect(review).toContainText('文献理论基准相容');
+  await expect(review).toContainText('未独立实验验证');
+  await expect(review).not.toContainText('Kroeze v2 第 24 页表 10');
   const sourceRow = page.getByTestId('evidence-row-source');
   await sourceRow.locator(':scope > dd > details > summary').click();
   const comparison = page.getByTestId('evidence-comparison');
@@ -91,9 +91,9 @@ test('the T2 card identifies the fixed literature case only for its matched chan
   await page.locator('#rpCalcW').fill('500');
   await expect(result.locator('strong')).toHaveText('5.52367 MHz');
   await page.locator('#toolsChannel').selectOption('0.5|-0.5|1.5|0.5|1');
-  await expect(result.locator('.result-validation')).not.toContainText('已复现');
-  await expect(evidence).not.toContainText('Kroeze v2 第 24 页表 10');
-  await expect(evidence).not.toContainText('固定算例计算');
+  await expect(result.locator('.result-evidence, .result-validation')).toHaveCount(0);
+  await expect(review).toContainText('需重核');
+  await expect(review).not.toContainText('Kroeze v2 第 24 页表 10');
 });
 
 test('the scan follows one temporary waist curve and shares only comparison curves', async ({ page, context }) => {
@@ -143,7 +143,8 @@ test('the scan follows one temporary waist curve and shares only comparison curv
   fields.set('workpoint',JSON.stringify(config));
   oldLink.hash=fields.toString();
   await restored.goto(oldLink.href);
-  await expect(restored.locator('#chartTheme')).toHaveValue('screen');
+  await expect(restored.locator('.chart-presentation, #chartTheme, #chartRangeMode')).toHaveCount(0);
+  await expect(restored.locator('#rabiScan .rabi-viz-grid')).toHaveAttribute('data-chart-theme','screen');
   await expect(restored.locator('#rpLegend .lg-winput').nth(6)).toHaveValue('84');
   await expect(restored.locator('#rpCurveReadout')).toHaveAttribute('data-curve-index','6');
   await expect(restored.locator('#rpCurveReadout')).toHaveAttribute('data-waist-um','84');
@@ -282,9 +283,9 @@ async function rabiHz(page) {
 
 test('reviewed T2, T3 and NS-61-F12 hand calculations retain their results and derived metrics', async ({ page }) => {
   const examples = [
-    { selection: ['T2', .5, 1.5, 'sigmap', '0.5|0.5|1.5|1.5|1', null], hz: 55.236746299e6, pi: '9.05195 ns', intensity: '254648 W/m²' },
+    { selection: ['T2', .5, 1.5, 'sigmap', '0.5|0.5|1.5|1.5|1', null], hz: 55.236746299e6, pi: '9.05195 ns', intensity: '25.4648 W/cm²' },
     { selection: ['T3', .5, .5, 'pi', '0.5|0.5|0.5|0.5|0', null], hz: 13.908642702, pi: '35.9489 ms', intensity: '1.11408 W/m²' },
-    { selection: nsSelection, hz: 252196.821665, pi: '1.98258 µs', intensity: '254648 W/m²' },
+    { selection: nsSelection, hz: 252196.821665, pi: '1.98258 µs', intensity: '25.4648 W/cm²' },
   ];
   for (const { selection, hz, pi, intensity } of examples) {
     await openSelection(page, selection);
@@ -296,7 +297,7 @@ test('reviewed T2, T3 and NS-61-F12 hand calculations retain their results and d
     expect((await rabiHz(page)) / hz).toBeCloseTo(1, 5);
     await expect(page.locator('[data-result-pi-time]')).toHaveText(pi);
     await expect(page.locator('[data-result-intensity]')).toHaveText(intensity);
-    await expect(page.locator('[data-result-dipole-source]')).not.toBeEmpty();
+    await expect(page.locator('#rabiResult .result-evidence, #rabiResult a[href="#selectedSource"]')).toHaveCount(0);
   }
 });
 
@@ -315,9 +316,7 @@ test('40 mW upstream case inverts to the entered power and intensity diameter', 
   await expect(page.locator('#rpCalcP')).toHaveValue('40');
   await rabiDirection(page, 'waist').check();
   await expect(page.locator('#rpCalcW')).toHaveValue('80');
-  await openRabiChartSettings(page);
-  await page.locator('#powerAxisConvention').selectOption('sigma-double');
-  await expect(page.locator('#powerConvention')).toContainText('录入 40 mW → Pq = 16 mW → 2Pq = 32 mW');
+  await expect(page.locator('.chart-presentation, #powerAxisConvention, #powerConvention')).toHaveCount(0);
 });
 
 test('input definitions document the formulas below the fields and preserve edited power meanings', async ({page, hasTouch}) => {
@@ -327,6 +326,11 @@ test('input definitions document the formulas below the fields and preserve edit
   await expect(settings.locator('.beam-definition-field small')).toHaveCount(0);
   await expect(settings.locator('.beam-input-equations > span')).toHaveCount(3);
   await expect(settings.getByRole('heading', {name:'符号说明'})).toBeVisible();
+  await expect(settings.locator('#beamInputPaths')).toHaveCount(0);
+  await expect(settings).not.toContainText('入射总功率 40 mW、透过率 80%、分量占比 50%');
+  await expect(settings).not.toContainText('所选分量功率 16 mW');
+  await expect(settings).not.toContainText('已输入原子平面总功率时');
+  await expect(settings).not.toContainText('若在入射处测量所选分量，只乘透过率');
   const eta = page.locator('#beamTransmission');
   await page.locator('#beamPowerPlane').selectOption('upstream');
   await page.locator('#beamPowerBasis').selectOption('linear-total');
@@ -399,8 +403,7 @@ test('sharing and opening a saved record restore the full chart view and old fil
   });
   await openSelection(page, nsSelection);
   await page.locator('#rpScaleLog').click();
-  await openRabiChartSettings(page);
-  await page.locator('#powerAxisConvention').selectOption('sigma-double');
+  await expect(page.locator('.chart-presentation')).toHaveCount(0);
   await page.locator('#rpCurveXUnit').selectOption('µW');
   await page.locator('#rpCurveYUnit').selectOption('kHz');
   await showRabiChart(page,'heat');
@@ -413,19 +416,13 @@ test('sharing and opening a saved record restore the full chart view and old fil
   await page.locator('#rpHeatYMax').press('Enter');
   await showRabiChart(page,'curve');
   await page.locator('#rpLegend .lg-visibility').first().uncheck();
-  await openRabiChartSettings(page);
-  await page.locator('#heatColorMode').selectOption('fixed');
-  await page.locator('#heatColorLow').fill('10');
-  await page.locator('#heatColorHigh').fill('1000');
-  await page.locator('#heatColorApply').click();
-  await page.locator('#chartRangeMode').selectOption('fixed');
   for (const kind of ['Curve', 'Heat']) {
     await showRabiChart(page,kind.toLowerCase());
     await page.locator(`#rp${kind}Canvas`).press('ArrowRight');
     await page.locator(`#rp${kind}Canvas`).press('Enter');
     await expect(page.getByTestId(`${kind.toLowerCase()}-readout`)).toHaveAttribute('data-mode', 'pinned');
   }
-  const fields = ['rpCurveXUnit','rpCurveYUnit','rpHeatYUnit','powerAxisConvention','rpCurveXMax','rpHeatYMax','chartRangeMode','heatColorMode','heatColorLow','heatColorHigh'];
+  const fields = ['rpCurveXUnit','rpCurveYUnit','rpHeatYUnit','rpCurveXMax','rpHeatYMax'];
   async function chartState(target) {
     return target.evaluate(ids => {
       const panes = [...document.querySelectorAll('.chart-readout')].filter(element => element.id.startsWith('rp'));
@@ -457,7 +454,7 @@ test('sharing and opening a saved record restore the full chart view and old fil
   const buffer = await (await import('node:fs/promises')).readFile(await download.path());
   const config = JSON.parse(buffer);
   expect(config.schemaVersion).toBe(3);
-  expect(config.chartView.color).toEqual({ low: 0.01, high: 1 });
+  expect(config.chartView.color).toBeNull();
   const reopened = await context.newPage();
   await openSelection(reopened, nsSelection);
   await reopened.locator('#configFile').setInputFiles({ name: 'view.json', mimeType: 'application/json', buffer });

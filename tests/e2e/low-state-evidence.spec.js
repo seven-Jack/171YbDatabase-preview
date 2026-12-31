@@ -1,5 +1,5 @@
 import {test, expect} from '@playwright/test';
-import {chooseRabiChannel, goLevelsPage, goRabiPage, openPolarizationDiagram} from './docs-sidebar.js';
+import {chooseRabiChannel, goLevelsPage, goRabiPage, openPolarizationDiagram, openRabiEvidence} from './docs-sidebar.js';
 
 const benchmarks = [
   {id:'T1', key:'0.5|0.5|1.5|1.5|1', calculated:'42.435492', published:'42.44 ± 0.04', table:'表 8'},
@@ -19,10 +19,7 @@ async function choose(page, item) {
 
 async function openEvidence(page) {
   if (await page.locator('#secRabi').isHidden()) await goRabiPage(page);
-  await page.locator('#rabiResult [data-evidence-open]').click();
-  const review = page.getByTestId('evidence-review');
-  await review.scrollIntoViewIfNeeded();
-  return review;
+  return openRabiEvidence(page);
 }
 
 async function expectNoOverflow(page) {
@@ -44,7 +41,7 @@ for (const item of benchmarks) test(`${item.id}: matching channel displays its o
   await expect(page.getByTestId('evidence-row-formula')).toHaveAttribute('data-evidence-status','checked');
   await expect(page.getByTestId('evidence-row-comparison')).toHaveAttribute('data-evidence-status','theory-compatible');
   await expect(page.getByTestId('evidence-row-experiment')).toHaveAttribute('data-evidence-status','not-closed');
-  await expect(page.locator('#rabiResult .result-validation')).toContainText('未独立实验验证');
+  await expect(review).toContainText('未独立实验验证');
   await expect(review).not.toContainText('Offer');
   await expect(review).not.toContainText('Xu');
   await expect(page.getByTestId('evidence-primary-source')).toContainText('ref-01');

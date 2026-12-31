@@ -80,11 +80,9 @@ test('forward substitution uses normalized values and the bottom block lists eve
   const view = buildRabiCurrentFormula(state, { valid: true, dipole: dipoleJ });
   assert.equal(view.direction, 'rabi');
   assert.match(view.substitutionHTML, /data-formula-substitution="rabi"/);
-  assert.match(view.substitutionHTML, /Ω<\/var>\/\(2π\) = \[2\|<var>d<\/var><sub>eff<\/sub>\| \/ \(<var>h<\/var>√\(π<var>c<\/var><var>ε<\/var><sub>0<\/sub>\)\)\] · √<var>P<\/var><sub>q<\/sub> \/ <var>w<\/var><sub>0<\/sub>/);
-  assert.match(view.substitutionHTML, /16 mW/);
-  assert.match(view.substitutionHTML, /40 µm/);
-  assert.match(view.substitutionHTML, /0\.543 ea₀/);
-  assert.match(view.substitutionHTML, /481\.2 MHz/);
+  assert.match(view.substitutionHTML, /\(481\.2 MHz\) · \(40 µm\) = \[2 × 0\.543 ea₀ \/ \(h√\(πcε₀\)\)\] · √\(16 mW\)/);
+  assert.match(view.substitutionHTML, /本次待求量：<b class="rabi-formula-result"><var>Ω<\/var>\/\(2π\) = 481\.2 MHz<\/b>/);
+  assert.doesNotMatch(view.html, /正算|反算/);
   assert.equal(view.conversionHTML, '');
   assert.match(view.html, /当前归一化值/);
   assert.match(view.html, /data-formula-symbols/);
@@ -131,8 +129,9 @@ test('inverse power uses one substitution and adds conversion notes only for non
     assert.equal(view.status, 'valid');
     assert.equal(view.highlight, 'power');
     assert.match(view.formulaHTML, /data-highlight="power"/);
-    assert.match(view.substitutionHTML, /<var>P<\/var><sub>q<\/sub> = \[ \(Ω\/\(2π\)\) · <var>w<\/var><sub>0<\/sub>/);
-    assert.match(view.substitutionHTML, /16 mW/);
+    assert.match(view.substitutionHTML, /本次待求量：<b class="rabi-formula-result"><var>P<\/var><sub>q<\/sub> = 16 mW<\/b>/);
+    assert.match(view.substitutionHTML, /\(481\.2 MHz\) · \(40 µm\) = \[2 × 0\.543 ea₀ \/ \(h√\(πcε₀\)\)\] · √\(16 mW\)/);
+    assert.doesNotMatch(view.html, /正算|反算/);
     if (item.note) {
       assert.match(view.conversionHTML, item.note);
       assert.match(view.conversionHTML, new RegExp(item.expected.replace(' ', '\\s*')));
@@ -154,8 +153,9 @@ test('inverse waist shows w0 and adds D = 2w0 only for the diameter convention',
   assert.equal(radiusView.direction, 'waist');
   assert.equal(radiusView.highlight, 'waist');
   assert.match(radiusView.formulaHTML, /data-highlight="waist"/);
-  assert.match(radiusView.substitutionHTML, /<var>w<\/var><sub>0<\/sub> = \[2\|<var>d<\/var><sub>eff<\/sub>\|/);
-  assert.match(radiusView.substitutionHTML, /40 µm/);
+  assert.match(radiusView.substitutionHTML, /本次待求量：<b class="rabi-formula-result"><var>w<\/var><sub>0<\/sub> = 40 µm<\/b>/);
+  assert.match(radiusView.substitutionHTML, /\(481\.2 MHz\) · \(40 µm\) = \[2 × 0\.543 ea₀ \/ \(h√\(πcε₀\)\)\] · √\(16 mW\)/);
+  assert.doesNotMatch(radiusView.html, /正算|反算/);
   assert.equal(radiusView.conversionHTML, '');
 
   const diameterDefinition = validateBeamDefinition({ ...DEFAULT_BEAM_DEFINITION, sizeKind: 'diameter' });

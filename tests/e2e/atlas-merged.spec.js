@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { chooseRabiChannel } from './docs-sidebar.js';
+import { chooseRabiChannel, openRabiSources } from './docs-sidebar.js';
 
 const lineFor = (page, id) => page.locator(`#levelDiagram .transition-line[data-id="${id}"]`);
 
@@ -579,7 +579,9 @@ test('atlas coefficient table lists every polarization and F→F′ branch of th
   await checkComplete(10);
 
   await chooseRabiChannel(page, '0.5|0.5|1.5|1.5|1');
-  await page.getByRole('link', { name: '查看计算记录' }).click();
+  await openRabiSources(page);
+  const calculationRecord = page.getByTestId('evidence-calculation-record');
+  if (await calculationRecord.getAttribute('open') === null) await calculationRecord.locator(':scope > summary').click();
   await expect(page.getByTestId('evidence-review')).toContainText('M_fi = −1.745127 × 10⁻³');
 
   await page.goto('./#secLevel');

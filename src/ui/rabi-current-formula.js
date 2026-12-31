@@ -1,16 +1,10 @@
 import { EA0 } from '../physics/constants.js';
 import { DEFAULT_BEAM_DEFINITION, getBeamFactors } from '../physics/beam-conventions.js';
-import { displayQuantity, naturalRabiQuantity } from './solved-quantity.js';
+import { displayQuantity, naturalIntensityQuantity, naturalRabiQuantity, naturalTimeQuantity } from './solved-quantity.js';
 
 const escapeHTML = value => String(value ?? '').replace(/[&<>"']/g, character => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
 })[character]);
-
-const DIRECTION_LABELS = Object.freeze({
-  rabi: '正算 · Rabi 频率',
-  power: '反算 · 驱动光功率',
-  waist: '反算 · 束腰半径',
-});
 
 const POLARIZATION_LABELS = Object.freeze({ pi: 'π', sigmap: 'σ⁺', sigmam: 'σ⁻' });
 
@@ -41,15 +35,12 @@ function dipoleReading(ea0) {
 }
 
 function intensityReading(wm2) {
-  return displayQuantity({ value: wm2, unit: 'W/m²' });
+  return displayQuantity(naturalIntensityQuantity(Number.isFinite(wm2) ? wm2 : null));
 }
 
 function timeReading(seconds) {
   if (seconds === Infinity) return '∞（零耦合）';
-  if (!Number.isFinite(seconds)) return '—';
-  const [factor, unit] = seconds >= 1 ? [1, 's'] : seconds >= 1e-3 ? [1e3, 'ms']
-    : seconds >= 1e-6 ? [1e6, 'µs'] : [1e9, 'ns'];
-  return displayQuantity({ value: seconds * factor, unit });
+  return displayQuantity(naturalTimeQuantity(Number.isFinite(seconds) ? seconds : null));
 }
 
 function factorNumber(value) {
@@ -109,20 +100,14 @@ function substitutionHTML(state, workpoint, direction) {
   const waist = naturalWaist(state.w_um);
   const power = naturalPower(state.P_mW);
   const dipole = dipoleReading(state.dEff);
-  let equation, result;
-  if (direction === 'rabi') {
-    equation = '<var>Ω</var>/(2π) = [2|<var>d</var><sub>eff</sub>| / (<var>h</var>√(π<var>c</var><var>ε</var><sub>0</sub>))] · √<var>P</var><sub>q</sub> / <var>w</var><sub>0</sub>';
-    result = `[2 × ${dipole} / (h√(πcε₀))] × √(${power}) / (${waist}) = <b class="rabi-formula-result">${frequency}</b>`;
-  } else if (direction === 'power') {
-    equation = '<var>P</var><sub>q</sub> = [ (Ω/(2π)) · <var>w</var><sub>0</sub> · <var>h</var>√(π<var>c</var><var>ε</var><sub>0</sub>) / (2|<var>d</var><sub>eff</sub>|) ]<sup>2</sup>';
-    result = `[ (${frequency}) × (${waist}) × h√(πcε₀) / (2 × ${dipole}) ]<sup>2</sup> = <b class="rabi-formula-result">${power}</b>`;
-  } else {
-    equation = '<var>w</var><sub>0</sub> = [2|<var>d</var><sub>eff</sub>| / (<var>h</var>√(π<var>c</var><var>ε</var><sub>0</sub>))] · √<var>P</var><sub>q</sub> / (Ω/(2π))';
-    result = `[2 × ${dipole} / (h√(πcε₀))] × √(${power}) / (${frequency}) = <b class="rabi-formula-result">${waist}</b>`;
-  }
+  const solved = {
+    rabi: `<var>Ω</var>/(2π) = ${frequency}`,
+    power: `<var>P</var><sub>q</sub> = ${power}`,
+    waist: `<var>w</var><sub>0</sub> = ${waist}`,
+  }[direction];
   return `<div class="rabi-unified-substitution" data-formula-substitution="${direction}">
-    <div class="rabi-formula-equation">${equation}</div>
-    <div class="rabi-formula-substitution">= ${result}</div>
+    <div class="rabi-formula-substitution">(${frequency}) · (${waist}) = [2 × ${dipole} / (h√(πcε₀))] · √(${power})</div>
+    <div class="rabi-formula-result-line">本次待求量：<b class="rabi-formula-result">${solved}</b></div>
   </div>`;
 }
 
@@ -189,14 +174,14 @@ function symbolsHTML(state, workpoint, dipole) {
     <h4 id="rabiFormulaSymbolsTitle">符号说明</h4>
     <dl class="rabi-current-symbols rabi-formula-symbols">
       <div data-symbol="Ω"><dt><var>Ω</var></dt><dd>Rabi 角频率（rad/s），<var>Ω</var> = 2π(<var>Ω</var>/(2π))。</dd></div>
-      <div data-symbol="Ω/(2π)"><dt><var>Ω</var>/(2π)</dt><dd>Rabi 普通频率（Hz、kHz、MHz 等），结果卡主结果与频率输入使用该量。</dd></div>
-      <div data-symbol="w₀"><dt><var>w</var><sub>0</sub></dt><dd>高斯光束的 1/e² 强度半径（µm 或 m）；直径口径下 <var>D</var> = 2<var>w</var><sub>0</sub>。</dd></div>
+      <div data-symbol="Ω/(2π)"><dt><var>Ω</var>/(2π)</dt><dd>Rabi 普通频率（Hz、kHz、MHz、GHz 自适应显示），结果卡主结果与频率输入使用该量。</dd></div>
+      <div data-symbol="w₀"><dt><var>w</var><sub>0</sub></dt><dd>高斯光束的 1/e² 强度半径（nm、µm、mm 或 m 自适应显示）；直径口径下 <var>D</var> = 2<var>w</var><sub>0</sub>。</dd></div>
       <div data-symbol="|d_eff|"><dt>|<var>d</var><sub>eff</sub>|</dt><dd>所选 mF→mF′ 通道的有效电偶极矩阵元幅值（ea₀）；F 级/J 级约化矩阵元与通道角系数见下方结果卡读数。</dd></div>
       <div data-symbol="h"><dt><var>h</var></dt><dd>普朗克常数（J·s），<var>h</var> = 2πℏ。</dd></div>
       <div data-symbol="π"><dt>π</dt><dd>圆周率。</dd></div>
       <div data-symbol="c"><dt><var>c</var></dt><dd>真空光速（m/s）。</dd></div>
       <div data-symbol="ε₀"><dt><var>ε</var><sub>0</sub></dt><dd>真空介电常数（F/m）。</dd></div>
-      <div data-symbol="P_q"><dt><var>P</var><sub>q</sub></dt><dd>原子处所选偏振分量的功率（W 或 mW），由当前功率输入定义换算得到。</dd></div>
+      <div data-symbol="P_q"><dt><var>P</var><sub>q</sub></dt><dd>原子处所选偏振分量的功率（nW、µW、mW 或 W 自适应显示），由当前功率输入定义换算得到。</dd></div>
       <div data-symbol="q"><dt><var>q</var></dt><dd>所选偏振分量标记：π（Δ<var>m</var><sub>F</sub> = 0）、σ⁺（Δ<var>m</var><sub>F</sub> = +1）、σ⁻（Δ<var>m</var><sub>F</sub> = −1）。</dd></div>
     </dl>
     <p class="rabi-formula-scope" data-formula-scope>物理口径：高斯光束中心（轴上峰值）与单光子 E1 耦合；|<var>d</var><sub>eff</sub>| 对应所选磁子态通道 mF→mF′（当前 ${escapeHTML(pol)}），不按 F 平均；失谐、离轴与退相干需另行处理。</p>
@@ -231,11 +216,10 @@ function feedbackFor(state, valid) {
 /** Build the unified result-card formula view from the solver's normalized workpoint only. */
 export function buildRabiCurrentFormula(state, { valid = false, dipole = null } = {}) {
   const direction = ['rabi', 'power', 'waist'].includes(state?.solveFor) ? state.solveFor : 'rabi';
-  const directionLabel = DIRECTION_LABELS[direction];
   const feedback = feedbackFor(state, valid);
   if (feedback) {
     return {
-      direction, directionLabel, status: 'feedback', feedback,
+      direction, status: 'feedback', feedback,
       formulaHTML: '', substitutionHTML: '', conversionHTML: '', symbolsHTML: '', html: `<p class="rabi-current-formula-feedback" role="status" data-formula-feedback>${escapeHTML(feedback)}</p>`,
     };
   }
@@ -257,7 +241,7 @@ export function buildRabiCurrentFormula(state, { valid = false, dipole = null } 
   const feedbackHTML = zeroFeedback
     ? `<p class="rabi-current-formula-feedback" role="status" data-formula-feedback>${zeroFeedback}</p>` : '';
   return {
-    direction, directionLabel,
+    direction,
     status: zeroCoupling ? 'zero-coupling' : 'valid',
     feedback: zeroFeedback ? zeroFeedback.replace(/<[^>]+>/g, '') : null,
     highlight: direction,
@@ -272,10 +256,8 @@ export function buildRabiCurrentFormula(state, { valid = false, dipole = null } 
 export function renderRabiCurrentFormula(details, state, context) {
   const view = buildRabiCurrentFormula(state, context);
   const body = details.querySelector('[data-rabi-current-formula-body]');
-  const tag = details.querySelector('[data-rabi-formula-direction]');
   details.dataset.direction = view.direction;
   details.dataset.status = view.status;
-  if (tag) tag.textContent = view.directionLabel;
   if (body) body.innerHTML = view.html;
   return view;
 }

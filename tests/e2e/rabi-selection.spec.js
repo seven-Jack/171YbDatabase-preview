@@ -97,20 +97,20 @@ test('Rabi source reference sits at the bottom source area and follows transitio
   await expect(page.locator('#toolsContextSection .tools-context-actions a')).toHaveCount(2);
   await expect(page.locator('[data-rabi-sources-slot] #rabiSourceReference')).toHaveCount(1);
   await expect(ref).toBeVisible();
-  await expect(ref.locator('a')).toHaveAttribute('href', '#selectedSource');
-  await expect(ref.locator('a')).toContainText('来源 · Kroeze 等 · 表 10 · F′=3/2');
-  await expect(ref.locator('a')).toHaveAttribute('data-source-id', 'ref-01');
-  await expect(ref.locator('a')).toHaveAttribute('data-source-branch', '1.5');
+  await expect(ref.locator('[data-rabi-source-link]')).toHaveAttribute('href', '#selectedSource');
+  await expect(ref.locator('[data-rabi-source-link]')).toContainText('来源 · Kroeze 等 · 表 10 · F′=3/2');
+  await expect(ref.locator('[data-rabi-source-link]')).toHaveAttribute('data-source-id', 'ref-01');
+  await expect(ref.locator('[data-rabi-source-link]')).toHaveAttribute('data-source-branch', '1.5');
 
   await chooseRabiTransition(page, 'T3');
-  await expect(ref.locator('a')).toContainText('T3 内部补充记录 · F′=1/2');
-  await expect(ref.locator('a')).toHaveAttribute('data-source-id', 'internal-t3-20260908');
-  await expect(ref.locator('a')).toHaveAttribute('data-source-branch', '0.5');
+  await expect(ref.locator('[data-rabi-source-link]')).toContainText('T3 内部补充记录 · F′=1/2');
+  await expect(ref.locator('[data-rabi-source-link]')).toHaveAttribute('data-source-id', 'internal-t3-20260908');
+  await expect(ref.locator('[data-rabi-source-link]')).toHaveAttribute('data-source-branch', '0.5');
 
   await openRabi(page, ['R2', .5, 1.5, 'sigmap', '0.5|0.5|1.5|1.5|1', null]);
-  await expect(ref.locator('a')).toHaveAttribute('data-source-id', 'internal-r017-20261110');
-  await expect(ref.locator('a')).toContainText('F′=3/2');
-  await expect(ref.locator('a')).not.toHaveAttribute('href', /Calculation/);
+  await expect(ref.locator('[data-rabi-source-link]')).toHaveAttribute('data-source-id', 'internal-r017-20261110');
+  await expect(ref.locator('[data-rabi-source-link]')).toContainText('F′=3/2');
+  await expect(ref.locator('[data-rabi-source-link]')).not.toHaveAttribute('href', /Calculation/);
 
   await openRabi(page, ['NS-legacy', .5, .5, 'sigmap', '0.5|-0.5|0.5|0.5|1', null]);
   await expect(page.locator('#rabiSourceReference')).toBeHidden();
@@ -264,7 +264,7 @@ test('Rabi keeps both selector labels beside their fields and fits long options 
   expect(layout.scrollWidth).toBe(layout.width);
   await expect(page.locator('#currentContext a')).toHaveCount(0);
   await expect(page.locator('#rabiSourceReference')).toBeVisible();
-  await expect(page.locator('#rabiSourceReference a')).toHaveAttribute('href', '#selectedSource');
+  await expect(page.locator('#rabiSourceReference [data-rabi-source-link]')).toHaveAttribute('href', '#selectedSource');
 
   await channel.click();
   const picker = await channel.evaluate(select => {
@@ -294,7 +294,7 @@ test('Rabi keeps both selector labels beside their fields and fits long options 
   await expect(match).toBeInViewport({ratio:1});
   const openLayout = await panel.evaluate(node => {
     const bounds = node.getBoundingClientRect();
-    const source = document.querySelector('#rabiSourceReference a').getBoundingClientRect();
+    const source = document.querySelector('#rabiSourceReference [data-rabi-source-link]').getBoundingClientRect();
     const left = Math.max(bounds.left, source.left);
     const right = Math.min(bounds.right, source.right);
     const top = Math.max(bounds.top, source.top);

@@ -61,11 +61,21 @@ export async function showRabiChart(page, kind) {
   if (await button.isVisible() && await button.getAttribute('aria-pressed') !== 'true') await button.click();
 }
 
-export async function openRabiChartSettings(page) {
-  const drawer = page.locator('.chart-presentation');
-  if (await drawer.getAttribute('open') === null) await drawer.locator(':scope > summary').click();
-}
-
 export async function selectRabiUnit(control, value) {
   return control.selectOption(value);
+}
+
+export async function openRabiSources(page) {
+  const details = page.locator('[data-rabi-sources-slot] #selectedSource');
+  if (await details.getAttribute('open') === null) {
+    await details.locator(':scope > summary').click();
+  }
+  return details;
+}
+
+export async function openRabiEvidence(page) {
+  await openRabiSources(page);
+  const review = page.getByTestId('evidence-review');
+  await review.scrollIntoViewIfNeeded();
+  return review;
 }
