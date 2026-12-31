@@ -1,7 +1,7 @@
 import {test,expect} from '@playwright/test';
 import {readFile} from 'node:fs/promises';
 import {rabiHz} from '../../src/physics/rabi.js';
-import {chooseRabiChannel, goLevelsPage, goRabiPage, goIndexPage, openPolarizationDiagram, openRabiRecords, selectRabiUnit } from './docs-sidebar.js';
+import {chooseRabiChannel, goLevelsPage, goRabiPage, goIndexPage, openPolarizationDiagram, openRabiRecords, selectRabiUnit, rabiDirection } from './docs-sidebar.js';
 
 const problems=new WeakMap();
 const goRabi=page=>goRabiPage(page);
@@ -101,7 +101,7 @@ test('all solve directions export M1 upstream total power and diameter as separa
   await selectRabiUnit(page.locator('.rp-calc-unit[data-field="power"]'), 'mW');await selectRabiUnit(page.locator('.rp-calc-unit[data-field="waist"]'), 'µm');
   await page.locator('#rpCalcP').fill('1');await page.locator('#rpCalcW').fill('100');
   for(const direction of ['rabi','power','waist']){
-    await page.locator('#calcSolveFor').selectOption(direction);const reference=await record(page);
+    await rabiDirection(page, direction).check();const reference=await record(page);
     await menu(page,'calculationRecordExport');const row=parseCSV((await download(page,'recordExportCSV')).bytes.toString('utf8'))[0];
     const expected=reference.configuration;
     expect(row.solve_for).toBe(direction);

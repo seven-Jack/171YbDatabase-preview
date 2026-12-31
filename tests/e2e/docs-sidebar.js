@@ -24,6 +24,7 @@ export function sidebarLink(page, selector) {
 export const goRabiPage = page => sidebarLink(page, 'a[href="#secRabi"]').click();
 export const goIndexPage = page => sidebarLink(page, 'a[data-section-link][href="#secData"]').click();
 export const goLevelsPage = page => sidebarLink(page, '[data-page-link="levels"]').click();
+export const rabiDirection = (page, value) => page.locator(`#calcSolveFor input[value="${value}"]`);
 
 export async function chooseRabiTransition(page, id, n) {
   await page.locator('#rabiTransition').click();

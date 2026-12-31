@@ -416,14 +416,14 @@
     <div class="coupling-console">
     <div class="coupling-inputs">
       <h3 id="rabiParametersTitle">光场参数</h3>
-      <label class="rabi-solve-direction" for="calcSolveFor">
-        计算方向
-        <select id="calcSolveFor">
-          <option value="rabi">正算 Ω/2π</option>
-          <option value="power">反算功率</option>
-          <option value="waist">反算束腰</option>
-        </select>
-      </label>
+      <fieldset id="calcSolveFor" class="rabi-solve-direction">
+        <legend>计算方向</legend>
+        <div class="rabi-solve-choices">
+          <label><input type="radio" name="calcSolveFor" value="rabi" checked><span>正算 Ω/2π</span></label>
+          <label><input type="radio" name="calcSolveFor" value="power"><span>反算功率</span></label>
+          <label><input type="radio" name="calcSolveFor" value="waist"><span>反算束腰</span></label>
+        </div>
+      </fieldset>
     <p id="inputError" data-testid="input-error" class="error-message rabi-input-error" hidden></p>
     <div class="rp-calc-mini" id="rpCalcMini" aria-label="光场与计算参数">
               <div class="rp-calc-field" data-field="power">

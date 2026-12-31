@@ -1,4 +1,4 @@
-import {chooseRabiTransition, openRabiRecords, openRabiChartSettings, showRabiChart, openRabiOutput, selectRabiUnit } from './docs-sidebar.js';
+import {chooseRabiTransition, openRabiRecords, openRabiChartSettings, showRabiChart, openRabiOutput, selectRabiUnit, rabiDirection } from './docs-sidebar.js';
 import { expect, test } from '@playwright/test';
 
 const nsSelection = ['NS-61-F12', 0.5, 0.5, 'sigmap', '0.5|-0.5|0.5|0.5|1', null];
@@ -31,7 +31,7 @@ test('a unit switch preserves the workpoint until the entered number is reinterp
 test('the result marker and field styling follow all three solve directions', async ({ page }) => {
   await openSelection(page, nsSelection);
   for (const direction of ['rabi', 'power', 'waist']) {
-    await page.locator('#calcSolveFor').selectOption(direction);
+    await rabiDirection(page, direction).check();
     await openRabiOutput(page);
     const marked = page.locator('.rp-calc-field.auto');
     await expect(marked).toHaveCount(1);
@@ -52,7 +52,7 @@ test('large results and conditions use natural units independently of the input 
   await openSelection(page, ['T3', .5, .5, 'pi', '0.5|0.5|0.5|0.5|0', null]);
   await page.locator('#rpCalcP').fill('70');
   await selectRabiUnit(page.locator('.rp-calc-unit[data-field="power"]'), 'nW');
-  await page.locator('#calcSolveFor').selectOption('power');
+  await rabiDirection(page, 'power').check();
   await expect(page.locator('#rpCalcP')).toHaveValue('70000000');
   await expect(page.locator('#rabiResult strong')).toHaveText('70 mW');
   await expect(page.locator('[data-result-power]')).toHaveText('70 mW');
@@ -216,7 +216,7 @@ test('rabi reports extreme conversions and distinguishes zero inverse waist case
   expect(browserErrors).toEqual([]);
   await power.fill('1');
   await waist.fill('50');
-  await page.locator('#calcSolveFor').selectOption('waist');
+  await rabiDirection(page, 'waist').check();
   await power.fill('0');
   await expect(error).toContainText('任何有限束腰都无法达到正目标频率');
   const target = page.locator('#rpCalcR');
@@ -291,9 +291,9 @@ test('40 mW upstream case inverts to the entered power and intensity diameter', 
   await page.locator('#rpCalcP').fill('40');
   await page.locator('#rpCalcW').fill('80');
   expect(await rabiHz(page)).toBe(1260980);
-  await page.locator('#calcSolveFor').selectOption('power');
+  await rabiDirection(page, 'power').check();
   await expect(page.locator('#rpCalcP')).toHaveValue('40');
-  await page.locator('#calcSolveFor').selectOption('waist');
+  await rabiDirection(page, 'waist').check();
   await expect(page.locator('#rpCalcW')).toHaveValue('80');
   await openRabiChartSettings(page);
   await page.locator('#powerAxisConvention').selectOption('sigma-double');

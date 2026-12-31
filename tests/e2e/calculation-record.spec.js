@@ -1,7 +1,7 @@
 import {test, expect} from '@playwright/test';
 import {readFile} from 'node:fs/promises';
 import {EVIDENCE_VERSION} from '../../src/data/evidence.js';
-import {chooseRabiChannel, goLevelsPage, goRabiPage, openPolarizationDiagram, openRabiRecords, selectRabiUnit } from './docs-sidebar.js';
+import {chooseRabiChannel, goLevelsPage, goRabiPage, openPolarizationDiagram, openRabiRecords, selectRabiUnit, rabiDirection } from './docs-sidebar.js';
 
 const problems = new WeakMap();
 const unit = field => `.rp-calc-unit[data-field="${field}"]`;
@@ -144,7 +144,7 @@ test('M1 upstream total power and diameter keep entered and normalized SI values
 test('power and waist inverse solutions can be saved and restored through the existing import entry', async ({page}) => {
   await choose(page,'T3','0.5|0.5|0.5|0.5|0');
   for(const solveFor of ['power','waist']){
-    await page.locator('#calcSolveFor').selectOption(solveFor);
+    await rabiDirection(page, solveFor).check();
     await selectRabiUnit(page.locator(unit('rabi')), 'kHz');
     await page.locator('#rpCalcR').fill('10');
     if(solveFor==='power'){
@@ -160,7 +160,7 @@ test('power and waist inverse solutions can be saved and restored through the ex
     await choose(page,'T2');
     await restore(page,record);
     await expect(page.locator('#selectionContext')).toHaveAttribute('data-selection-transition','T3');
-    await expect(page.locator('#calcSolveFor')).toHaveValue(solveFor);
+    await expect(rabiDirection(page, solveFor)).toBeChecked();
     const restored=await downloadRecord(page);
     expect(restored.configuration.parameters).toEqual(record.configuration.parameters);
   }
@@ -244,7 +244,7 @@ test('the compact menu supports keyboard dismissal and exports the selected R017
 test('clock inverse card names the solved definition and preserves normalized conditions', async ({page}) => {
   test.slow(); // Three solve directions plus file downloads through the real workbench.
   await choose(page,'T3','0.5|0.5|0.5|0.5|0');
-  await page.locator('#calcSolveFor').selectOption('power');
+  await rabiDirection(page, 'power').check();
   await selectRabiUnit(page.locator(unit('rabi')), 'kHz');
   await page.locator('#rpCalcR').fill('100');
   await selectRabiUnit(page.locator(unit('waist')), 'µm');
@@ -268,7 +268,7 @@ test('clock inverse card names the solved definition and preserves normalized co
   const upstream=await downloadRecord(page);
   expect(upstream.resolvedChannel.solvedQuantity.valueSI).toBeCloseTo(.020354060676842625/.4,13);
   await page.locator('#beamSizeKind').selectOption('diameter');
-  await page.locator('#calcSolveFor').selectOption('waist');
+  await rabiDirection(page, 'waist').check();
   await expect(card).toHaveAccessibleName('当前工作点的所需光束直径 D（1/e² 强度）');
   const inverse=await downloadRecord(page);
   expect(inverse.resolvedChannel.solvedQuantity.valueSI).toBeCloseTo(30e-6,9);

@@ -1,5 +1,5 @@
 import {test,expect} from '@playwright/test';
-import {goRabiPage, openPolarizationDiagram, openRabiChartSettings } from './docs-sidebar.js';
+import {goRabiPage, openPolarizationDiagram, openRabiChartSettings, rabiDirection } from './docs-sidebar.js';
 
 // Kroeze v2 PDF Tables8/10/12/13/14: P=1mW, D=1mm, hence w0=500um.
 // Resolve polarization from the printed sublevels instead of the conflicting q=0 label.
@@ -37,7 +37,7 @@ for(const item of cases)test(`${item.id}: low-state paper channel and forward/in
   await expect(page.locator('#selectionContext .selection-context-channel')).toContainText(`mF′=+3/2 · ${item.pol}`);
   await expect(page.locator('#currentContext [data-selection-transition]')).toContainText(item.id);
 
-  await page.locator('#calcSolveFor').selectOption('rabi');
+  await rabiDirection(page, 'rabi').check();
   await openRabiChartSettings(page);
   await page.locator('#powerAxisConvention').selectOption('component');
   await page.locator(unitSelector('power')).selectOption('mW');
@@ -51,7 +51,7 @@ for(const item of cases)test(`${item.id}: low-state paper channel and forward/in
 
   // Use the paper's printed central value in both inverse directions; this is a
   // source-consistency check, not an independent experimental validation.
-  await page.locator('#calcSolveFor').selectOption('power');
+  await rabiDirection(page, 'power').check();
   await page.locator('#rpCalcR').fill(String(item.paperMHz));
   await expect(page.locator('#rpCalcP')).toHaveAttribute('readonly','');
   const powerUnit=await page.locator(unitSelector('power')).inputValue();
@@ -59,7 +59,7 @@ for(const item of cases)test(`${item.id}: low-state paper channel and forward/in
   const power=Number(await page.locator('#rpCalcP').inputValue())*powerToMilliwatts[powerUnit];
   expect(Math.abs(power-1)).toBeLessThan(2*item.uncertaintyMHz/item.paperMHz);
 
-  await page.locator('#calcSolveFor').selectOption('waist');
+  await rabiDirection(page, 'waist').check();
   await page.locator(unitSelector('power')).selectOption('mW');
   await page.locator('#rpCalcP').fill('1');
   await page.locator('#rpCalcR').fill(String(item.paperMHz));
@@ -69,7 +69,7 @@ for(const item of cases)test(`${item.id}: low-state paper channel and forward/in
   const waist=Number(await page.locator('#rpCalcW').inputValue())*waistToMicrometres[waistUnit];
   expect(Math.abs(waist-500)).toBeLessThan(500*item.uncertaintyMHz/item.paperMHz);
 
-  await page.locator('#calcSolveFor').selectOption('rabi');
+  await rabiDirection(page, 'rabi').check();
   await page.locator(unitSelector('waist')).selectOption('µm');
   await page.locator('#rpCalcW').fill('500');
   await expect(page.locator('#rpCalcR')).toHaveValue(item.forward);

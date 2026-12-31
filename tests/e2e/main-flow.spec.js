@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import {chooseRabiChannel, goLevelsPage, goRabiPage, openPolarizationDiagram, openRabiRecords, selectRabiUnit } from './docs-sidebar.js';
+import {chooseRabiChannel, goLevelsPage, goRabiPage, openPolarizationDiagram, openRabiRecords, selectRabiUnit, rabiDirection } from './docs-sidebar.js';
 
 const expectedTransitions = ['NS-65-F32', 'T1', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
 const lineFor = (page, id) => page.locator(`#levelDiagram .transition-line[data-id="${id}"]`);
@@ -192,7 +192,7 @@ test('invalid beam input has an error, and valid input recovers', async ({ page 
   await chooseRabiChannel(page);
   const result = page.locator('#rabiResult');
   await expect(page.locator('#toolsChannel')).not.toHaveValue('');
-  await expect(page.locator('#calcSolveFor')).toHaveValue('rabi');
+  await expect(rabiDirection(page, 'rabi')).toBeChecked();
   await expect(page.locator('#rpCalcR')).toHaveAttribute('readonly', '');
   await page.locator('#rpCalcW').fill('50');
   await page.locator('#rpCalcP').fill('-1');
@@ -289,12 +289,12 @@ test('explicit solve direction supports power and waist inversion', async ({ pag
   await expect(page.getByTestId('input-error')).toBeHidden();
   const frequency = Number(await page.locator('#rpCalcR').inputValue());
   expect(frequency).toBeGreaterThan(0);
-  await page.locator('#calcSolveFor').selectOption('power');
+  await rabiDirection(page, 'power').check();
   await expect(page.locator('#rpCalcP')).toHaveAttribute('readonly', '');
   await expect(page.locator('#rpCalcR')).not.toHaveAttribute('readonly', '');
   await page.locator('#rpCalcR').fill(String(frequency * 2));
   await expect.poll(async () => Number(await page.locator('#rpCalcP').inputValue())).toBeCloseTo(4, 3);
-  await page.locator('#calcSolveFor').selectOption('waist');
+  await rabiDirection(page, 'waist').check();
   await expect(page.locator('#rpCalcW')).toHaveAttribute('readonly', '');
   await page.locator('#rpCalcP').fill('1');
   await expect.poll(async () => Number(await page.locator('#rpCalcW').inputValue())).toBeCloseTo(25, 2);

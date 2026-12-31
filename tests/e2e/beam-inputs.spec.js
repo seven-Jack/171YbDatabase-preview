@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
-import {chooseRabiChannel, goLevelsPage, goRabiPage, openRabiRecords, openRabiChartSettings, selectRabiUnit } from './docs-sidebar.js';
+import {chooseRabiChannel, goLevelsPage, goRabiPage, openRabiRecords, openRabiChartSettings, selectRabiUnit, rabiDirection } from './docs-sidebar.js';
 
 // Physical comparisons use mW, Hz and µm regardless of the selected display unit.
 const unitScales = {
@@ -94,11 +94,57 @@ test.beforeEach(async ({ page }) => {
   await expect(page.locator('html')).toHaveAttribute('data-app-ready', 'true');
   await goRabiPage(page);
   await chooseRabiChannel(page);
-  await expect(page.locator('#calcSolveFor')).toHaveValue('rabi');
+  await expect(rabiDirection(page, 'rabi')).toBeChecked();
 });
 
 test.afterEach(async ({ page }) => {
   expect(browserProblems.get(page), 'No production script exceptions or missing resources').toEqual([]);
+});
+
+test('direction tiles expose one checked radio and update the workpoint by keyboard and pointer', async ({ page }, testInfo) => {
+  const directions = page.getByRole('group', { name: '计算方向' });
+  const rabi = directions.getByRole('radio', { name: '正算 Ω/2π' });
+  const power = directions.getByRole('radio', { name: '反算功率' });
+  const waist = directions.getByRole('radio', { name: '反算束腰' });
+  await expect(directions.getByRole('radio')).toHaveCount(3);
+  await page.locator('#rpCalcP').fill('4');
+
+  async function expectDirection(active, key) {
+    await expect(active).toBeChecked();
+    await expect(directions.getByRole('radio', { checked: true })).toHaveCount(1);
+    await expect(page.locator('.rabi-output-field input[type="number"]')).toHaveAttribute('id', fieldIds[key]);
+    await expect(page.locator('.rabi-output-field input[type="number"]')).toHaveAttribute('readonly', '');
+    const inputs = page.locator('#rpCalcMini input[type="number"]:not([readonly])');
+    await expect(inputs).toHaveCount(2);
+    await expect(active.locator('..').locator('span')).toHaveCSS('background-color', 'rgb(231, 242, 250)');
+  }
+  await expectDirection(rabi, 'rabi');
+  const tiles = await directions.getByRole('radio').evaluateAll(radios => radios.map(radio => {
+    const { x, y, width, height } = radio.getBoundingClientRect();
+    return { x, y, width, height };
+  }));
+  expect(tiles.every(tile => tile.y === tiles[0].y && Math.abs(tile.width - tiles[0].width) < 1 && tile.height >= 44)).toBe(true);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(testInfo.project.use.viewport.width);
+
+  await rabi.press('ArrowRight');
+  await expectDirection(power, 'power');
+  await expect(power).toBeFocused();
+  await expect(power.locator('..').locator('span')).toHaveCSS('outline-style', 'solid');
+  await expect(power.locator('..').locator('span')).toHaveCSS('outline-width', '2px');
+  await page.keyboard.press('Tab');
+  await expect(page.locator('#rpCalcR')).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
+  await expect(power).toBeFocused();
+
+  const activate = radio => testInfo.project.use.hasTouch ? radio.tap() : radio.click();
+  await activate(waist);
+  await expectDirection(waist, 'waist');
+  await expect(page.locator('#rabiResult strong')).toHaveText('50 µm');
+  await activate(rabi);
+  await expectDirection(rabi, 'rabi');
+  await activate(power);
+  await expectDirection(power, 'power');
+  await expect(page.locator('#rabiResult strong')).toHaveText('4 mW');
 });
 
 test('all fields convert in both directions while the three solve modes preserve the workpoint', async ({ page }) => {
@@ -116,7 +162,7 @@ test('all fields convert in both directions while the three solve modes preserve
   });
   const choices = { power: ['mW', 'µW'], rabi: ['MHz', 'Hz'], waist: ['µm', 'mm'] };
   for (const direction of ['rabi', 'power', 'waist']) {
-    await page.locator('#calcSolveFor').selectOption(direction);
+    await rabiDirection(page, direction).check();
     const original = await shareWorkpoint();
     const physical = {};
     for (const key of Object.keys(choices)) physical[key] = await physicalField(page, key);
@@ -247,14 +293,14 @@ test('beam definition notices expire when the physical inputs or solve direction
   await expect(notice).toBeHidden();
   await page.locator('#beamSizeKind').selectOption('radius');
   await expect(notice).toBeVisible();
-  await page.locator('#calcSolveFor').selectOption('power');
+  await rabiDirection(page, 'power').check();
   await expect(notice).toBeHidden();
 });
 
 test('all three solve directions close in raw upstream-power and intensity-diameter coordinates', async ({ page }) => {
   await setAdvancedBeam(page);
   const referenceHz = await physicalField(page, 'rabi');
-  await page.locator('#calcSolveFor').selectOption('power');
+  await rabiDirection(page, 'power').check();
   await expect(page.locator('#rpCalcP')).toHaveAttribute('readonly', '');
   const frequencyUnit = await page.locator('.rp-calc-unit[data-field="rabi"]').inputValue();
   await page.locator('#rpCalcR').fill(String(2 * referenceHz / unitScales.rabi[frequencyUnit]));
@@ -263,7 +309,7 @@ test('all three solve directions close in raw upstream-power and intensity-diame
   expect(powerConfig.parameters.power_W).toBeCloseTo(.0016, 7);
   expect(powerConfig.enteredParameters.power_W).toBeCloseTo(.004, 7);
 
-  await page.locator('#calcSolveFor').selectOption('waist');
+  await rabiDirection(page, 'waist').check();
   await expect(page.locator('#rpCalcW')).toHaveAttribute('readonly', '');
   await selectRabiUnit(page.locator('.rp-calc-unit[data-field="power"]'), 'mW');
   await page.locator('#rpCalcP').fill('1');
@@ -272,7 +318,7 @@ test('all three solve directions close in raw upstream-power and intensity-diame
   expect(waistConfig.parameters.waist_m).toBeCloseTo(25e-6, 9);
   expect(waistConfig.enteredParameters.size_m).toBeCloseTo(50e-6, 9);
 
-  await page.locator('#calcSolveFor').selectOption('rabi');
+  await rabiDirection(page, 'rabi').check();
   await expectPhysical(page, 'rabi', 2 * referenceHz);
   await expect(page.getByTestId('input-error')).toBeHidden();
 });
@@ -332,7 +378,7 @@ test('version-1 files without beam metadata migrate to the original atom/compone
   await expect(page.locator('#beamPowerPlane')).toHaveValue('atoms');
   await expect(page.locator('#beamPowerBasis')).toHaveValue('component');
   await expect(page.locator('#beamSizeKind')).toHaveValue('radius');
-  await expect(page.locator('#calcSolveFor')).toHaveValue('rabi');
+  await expect(rabiDirection(page, 'rabi')).toBeChecked();
   await expectPhysical(page, 'power', .4);
   await expectPhysical(page, 'waist', 50);
   await expectPhysical(page, 'rabi', referenceHz);
@@ -357,7 +403,7 @@ test('a zero field component explains zero forward drive and distinguishes inver
   expect(zero.parameters.power_W).toBe(0);
   expect(zero.result.frequency_Hz).toBe(0);
 
-  await page.locator('#calcSolveFor').selectOption('power');
+  await rabiDirection(page, 'power').check();
   await expect(page.getByTestId('input-error')).toContainText('任意允许的录入功率均可');
   await page.locator('#rpCalcR').fill('1');
   await expect(page.getByTestId('input-error')).toContainText('正目标频率无解');

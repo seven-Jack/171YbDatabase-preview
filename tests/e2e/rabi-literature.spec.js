@@ -1,5 +1,5 @@
 import {test,expect} from '@playwright/test';
-import {goRabiPage, openPolarizationDiagram, selectRabiUnit } from './docs-sidebar.js';
+import {goRabiPage, openPolarizationDiagram, selectRabiUnit, rabiDirection } from './docs-sidebar.js';
 
 test('Kroeze T2 benchmark passes through channel selection and all three calculator directions',async({page},testInfo)=>{
   const errors=[];
@@ -20,13 +20,13 @@ test('Kroeze T2 benchmark passes through channel selection and all three calcula
   await expect(page.locator('#rabiResult strong')).toHaveText('5.52367 MHz');
   await expect(page.locator('#rabiResult [data-result-dipole]')).toHaveText('0.311654 ea₀');
 
-  await page.locator('#calcSolveFor').selectOption('power');
+  await rabiDirection(page, 'power').check();
   await page.locator('#rpCalcR').fill('5.523');
   const powerUnit=await page.locator('.rp-calc-unit[data-field="power"]').inputValue();
   const power=Number(await page.locator('#rpCalcP').inputValue())*{W:1000,mW:1,'µW':.001,nW:1e-6}[powerUnit];
   expect(Math.abs(power-1)).toBeLessThan(2*.006/5.523);
 
-  await page.locator('#calcSolveFor').selectOption('waist');
+  await rabiDirection(page, 'waist').check();
   await selectRabiUnit(page.locator('.rp-calc-unit[data-field="power"]'), 'mW');
   await page.locator('#rpCalcP').fill('1');
   await page.locator('#rpCalcR').fill('5.523');
@@ -35,7 +35,7 @@ test('Kroeze T2 benchmark passes through channel selection and all three calcula
   expect(Math.abs(waist-500)).toBeLessThan(500*.006/5.523);
 
   // Leave a reproducible forward benchmark in the verification screenshot.
-  await page.locator('#calcSolveFor').selectOption('rabi');
+  await rabiDirection(page, 'rabi').check();
   await page.locator('#rpCalcW').fill('500');
   await expect(page.locator('#rpCalcR')).toHaveValue('5.52367');
   await expect(page.locator('#inputError')).toBeHidden();

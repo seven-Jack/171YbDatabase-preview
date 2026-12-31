@@ -1200,6 +1200,7 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
   // Editable fields use the number entered with their current unit; results retain full precision.
   const fieldValues={power:1,rabi:null,waist:50};
   const direction=document.getElementById('calcSolveFor');
+  const getDirection=()=>direction.querySelector(':checked').value;
   const errorElement=document.getElementById('inputError');
   const definitionSettings=document.getElementById('beamDefinitionSettings');
   const definitionControls={
@@ -1310,8 +1311,8 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
     detail.textContent=power+fraction+size+(factors.componentFraction===0?'；当前所选分量无驱动':'');
     normalizedSummary.replaceChildren(main,detail);
   }
-  function reflectDirection(){
-    const output = fieldContainers[direction.value];
+  function reflectDirection(target){
+    const output = fieldContainers[target];
     if (output.parentElement !== outputField) {
       for (const field of Object.values(fieldContainers)) {
         if (field !== output) parameters.append(field);
@@ -1319,7 +1320,7 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
       outputField.append(output);
     }
     for(const [key,input] of Object.entries(calcFields)){
-      input.readOnly=key===direction.value;
+      input.readOnly=key===target;
       const label={power:document.getElementById('rpPowerTitle').textContent+' P',rabi:'Rabi 普通频率 Ω/2π',waist:definitionControls.sizeKind.value==='diameter'?'1/e² 强度直径 D':'1/e² 强度半径 w₀'}[key];
       input.setAttribute('aria-label',label+(input.readOnly?'（计算结果）':'（输入）'));
       input.parentElement.classList.toggle('auto',input.readOnly);
@@ -1348,7 +1349,7 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
     const parent=field?.parentElement;
     const after=beamControl
       ? definitionSettings.open?beamControl.closest('.beam-definition-field'):definitionSettings
-      : direction.closest('label');
+      : direction;
     if(error){
       if(parent){
         if(errorElement.parentElement!==parent)parent.append(errorElement);
@@ -1361,7 +1362,7 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
   function calculate(editedField){
     if(refreshing)return;
     refreshing=true;
-    const target=direction.value;
+    const target=getDirection();
     let definition;
     const selection=rabiChannelSelection(calculator.getState());
     try{
@@ -1383,7 +1384,7 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
         }catch(error){valueErrors.set(editedField,error);}
       }
       updateDefinitionUI();
-      reflectDirection();
+      reflectDirection(target);
       definition=readDefinition();
       const pol=calculator.getState().pol;
       const factors=getBeamFactors(definition,pol);
@@ -1468,7 +1469,7 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
   }
   for(const [key,input] of Object.entries(calcFields)){
     input.addEventListener('input',()=>{
-      if(key===direction.value)return;
+      if(key===getDirection())return;
       clearUnitNotices(key);
       calculate(key);
     });
@@ -1522,7 +1523,7 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
           showDefinitionNotice('尺寸显示已换算，1/e² 强度半径保持不变。');
         }
         displayedSizeKind=control.value;
-      }else if(['powerPlane','powerBasis'].includes(key)&&direction.value!=='power'&&pendingComponentPower===null&&fieldValues.power>=0&&Number.isFinite(fieldValues.power)){
+      }else if(['powerPlane','powerBasis'].includes(key)&&getDirection()!=='power'&&pendingComponentPower===null&&fieldValues.power>=0&&Number.isFinite(fieldValues.power)){
         const pol=calculator.getState().pol;
         try{
           pendingComponentPower=normalizeBeamInput({power_mW:fieldValues.power},displayedPowerDefinition,pol).P_mW;
@@ -1607,7 +1608,7 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
   });
   setDefinitionControls(DEFAULT_BEAM_DEFINITION);
   showField('power');showField('waist');
-  direction.value='rabi';
+  direction.querySelector('[value="rabi"]').checked=true;
   calculator.onChange(state=>{
     if(refreshing)return;
     if(state.pol!==lastPolarization){
@@ -1698,7 +1699,7 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
       if(output?.dataset.mode==='pinned')snapshot.pinned={power_mW:Number(output.dataset.powerMw),waist_um:Number(output.dataset.waistUm),rabi_Hz:Number(output.dataset.rabiHz),text:output.textContent};
       return snapshot;
     },
-    getConfiguration:()=>({solveFor:direction.value,units:{...calcUnits}}),
+    getConfiguration:()=>({solveFor:getDirection(),units:{...calcUnits}}),
     applyConfiguration(snapshot,ui={}){
       const definition=validateBeamDefinition(snapshot.beamDefinition||DEFAULT_BEAM_DEFINITION);
       const raw=snapshot.beamInput||denormalizeSolvedInput({P_mW:snapshot.P_mW,w_um:snapshot.w_um},definition,snapshot.pol);
@@ -1707,7 +1708,8 @@ export function initRabiCharts(calculator,{showCompactTooltip,scheduleTooltipHid
       try{
         setDefinitionControls(definition);
         lastPolarization=snapshot.pol;
-        direction.value=['power','rabi','waist'].includes(ui.solveFor)?ui.solveFor:'rabi';
+        const target=['power','rabi','waist'].includes(ui.solveFor)?ui.solveFor:'rabi';
+        direction.querySelector(`[value="${target}"]`).checked=true;
         manualUnits.clear();
         for(const key of Object.keys(calcFields)){
           const unit=ui.units?.[key];
