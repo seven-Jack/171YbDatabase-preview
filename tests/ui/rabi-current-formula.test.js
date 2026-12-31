@@ -7,6 +7,7 @@ import { buildRabiCurrentFormula } from '../../src/ui/rabi-current-formula.js';
 const D_EFF = 0.543;
 const dipoleJ = { convention: 'J-reduced', valueText: '0.5398 ea₀' };
 const dipoleF = { convention: 'F-reduced', valueText: '−0.00302355 ea₀' };
+const SYMBOLS = ['Ω', 'Ω/(2π)', 'w₀', '|d_eff|', 'h', 'π', 'c', 'ε₀', 'P_q', 'q'];
 
 function baseState(patch = {}) {
   const P_mW = patch.P_mW ?? 1;
@@ -44,67 +45,104 @@ function stateForPower({ targetHz, w_um = 40, dEff = D_EFF, definition, pol = 's
   };
 }
 
-test('forward formula substitutes the solver normalized workpoint and explains the three readings', () => {
-  const state = baseState({ P_mW: 16, w_um: 40, beamInput: { power_mW: 40, size_um: 80 } });
+function formulaText(html) {
+  return html.replace(/<[^>]+>/g, '').replace(/\s+/g, '');
+}
+
+test('all three solve directions render the same unified Gaussian-beam formula with one highlighted quantity', () => {
+  const rabi = buildRabiCurrentFormula(baseState(), { valid: true, dipole: dipoleJ });
+  const power = buildRabiCurrentFormula(baseState({ solveFor: 'power', beamInput: { power_mW: 1, size_um: 50 } }), { valid: true, dipole: dipoleJ });
+  const waist = buildRabiCurrentFormula(baseState({ solveFor: 'waist' }), { valid: true, dipole: dipoleJ });
+  assert.equal(rabi.highlight, 'rabi');
+  assert.equal(power.highlight, 'power');
+  assert.equal(waist.highlight, 'waist');
+  for (const view of [rabi, power, waist]) {
+    assert.equal(view.status, 'valid');
+    assert.match(view.formulaHTML, /role="math"/);
+    assert.match(view.formulaHTML, /rabi-math-frac/);
+    assert.match(view.formulaHTML, /rabi-math-sqrt/);
+    assert.match(view.formulaHTML, new RegExp(`data-highlight="${view.highlight}"`));
+    assert.match(view.html, /data-formula-block/);
+  }
+  assert.match(rabi.formulaHTML, /data-highlight="rabi"[\s\S]*?<span class="rabi-math-var">Ω<\/span>/);
+  assert.match(power.formulaHTML, /data-highlight="power"[\s\S]*?<span class="rabi-math-var">P<\/span><sub>q<\/sub>/);
+  assert.match(waist.formulaHTML, /data-highlight="waist"[\s\S]*?<span class="rabi-math-var">w<\/span><sub>0<\/sub>/);
+  assert.equal(formulaText(rabi.formulaHTML), formulaText(power.formulaHTML));
+  assert.equal(formulaText(rabi.formulaHTML), formulaText(waist.formulaHTML));
+  assert.match(formulaText(rabi.formulaHTML), /\(Ω2π\)·w0=2\|deff\|h√πcε0·√Pq/);
+  assert.equal((rabi.formulaHTML.match(/data-highlight=/g) ?? []).length, 1);
+  assert.equal((power.formulaHTML.match(/data-highlight=/g) ?? []).length, 1);
+  assert.equal((waist.formulaHTML.match(/data-highlight=/g) ?? []).length, 1);
+});
+
+test('forward substitution uses normalized values and the bottom block lists every symbol and result reading', () => {
+  const state = baseState({ P_mW: 16, w_um: 40, beamInput: { power_mW: 16, size_um: 40 } });
   const view = buildRabiCurrentFormula(state, { valid: true, dipole: dipoleJ });
   assert.equal(view.direction, 'rabi');
-  assert.equal(view.status, 'valid');
-  const html = view.html;
-  assert.match(html, /I<\/var><sub>0,q<\/sub> = 2<var>P<\/var><sub>q<\/sub> \/ \(π<var>w<\/var><sub>0<\/sub><sup>2<\/sup>\)/);
-  assert.match(html, /Ω<\/var>\/\(2π\) = \|<var>d<\/var><sub>eff<\/sub>\| \/ <var>h<\/var> · √\(2<var>I<\/var><sub>0,q<\/sub> \/ \(<var>c<\/var><var>ε<\/var><sub>0<\/sub>\)\)/);
-  assert.match(html, /P<sub>q<\/sub> = 16 mW/);
-  assert.match(html, /w<sub>0<\/sub> = 40 µm/);
-  assert.match(html, new RegExp(String(Number((state.rabiWorkpoint.I0).toPrecision(6)))));
-  assert.match(html, /481\.2 MHz/);
-  assert.match(html, /理想共振 π 时间/);
-  assert.match(html, /t<\/var><sub>π<\/sub> = π\/<var>Ω<\/var> = 1\/\(2<var>f<\/var><sub>Rabi<\/sub>\)/);
-  assert.match(html, /恒定共振驱动/);
-  assert.match(html, /分量峰值光强/);
-  assert.match(html, /高斯束心/);
-  assert.match(html, /J 级约化矩阵元/);
-  assert.match(html, /6j 重耦合权重/);
-  assert.match(html, /ea₀ 为电偶极矩原子单位/);
-  assert.match(html, /符号和数值随所选通道变化/);
-  assert.ok(!html.includes('<strong'), 'result card keeps a single strong reading');
-  assert.ok(!html.includes('Infinity'));
+  assert.match(view.substitutionHTML, /data-formula-substitution="rabi"/);
+  assert.match(view.substitutionHTML, /Ω<\/var>\/\(2π\) = \[2\|<var>d<\/var><sub>eff<\/sub>\| \/ \(<var>h<\/var>√\(π<var>c<\/var><var>ε<\/var><sub>0<\/sub>\)\)\] · √<var>P<\/var><sub>q<\/sub> \/ <var>w<\/var><sub>0<\/sub>/);
+  assert.match(view.substitutionHTML, /16 mW/);
+  assert.match(view.substitutionHTML, /40 µm/);
+  assert.match(view.substitutionHTML, /0\.543 ea₀/);
+  assert.match(view.substitutionHTML, /481\.2 MHz/);
+  assert.equal(view.conversionHTML, '');
+  assert.match(view.html, /当前归一化值/);
+  assert.match(view.html, /data-formula-symbols/);
+  for (const symbol of SYMBOLS) assert.ok(view.symbolsHTML.includes(`data-symbol="${symbol}"`), symbol);
+  assert.equal((view.symbolsHTML.match(/data-symbol=/g) ?? []).length, 10);
+  assert.match(view.symbolsHTML, /<h4[^>]*>符号说明<\/h4>/);
+  assert.match(view.symbolsHTML, /高斯光束中心/);
+  assert.match(view.symbolsHTML, /磁子态通道/);
+  assert.match(view.symbolsHTML, /data-explanation="pi-time"[\s\S]*?1\.03907 ns/);
+  assert.match(view.symbolsHTML, /理想共振 π 时间/);
+  assert.match(view.symbolsHTML, /恒定共振驱动/);
+  assert.match(view.symbolsHTML, /data-explanation="intensity"[\s\S]*?分量峰值光强/);
+  assert.match(view.symbolsHTML, /高斯束心/);
+  assert.match(view.symbolsHTML, /data-explanation="dipole"[\s\S]*?J 级约化矩阵元/);
+  assert.match(view.symbolsHTML, /6j 重耦合权重/);
+  assert.match(view.symbolsHTML, /ea₀ 为电偶极矩原子单位/);
+  assert.match(view.symbolsHTML, /符号和数值随所选通道变化/);
+  assert.ok(!view.html.includes('<strong'), 'result card keeps a single strong reading');
+  assert.ok(!view.html.includes('Infinity'));
 });
 
-test('forward explanation names F-level reduced elements when the adopted record is F-reduced', () => {
+test('the bottom block names F-level reduced elements when the adopted record is F-reduced', () => {
   const view = buildRabiCurrentFormula(baseState(), { valid: true, dipole: dipoleF });
-  assert.match(view.html, /F 级约化矩阵元/);
-  assert.match(view.html, /Clebsch–Gordan/);
+  assert.match(view.symbolsHTML, /F 级约化矩阵元/);
+  assert.match(view.symbolsHTML, /Clebsch–Gordan/);
+  assert.match(view.formulaHTML, /data-highlight="rabi"/);
 });
 
-test('inverse power solves P_q then converts only according to the active reference plane and power basis', () => {
+test('inverse power uses one substitution and adds conversion notes only for non-default power definitions', () => {
   const w_um = 40;
   const PqTarget = 16;
   const forward = evaluateRabiWorkpoint(D_EFF, PqTarget, w_um);
   const targetHz = forward.fR;
   const cases = [
-    { definition: { ...DEFAULT_BEAM_DEFINITION }, expected: '16 mW', equation: /P<\/var><sub>输入<\/sub> = <var>P<\/var><sub>q<\/sub>/, note: /不再乘或除/ },
-    { definition: { ...DEFAULT_BEAM_DEFINITION, powerBasis: 'linear-total', linearOrientation: 'perpendicular' }, expected: '32 mW', equation: /P<\/var><sub>atoms<\/sub> = <var>P<\/var><sub>q<\/sub> \/ <var>f<\/var><sub>q<\/sub>/, note: /只除 f<sub>q<\/sub>/ },
-    { definition: { ...DEFAULT_BEAM_DEFINITION, powerPlane: 'upstream', transmission: 0.8 }, expected: '20 mW', equation: /P<\/var><sub>in<\/sub> = <var>P<\/var><sub>q<\/sub> \/ <var>η<\/var>/, note: /只除 η/ },
-    { definition: { ...DEFAULT_BEAM_DEFINITION, powerPlane: 'upstream', transmission: 0.8, powerBasis: 'linear-total', linearOrientation: 'manual', manualFraction: 0.5 }, expected: '40 mW', equation: /P<\/var><sub>in<\/sub> = <var>P<\/var><sub>q<\/sub> \/ \(<var>η<\/var> <var>f<\/var><sub>q<\/sub>\)/, note: /只有求入射总功率时才同时除 η f<sub>q<\/sub>/ },
+    { definition: { ...DEFAULT_BEAM_DEFINITION }, note: null, expected: '16 mW' },
+    { definition: { ...DEFAULT_BEAM_DEFINITION, powerBasis: 'linear-total', linearOrientation: 'perpendicular' }, note: /P<\/var><sub>atoms<\/sub> = <var>P<\/var><sub>q<\/sub> \/ <var>f<\/var><sub>q<\/sub> = 16 mW \/ 0\.5 = 32 mW/, expected: '32 mW' },
+    { definition: { ...DEFAULT_BEAM_DEFINITION, powerPlane: 'upstream', transmission: 0.8 }, note: /P<\/var><sub>in<\/sub> = <var>P<\/var><sub>q<\/sub> \/ <var>η<\/var> = 16 mW \/ 0\.8 = 20 mW/, expected: '20 mW' },
+    { definition: { ...DEFAULT_BEAM_DEFINITION, powerPlane: 'upstream', transmission: 0.8, powerBasis: 'linear-total', linearOrientation: 'manual', manualFraction: 0.5 }, note: /P<\/var><sub>in<\/sub> = <var>P<\/var><sub>q<\/sub> \/ \(<var>η<\/var> <var>f<\/var><sub>q<\/sub>\) = 16 mW \/ \(0\.8 × 0\.5\) = 40 mW[\s\S]*?只有入射总功率同时除 η f<sub>q<\/sub>/, expected: '40 mW' },
   ];
   for (const item of cases) {
     const state = stateForPower({ targetHz, w_um, definition: item.definition });
     const view = buildRabiCurrentFormula(state, { valid: true, dipole: dipoleJ });
     assert.equal(view.direction, 'power');
     assert.equal(view.status, 'valid');
-    const conversion = view.sections.find(section => section.key === 'power-conversion');
-    assert.ok(conversion, 'conversion section exists');
-    assert.match(conversion.equationHTML, item.equation);
-    assert.match(conversion.substitutionHTML, new RegExp(item.expected.replace(' ', '\\s*')));
-    assert.match(conversion.noteHTML, item.note);
-    assert.match(view.html, /P<\/var><sub>q<\/sub> = \(π<var>w<\/var><sub>0<\/sub><sup>2<\/sup> \/ 2\) · <var>I<\/var><sub>0,q<\/sub>/);
-    assert.match(view.html, /I<\/var><sub>0,q<\/sub> = \(<var>c<\/var><var>ε<\/var><sub>0<\/sub> \/ 2\)/);
-    if (!(item.definition.powerPlane === 'upstream' && item.definition.powerBasis === 'linear-total')) {
-      assert.ok(!conversion.equationHTML.includes('η</var> <var>f'), 'only incident total power divides by ηf_q together');
+    assert.equal(view.highlight, 'power');
+    assert.match(view.formulaHTML, /data-highlight="power"/);
+    assert.match(view.substitutionHTML, /<var>P<\/var><sub>q<\/sub> = \[ \(Ω\/\(2π\)\) · <var>w<\/var><sub>0<\/sub>/);
+    assert.match(view.substitutionHTML, /16 mW/);
+    if (item.note) {
+      assert.match(view.conversionHTML, item.note);
+      assert.match(view.conversionHTML, new RegExp(item.expected.replace(' ', '\\s*')));
+    } else {
+      assert.equal(view.conversionHTML, '');
     }
   }
 });
 
-test('inverse waist shows the w0 inverse and adds D = 2w0 only for the diameter convention', () => {
+test('inverse waist shows w0 and adds D = 2w0 only for the diameter convention', () => {
   const w_um = 40;
   const Pq = 16;
   const forward = evaluateRabiWorkpoint(D_EFF, Pq, w_um);
@@ -114,10 +152,11 @@ test('inverse waist shows the w0 inverse and adds D = 2w0 only for the diameter 
   });
   const radiusView = buildRabiCurrentFormula(radius, { valid: true, dipole: dipoleF });
   assert.equal(radiusView.direction, 'waist');
-  assert.ok(radiusView.sections.some(section => section.key === 'waist'));
-  assert.ok(!radiusView.sections.some(section => section.key === 'diameter'));
-  assert.match(radiusView.sections.find(section => section.key === 'waist').equationHTML, /<var>w<\/var><sub>0<\/sub> = \|<var>d<\/var><sub>eff<\/sub>\|/);
-  assert.match(radiusView.html, /40 µm/);
+  assert.equal(radiusView.highlight, 'waist');
+  assert.match(radiusView.formulaHTML, /data-highlight="waist"/);
+  assert.match(radiusView.substitutionHTML, /<var>w<\/var><sub>0<\/sub> = \[2\|<var>d<\/var><sub>eff<\/sub>\|/);
+  assert.match(radiusView.substitutionHTML, /40 µm/);
+  assert.equal(radiusView.conversionHTML, '');
 
   const diameterDefinition = validateBeamDefinition({ ...DEFAULT_BEAM_DEFINITION, sizeKind: 'diameter' });
   const diameter = baseState({
@@ -125,10 +164,24 @@ test('inverse waist shows the w0 inverse and adds D = 2w0 only for the diameter 
     beamInput: { power_mW: Pq, size_um: 80 }, rabiWorkpoint: forward,
   });
   const diameterView = buildRabiCurrentFormula(diameter, { valid: true, dipole: dipoleF });
-  const diameterSection = diameterView.sections.find(section => section.key === 'diameter');
-  assert.ok(diameterSection);
-  assert.match(diameterSection.equationHTML, /<var>D<\/var> = 2<var>w<\/var><sub>0<\/sub>/);
-  assert.match(diameterSection.substitutionHTML, /2 × 40 µm = 80 µm/);
+  assert.match(diameterView.conversionHTML, /D<\/var> = 2<var>w<\/var><sub>0<\/sub> = 2 × 40 µm = 80 µm/);
+  assert.match(diameterView.conversionHTML, /1\/e² 强度直径/);
+});
+
+test('conversion notes beside the substitution explain normalized inputs for upstream total power and diameter', () => {
+  const definition = validateBeamDefinition({
+    ...DEFAULT_BEAM_DEFINITION, powerPlane: 'upstream', transmission: 0.8,
+    powerBasis: 'linear-total', linearOrientation: 'perpendicular', sizeKind: 'diameter',
+  });
+  const state = baseState({
+    solveFor: 'rabi', P_mW: 16, w_um: 40, beamDefinition: definition,
+    beamInput: { power_mW: 40, size_um: 80 },
+  });
+  const view = buildRabiCurrentFormula(state, { valid: true, dipole: dipoleF });
+  assert.match(view.conversionHTML, /P<\/var><sub>q<\/sub> = <var>P<\/var><sub>in<\/sub> · <var>η<\/var> · <var>f<\/var><sub>q<\/sub> = 40 mW × 0\.8 × 0\.5 = 16 mW/);
+  assert.match(view.conversionHTML, /<var>w<\/var><sub>0<\/sub> = <var>D<\/var> \/ 2 = 80 µm \/ 2 = 40 µm/);
+  assert.match(view.substitutionHTML, /16 mW/);
+  assert.match(view.substitutionHTML, /40 µm/);
 });
 
 test('zero coupling, invalid inputs and missing channel selection give explicit feedback without Infinity', () => {
@@ -138,6 +191,7 @@ test('zero coupling, invalid inputs and missing channel selection give explicit 
   assert.match(zeroView.feedback, /零耦合|不驱动/);
   assert.ok(!zeroView.html.includes('Infinity'));
   assert.match(zeroView.html, /0 Hz/);
+  assert.match(zeroView.html, /data-unified-formula="rabi"/);
 
   const pending = buildRabiCurrentFormula({ transition: { id: 'NS-61-F12' }, inputStatus: 'needs-channel' }, { valid: false });
   assert.equal(pending.status, 'feedback');
