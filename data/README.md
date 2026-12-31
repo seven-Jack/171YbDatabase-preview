@@ -6,6 +6,8 @@
 
 `interactions/rydberg-c6.json` 将现有 RydCalc 输出绑定到 R017 系列。计算归档在 [`references/calculations/rydcalc-c6/`](../references/calculations/rydcalc-c6/)，普通校验读取保存数据，核对每个态的 n、F′、截断、符号、单位、收敛标记和已注明的未知不确定度。
 
+旧路径 `data/literature/rydcalc-c6/rydberg-c6.json` 是主归档的逐字节兼容副本。归档只在 `references/calculations/rydcalc-c6/` 维护。由 `node scripts/data/generate/rydberg-c6.cjs` 更新生成模块、兼容副本和旧模块转发文件，`npm run c6:check` 核对三者。两个旧路径均留在网页制品之外。
+
 `levels.json`、`hyperfine.json`、`transitions.json`、`decay.json`、`estimates.json`、`sources.json`、65S CSV 和 `literature/` 保持现有位置来满足历史哈希、脚本相对路径或公开身份。`sources.json` 是 [`references/index.json`](../references/index.json) 指定字段和角色的冻结投影。物理量和跃迁 Schema 放在 `schemas/`，工作点配置 Schema 放在 [`src/app/compatibility/`](../src/app/compatibility/)。
 
 新增或修订记录时保留模型、量子数、参考零点、适用区间、相位、原始来源和字段定位。把修订产物写到独立位置，用既有校验与采用规则登记差异。[数据政策](../docs/data/data-policy.md)

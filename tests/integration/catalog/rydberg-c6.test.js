@@ -1,19 +1,52 @@
 import assert from 'node:assert/strict';
-import { readFileSync, realpathSync } from 'node:fs';
+import { appendFileSync, copyFileSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
 import test from 'node:test';
+import { fileURLToPath } from 'node:url';
 import { getRydbergC6, getRydbergPairPotential } from '../../../src/catalog/rydberg-c6.js';
+import * as currentData from '../../../src/catalog/generated/rydberg-c6.js';
+import * as legacyData from '../../../src/data/generated-rydberg-c6.js';
 import legacyGenerator from '../../../scripts/rydberg-c6-data.cjs';
 
-const table = JSON.parse(readFileSync(new URL('../../../references/calculations/rydcalc-c6/rydberg-c6.json', import.meta.url)));
+const repo = new URL('../../../', import.meta.url);
+const tableBytes = readFileSync(new URL('references/calculations/rydcalc-c6/rydberg-c6.json', repo));
+const table = JSON.parse(tableBytes.toString('utf8'));
 
-test('legacy C6 CommonJS paths remain readable and resolve to the canonical inputs and output', () => {
+test('legacy C6 JSON and ESM paths remain readable without Git symlink support', () => {
   const { archive, generated, exportRydbergC6 } = legacyGenerator;
-  const repo = new URL('../../../', import.meta.url);
   assert.equal(archive, 'data/literature/rydcalc-c6/rydberg-c6.json');
   assert.equal(generated, 'src/data/generated-rydberg-c6.js');
-  assert.equal(realpathSync(new URL(archive, repo)), realpathSync(new URL('references/calculations/rydcalc-c6/rydberg-c6.json', repo)));
-  assert.equal(realpathSync(new URL(generated, repo)), realpathSync(new URL('src/catalog/generated/rydberg-c6.js', repo)));
+  assert.ok(lstatSync(new URL(archive, repo)).isFile());
+  assert.ok(lstatSync(new URL(generated, repo)).isFile());
+  const legacyBytes = readFileSync(new URL(archive, repo));
+  assert.deepEqual(JSON.parse(legacyBytes.toString('utf8')), table);
+  assert.deepEqual(legacyBytes, tableBytes);
+  assert.deepEqual(Object.keys(legacyData), Object.keys(currentData));
+  for (const key of Object.keys(currentData)) assert.strictEqual(legacyData[key], currentData[key]);
   exportRydbergC6({ check: true });
+});
+
+test('C6 generator detects and repairs drift in both legacy projections', t => {
+  const { archive, generated, c6InputPaths, exportRydbergC6 } = legacyGenerator;
+  const root = mkdtempSync(join(tmpdir(), 'yb171-c6-compat-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  for (const file of c6InputPaths(fileURLToPath(repo))) {
+    const target = join(root, file);
+    mkdirSync(dirname(target), { recursive: true });
+    copyFileSync(new URL(file, repo), target);
+  }
+  exportRydbergC6({ root });
+  for (const file of [archive, generated]) {
+    const target = join(root, file);
+    const expected = readFileSync(target);
+    appendFileSync(target, '\n');
+    assert.throws(() => exportRydbergC6({ root, check: true }), { message: `${file} is stale; run node scripts/data/generate/rydberg-c6.cjs` });
+    assert.equal(readFileSync(target).length, expected.length + 1);
+    exportRydbergC6({ root });
+    assert.deepEqual(readFileSync(target), expected);
+  }
+  exportRydbergC6({ root, check: true });
 });
 
 test('RydCalc lookup preserves all 62 archived states, including all three cutoffs and provenance', () => {
