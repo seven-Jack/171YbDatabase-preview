@@ -20,7 +20,8 @@ test('工具和图谱共用跃迁与 mF 通道，并在切换、刷新与分享�
   const selectedLine = page.locator('#levelDiagram .transition-line[aria-pressed="true"]');
   const selectedRow = page.locator('#atlasMfCoefficientRows button[aria-pressed="true"]');
   const first = '0.5|0.5|0.5|-0.5|-1';
-  await transition.selectOption('T3');
+  await page.locator('#rabiTransition').click();
+  await page.locator('#rabiLowTransitions [data-transition-id="T3"]').click();
   await expect(channel).toHaveValue('');
   await channel.selectOption(first);
   await expect(page.locator('#secZeeman [data-transition-shift-hz]')).not.toHaveAttribute('data-transition-shift-hz', '');
@@ -52,7 +53,7 @@ test('工具和图谱共用跃迁与 mF 通道，并在切换、刷新与分享�
   const share = await page.evaluate(() => window.copiedSelectionLink);
   const opened = await context.newPage();
   await opened.goto(share);
-  await expect(opened.locator('#toolsTransition')).toHaveValue('T5');
+  await expect(opened.locator('#rabiTransition')).toHaveAttribute('data-transition-id', 'T5');
   await expect(opened.locator('#toolsChannel')).toHaveValue(second);
   await route(opened, '#secLevel');
   await expect(opened.locator('#levelDiagram .transition-line[aria-pressed="true"]')).toHaveAttribute('data-id', 'T5');
@@ -283,8 +284,8 @@ test('unresolvable shared transitions cannot silently calculate for the fallback
     await expect(page.locator('#currentContext [data-selection-transition]')).toHaveText('T-legacy');
     await expect(tool.locator('[data-tool-selection-status]')).toHaveAttribute('data-tool-selection-status', 'mismatch');
     await expect(tool.locator(result)).toHaveCount(0);
-    await tool.getByRole('button', {name:'选择跃迁'}).click();
-    await expect(page.locator('#toolsTransition')).toBeFocused();
+    await tool.getByRole('button', {name:'选择跃迁', exact:true}).click();
+    await expect(page.locator(id === 'secZeeman' ? '#rabiTransition' : '#toolsTransition')).toBeFocused();
     expect(new URL(page.url()).searchParams.get('selection')).toBe(JSON.stringify(requested));
   }
 });
@@ -424,6 +425,49 @@ test('Zeeman selects a level locally and exports the signed channel at the inclu
   expect(row).toMatch(/,"kHz"$/);
 });
 
+test('Zeeman draws the exact R2 channel and preserves signed, zero and missing shifts', async ({page}) => {
+  await page.goto(selectedUrl('secZeeman', ['R2', .5, .5, 'sigmam', '0.5|0.5|0.5|-0.5|-1', null]));
+  const tool = page.locator('#secZeeman');
+  const picker = tool.locator('#rabiTransition');
+  const field = tool.locator('#zeemanField');
+  const shift = tool.locator('[data-transition-shift-hz]');
+  const diagram = tool.locator('[data-zeeman-diagram]');
+  const upper = diagram.locator('[data-zeeman-diagram-state="upper"][data-selected="true"]');
+  const lower = diagram.locator('[data-zeeman-diagram-state="lower"][data-selected="true"]');
+  await expect(picker).toHaveAttribute('data-transition-id', 'R2');
+  await expect(tool.locator('#toolsChannel')).toHaveValue('0.5|0.5|0.5|-0.5|-1');
+  await expect(diagram).toContainText('σ⁻ · ΔmF = −1');
+  await expect(upper).toHaveAttribute('data-mf', '-0.5');
+  await expect(lower).toHaveAttribute('data-mf', '0.5');
+  const read = async node => Number(await node.getAttribute('data-shift-hz'));
+  expect(Number(await shift.getAttribute('data-transition-shift-hz'))).toBeCloseTo(-1692970.8349691, 6);
+  expect(Number(await shift.getAttribute('data-transition-shift-hz'))).toBeCloseTo(await read(upper) - await read(lower), 6);
+  await expect(tool.locator('[data-zeeman-level="yb171-6s65s-3s1-triplet-connected"]')).toContainText('2.42 ± 0.13');
+  await field.fill('0');
+  await expect(shift).toHaveText('≈ 0 kHz');
+  await expect(diagram.locator('[data-shift-hz="0"]')).toHaveCount(4);
+  await field.fill('-1');
+  expect(Number(await shift.getAttribute('data-transition-shift-hz'))).toBeCloseTo(1692970.8349691, 6);
+  await tool.locator('#toolsChannel').selectOption('0.5|0.5|1.5|1.5|1');
+  await expect(diagram.locator('[data-zeeman-diagram-state="upper"]')).toHaveCount(4);
+  await expect(diagram).toContainText('σ⁺ · ΔmF = +1');
+  await field.fill('5.1');
+  await expect(shift).toHaveText('—');
+  await expect(tool.locator('[data-tool-selection-status]')).toHaveAttribute('data-tool-selection-status', 'out-of-range');
+
+  await picker.click();
+  await tool.locator('#rabiRydbergN').fill('61');
+  await expect(tool.locator('#rabiRydbergMatches button')).toHaveCount(2);
+  await tool.locator('#rabiRydbergMatches button[data-transition-id="NS-61-F12"]').click();
+  await field.fill('1');
+  await tool.locator('#toolsChannel').selectOption('0.5|0.5|0.5|-0.5|-1');
+  await expect(shift).toHaveText('—');
+  await expect(tool.locator('[data-tool-selection-status]')).toHaveAttribute('data-tool-selection-status', 'missing-data');
+  await expect(upper).toContainText('未收录');
+  await expect(lower).toContainText('−0.5748 kHz');
+  await expect(diagram.locator('[data-zeeman-arrow]')).toHaveAttribute('data-missing', '');
+});
+
 test('lifetime changes the decay evidence independently of the driven upper state and marks invalid parameters', async ({page}) => {
   await page.goto(selectedUrl('secLifetimeTool'));
   const tool = page.locator('#secLifetimeTool');
@@ -494,12 +538,14 @@ test('four calculation tools keep their cards, formula navigation and record act
   for (const [id, wiki] of [['secZeeman','wikiGyromagnetic'], ['secLifetimeTool','wikiScattering'], ['secPolarizabilityTool','wikiPolarizability'], ['secRydbergInteraction','wikiBlockade']]) {
     await page.goto(selectedUrl(id));
     const tool = page.locator(`#${id}`);
-    const layout = await tool.evaluate(node => ({
+    const grid = id === 'secZeeman' ? '.zeeman-channel-result' : '.tool-parameter-grid';
+    await expect(tool.locator(grid)).toBeVisible();
+    const layout = await tool.locator(grid).evaluate(node => ({
       documentWidth: document.documentElement.scrollWidth, viewport: innerWidth,
-      oneColumn: getComputedStyle(node.querySelector('.tool-parameter-grid')).gridTemplateColumns.split(' ').length === 1,
+      columns: getComputedStyle(node).gridTemplateColumns.split(' ').length,
     }));
     expect(layout.documentWidth).toBe(layout.viewport);
-    expect(layout.oneColumn).toBe(layout.viewport <= 1024);
+    expect(layout.columns).toBe(layout.viewport <= 1024 ? 1 : 2);
     await expect(tool.locator('[data-tool-records] .calculation-toolbar > :is(button, details)')).toHaveCount(4);
     await tool.getByRole('button', {name:'计算公式 ⓘ'}).click();
     await expect(tool.locator(`dialog a[href="#${wiki}"]`)).toBeVisible();

@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { getZeemanLevel, nuclearG } from '../../src/data/zeeman.js';
 import { bohrHzPerGauss, zeemanGF, zeemanShiftHz, zeemanSublevels, zeemanTransitionHz } from '../../src/physics/zeeman.js';
 import { YB171_NUCLEAR_G_BOHR, landeGJ } from '../../src/wiki/gyromagnetic.js';
+import { readFileSync } from 'node:fs';
+import { RYDBERG_SERIES_TRANSITIONS, getTransitionRecord } from '../../src/data/catalog.js';
 
 const ground = getZeemanLevel('yb171-6s2-1s0');
 const clock = getZeemanLevel('yb171-6s6p-3p0');
@@ -47,8 +49,43 @@ test('positive and negative hyperfine A use the correct exact branches', () => {
   }
 });
 
-test('LS inputs reproduce the Wiki formula and R017 has no finite-field response', () => {
+test('low-lying LS inputs reproduce the Wiki formula', () => {
   close(getZeemanLevel('yb171-6s6p-3p2').gJ, landeGJ(1,1,2), 1e-14);
   close(getZeemanLevel('yb171-6s5d-3d1').gJ, landeGJ(2,1,1), 1e-14);
-  assert.equal(getZeemanLevel('yb171-6s65s-3s1-triplet-connected'), null);
+});
+
+test('Rydberg F=1/2 anchors match Peper S26 and uncovered n do not acquire a slope', () => {
+  const {tables: {S26}} = JSON.parse(readFileSync(new URL('../../data/literature/rydberg-audit/peper-s-f12-tables-s25-s27.json', import.meta.url)));
+  let supported = 0;
+  for (const transition of RYDBERG_SERIES_TRANSITIONS.filter(({Fp}) => Fp === 0.5)) {
+    const level = getZeemanLevel(getTransitionRecord(transition.id).upperLevelId);
+    assert.equal(zeemanGF(level, 1.5), null);
+    const reference = S26.find(row => Math.abs(row.nu_Fcore1 - transition.nu) < 1e-4);
+    if (reference) {
+      supported++;
+      assert.equal(level.branches[0.5].nu, reference.nu_Fcore1);
+      assert.equal(zeemanGF(level, 0.5), reference.g_exp.value);
+      assert.equal(level.branches[0.5].standardError, reference.g_exp.uncertainty);
+      assert.equal(level.branches[0.5].gMqdt, reference.g_model.value);
+    } else {
+      assert.equal(zeemanGF(level, 0.5), null);
+      assert.equal(zeemanShiftHz(level, 0.5, 0.5, 1), null);
+    }
+  }
+  assert.equal(supported, 30);
+  const f32 = getZeemanLevel(getTransitionRecord('NS-65-F32').upperLevelId);
+  assert.equal(zeemanGF(f32, 0.5), null);
+});
+
+test('65S Zeeman model and fit preserve the field sign, branch and range', () => {
+  const level = getZeemanLevel('yb171-6s65s-3s1-triplet-connected');
+  const channel = {F:0.5, Fp:0.5, m:0.5, mp:-0.5};
+  assert.equal(level.legacy, true);
+  assert.equal(zeemanTransitionHz(clock, level, channel, 0), 0);
+  close(zeemanTransitionHz(clock, level, channel, 1), -1692970.8349691);
+  close(zeemanTransitionHz(clock, level, channel, -1), 1692970.8349691);
+  assert.equal(zeemanTransitionHz(clock, level, channel, 5.01), null);
+  close(zeemanGF(level, 1.5), (2 * 2.00231930436092 - 2 * 0.4923 / 1836.152673426) / 3, 1e-13);
+  assert.ok(zeemanGF(level, 1.5) < 2 * 2.00231930436092 / 3);
+  assert.equal(getZeemanLevel('yb171-6s65d-3d1'), null);
 });

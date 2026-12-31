@@ -79,10 +79,10 @@ test('Rabi offers the T lines directly and uses exact nS results for keyboard se
   await transition.click();
   await page.evaluate(() => { location.hash = '#secZeeman'; });
   await expect(n).toBeHidden();
-  const nativeTransition = page.locator('#toolsTransition');
-  await expect(nativeTransition).toBeVisible();
-  await expect(nativeTransition.locator('optgroup[label="里德堡 R 跃迁"]')).toHaveCount(1);
-  await expect(nativeTransition).toHaveValue('NS-62-F12');
+  await expect(transition).toBeVisible();
+  await expect(transition).toHaveAttribute('data-transition-id', 'NS-62-F12');
+  await transition.click();
+  await expect(panel.getByRole('group', {name:'历史里德堡跃迁'})).toBeVisible();
   await expect(channel.locator('optgroup[label$=" · π"]')).toHaveCount(2);
   await page.evaluate(() => { location.hash = '#secRabi'; });
   await expect(n).toBeHidden();

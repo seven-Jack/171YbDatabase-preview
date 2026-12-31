@@ -2,8 +2,8 @@
 // Reference records retain evidence and applicability boundaries.
 export const propertiesData = {
   "schemaVersion": 1,
-  "propertiesVersion": "2026.12.30.3",
-  "reviewedAt": "2026-12-30",
+  "propertiesVersion": "2026.12.31.1",
+  "reviewedAt": "2026-12-31",
   "definition": "物性参考记录必须同时保存数值、量的类型、适用态、条件、证据类型、来源和使用边界；未知量保持 null，不以零或标度估算补位。",
   "sources": [
     {
@@ -60,7 +60,8 @@ export const propertiesData = {
       "doi": "10.1103/PhysRevX.15.011009",
       "url": "https://doi.org/10.1103/PhysRevX.15.011009",
       "locations": [
-        "Section IV and Fig. 6, published PDF p.8; pair-shift benchmark and conditional C₆ anchor"
+        "Section IV and Fig. 6, published PDF p.8; pair-shift benchmark and conditional C₆ anchor",
+        "主文第 III A 节、图 3、附录 A 式 (A21)、附录 B 式 (B2)；补充材料表 S26，第 27 页"
       ]
     }
   ],
@@ -592,6 +593,255 @@ export const propertiesData = {
       "reason": "没有经核查的逐态 C₆、Rabi 频率定义和阈值约定；不从历史错误锚点派生。"
     }
   ],
+  "rydbergZeeman": {
+    "sourceIds": [
+      "peper-2025-prx"
+    ],
+    "supplementUrl": "https://journals.aps.org/prx/supplemental/10.1103/PhysRevX.15.011009/YtterbiumSpectroscopy_PRX_resubmission_supp.pdf#page=27",
+    "linearLimitGauss": 5,
+    "fHalf": [
+      {
+        "n": 35,
+        "nu": 30.519412,
+        "pdfPage": 27,
+        "gMeasured": 2.7,
+        "standardError": 0.16,
+        "gMqdt": 2.63
+      },
+      {
+        "n": 45,
+        "nu": 40.4541871,
+        "pdfPage": 27,
+        "gMeasured": 2.54,
+        "standardError": 0.14,
+        "gMqdt": 2.54
+      },
+      {
+        "n": 55,
+        "nu": 50.343617,
+        "pdfPage": 27,
+        "gMeasured": 2.44,
+        "standardError": 0.13,
+        "gMqdt": 2.42
+      },
+      {
+        "n": 65,
+        "nu": 60.1761918,
+        "pdfPage": 27,
+        "gMeasured": 2.42,
+        "standardError": 0.13,
+        "gMqdt": 2.29
+      },
+      {
+        "n": 75,
+        "nu": 69.9462919,
+        "pdfPage": 27,
+        "gMeasured": 2.21,
+        "standardError": 0.12,
+        "gMqdt": 2.15
+      },
+      {
+        "n": 76,
+        "nu": 70.9203113,
+        "pdfPage": 27,
+        "gMeasured": 2.13,
+        "standardError": 0.12,
+        "gMqdt": 2.13
+      },
+      {
+        "n": 77,
+        "nu": 71.8940606,
+        "pdfPage": 27,
+        "gMeasured": 2.15,
+        "standardError": 0.12,
+        "gMqdt": 2.1
+      },
+      {
+        "n": 78,
+        "nu": 72.8677352,
+        "pdfPage": 27,
+        "gMeasured": 2.07,
+        "standardError": 0.11,
+        "gMqdt": 2.05
+      },
+      {
+        "n": 79,
+        "nu": 73.841634,
+        "pdfPage": 27,
+        "gMeasured": 2.01,
+        "standardError": 0.11,
+        "gMqdt": 1.99
+      },
+      {
+        "n": 80,
+        "nu": 74.8162104,
+        "pdfPage": 27,
+        "gMeasured": 1.95,
+        "standardError": 0.11,
+        "gMqdt": 1.91
+      },
+      {
+        "n": 81,
+        "nu": 75.7921252,
+        "pdfPage": 27,
+        "gMeasured": 1.98,
+        "standardError": 0.1,
+        "gMqdt": 1.78
+      },
+      {
+        "n": 82,
+        "nu": 76.7702433,
+        "pdfPage": 27,
+        "gMeasured": 1.63,
+        "standardError": 0.09,
+        "gMqdt": 1.62
+      },
+      {
+        "n": 83,
+        "nu": 77.7514588,
+        "pdfPage": 27,
+        "gMeasured": 1.46,
+        "standardError": 0.08,
+        "gMqdt": 1.42
+      },
+      {
+        "n": 84,
+        "nu": 78.7363113,
+        "pdfPage": 27,
+        "gMeasured": 1.34,
+        "standardError": 0.07,
+        "gMqdt": 1.22
+      },
+      {
+        "n": 85,
+        "nu": 79.7246907,
+        "pdfPage": 27,
+        "gMeasured": 1.05,
+        "standardError": 0.06,
+        "gMqdt": 1.04
+      },
+      {
+        "n": 86,
+        "nu": 80.7159718,
+        "pdfPage": 27,
+        "gMeasured": 0.9,
+        "standardError": 0.05,
+        "gMqdt": 0.91
+      },
+      {
+        "n": 87,
+        "nu": 81.7093933,
+        "pdfPage": 27,
+        "gMeasured": 0.82,
+        "standardError": 0.05,
+        "gMqdt": 0.81
+      },
+      {
+        "n": 88,
+        "nu": 82.70431,
+        "pdfPage": 27,
+        "gMeasured": 0.75,
+        "standardError": 0.04,
+        "gMqdt": 0.75
+      },
+      {
+        "n": 89,
+        "nu": 83.7002516,
+        "pdfPage": 27,
+        "gMeasured": 0.71,
+        "standardError": 0.04,
+        "gMqdt": 0.71
+      },
+      {
+        "n": 90,
+        "nu": 84.6968943,
+        "pdfPage": 27,
+        "gMeasured": 0.74,
+        "standardError": 0.04,
+        "gMqdt": 0.67
+      },
+      {
+        "n": 91,
+        "nu": 85.694015,
+        "pdfPage": 27,
+        "gMeasured": 0.71,
+        "standardError": 0.04,
+        "gMqdt": 0.65
+      },
+      {
+        "n": 92,
+        "nu": 86.6914564,
+        "pdfPage": 27,
+        "gMeasured": 0.54,
+        "standardError": 0.04,
+        "gMqdt": 0.64
+      },
+      {
+        "n": 93,
+        "nu": 87.6891013,
+        "pdfPage": 27,
+        "gMeasured": 0.66,
+        "standardError": 0.04,
+        "gMqdt": 0.63
+      },
+      {
+        "n": 94,
+        "nu": 88.6868554,
+        "pdfPage": 27,
+        "gMeasured": 0.64,
+        "standardError": 0.04,
+        "gMqdt": 0.63
+      },
+      {
+        "n": 95,
+        "nu": 89.6846347,
+        "pdfPage": 27,
+        "gMeasured": 0.66,
+        "standardError": 0.04,
+        "gMqdt": 0.62
+      },
+      {
+        "n": 96,
+        "nu": 90.6823533,
+        "pdfPage": 27,
+        "gMeasured": 0.65,
+        "standardError": 0.03,
+        "gMqdt": 0.63
+      },
+      {
+        "n": 97,
+        "nu": 91.6799114,
+        "pdfPage": 27,
+        "gMeasured": 0.66,
+        "standardError": 0.04,
+        "gMqdt": 0.63
+      },
+      {
+        "n": 98,
+        "nu": 92.6771762,
+        "pdfPage": 27,
+        "gMeasured": 0.65,
+        "standardError": 0.04,
+        "gMqdt": 0.64
+      },
+      {
+        "n": 99,
+        "nu": 93.6739504,
+        "pdfPage": 27,
+        "gMeasured": 0.69,
+        "standardError": 0.05,
+        "gMqdt": 0.65
+      },
+      {
+        "n": 100,
+        "nu": 94.6699119,
+        "pdfPage": 27,
+        "gMeasured": 0.65,
+        "standardError": 0.05,
+        "gMqdt": 0.68
+      }
+    ]
+  },
   "magneticResponse": [
     {
       "id": "electron-g-1p1",

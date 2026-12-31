@@ -14,7 +14,7 @@ const clone=()=>structuredClone(input);
 
 test('properties references are independently versioned, immutable and generated deterministically',()=>{
   assert.deepEqual(validateProperties(input),{valid:true,errors:[]});
-  assert.equal(PROPERTIES_VERSION,'2026.12.30.3');
+  assert.equal(PROPERTIES_VERSION,'2026.12.31.1');
   assert.deepEqual(PROPERTIES,input);
   assert.equal(prepareProperties(input),fs.readFileSync(new URL('../../src/data/generated-properties.js',import.meta.url),'utf8'));
   assert.equal(exportProperties({check:true}).changed,false);
@@ -122,6 +122,7 @@ test('public validator rejects unsafe provenance, false evidence upgrades and lo
     data=>{data.interactionAnchors[0].c6OverH.uncertainty=0;},
     data=>{data.interactionAnchors[0].boundary='';},
     data=>{data.staticPolarizabilities.push(structuredClone(data.staticPolarizabilities[0]));},
+    data=>{data.rydbergZeeman.fHalf[0].nu+=0.2;},
   ];
   for(const mutate of mutations){const data=clone();mutate(data);assert.equal(validateProperties(data).valid,false);assert.throws(()=>prepareProperties(data),/Invalid public properties data/);}
 });
@@ -132,6 +133,7 @@ test('build-style export refuses stale generated properties and publishes no aud
   fs.mkdirSync(path.join(root,'data'),{recursive:true});
   fs.mkdirSync(path.join(root,'src/data'),{recursive:true});
   fs.copyFileSync(new URL('../../data/levels.json',import.meta.url),path.join(root,'data/levels.json'));
+  fs.copyFileSync(new URL('../../data/rydberg-series.json',import.meta.url),path.join(root,'data/rydberg-series.json'));
   fs.writeFileSync(path.join(root,'data/properties.json'),JSON.stringify(input));
   exportProperties({root});
   assert.equal(exportProperties({root,check:true}).changed,false);

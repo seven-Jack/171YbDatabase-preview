@@ -336,6 +336,10 @@
               <p id="rabiLowTransitionsTitle">主跃迁</p>
               <div id="rabiLowTransitions"></div>
             </div>
+            <div role="group" aria-labelledby="toolsLegacyRydbergTitle" data-zeeman-legacy-options hidden>
+              <p id="toolsLegacyRydbergTitle">历史里德堡跃迁</p>
+              <div data-zeeman-legacy-transitions></div>
+            </div>
           </div>
         </div>
       </div>
@@ -363,9 +367,18 @@
 
   <section class="section calculation-tool" id="secZeeman" data-calculation-tool aria-labelledby="zeemanToolTitle" hidden>
     <h2 class="section-title" id="zeemanToolTitle">塞曼位移与旋磁比</h2>
+    <div class="calculation-object-slot zeeman-object-slot">
+      <div data-tool-context-slot></div>
+      <div class="zeeman-object-fields">
+        <div class="tool-unit-input"><label for="zeemanField">磁场 B</label><input id="zeemanField" data-parameter="fieldGauss" value="1" type="number" min="-1000000" max="1000000" step="any" required aria-describedby="zeemanFieldDirection">
+          <select data-unit-for="zeemanField" data-parameter="fieldUnit" aria-label="磁场单位"><option data-factor="1">G</option><option data-factor="10">mT</option></select></div>
+        <p id="zeemanFieldDirection">B 沿固定量子化轴。负值表示反向，m<sub>F</sub> 与偏振仍按同一轴定义。</p>
+        <p id="zeemanInputFeedback" class="tool-input-feedback" role="status" hidden></p>
+      </div>
+    </div>
     <section class="calculation-block" aria-labelledby="zeemanParametersTitle">
       <div class="tool-block-heading">
-        <h3 id="zeemanParametersTitle">工作点</h3>
+        <h3 id="zeemanParametersTitle">所选通道的跃迁频移</h3>
         <button type="button" class="rabi-formula-open" data-tool-formula aria-haspopup="dialog" aria-controls="zeemanFormula">计算公式 ⓘ</button>
       </div>
       <dialog class="rabi-formula-panel" id="zeemanFormula" aria-labelledby="zeemanFormulaTitle">
@@ -373,35 +386,29 @@
         <div class="rabi-formula-content calculation-formulas">
           <p>弱场下 ΔE = g<sub>F</sub> μ<sub>B</sub> m<sub>F</sub> B，γ<sub>F</sub> = g<sub>F</sub> μ<sub>B</sub>/ℏ。g<sub>F</sub> 由电子和核角动量投影给出，见 <a href="#wikiGyroEq3">Wiki 式 (G3)</a>。理论 g<sub>J</sub> 采用 <a href="#wikiGyroEq2">LS 耦合式 (G2)</a>。</p>
           <p><a href="#wikiGyromagnetic" data-selection-link>在 Wiki 查看推导</a></p>
-          <p>J 非零时使用 I = 1/2 的 Breit–Rabi 解析解。以频率为单位，固定 m = m<sub>F</sub> 的两态能量为</p>
+          <p>低激发态 J 非零时使用 I = 1/2 的 Breit–Rabi 解析解。以频率为单位，固定 m = m<sub>F</sub> 的两态能量为</p>
           <p class="tool-equation">E<sub>±</sub>/h = −a/4 + g<sub>J</sub> b m ± ½ √[(am − d)² + a²((J + ½)² − m²)]</p>
           <p>其中 a = A/h，b = μ<sub>B</sub>B/h，d = (g<sub>J</sub> − g<sub>I</sub><sup>(B)</sup>)b。拉伸态只有一个基态分量，ΔE/h = ±(g<sub>J</sub>J + g<sub>I</sub><sup>(B)</sup>/2)b。F 按各支在 B = 0 的标签连续追踪，位移取各支相对于零场的差值。</p>
           <p>有效 g<sub>I</sub><sup>(B)</sup> 由 ¹S₀ 弱场汇编系数反推，也用于 J 非零的模型。J = 0 使用表列系数，Δν = 系数 × m<sub>F</sub> × B。钟态已包含超精细混合的一阶效应。</p>
+          <p>里德堡 nS 使用指定 F 态的一阶 g<sub>F</sub>。F = 1/2 采用指定 ν 的弱场实测拟合；F = 3/2 单通道近似用 g<sub>F</sub> = (2g<sub>s</sub> + g<sub>I</sub><sup>(B)</sup>)/3，其中 g<sub>I</sub><sup>(B)</sup> = −μ<sub>I</sub>/(Iμ<sub>B</sub>)，μ<sub>I</sub> 从核磁子换为玻尔磁子。各态的原文数据与边界列在图下。</p>
           <p>磁场沿量子化轴。模型要求所用精细结构能级与其他 J 能级隔离。J = 0 的近似只含弱场一阶项。跃迁频移为上能级位移减去下能级位移。</p>
           <p>μ<sub>B</sub>/h = 1.39962449171 × 10¹⁰ Hz/T（CODATA 2022），1 T = 10⁴ G。</p>
         </div>
       </dialog>
-      <div class="tool-parameter-grid">
-        <div class="tool-input-card" role="group" aria-label="工作点输入">
-          <div class="tool-unit-input"><label for="zeemanField">磁场 B</label><input id="zeemanField" data-parameter="fieldGauss" value="1" type="number" min="-1000000" max="1000000" step="any" required>
-            <select data-unit-for="zeemanField" data-parameter="fieldUnit" aria-label="磁场单位"><option data-factor="1">G</option><option data-factor="10">mT</option></select></div>
-          <div class="tool-unit-input"><label for="zeemanScanWidth">扫描半宽</label><input id="zeemanScanWidth" data-parameter="scanWidthGauss" value="10" type="number" min="0.000001" max="1000000" step="any" required>
-            <select data-unit-for="zeemanScanWidth" data-parameter="scanWidthUnit" aria-label="扫描半宽单位"><option data-factor="1">G</option><option data-factor="10">mT</option></select></div>
-          <p>磁场沿量子化轴。扫描区间以零场为中心。</p>
-          <p id="zeemanInputFeedback" class="tool-input-feedback" role="status" hidden></p>
-        </div>
-        <div class="tool-result-card" data-tool-result></div>
-        <p class="sr-only" data-tool-announcement role="status"></p>
-      </div>
+      <div class="tool-result-card" data-tool-result></div>
+      <p class="sr-only" data-tool-announcement role="status"></p>
     </section>
     <section class="calculation-block" aria-labelledby="zeemanScanTitle">
       <h3 id="zeemanScanTitle">磁场扫描</h3>
+      <div class="tool-unit-input zeeman-scan-width"><label for="zeemanScanWidth">扫描半宽</label><input id="zeemanScanWidth" data-parameter="scanWidthGauss" value="10" type="number" min="0.000001" max="1000000" step="any" required>
+        <select data-unit-for="zeemanScanWidth" data-parameter="scanWidthUnit" aria-label="扫描半宽单位"><option data-factor="1">G</option><option data-factor="10">mT</option></select></div>
       <div class="tool-scan-notice" data-zeeman-scan-notice hidden>
         <p data-tool-scan-status>当前磁场超出扫描区间。</p>
         <button type="button" data-include-field>将当前磁场纳入扫描</button>
       </div>
       <div class="calculation-scan-grid" data-tool-scans></div>
     </section>
+    <div data-tool-sources-slot></div>
     <section class="calculation-block" aria-labelledby="zeemanRecordsTitle">
       <h3 id="zeemanRecordsTitle">记录与复现</h3>
       <div data-tool-records></div>
@@ -410,7 +417,7 @@
 
   <section class="section rabi-viz-section calculation-tool" id="secRabi" data-calculation-tool aria-labelledby="rabiToolTitle">
     <h2 class="section-title" id="rabiToolTitle">Rabi 计算</h2>
-    <div class="rabi-object-slot" data-rabi-context-slot></div>
+    <div class="calculation-object-slot" data-tool-context-slot></div>
     <div class="rabi-sticky-result" data-rabi-sticky aria-hidden="true" hidden></div>
     <section class="calculation-block" id="rabiParameters" aria-labelledby="rabiParametersTitle">
     <div class="coupling-console">

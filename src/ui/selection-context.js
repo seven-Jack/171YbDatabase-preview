@@ -62,7 +62,7 @@ function initToolLevelPicker(context, calculator) {
   const coreIds = new Set(CATALOG.levels.coreLevelIds);
   let optionKey;
   function sync(state = calculator.getState()) {
-    const active = context.parentElement.querySelector(':scope > :is(#secZeeman, #secLifetimeTool):not([hidden])');
+    const active = context.closest('#secZeeman') ?? context.parentElement.querySelector(':scope > #secLifetimeTool:not([hidden])');
     host.hidden = !active || toolTransitionUnavailable(state);
     if (host.hidden) return;
     const { lowerLevelId, upperLevelId } = getTransitionRecord(state.transition.id);
@@ -84,7 +84,7 @@ function initToolLevelPicker(context, calculator) {
   calculator.onChange(sync);
 }
 
-function initRabiTransitionPicker(picker, calculator) {
+function initCalculationTransitionPicker(picker, calculator) {
   const trigger = picker.querySelector('#rabiTransition');
   const text = picker.querySelector('#rabiTransitionText');
   const panel = picker.querySelector('#rabiTransitionOptions');
@@ -92,6 +92,8 @@ function initRabiTransitionPicker(picker, calculator) {
   const status = panel.querySelector('#rabiRydbergStatus');
   const results = panel.querySelector('#rabiRydbergMatches');
   const direct = panel.querySelector('#rabiLowTransitions');
+  const legacy = panel.querySelector('[data-zeeman-legacy-options]');
+  const legacyChoices = legacy.querySelector('[data-zeeman-legacy-transitions]');
 
   function option(row) {
     const button = document.createElement('button');
@@ -178,9 +180,12 @@ function initRabiTransitionPicker(picker, calculator) {
 
   return {
     setSelection,
-    setVisible(active) {
-      if (!active) close();
+    setVisible(active, zeeman) {
+      close();
       picker.hidden = !active;
+      legacy.hidden = !zeeman;
+      legacyChoices.replaceChildren(...(zeeman ? RYDBERG_QC_TRANSITIONS.map(option) : []));
+      markCurrent();
     },
   };
 }
@@ -189,7 +194,7 @@ export function initToolSelection({calculator, host = document.getElementById('t
   const [transition, channel] = host.querySelectorAll('select');
   const transitionField = host.querySelector('.tools-transition-field');
   const transitionLabel = transitionField.querySelector('label');
-  const picker = initRabiTransitionPicker(transitionField.querySelector('.rabi-transition-picker'), calculator);
+  const picker = initCalculationTransitionPicker(transitionField.querySelector('.rabi-transition-picker'), calculator);
   const context = host.closest('.tools-context-section');
   initToolLevelPicker(context, calculator);
   const levelChoice = document.getElementById('toolsLevelChoice');
@@ -208,16 +213,19 @@ export function initToolSelection({calculator, host = document.getElementById('t
     transitionGroup('里德堡 R 跃迁', RYDBERG_QC_TRANSITIONS),
     transitionGroup('里德堡 nS 系列', RYDBERG_SERIES_TRANSITIONS));
   let rabi;
+  let zeeman;
   let transitionId = '';
   let optionContext;
 
   function syncTool() {
-    const active = Boolean(host.closest('#secRabi'));
-    if (rabi === active) return;
-    rabi = active;
-    transition.hidden = rabi;
-    transitionLabel.htmlFor = rabi ? 'rabiTransition' : transition.id;
-    picker.setVisible(rabi);
+    const inRabi = Boolean(host.closest('#secRabi'));
+    const inZeeman = Boolean(host.closest('#secZeeman'));
+    if (rabi === inRabi && zeeman === inZeeman) return;
+    rabi = inRabi;
+    zeeman = inZeeman;
+    transition.hidden = rabi || zeeman;
+    transitionLabel.htmlFor = transition.hidden ? 'rabiTransition' : transition.id;
+    picker.setVisible(transition.hidden, zeeman);
     syncChannels(calculator.getState());
   }
 
@@ -257,12 +265,12 @@ export function toolTransitionUnavailable({selectionIssue, transition}) {
   return !transition || Boolean(selectionIssue && selectionIssue.requested?.transitionId !== transition.id);
 }
 
-export function renderToolSelectionStatus(state) {
+export function renderToolSelectionStatus(state, transitionControl = 'toolsTransition') {
   const unavailable = toolTransitionUnavailable(state);
   const selection = rabiChannelSelection(state);
   const status = unavailable && !state.selectionIssue ? 'unselected' : selection.status;
-  const target = unavailable ? 'toolsTransition' : status === 'needs-channel' || status === 'forbidden' ? 'toolsChannel' : '';
-  const action = target === 'toolsTransition' ? '选择跃迁' : '选择 mF 通道';
+  const target = unavailable ? transitionControl : status === 'needs-channel' || status === 'forbidden' ? 'toolsChannel' : '';
+  const action = unavailable ? '选择跃迁' : '选择 mF 通道';
   return `<p class="tool-status" data-tool-selection-status="${status}">${escapeHTML(selection.statusText)}${target
     ? ` <button type="button" data-tool-focus="${target}">${action}</button>` : ''}</p>`;
 }

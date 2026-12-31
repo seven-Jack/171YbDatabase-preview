@@ -89,8 +89,6 @@ export function initDocsNavigation({documentRef = document, view = window, mobil
   const tools = [...documentRef.querySelectorAll('[data-calculation-tool]')];
   const toolContext = documentRef.querySelector('.tools-context-section');
   const toolSources = toolContext?.querySelector('[data-tool-sources]');
-  const rabiContextSlot = documentRef.querySelector('[data-rabi-context-slot]');
-  const rabiSourcesSlot = documentRef.querySelector('[data-rabi-sources-slot]');
   const wikiDirectory = documentRef.getElementById('wikiTopics');
   const wikiArticles = [...documentRef.querySelectorAll('[data-wiki-category]')];
   const mobile = view.matchMedia?.(mobileQuery);
@@ -122,17 +120,16 @@ export function initDocsNavigation({documentRef = document, view = window, mobil
     }
     const selectedTool = target?.closest('[data-calculation-tool]') ?? (hash === '#pageTools' ? tools[0] : null);
     if (selectedTool) {
-      const rabiSelected = selectedTool.classList.contains('rabi-viz-section');
-      const contextInRabi = toolContext.parentElement === rabiContextSlot;
-      const changed = selectedTool.hidden || rabiSelected !== contextInRabi;
+      const contextSlot = selectedTool.querySelector('[data-tool-context-slot]');
+      const sourcesSlot = selectedTool.querySelector('[data-rabi-sources-slot], [data-tool-sources-slot]');
+      const contextMoves = contextSlot ? toolContext.parentElement !== contextSlot : Boolean(toolContext.closest('[data-tool-context-slot]'));
+      const changed = selectedTool.hidden || contextMoves;
       for (const tool of tools) tool.hidden = tool !== selectedTool;
-      if (rabiSelected) {
-        if (!contextInRabi) rabiContextSlot.append(toolContext);
-        if (toolSources.parentElement !== rabiSourcesSlot) rabiSourcesSlot.append(toolSources);
-      } else if (contextInRabi) {
-        tools[0].before(toolContext);
-        toolContext.append(toolSources);
+      if (contextMoves) {
+        if (contextSlot) contextSlot.append(toolContext);
+        else tools[0].before(toolContext);
       }
+      if (toolSources.parentElement !== (sourcesSlot ?? toolContext)) (sourcesSlot ?? toolContext).append(toolSources);
       if (changed) {
         toolContext.dispatchEvent(new Event('docs-tool-change'));
         view.requestAnimationFrame?.(() => view.dispatchEvent(new Event('resize')));

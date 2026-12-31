@@ -8,7 +8,7 @@ const EVIDENCE = ['theory','compilation-of-measurements','measurement-based-esti
 const STATUSES = ['reference-only','reference-compilation','specific-state-reference','pending'];
 
 /** Validate the public properties reference dataset without evaluating a physics model. */
-function validateProperties(data, {levels} = {}) {
+function validateProperties(data, {levels, rydbergSeries} = {}) {
   const errors=[];
   const error=(at,message)=>errors.push(`${at}: ${message}`);
   const plain=(value,at)=>{
@@ -52,6 +52,7 @@ function validateProperties(data, {levels} = {}) {
   const propertiesKeys = ['schemaVersion','propertiesVersion','reviewedAt','definition','sources','staticPolarizabilities','magicWavelengths','interactionAnchors','missingQuantities','magneticResponse'];
   if (Object.hasOwn(data ?? {}, modelKey)) propertiesKeys.push(modelKey);
   if (Object.hasOwn(data ?? {}, 'isotopeReferences')) propertiesKeys.push('isotopeReferences');
+  if (Object.hasOwn(data ?? {}, 'rydbergZeeman')) propertiesKeys.push('rydbergZeeman');
   if (!exact(data,propertiesKeys,'properties')) return {valid:false,errors};
   if (data.schemaVersion!==1) error('schemaVersion','unsupported properties schema');
   text(data.propertiesVersion,'propertiesVersion',VERSION);
@@ -168,6 +169,29 @@ function validateProperties(data, {levels} = {}) {
     provenance(row,at);
   });
   unique(data.magneticResponse,'magneticResponse');
+  if (Object.hasOwn(data, 'rydbergZeeman') &&
+      exact(data.rydbergZeeman, ['sourceIds', 'supplementUrl', 'linearLimitGauss', 'fHalf'], 'rydbergZeeman')) {
+    const {sourceIds, supplementUrl, linearLimitGauss, fHalf} = data.rydbergZeeman;
+    refs(sourceIds, 'rydbergZeeman.sourceIds');
+    text(supplementUrl, 'rydbergZeeman.supplementUrl', /^https:\/\/journals\.aps\.org\/prx\/supplemental\/\S+$/);
+    number(linearLimitGauss, 'rydbergZeeman.linearLimitGauss', {min:Number.MIN_VALUE});
+    rydbergSeries ||= JSON.parse(fs.readFileSync(path.join(rootDirectory,'data/rydberg-series.json'),'utf8'));
+    const registered = new Map(rydbergSeries.states.filter(row => row.Fp === 0.5).map(row => [row.n, row.nu]));
+    const ns = new Set(), nus = new Set();
+    list(fHalf, 'rydbergZeeman.fHalf', (row, at) => {
+      if (!exact(row, ['n', 'nu', 'pdfPage', 'gMeasured', 'standardError', 'gMqdt'], at)) return;
+      if (!registered.has(row.n) || Math.abs(registered.get(row.n) - row.nu) >= 1e-4)
+        error(at, 'expected matching R017 F=1/2 root at the same ionic threshold');
+      if (ns.has(row.n) || nus.has(row.nu)) error(at, 'duplicate S26 state');
+      ns.add(row.n);
+      nus.add(row.nu);
+      enumeration(row.pdfPage, [27, 28], `${at}.pdfPage`);
+      number(row.nu, `${at}.nu`, {min:Number.MIN_VALUE});
+      number(row.gMeasured, `${at}.gMeasured`);
+      number(row.standardError, `${at}.standardError`, {min:Number.MIN_VALUE});
+      number(row.gMqdt, `${at}.gMqdt`);
+    }, 1);
+  }
   list(data.missingQuantities,'missingQuantities',(row,at)=>{
     if(!exact(row,['quantity','status','reason'],at))return;text(row.quantity,`${at}.quantity`);enumeration(row.status,['pending'],`${at}.status`);text(row.reason,`${at}.reason`);
   },1);
@@ -183,7 +207,8 @@ function prepareProperties(data,options={}) {
 function exportProperties({root=rootDirectory,check=false}={}) {
   const input=JSON.parse(fs.readFileSync(path.join(root,'data/properties.json'),'utf8'));
   const levels=JSON.parse(fs.readFileSync(path.join(root,'data/levels.json'),'utf8'));
-  const output=prepareProperties(input,{levels});
+  const rydbergSeries=JSON.parse(fs.readFileSync(path.join(root,'data/rydberg-series.json'),'utf8'));
+  const output=prepareProperties(input,{levels,rydbergSeries});
   const target=path.join(root,'src/data/generated-properties.js');
   const changed=!fs.existsSync(target)||fs.readFileSync(target,'utf8')!==output;
   if(changed&&check)throw new Error('src/data/generated-properties.js is stale; run node scripts/properties-data.cjs');

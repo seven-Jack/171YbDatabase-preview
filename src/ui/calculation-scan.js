@@ -77,7 +77,7 @@ export function renderCalculationScan({ id, transitionId, title, xLabel, xUnit, 
     columns:['transition_id', 'series', 'point', 'x', 'x_unit', 'y', 'y_unit'],
     rows:() => curves.flatMap(({label, points, workpoint}) => [
       ...points.map((value, index) => ({point:'sample', x:positions[index], y:value})),
-      {point:visible ? 'workpoint' : 'workpoint_off_plot', x, y:workpoint},
+      ...(Number.isFinite(workpoint) ? [{point:visible ? 'workpoint' : 'workpoint_off_plot', x, y:workpoint}] : []),
     ].map(row => ({...row, transition_id:transitionId, series:label, x_unit:xUnit, y_unit:yUnit}))),
   });
 }
